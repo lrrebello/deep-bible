@@ -1,0 +1,13 @@
+CORREÇÃO TOKENS GROQ 03
+
+Aumenta max_completion_tokens para 65.536 no modelo openai/gpt-oss-120b
+quando usado via api.groq.com, que é o máximo documentado para esse modelo.
+Define reasoning_effort=low para reduzir o consumo interno de tokens de raciocínio.
+Não altera outros provedores/modelos, banco, .env ou chaves.
+
+Instalação na raiz do projeto:
+chmod +x APLICAR-CORRECAO-TOKENS-GROQ-03.sh
+./APLICAR-CORRECAO-TOKENS-GROQ-03.sh
+
+Depois reinicie o backend e gere novamente o estudo.
+Validação local: compilação Python OK. A chamada real precisa ser testada com a conta Groq.

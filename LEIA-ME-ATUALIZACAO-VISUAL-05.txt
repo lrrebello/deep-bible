@@ -1,0 +1,36 @@
+BÍBLIA EM PROFUNDIDADE — ATUALIZAÇÃO VISUAL 05
+
+OBJETIVO
+Conectar as visualizações da página ao estudo que acabou de ser gerado pela IA. Remove a carga automática do estudo demonstrativo de Gênesis, da rota de Paulo e dos comentários de Romanos como conteúdo fixo da página principal.
+
+O QUE MUDA
+- O estudo gerado passa a alimentar o mapa mental, infográfico, sequência narrativa e perspectivas teológicas.
+- A sequência usa a ordem literária da estrutura do texto; não inventa datas históricas.
+- A seção geográfica só desenha pontos com coordenadas existentes na base geográfica editorial do aplicativo.
+- Lugares sem coordenadas verificadas aparecem numa lista com aviso de localização não validada; o sistema não inventa latitude, longitude ou rotas.
+- As visualizações são incluídas no conteúdo salvo da revisão do estudo. Estudos antigos recuperados recebem visualizações calculadas quando forem carregados novamente.
+- A versão do prompt/metodologia passa para 1.1 para distinguir os novos estudos dos anteriores.
+
+INSTALAÇÃO
+1. Extraia o conteúdo do ZIP na pasta principal do projeto (a pasta que contém backend/ e frontend/).
+2. Abra um terminal nessa pasta.
+3. Execute:
+   chmod +x APLICAR-ATUALIZACAO-VISUAL-05.sh
+   ./APLICAR-ATUALIZACAO-VISUAL-05.sh
+4. Reinicie o backend e o frontend.
+
+BACKEND
+cd ~/Projetos/biblia-em-profundidade/backend
+source .venv/bin/activate
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+
+FRONTEND (outro terminal)
+cd ~/Projetos/biblia-em-profundidade/frontend
+npm run dev
+
+IMPORTANTE
+- Não há migração de banco nesta atualização.
+- Não altera .env, chaves de API, configurações de provedores ou credenciais.
+- O instalador cria backup dos arquivos que substituir.
+- A geografia é deliberadamente conservadora: o modelo apenas identifica nomes e referências; coordenadas vêm da base editorial local. Se não houver correspondência, o sistema informa a limitação.
+- Para testar o novo formato do prompt, gere uma nova passagem/estudo. Estudos já existentes podem ser reutilizados conforme a chave de compatibilidade e receber visualizações derivadas do conteúdo salvo.

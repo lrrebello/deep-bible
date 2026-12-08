@@ -1,0 +1,31 @@
+BÍBLIA EM PROFUNDIDADE — CORREÇÃO GROQ 01
+
+O que foi corrigido:
+- O cliente HTTP agora envia User-Agent próprio e descritivo:
+  BibliaEmProfundidade/0.4
+- O erro Cloudflare 1010 é identificado e explicado sem repetir a chamada.
+- Respostas vazias ou em formato inesperado recebem mensagem mais clara.
+- Não há alteração no banco de dados, nas chaves cadastradas ou nos arquivos .env.
+
+Como aplicar:
+1. Extraia o conteúdo deste ZIP diretamente na raiz do projeto, onde ficam
+   as pastas backend e frontend.
+2. Abra um terminal na raiz do projeto.
+3. Execute:
+   chmod +x APLICAR-CORRECAO-GROQ-01.sh
+   ./APLICAR-CORRECAO-GROQ-01.sh
+4. Reinicie o backend:
+   cd backend
+   source .venv/bin/activate
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+5. Volte ao painel /admin/ia e teste o Groq novamente.
+
+Atenção:
+O User-Agent descritivo segue a orientação oficial do Cloudflare para clientes
+automatizados. Isso não garante que o Groq libere a conexão: o provedor ainda
+pode bloquear o endereço IP, a rede ou outra característica da requisição.
+Se o erro 1010 persistir, não repita o teste várias vezes; use outro provedor
+ou encaminhe ao suporte do Groq o Ray ID e o horário presentes no erro.
+
+A atualização cria um backup automático do client.py anterior em /backups.
+Nenhuma migração SQL é necessária.

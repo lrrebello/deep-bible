@@ -1,0 +1,65 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { getApiBaseUrl, saveSession } from "@/lib/api";
+
+type AuthMode = "login" | "register";
+
+export default function LoginPage() {
+  const [mode, setMode] = useState<AuthMode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    setBusy(true);
+    try {
+      const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
+      const payload = mode === "login"
+        ? { email, password }
+        : { email, password, display_name: displayName };
+      const response = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Não foi possível concluir o acesso.");
+      saveSession(data.access_token, data.user);
+      window.location.href = "/";
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao conectar com o servidor.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="account-shell">
+      <section className="account-card">
+        <Link className="account-brand" href="/">✦ Bíblia em Profundidade</Link>
+        <div className="eyebrow">SUA ÁREA DE ESTUDO</div>
+        <h1>{mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
+        <p className="account-intro">Acesse sua área para acompanhar estudos, anotações e recursos da biblioteca.</p>
+        <div className="account-switch" role="tablist" aria-label="Tipo de acesso">
+          <button type="button" className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setMessage(""); }}>Entrar</button>
+          <button type="button" className={mode === "register" ? "selected" : ""} onClick={() => { setMode("register"); setMessage(""); }}>Criar conta</button>
+        </div>
+        <form className="account-form" onSubmit={submit}>
+          {mode === "register" && <label>Nome completo<input autoComplete="name" required minLength={2} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>}
+          <label>E-mail<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+          <label>Senha<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "register" ? 10 : 1} value={password} onChange={(event) => setPassword(event.target.value)} />{mode === "register" && <small>A senha precisa ter pelo menos 10 caracteres.</small>}</label>
+          {message && <div className="account-message" role="alert">{message}</div>}
+          <button className="account-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : mode === "login" ? "Entrar na minha conta" : "Criar minha conta"}</button>
+        </form>
+        <p className="account-footnote">Novas contas recebem apenas o papel básico de usuário. As permissões administrativas são atribuídas separadamente.</p>
+        <Link className="account-back" href="/">Voltar ao estudo demonstrativo</Link>
+      </section>
+    </main>
+  );
+}

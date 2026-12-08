@@ -1,0 +1,143 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.security import require_permission
+from app.db.session import get_db
+from app.schemas.library import RoleAssignmentRequest, SpecialtyAssignmentRequest
+
+router = APIRouter(prefix="/admin", tags=["Administração"])
+
+
+@router.get("/users")
+def list_users(user=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT u.id, u.email, u.display_name, u.is_active, u.created_at,
+               COALESCE(array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL), '{}') AS roles
+        FROM app_users u LEFT JOIN user_roles ur ON ur.user_id=u.id
+        LEFT JOIN roles r ON r.id=ur.role_id
+        GROUP BY u.id ORDER BY u.created_at DESC
+    """)).mappings().all()
+    return [dict(row) for row in rows]
+
+
+@router.post("/users/{user_id}/roles")
+def assign_role(user_id: int, payload: RoleAssignmentRequest, actor=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    role = db.execute(text("SELECT id, slug FROM roles WHERE slug=:slug"), {"slug": payload.role_slug}).mappings().first()
+    target = db.execute(text("SELECT id FROM app_users WHERE id=:id"), {"id": user_id}).first()
+    if not role or not target:
+        raise HTTPException(status_code=404, detail="Usuário ou papel não encontrado.")
+    if role["slug"] == "superadmin" and "superadmin" not in actor["roles"]:
+        raise HTTPException(status_code=403, detail="Somente um administrador geral pode conceder esse papel.")
+    db.execute(text("INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (:user, :role, :actor) ON CONFLICT DO NOTHING"),
+               {"user": user_id, "role": role["id"], "actor": actor["id"]})
+    db.execute(text("INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, details) VALUES (:actor, 'user.role_assigned', 'app_user', :entity, jsonb_build_object('role', CAST(:role AS text)))"),
+               {"actor": actor["id"], "entity": str(user_id), "role": payload.role_slug})
+    db.commit()
+    return {"user_id": user_id, "role": payload.role_slug, "assigned": True}
+
+
+@router.post("/users/{user_id}/specialties")
+def assign_specialty(user_id: int, payload: SpecialtyAssignmentRequest, actor=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    specialty = db.execute(text("SELECT id, slug FROM reviewer_specialties WHERE slug=:slug"), {"slug": payload.specialty_slug}).mappings().first()
+    if not specialty or not db.execute(text("SELECT 1 FROM app_users WHERE id=:id"), {"id": user_id}).first():
+        raise HTTPException(status_code=404, detail="Usuário ou especialidade não encontrado.")
+    is_reviewer = db.execute(text("SELECT EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=:user AND r.slug IN ('reviewer','editor_admin','superadmin'))"), {"user": user_id}).scalar_one()
+    if not is_reviewer:
+        raise HTTPException(status_code=409, detail="Atribua primeiro o papel de revisor ao usuário.")
+    db.execute(text("INSERT INTO user_specialties (user_id, specialty_id, assigned_by) VALUES (:user, :specialty, :actor) ON CONFLICT DO NOTHING"),
+               {"user": user_id, "specialty": specialty["id"], "actor": actor["id"]})
+    db.commit()
+    return {"user_id": user_id, "specialty": payload.specialty_slug, "assigned": True}
+
+
+@router.get("/roles")
+def list_roles(user=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    rows = db.execute(text("SELECT slug, name, description FROM roles ORDER BY id")).mappings().all()
+    return [dict(row) for row in rows]
+
+
+@router.get("/specialties")
+def list_specialties(user=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    rows = db.execute(text("SELECT slug, name, description FROM reviewer_specialties ORDER BY name")).mappings().all()
+    return [dict(row) for row in rows]
+
+
+@router.get("/suggestions")
+def list_suggestions(user=Depends(require_permission("studies.manage")), db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT scs.id, scs.study_id, s.title, scs.suggestion, scs.status,
+               u.display_name AS suggested_by, scs.created_at
+        FROM study_change_suggestions scs
+        JOIN shared_studies s ON s.id=scs.study_id
+        JOIN app_users u ON u.id=scs.suggested_by
+        WHERE scs.status='pending'
+        ORDER BY scs.created_at ASC
+    """)).mappings().all()
+    return [dict(row) for row in rows]
+
+
+@router.post("/suggestions/{suggestion_id}/decision")
+def decide_suggestion(suggestion_id: int, decision: str, user=Depends(require_permission("studies.manage")), db: Session = Depends(get_db)):
+    if decision not in ("accepted", "rejected"):
+        raise HTTPException(status_code=422, detail="A decisão deve ser accepted ou rejected.")
+    result = db.execute(text("""
+        UPDATE study_change_suggestions
+        SET status=:decision, reviewed_by=:reviewer, reviewed_at=NOW()
+        WHERE id=:id AND status='pending'
+        RETURNING id, study_id
+    """), {"decision": decision, "reviewer": user["id"], "id": suggestion_id}).mappings().first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Sugestão pendente não encontrada.")
+    db.execute(text("INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, details) VALUES (:actor, :action, 'study_change_suggestion', :entity, jsonb_build_object('decision', CAST(:decision AS text)))"),
+               {"actor": user["id"], "action": f"study.suggestion_{decision}", "entity": str(suggestion_id), "decision": decision})
+    db.commit()
+    return {"suggestion_id": suggestion_id, "study_id": result["study_id"], "status": decision}
+
+
+@router.delete("/users/{user_id}/roles/{role_slug}")
+def revoke_role(user_id: int, role_slug: str, actor=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    if role_slug == "superadmin":
+        count = db.execute(text("SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.slug='superadmin'")).scalar_one()
+        if count <= 1:
+            raise HTTPException(status_code=409, detail="Não é permitido remover o último administrador geral.")
+    result = db.execute(text("""
+        DELETE FROM user_roles ur USING roles r
+        WHERE ur.role_id=r.id AND ur.user_id=:user AND r.slug=:role
+        RETURNING ur.user_id
+    """), {"user": user_id, "role": role_slug}).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Atribuição de papel não encontrada.")
+    db.execute(text("INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, details) VALUES (:actor, 'user.role_revoked', 'app_user', :entity, jsonb_build_object('role', CAST(:role AS text)))"),
+               {"actor": actor["id"], "entity": str(user_id), "role": role_slug})
+    db.commit()
+    return {"user_id": user_id, "role": role_slug, "revoked": True}
+
+
+@router.delete("/users/{user_id}/specialties/{specialty_slug}")
+def revoke_specialty(user_id: int, specialty_slug: str, actor=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    result = db.execute(text("""
+        DELETE FROM user_specialties us USING reviewer_specialties rs
+        WHERE us.specialty_id=rs.id AND us.user_id=:user AND rs.slug=:specialty
+        RETURNING us.user_id
+    """), {"user": user_id, "specialty": specialty_slug}).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Atribuição de especialidade não encontrada.")
+    db.commit()
+    return {"user_id": user_id, "specialty": specialty_slug, "revoked": True}
+
+
+@router.get("/review-queue")
+def review_queue(user=Depends(require_permission("studies.review")), db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, s.updated_at,
+               sr.id AS revision_id, sr.version_number, sr.content
+        FROM shared_studies s
+        JOIN LATERAL (
+            SELECT id, version_number, content FROM study_revisions
+            WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
+        ) sr ON TRUE
+        WHERE s.status='in_review'
+        ORDER BY s.updated_at ASC
+    """)).mappings().all()
+    return [dict(row) for row in rows]

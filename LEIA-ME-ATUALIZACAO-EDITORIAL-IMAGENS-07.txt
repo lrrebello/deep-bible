@@ -1,0 +1,53 @@
+BÍBLIA EM PROFUNDIDADE — ATUALIZAÇÃO 07
+Central Editorial + Google Gemini Nano Banana
+
+PRÉ-REQUISITOS
+- Atualizações anteriores aplicadas, incluindo IA 04 e Visual 06.
+- Backend FastAPI e frontend Next.js funcionando.
+- PostgreSQL configurado.
+- Conta Google AI Studio com Gemini API habilitada e chave própria.
+
+INSTALAÇÃO
+1. Extraia este ZIP.
+2. Abra um terminal na pasta principal do projeto (a que contém backend/ e frontend/).
+3. Execute:
+   chmod +x APLICAR-ATUALIZACAO-EDITORIAL-IMAGENS-07.sh
+   ./APLICAR-ATUALIZACAO-EDITORIAL-IMAGENS-07.sh
+4. Reinicie o backend:
+   cd ~/Projetos/biblia-em-profundidade/backend
+   source .venv/bin/activate
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+5. Reinicie o frontend em outro terminal:
+   cd ~/Projetos/biblia-em-profundidade/frontend
+   npm run dev
+
+CONFIGURAR IMAGENS
+1. Entre com o administrador geral.
+2. Acesse http://localhost:3000/admin/imagens
+3. Cole a chave da Gemini API, mantenha o modelo Nano Banana 2 e marque a geração como ativa.
+4. Salve.
+
+CENTRAL EDITORIAL
+Acesse http://localhost:3000/admin/editorial
+- Fila de estudos por status.
+- Visualização e edição do JSON do estudo.
+- Salvar cria nova versão; não apaga versões anteriores.
+- Enviar para revisão.
+- Aprovar, solicitar correções ou reprovar.
+- Publicação exige parecer aprovado para a versão atual.
+- Autor não pode revisar o próprio estudo.
+- Geração de imagem por cena; imagens ficam pendentes até aprovação.
+
+ARMAZENAMENTO
+- Imagens são armazenadas em backend/storage/study-images.
+- A chave Gemini é criptografada com o mecanismo já usado para os provedores de IA.
+- A migração cria image_provider_configs e study_images.
+- O instalador faz backup dos arquivos substituídos e não altera .env nem remove dados.
+
+MODELOS
+- Padrão: gemini-3.1-flash-image (Nano Banana 2).
+- Opções adicionais no painel: gemini-3-pro-image e gemini-nano-banana-2.1.
+- Disponibilidade e cobrança dependem do produto Google/API e do projeto associado à chave.
+
+OBSERVAÇÃO
+Esta atualização usa a Gemini Developer API (generativelanguage.googleapis.com), não a API compatível com OpenAI configurada para o Groq. São credenciais independentes.

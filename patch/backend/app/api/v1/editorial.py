@@ -1,0 +1,230 @@
+import json
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.security import get_current_user, require_permission
+from app.db.session import get_db
+from app.services.ai.crypto import decrypt_secret, encrypt_secret
+from app.services.images.gemini import generate_gemini_image
+
+router = APIRouter(prefix="/editorial", tags=["Central editorial"])
+image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
+
+class ReviewPayload(BaseModel):
+    decision: str = Field(pattern=r"^(approved|changes_requested|rejected|comment)$")
+    comments: str | None = Field(default=None, max_length=10000)
+    specialty_slug: str | None = Field(default=None, max_length=80)
+
+class RevisionPayload(BaseModel):
+    content: dict
+    change_summary: str = Field(min_length=3, max_length=1000)
+
+class ImageConfigPayload(BaseModel):
+    api_key: str | None = Field(default=None, max_length=500)
+    model_name: str = Field(default="gemini-3.1-flash-image", min_length=3, max_length=100)
+    active: bool = True
+    clear_api_key: bool = False
+
+class ImageGeneratePayload(BaseModel):
+    scene_index: int = Field(ge=0, le=50)
+    prompt_override: str | None = Field(default=None, max_length=6000)
+    aspect_ratio: str = Field(default="16:9", pattern=r"^(1:1|3:2|2:3|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$")
+
+def _audit(db, actor, action, entity_type, entity_id, details=None):
+    db.execute(text("""
+      INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details)
+      VALUES (:actor,:action,:type,:id,CAST(:details AS jsonb))
+    """), {"actor":actor,"action":action,"type":entity_type,"id":str(entity_id),"details":json.dumps(details or {},ensure_ascii=False)})
+
+def _can_manage_editorial(user):
+    return bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
+
+@router.get("/queue")
+def editorial_queue(status: str = "in_review", user=Depends(get_current_user), db: Session=Depends(get_db)):
+    if not _can_manage_editorial(user):
+        raise HTTPException(403,"Acesso restrito à equipe editorial.")
+    allowed={"draft","in_review","changes_requested","published","archived","all"}
+    if status not in allowed:
+        raise HTTPException(422,"Filtro de status inválido.")
+    rows=db.execute(text("""
+      SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_at,s.updated_at,
+             u.display_name AS author, r.version_number, r.generated_by_model
+      FROM shared_studies s
+      LEFT JOIN app_users u ON u.id=s.created_by
+      LEFT JOIN LATERAL (SELECT version_number,generated_by_model FROM study_revisions
+                         WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      WHERE (:status='all' OR s.status=:status)
+      ORDER BY CASE s.status WHEN 'in_review' THEN 0 WHEN 'changes_requested' THEN 1 ELSE 2 END,
+               s.updated_at DESC LIMIT 200
+    """),{"status":status}).mappings().all()
+    return [dict(x) for x in rows]
+
+@router.get("/studies/{study_id}")
+def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    if not _can_manage_editorial(user):
+        raise HTTPException(403,"Acesso restrito à equipe editorial.")
+    row=db.execute(text("""
+      SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_by,
+             u.display_name AS author,r.id AS revision_id,r.version_number,r.content,
+             r.generated_by_model,r.generation_metadata,r.change_summary,r.created_at AS revision_created_at
+      FROM shared_studies s LEFT JOIN app_users u ON u.id=s.created_by
+      LEFT JOIN LATERAL (SELECT * FROM study_revisions WHERE study_id=s.id
+                         ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      WHERE s.id=:id
+    """),{"id":study_id}).mappings().first()
+    if not row: raise HTTPException(404,"Estudo não encontrado.")
+    return dict(row)
+
+@router.put("/studies/{study_id}/revision")
+def save_revision(study_id:int,payload:RevisionPayload,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
+    study=db.execute(text("SELECT id,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
+    if not study: raise HTTPException(404,"Estudo não encontrado.")
+    if study["status"] in ("published","archived"):
+        raise HTTPException(409,"Para editar, o estudo precisa estar como rascunho ou em correção.")
+    version=db.execute(text("SELECT COALESCE(MAX(version_number),0)+1 FROM study_revisions WHERE study_id=:id"),{"id":study_id}).scalar_one()
+    revision_id=db.execute(text("""
+      INSERT INTO study_revisions(study_id,version_number,content,created_by,change_summary,generation_metadata)
+      VALUES(:id,:version,CAST(:content AS jsonb),:user,:summary,'{}'::jsonb) RETURNING id
+    """),{"id":study_id,"version":version,"content":json.dumps(payload.content,ensure_ascii=False),"user":user["id"],"summary":payload.change_summary}).scalar_one()
+    db.execute(text("UPDATE shared_studies SET status='draft',updated_at=NOW() WHERE id=:id"),{"id":study_id})
+    _audit(db,user["id"],"study.revision_saved","shared_study",study_id,{"revision_id":revision_id,"version":version})
+    db.commit()
+    return {"revision_id":revision_id,"version_number":version,"status":"draft"}
+
+@router.post("/studies/{study_id}/submit")
+def submit(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    row=db.execute(text("SELECT id,created_by,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
+    if not row: raise HTTPException(404,"Estudo não encontrado.")
+    if row["created_by"] != user["id"] and not _can_manage_editorial(user):
+        raise HTTPException(403,"Somente o autor ou a equipe editorial pode enviar o estudo.")
+    if row["status"] not in ("draft","changes_requested"):
+        raise HTTPException(409,"Este estudo não pode ser enviado para revisão neste estado.")
+    db.execute(text("UPDATE shared_studies SET status='in_review',updated_at=NOW() WHERE id=:id"),{"id":study_id})
+    _audit(db,user["id"],"study.submitted_for_review","shared_study",study_id)
+    db.commit()
+    return {"study_id":study_id,"status":"in_review"}
+
+@router.post("/studies/{study_id}/review")
+def review(study_id:int,payload:ReviewPayload,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):
+    study=db.execute(text("SELECT id,status,created_by FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
+    if not study: raise HTTPException(404,"Estudo não encontrado.")
+    if study["status"]!="in_review": raise HTTPException(409,"Somente estudos em revisão podem receber parecer.")
+    if study["created_by"]==user["id"]: raise HTTPException(403,"O autor não pode revisar o próprio estudo.")
+    specialty_id=None
+    if payload.specialty_slug:
+        specialty_id=db.execute(text("SELECT id FROM reviewer_specialties WHERE slug=:slug"),{"slug":payload.specialty_slug}).scalar()
+        if not specialty_id: raise HTTPException(422,"Especialidade não cadastrada.")
+    if "reviewer" in user["roles"] and not set(user["roles"]) & {"editor_admin","superadmin"}:
+        if not specialty_id: raise HTTPException(403,"Informe sua especialidade de revisão.")
+        assigned=db.execute(text("SELECT EXISTS(SELECT 1 FROM user_specialties WHERE user_id=:u AND specialty_id=:s)"),{"u":user["id"],"s":specialty_id}).scalar_one()
+        if not assigned: raise HTTPException(403,"Você não possui essa especialidade.")
+    revision=db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
+    db.execute(text("""
+      INSERT INTO study_reviews(study_id,revision_id,reviewer_id,specialty_id,decision,comments)
+      VALUES(:study,:revision,:reviewer,:specialty,:decision,:comments)
+    """),{"study":study_id,"revision":revision,"reviewer":user["id"],"specialty":specialty_id,"decision":payload.decision,"comments":payload.comments})
+    if payload.decision=="changes_requested":
+        db.execute(text("UPDATE shared_studies SET status='changes_requested',updated_at=NOW() WHERE id=:id"),{"id":study_id})
+    elif payload.decision=="rejected":
+        db.execute(text("UPDATE shared_studies SET status='archived',updated_at=NOW() WHERE id=:id"),{"id":study_id})
+    _audit(db,user["id"],f"study.review_{payload.decision}","shared_study",study_id,{"specialty":payload.specialty_slug})
+    db.commit()
+    return {"study_id":study_id,"decision":payload.decision}
+
+@router.post("/studies/{study_id}/publish")
+def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:Session=Depends(get_db)):
+    row=db.execute(text("SELECT id,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
+    if not row: raise HTTPException(404,"Estudo não encontrado.")
+    if row["status"]!="in_review": raise HTTPException(409,"O estudo precisa estar em revisão para ser publicado.")
+    revision=db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
+    approved=db.execute(text("SELECT EXISTS(SELECT 1 FROM study_reviews WHERE study_id=:s AND revision_id=:r AND decision='approved')"),{"s":study_id,"r":revision}).scalar_one()
+    if not approved: raise HTTPException(409,"É necessário um parecer de aprovação para a versão atual.")
+    db.execute(text("UPDATE shared_studies SET status='published',visibility='shared',published_by=:u,published_at=NOW(),updated_at=NOW() WHERE id=:id"),{"u":user["id"],"id":study_id})
+    _audit(db,user["id"],"study.published","shared_study",study_id,{"revision_id":revision})
+    db.commit()
+    return {"study_id":study_id,"status":"published","visibility":"shared"}
+
+@image_router.get("/config")
+def image_config(user=Depends(require_permission("ai.manage")),db:Session=Depends(get_db)):
+    row=db.execute(text("SELECT model_name,active,encrypted_api_key,updated_at FROM image_provider_configs WHERE id=1")).mappings().first()
+    return {"provider":"Google Gemini Nano Banana","model_name":row["model_name"] if row else "gemini-3.1-flash-image",
+            "active":bool(row and row["active"]),"has_api_key":bool(row and row["encrypted_api_key"]),
+            "updated_at":row["updated_at"] if row else None}
+
+@image_router.put("/config")
+def update_image_config(payload:ImageConfigPayload,user=Depends(require_permission("ai.manage")),db:Session=Depends(get_db)):
+    old=db.execute(text("SELECT encrypted_api_key FROM image_provider_configs WHERE id=1")).mappings().first()
+    if payload.clear_api_key: key=None
+    elif payload.api_key and payload.api_key.strip(): key=encrypt_secret(payload.api_key.strip())
+    else: key=old["encrypted_api_key"] if old else None
+    if payload.active and not key: raise HTTPException(422,"Informe a chave da API Gemini antes de ativar a geração.")
+    db.execute(text("""
+      INSERT INTO image_provider_configs(id,provider_slug,model_name,encrypted_api_key,active,updated_by,updated_at)
+      VALUES(1,'google_gemini',:model,:key,:active,:user,NOW())
+      ON CONFLICT(id) DO UPDATE SET model_name=EXCLUDED.model_name,encrypted_api_key=EXCLUDED.encrypted_api_key,
+       active=EXCLUDED.active,updated_by=EXCLUDED.updated_by,updated_at=NOW()
+    """),{"model":payload.model_name,"key":key,"active":payload.active,"user":user["id"]})
+    _audit(db,user["id"],"images.provider_updated","image_provider",1,{"model":payload.model_name,"active":payload.active})
+    db.commit()
+    return {"saved":True,"active":payload.active,"has_api_key":bool(key)}
+
+@image_router.post("/studies/{study_id}/generate")
+def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    study=db.execute(text("""
+      SELECT s.id,s.created_by,s.status,r.content FROM shared_studies s
+      JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      WHERE s.id=:id
+    """),{"id":study_id}).mappings().first()
+    if not study: raise HTTPException(404,"Estudo não encontrado.")
+    if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403,"Você não pode gerar imagens para este estudo.")
+    content=study["content"] or {}
+    scenes=content.get("visual_scenes") or content.get("visualizations",{}).get("visual_scenes") or []
+    if payload.scene_index>=len(scenes): raise HTTPException(422,"Cena não encontrada no estudo.")
+    scene=scenes[payload.scene_index]
+    description=payload.prompt_override or scene.get("image_prompt") or scene.get("description") or scene.get("title","Cena bíblica")
+    prompt=("Crie uma ilustração histórica e respeitosa para um aplicativo de estudo bíblico. "
+      "Não inclua letras, palavras, versículos, legendas, mapas, símbolos denominacionais ou texto na imagem. "
+      "Não apresente como fotografia documental. Evite anacronismos. Composição editorial cinematográfica, "
+      "detalhada e visualmente coerente. Descrição da cena: "+str(description))
+    config=db.execute(text("SELECT model_name,encrypted_api_key,active FROM image_provider_configs WHERE id=1")).mappings().first()
+    if not config or not config["active"] or not config["encrypted_api_key"]:
+        raise HTTPException(503,"O gerador Gemini ainda não foi configurado pelo administrador.")
+    try:
+        image_bytes=generate_gemini_image(decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
+    except Exception as exc:
+        raise HTTPException(502,f"Falha ao gerar imagem no Gemini: {str(exc)[:900]}") from exc
+    root=Path(__file__).resolve().parents[3] / "storage" / "study-images"
+    root.mkdir(parents=True,exist_ok=True)
+    filename=f"study-{study_id}-scene-{payload.scene_index}-{__import__('secrets').token_hex(8)}.png"
+    (root/filename).write_bytes(image_bytes)
+    url=f"/study-images/{filename}"
+    image_id=db.execute(text("""
+      INSERT INTO study_images(study_id,scene_index,title,prompt,storage_filename,public_url,model_name,status,created_by)
+      VALUES(:study,:idx,:title,:prompt,:file,:url,:model,'pending',:user) RETURNING id
+    """),{"study":study_id,"idx":payload.scene_index,"title":str(scene.get("title","Cena"))[:250],"prompt":prompt,"file":filename,"url":url,"model":config["model_name"],"user":user["id"]}).scalar_one()
+    _audit(db,user["id"],"study.image_generated","study_image",image_id,{"study_id":study_id,"scene_index":payload.scene_index})
+    db.commit()
+    return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":config["model_name"]}
+
+@image_router.get("/studies/{study_id}")
+def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    row=db.execute(text("SELECT created_by,status FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
+    if not row: raise HTTPException(404,"Estudo não encontrado.")
+    if row["status"]!="published" and row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403,"Acesso não autorizado.")
+    rows=db.execute(text("SELECT id,scene_index,title,public_url,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
+    return [dict(x) for x in rows]
+
+@image_router.post("/{image_id}/review")
+def review_image(image_id:int,decision:str,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):
+    if decision not in ("approved","rejected"): raise HTTPException(422,"Decisão inválida.")
+    row=db.execute(text("SELECT id,study_id,status FROM study_images WHERE id=:id"),{"id":image_id}).mappings().first()
+    if not row: raise HTTPException(404,"Imagem não encontrada.")
+    db.execute(text("UPDATE study_images SET status=:status,reviewed_by=:user,reviewed_at=NOW() WHERE id=:id"),{"status":decision,"user":user["id"],"id":image_id})
+    _audit(db,user["id"],f"study.image_{decision}","study_image",image_id,{"study_id":row["study_id"]})
+    db.commit()
+    return {"image_id":image_id,"status":decision}

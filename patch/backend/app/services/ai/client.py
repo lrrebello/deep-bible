@@ -1,0 +1,214 @@
+import json
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+
+# Groq documents strict Structured Outputs for openai/gpt-oss-120b.
+# Keep this schema aligned with backend/app/services/ai/study_prompt.py.
+STUDY_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "subtitle": {"type": "string"},
+        "summary": {"type": "string"},
+        "visual_purpose": {"type": "string"},
+        "visual_scenes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "description": {"type": "string"},
+                    "reference": {"type": "string"},
+                    "kind": {"type": "string", "enum": ["narrative", "setting", "symbol", "character"]},
+                    "image_brief": {"type": "string"},
+                },
+                "required": ["title", "description", "reference", "kind", "image_brief"],
+                "additionalProperties": False,
+            },
+        },
+        "text_observations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "content": {"type": "string"},
+                    "references": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["title", "content", "references"],
+                "additionalProperties": False,
+            },
+        },
+        "historical_context": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "content": {"type": "string"},
+                    "confidence": {"type": "string", "enum": ["estabelecido", "provável", "discutido"]},
+                },
+                "required": ["title", "content", "confidence"],
+                "additionalProperties": False,
+            },
+        },
+        "structure": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "reference": {"type": "string"},
+                    "explanation": {"type": "string"},
+                },
+                "required": ["title", "reference", "explanation"],
+                "additionalProperties": False,
+            },
+        },
+        "characters": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "role": {"type": "string"},
+                    "notes": {"type": "string"},
+                },
+                "required": ["name", "role", "notes"],
+                "additionalProperties": False,
+            },
+        },
+        "theological_topics": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "topic": {"type": "string"},
+                    "interpretations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "position": {"type": "string"},
+                                "explanation": {"type": "string"},
+                            },
+                            "required": ["position", "explanation"],
+                            "additionalProperties": False,
+                        },
+                    },
+                },
+                "required": ["topic", "interpretations"],
+                "additionalProperties": False,
+            },
+        },
+        "cross_references": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "reference": {"type": "string"},
+                    "relationship": {"type": "string"},
+                },
+                "required": ["reference", "relationship"],
+                "additionalProperties": False,
+            },
+        },
+        "pastoral_reflections": {"type": "array", "items": {"type": "string"}},
+        "limitations": {"type": "array", "items": {"type": "string"}},
+        "sources_to_verify": {"type": "array", "items": {"type": "string"}},
+        "geography": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "place_name": {"type": "string"},
+                    "reference": {"type": "string"},
+                    "note": {"type": "string"},
+                },
+                "required": ["place_name", "reference", "note"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": [
+        "title", "subtitle", "summary", "visual_purpose", "visual_scenes",
+        "text_observations", "historical_context", "structure", "characters",
+        "theological_topics", "cross_references", "pastoral_reflections",
+        "limitations", "sources_to_verify", "geography",
+    ],
+    "additionalProperties": False,
+}
+
+
+def _response_format_for(base_url: str, model: str):
+    host = base_url.lower()
+    model_id = model.strip().lower()
+    if "api.groq.com" in host and model_id == "openai/gpt-oss-120b":
+        return {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "biblical_study",
+                "strict": True,
+                "schema": STUDY_RESPONSE_SCHEMA,
+            },
+        }
+    return None
+
+
+def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict], timeout: int = 120) -> str:
+    url = base_url.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url += "/chat/completions"
+
+    payload_data = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.3,
+    }
+    # GPT-OSS 120B supports up to 65,536 completion tokens on Groq.
+    # The previous default was too small for the full structured Bible study.
+    if "api.groq.com" in base_url.lower() and model.strip().lower() == "openai/gpt-oss-120b":
+        payload_data["max_completion_tokens"] = 65536
+        # Reduce reasoning-token consumption so more of the budget remains
+        # available for the requested JSON document.
+        payload_data["reasoning_effort"] = "low"
+
+    response_format = _response_format_for(base_url, model)
+    if response_format:
+        payload_data["response_format"] = response_format
+
+    payload = json.dumps(payload_data, ensure_ascii=False).encode("utf-8")
+    request = Request(url, data=payload, headers={
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "Biblia-em-Profundidade/1.0",
+    }, method="POST")
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1200]
+        raise RuntimeError(f"O provedor de IA respondeu com HTTP {exc.code}: {detail}") from exc
+    except (URLError, TimeoutError) as exc:
+        raise RuntimeError(f"Não foi possível conectar ao provedor de IA: {exc}") from exc
+
+    try:
+        choice = data["choices"][0]
+        message = choice["message"]
+        content = message.get("content")
+        if isinstance(content, list):
+            # Some OpenAI-compatible endpoints return content as typed text blocks.
+            content = "".join(
+                item.get("text", "") for item in content
+                if isinstance(item, dict) and item.get("type") in ("text", "output_text")
+            )
+        if not isinstance(content, str) or not content.strip():
+            finish_reason = choice.get("finish_reason", "desconhecido")
+            raise RuntimeError(
+                f"O provedor não retornou conteúdo de texto (finish_reason={finish_reason})."
+            )
+        return content.strip()
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise RuntimeError("O provedor retornou uma resposta em formato inesperado.") from exc

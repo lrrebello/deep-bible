@@ -1,0 +1,119 @@
+"""Converte o estudo aprovado pela IA em dados visuais sem inventar geografia."""
+import re
+import unicodedata
+from app.services.geography.catalog import get_route
+
+
+def _clean(value, limit=500):
+    return str(value or "").strip()[:limit]
+
+
+def _key(value):
+    value = unicodedata.normalize("NFKD", str(value or "").casefold())
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+
+def build_visualizations(study: dict) -> dict:
+    structure = study.get("structure") or []
+    topics = study.get("theological_topics") or []
+    characters = study.get("characters") or []
+    observations = study.get("text_observations") or []
+    scenes = study.get("visual_scenes") or []
+
+    nodes = [{"id": "study-root", "position": {"x": 380, "y": 20},
+              "data": {"label": _clean(study.get("title"), 120), "description": _clean(study.get("summary"), 240)}}]
+    edges = []
+    branches = []
+    for i, item in enumerate(structure[:10]):
+        branches.append(("structure", item, _clean(item.get("title"), 100), _clean(item.get("explanation"), 240), _clean(item.get("reference"), 100)))
+    for i, item in enumerate(topics[:8]):
+        branches.append(("topic", item, _clean(item.get("topic"), 100), "; ".join(_clean(p.get("position"), 60) for p in (item.get("interpretations") or [])[:3]), "Tema teológico"))
+    for i, item in enumerate(characters[:6]):
+        branches.append(("character", item, _clean(item.get("name"), 100), _clean(item.get("notes"), 240), _clean(item.get("role"), 100)))
+    if not branches:
+        for item in observations[:8]:
+            branches.append(("observation", item, _clean(item.get("title"), 100), _clean(item.get("content"), 240), ", ".join(item.get("references") or [])))
+
+    positions = []
+    for i, (kind, _item, label, description, reference) in enumerate(branches):
+        x = 40 + (i % 3) * 270
+        y = 190 + (i // 3) * 190
+        node_id = f"study-node-{i+1}"
+        nodes.append({"id": node_id, "position": {"x": x, "y": y},
+                      "data": {"label": label or f"Tópico {i+1}", "description": description or reference or kind}})
+        edges.append({"id": f"study-edge-{i+1}", "source": "study-root", "target": node_id})
+        positions.append({"title": label, "description": description, "reference": reference, "kind": kind})
+
+    timeline = []
+    for i, item in enumerate(structure[:12]):
+        timeline.append({"period": _clean(item.get("reference"), 100) or f"Etapa {i+1}",
+                         "title": _clean(item.get("title"), 150),
+                         "description": _clean(item.get("explanation"), 700),
+                         "sequence_only": True})
+
+    geography_items = study.get("geography") or []
+    known_route = get_route("paul-first-journey")
+    known = {}
+    if known_route:
+        for point in known_route.points:
+            known[_key(point.name)] = point
+        aliases = {
+            "antioquia": "Antioquia da Síria", "antioquia da siria": "Antioquia da Síria",
+            "selêucia": "Selêucia", "seleucia": "Selêucia", "salamina": "Salamina",
+            "pafos": "Pafos", "perge": "Perge", "antioquia da pisidia": "Antioquia da Pisídia",
+            "iconio": "Icônio", "listra": "Listra", "derbe": "Derbe",
+        }
+        for alias, canonical in aliases.items():
+            point = next((p for p in known_route.points if _key(p.name) == _key(canonical)), None)
+            if point:
+                known[_key(alias)] = point
+
+    map_points, unresolved = [], []
+    for item in geography_items[:20]:
+        name = _clean(item.get("place_name"), 150)
+        if not name:
+            continue
+        point = known.get(_key(name))
+        if point:
+            map_points.append({"id": point.id, "name": point.name, "latitude": point.latitude,
+                               "longitude": point.longitude, "passage": _clean(item.get("reference"), 100) or point.passage,
+                               "note": _clean(item.get("note"), 300) or point.note,
+                               "location_confidence": point.location_confidence})
+        else:
+            unresolved.append({"name": name, "reference": _clean(item.get("reference"), 100),
+                               "note": _clean(item.get("note"), 300),
+                               "status": "not_verified", "message": "Ainda não há coordenadas verificadas na base geográfica do aplicativo."})
+
+    # Só apresenta mapa quando há coordenadas de uma base editorial conhecida.
+    geography = {
+        "status": "available" if map_points else ("unverified" if unresolved else "no_places_identified"),
+        "title": "Lugares relacionados ao estudo",
+        "description": "Os pontos exibidos usam coordenadas de uma base geográfica editorial. A linha, quando houver, é esquemática.",
+        "route_is_schematic": True,
+        "points": map_points,
+        "unresolved_places": unresolved,
+        "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
+                   "Não há, nesta versão, coordenadas geográficas verificadas para os lugares identificados. Por isso, não exibimos pinos nem inventamos uma localização. As informações abaixo são referências textuais, não um mapa preciso.")
+    }
+    if len(map_points) >= 2:
+        geography["period"] = "Sequência geográfica ilustrativa; não constitui reconstrução de rota histórica."
+    else:
+        geography["period"] = "Sem rota geográfica validada"
+
+    # Cenas são briefings editoriais, não imagens nem evidência histórica.
+    visual_scenes = []
+    for item in scenes[:6]:
+        title = _clean(item.get("title"), 120)
+        if not title:
+            continue
+        visual_scenes.append({
+            "title": title,
+            "description": _clean(item.get("description"), 500),
+            "reference": _clean(item.get("reference"), 100),
+            "kind": _clean(item.get("kind"), 30) or "narrative",
+            "image_brief": _clean(item.get("image_brief"), 700),
+        })
+
+    return {"mind_map": {"nodes": nodes, "edges": edges}, "infographic": positions,
+            "timeline": timeline, "geography": geography, "visual_scenes": visual_scenes}
