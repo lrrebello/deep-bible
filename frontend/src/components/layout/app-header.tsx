@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 type CurrentUser = { id: number; email: string; display_name: string; roles: string[] };
 
@@ -48,7 +49,7 @@ export function AppHeader() {
         <span className="brand-mark">✦</span>
         <span className="brand-text"><strong>Bíblia em Profundidade</strong><small>ESTUDO · HISTÓRIA · TEOLOGIA</small></span>
       </Link>
-      <button type="button" className="header-menu-button" aria-expanded={menuOpen} aria-controls="header-nav" onClick={() => setMenuOpen((open) => !open)}>
+      <ThemeToggle />\n      <button type="button" className="header-menu-button" aria-expanded={menuOpen} aria-controls="header-nav" onClick={() => setMenuOpen((open) => !open)}>
         {menuOpen ? "Fechar" : "Menu"}
       </button>
       <nav id="header-nav" className={menuOpen ? "header-nav open" : "header-nav"} aria-label="Navegação principal">

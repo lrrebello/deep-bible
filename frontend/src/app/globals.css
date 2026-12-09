@@ -704,3 +704,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .audience-selector label { display:block; margin-bottom:8px; color:#5f5038; font-size:12px; font-weight:700; }
 .audience-selector select { width:100%; min-height:46px; padding:10px 12px; border:1px solid #d8cbb5; border-radius:7px; background:#fffdf8; color:#393329; font:inherit; }
 .audience-selector small { display:block; margin-top:8px; color:#82796b; font-size:11px; line-height:1.55; }
+
+
+/* Tema escuro opcional, compartilhado entre páginas e áreas administrativas */
+.theme-toggle { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:7px 11px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink); font:inherit; font-size:10px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.theme-toggle:hover { background:rgba(183,121,31,.10); }
+:root[data-theme="dark"] { color-scheme:dark; --ink:#eee9df; --muted:#b8b0a2; --paper:#171d19; --line:rgba(222,211,190,.16); --gold:#d4a65c; --deep:#263b30; }
+:root[data-theme="dark"] body { background:#171d19; color:#eee9df; }
+:root[data-theme="dark"] .app-shell, :root[data-theme="dark"] .admin-shell { color:#eee9df; }
+:root[data-theme="dark"] .topbar, :root[data-theme="dark"] footer, :root[data-theme="dark"] .study-heading { border-color:var(--line); }
+:root[data-theme="dark"] .hero-copy > p, :root[data-theme="dark"] .study-heading p, :root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .context-card p, :root[data-theme="dark"] .timeline-item p, :root[data-theme="dark"] .account-intro,
+:root[data-theme="dark"] .admin-heading p, :root[data-theme="dark"] .admin-note { color:#b8b0a2; }
+:root[data-theme="dark"] .panel, :root[data-theme="dark"] .context-card, :root[data-theme="dark"] .admin-panel,
+:root[data-theme="dark"] .admin-user, :root[data-theme="dark"] .account-card, :root[data-theme="dark"] .commentary-card {
+  background:#222b25; border-color:var(--line); color:#eee9df;
+}
+:root[data-theme="dark"] .admin-topbar { border-color:var(--line); }
+:root[data-theme="dark"] .admin-topbar a:not(.account-brand), :root[data-theme="dark"] .admin-topbar button,
+:root[data-theme="dark"] .admin-navigation .admin-nav-link { color:#d5c7ad; }
+:root[data-theme="dark"] .admin-navigation .admin-nav-link.active { background:#496653; color:#fff; }
+:root[data-theme="dark"] .account-form input, :root[data-theme="dark"] .admin-panel-head input,
+:root[data-theme="dark"] .admin-role-actions select, :root[data-theme="dark"] .bible-field input,
+:root[data-theme="dark"] .bible-field select, :root[data-theme="dark"] .bible-field textarea,
+:root[data-theme="dark"] .audience-selector select { background:#18211b; border-color:#465448; color:#eee9df; }
+:root[data-theme="dark"] .audience-selector { background:linear-gradient(120deg,#29392d,#222b25); border-color:#465448; }
+:root[data-theme="dark"] .audience-selector label, :root[data-theme="dark"] .admin-heading h1,
+:root[data-theme="dark"] .admin-panel h2, :root[data-theme="dark"] .admin-user h3 { color:#eee9df; }
+:root[data-theme="dark"] .hero-art { box-shadow:0 24px 60px rgba(0,0,0,.35); }
+:root[data-theme="dark"] .tab { color:#c2b9a9; }
+:root[data-theme="dark"] .tab.active { color:#f1d5a0; }
+:root[data-theme="dark"] .flow-wrap { background:#1b241e; border-color:#465448; }
+:root[data-theme="dark"] .flow-wrap .react-flow__node { background:#29362d; border-color:#647a62; color:#f1eee7; }
+:root[data-theme="dark"] .flow-wrap .react-flow__node[data-type="study"] { background:#496653; }
+@media (max-width:760px) { .theme-toggle { min-height:40px; } }

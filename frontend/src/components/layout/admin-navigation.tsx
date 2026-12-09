@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clearSession } from "@/lib/api";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const links = [
   { href: "/admin", label: "Administração" },
@@ -20,7 +21,7 @@ export function AdminNavigation() {
   return (
     <header className="admin-topbar">
       <Link className="account-brand" href="/">✦ Bíblia em Profundidade</Link>
-      <nav className="admin-navigation" aria-label="Navegação administrativa">
+      <nav className="admin-navigation" aria-label="Navegação administrativa">\n        <ThemeToggle />
         {links.map((link) => (
           <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}
             className={pathname === link.href ? "admin-nav-link active" : "admin-nav-link"}>
