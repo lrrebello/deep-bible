@@ -31,7 +31,7 @@ def test_timeline_does_not_invent_absolute_date_for_genesis_origins():
 def test_disputed_exodus_date_is_explicitly_labelled():
     event = next(item for item in EVENTS if item["id"] == "exodus")
     assert event["precision"] == "approximate_disputed"
-    assert "1446" in event["date_label"] and "1260" in event["date_label"]
+    assert "1446" in event["dating_explanation"] and "1260" in event["dating_explanation"]
 
 def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
