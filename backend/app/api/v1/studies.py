@@ -57,7 +57,7 @@ def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permi
     requested_audiences = list(dict.fromkeys(payload.audiences))
     invalid_audiences = [item for item in requested_audiences if item not in allowed_audiences]
     if invalid_audiences:
-        raise HTTPException(status_code=422, detail=f"Modalidades inválidas: {", ".join(invalid_audiences)}")
+        raise HTTPException(status_code=422, detail="Modalidades inválidas: " + ", ".join(invalid_audiences))
     for audience in requested_audiences:
         variant = payload.model_copy(update={"audience_age_group": audience})
         try:
