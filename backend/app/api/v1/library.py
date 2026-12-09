@@ -1,6 +1,8 @@
 import json
 import hashlib
+from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -134,11 +136,39 @@ def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
     if not published:
         raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
     rows = db.execute(text("""
-        SELECT DISTINCT ON (scene_index) id, scene_index, title, public_url
+        SELECT DISTINCT ON (scene_index) id, scene_index, title, storage_filename
         FROM study_images WHERE study_id=:id AND status='approved'
         ORDER BY scene_index, reviewed_at DESC NULLS LAST, id DESC
     """), {"id": study_id}).mappings().all()
-    return [dict(row) for row in rows]
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["public_url"] = f"/api/v1/library/images/{item['storage_filename']}"
+        result.append(item)
+    return result
+
+
+@router.get("/images/{filename}")
+def get_approved_study_image(filename: str, db: Session = Depends(get_db)):
+    """Entrega somente arquivos de imagens aprovadas vinculadas a estudos publicados."""
+    if Path(filename).name != filename:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    row = db.execute(text("""
+        SELECT i.storage_filename
+        FROM study_images i
+        JOIN shared_studies s ON s.id=i.study_id
+        WHERE i.storage_filename=:filename
+          AND i.status='approved'
+          AND s.status='published'
+          AND s.visibility='shared'
+        LIMIT 1
+    """), {"filename": filename}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Imagem aprovada não encontrada.")
+    image_path = Path(__file__).resolve().parents[3] / "storage" / "study-images" / row["storage_filename"]
+    if not image_path.is_file():
+        raise HTTPException(status_code=404, detail="Arquivo de imagem não encontrado no armazenamento.")
+    return FileResponse(image_path, filename=row["storage_filename"], content_disposition_type="inline")
 
 
 @router.post("/studies/lookup")
