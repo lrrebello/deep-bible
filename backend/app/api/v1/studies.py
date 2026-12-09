@@ -33,6 +33,7 @@ class GenerateStudyRequest(BaseModel):
     passages: list[PassageText] = Field(min_length=1, max_length=20)
     theological_scope: dict = Field(default_factory=lambda: {"editorial_scope": "protestante_evangelico_amplo"})
     audience_age_group: str = Field(default="adult", pattern=r"^(child|youth|adult)$")
+    audiences: list[str] = Field(default_factory=lambda: ["adult"], min_length=1, max_length=3)
 
 
 def _parse_json_response(content: str) -> dict:
@@ -52,7 +53,12 @@ def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permi
     """Gera as três modalidades de forma independente, preservando revisão e publicação por versão."""
     results = []
     errors = []
-    for audience in ("child", "youth", "adult"):
+    allowed_audiences = {"child", "youth", "adult"}
+    requested_audiences = list(dict.fromkeys(payload.audiences))
+    invalid_audiences = [item for item in requested_audiences if item not in allowed_audiences]
+    if invalid_audiences:
+        raise HTTPException(status_code=422, detail=f"Modalidades inválidas: {", ".join(invalid_audiences)}")
+    for audience in requested_audiences:
         variant = payload.model_copy(update={"audience_age_group": audience})
         try:
             results.append(generate_study(variant, user, db))
@@ -60,7 +66,7 @@ def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permi
             errors.append({"audience_age_group": audience, "status_code": exc.status_code, "detail": exc.detail})
     if not results:
         raise HTTPException(status_code=502, detail={"message": "Nenhuma modalidade pôde ser gerada.", "errors": errors})
-    return {"studies": results, "errors": errors, "complete": len(results) == 3}
+    return {"studies": results, "errors": errors, "complete": len(results) == len(requested_audiences), "requested_audiences": requested_audiences}
 
 
 @router.get("/demo")
