@@ -15,7 +15,8 @@ export default function EditorialPage(){
  const [status,setStatus]=useState("in_review"),[rows,setRows]=useState<StudyRow[]>([]),[selected,setSelected]=useState<StudyDetail|null>(null);
  const [images,setImages]=useState<ImageRow[]>([]),[imagePreviews,setImagePreviews]=useState<Record<number,string>>({}),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[comment,setComment]=useState("");
  const [currentUser,setCurrentUser]=useState<CurrentUser|null>(null);
- const isTestAdmin=currentUser?.email?.toLowerCase()==="lrrebello@gmail.com";\n const canManageStudies=Boolean(currentUser?.roles?.some(role=>role==="editor_admin"||role==="superadmin"));
+ const isTestAdmin=currentUser?.email?.toLowerCase()==="lrrebello@gmail.com";
+ const canManageStudies=Boolean(currentUser?.roles?.some(role=>role==="editor_admin"||role==="superadmin"));
  const load=useCallback(async()=>{const r=await apiFetch(`/api/v1/editorial/queue?status=${status}`);const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao carregar fila editorial.");setRows(d);},[status]);
  useEffect(()=>{if(!getAccessToken()){window.location.replace("/login");return;}apiFetch("/api/v1/auth/me").then(r=>r.ok?r.json():null).then(d=>setCurrentUser(d)).catch(()=>setCurrentUser(null));load().catch(e=>setError(e.message));},[load]);
  useEffect(()=>{let cancelled=false;const urls:string[]=[];(async()=>{const entries=await Promise.all(images.map(async img=>{try{const response=await apiFetch(img.public_url);if(!response.ok)return [img.id,""] as const;const url=URL.createObjectURL(await response.blob());urls.push(url);return [img.id,url] as const;}catch{return [img.id,""] as const;}}));if(!cancelled)setImagePreviews(Object.fromEntries(entries.filter(([,url])=>url)));})();return()=>{cancelled=true;urls.forEach(url=>URL.revokeObjectURL(url));};},[images]);
