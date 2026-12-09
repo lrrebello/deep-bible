@@ -291,7 +291,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
 def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
     row=db.execute(text("SELECT created_by,status FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
-    if row["status"]!="published" and row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+    if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Acesso não autorizado.")
     rows=db.execute(text("SELECT id,scene_index,title,storage_filename,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
     return [{**dict(x), "public_url": "/api/v1/admin/images/files/" + x["storage_filename"]} for x in rows]

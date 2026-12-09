@@ -75,6 +75,7 @@ def test_cloudflare_config_roundtrip_and_generation(client, make_user, monkeypat
     assert owner_preview.status_code == 200 and owner_preview.content.startswith(bytes([137, 80, 78, 71]))
     stranger = make_user()
     assert client.get(preview_url, headers=stranger["headers"]).status_code == 403
+    assert client.get(f"/api/v1/admin/images/studies/{sid}", headers=stranger["headers"]).status_code == 403
 
     # imagem pendente não aparece na biblioteca; aprovada aparece (somente em estudo publicado)
     with SessionLocal() as db:
