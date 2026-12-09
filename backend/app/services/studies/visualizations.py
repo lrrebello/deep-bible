@@ -95,7 +95,7 @@ def build_visualizations(study: dict) -> dict:
         "status": "available" if map_points else ("unverified" if unresolved else "no_places_identified"),
         "title": "Lugares relacionados ao estudo",
         "description": "Os marcadores usam coordenadas de uma base geográfica editorial. Pontos territoriais não são unidos por linhas; fronteiras e áreas de influência exigem camadas históricas específicas.",
-        "route_is_schematic": False,
+        "route_is_schematic": bool(map_points) and all(point["id"] in {"antioch-syria", "seleucia", "salamis", "paphos", "perga", "pisidian-antioch", "iconium", "lystra", "derbe"} for point in map_points),
         "points": map_points,
         "unresolved_places": unresolved,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
