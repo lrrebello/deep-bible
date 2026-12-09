@@ -50,7 +50,7 @@ def _parse_json_response(content: str) -> dict:
 
 @router.post("/generate-set")
 def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
-    """Gera as três modalidades de forma independente, preservando revisão e publicação por versão."""
+    """Gera somente as modalidades solicitadas, cada uma como estudo independente."""
     results = []
     errors = []
     allowed_audiences = {"child", "youth", "adult"}
