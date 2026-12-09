@@ -47,6 +47,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [globalTimeline, setGlobalTimeline] = useState<any>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
+  const [timelineView, setTimelineView] = useState<"detailed" | "compact">("detailed");
+  const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
@@ -121,7 +123,43 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             {timelineError && <p className="notice">{timelineError}</p>}
             {!timelineLoading && !timelineError && globalTimeline && <>
               {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
-              <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+              <div className="timeline-view-switch" role="group" aria-label="Modo de visualização da linha do tempo">
+                <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Detalhada</button>
+                <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Compacta</button>
+              </div>
+              {timelineView === "compact" ? <>
+                <div className="compact-timeline">
+                  {(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+                    const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
+                    if (!events.length) return null;
+                    const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
+                    return <section className={"compact-timeline-era " + (hasMatch ? "has-current-event" : "")} key={era.id}>
+                      <div className="compact-timeline-era-heading"><span>{String(eraIndex+1).padStart(2,"0")}</span><div><strong>{era.title}</strong><small>{era.period}</small></div></div>
+                      <div className="compact-timeline-track-wrap"><div className="compact-timeline-track">
+                        {events.map((event:any) => {
+                          const active=highlightedTimelineIds.has(event.id);
+                          const selected=selectedCompactEventId===event.id;
+                          return <button type="button" key={event.id} className={"compact-timeline-point " + (active ? "is-current " : "") + (selected ? "is-selected" : "")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
+                            <span className="compact-timeline-dot"/><small>{event.date_label}</small><strong>{event.title}</strong>
+                          </button>;
+                        })}
+                      </div></div>
+                    </section>;
+                  })}
+                </div>
+                {(() => {
+                  const selected=timelineEvents.find((event:any)=>event.id===selectedCompactEventId);
+                  if (!selected) return <p className="compact-timeline-hint">Selecione um acontecimento na linha para consultar sua descrição, referências e estimativas.</p>;
+                  return <article className="compact-timeline-detail">
+                    <div className="compact-timeline-detail-heading"><div><small>ACONTECIMENTO SELECIONADO</small><h4>{selected.title}</h4></div><button type="button" onClick={()=>setSelectedCompactEventId("")} aria-label="Fechar detalhes">×</button></div>
+                    <p className="compact-timeline-detail-date">{selected.date_label}</p><p>{selected.description}</p>
+                    {selected.references?.length>0 && <small><strong>Referências bíblicas:</strong> {selected.references.join(" · ")}</small>}
+                    {selected.sources?.length>0 && <small><strong>Base cronológica:</strong> {selected.sources.join(" · ")}</small>}
+                    {selected.dating_explanation && <p>{selected.dating_explanation}</p>}
+                    {selected.chronology_steps?.length>0 && <ol>{selected.chronology_steps.map((step:any,index:number)=><li key={index}><strong>{step.label}</strong><span>{step.duration}</span><small><b>Base bíblica:</b> {step.basis}</small><p>{step.note}</p></li>)}</ol>}
+                  </article>;
+                })()}
+              </> : <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
                 const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
                 const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
                 return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
@@ -144,7 +182,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     </article>;
                   })}</div>
                 </details>;
-              })}</div>
+              })}</div>}
               <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
             </>}
           </section>}
