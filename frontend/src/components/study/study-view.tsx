@@ -135,6 +135,11 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                         <h4>{event.title}</h4><p>{event.description}</p>
                         {event.references?.length>0 && <small><strong>Referências bíblicas:</strong> {event.references.join(" · ")}</small>}
                         {event.sources?.length>0 && <small className="global-timeline-source"><strong>Base cronológica:</strong> {event.sources.join(" · ")}</small>}
+                        {(event.chronology_steps?.length>0 || event.dating_explanation) && <details className="global-timeline-event-details">
+                          <summary>Como reconstruímos esta sequência?</summary>
+                          {event.dating_explanation && <p>{event.dating_explanation}</p>}
+                          {event.chronology_steps?.length>0 && <ol>{event.chronology_steps.map((step:any,index:number)=><li key={index}><strong>{step.label}</strong><span>{step.duration}</span><small><b>Base bíblica:</b> {step.basis}</small><p>{step.note}</p></li>)}</ol>}
+                        </details>}
                       </div>
                     </article>;
                   })}</div>
