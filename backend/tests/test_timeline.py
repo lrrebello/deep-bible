@@ -30,7 +30,7 @@ def test_timeline_does_not_invent_absolute_date_for_genesis_origins():
 
 def test_disputed_exodus_date_is_explicitly_labelled():
     event = next(item for item in EVENTS if item["id"] == "exodus")
-    assert event["precision"] == "disputed"
+    assert event["precision"] == "approximate_disputed"
     assert "1446" in event["date_label"] and "1260" in event["date_label"]
 
 def test_public_timeline_api_returns_global_history(client):
@@ -40,3 +40,23 @@ def test_public_timeline_api_returns_global_history(client):
     assert payload["version"] == "1.0"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
+
+
+def test_timeline_highlights_joshua_entry_into_canaan():
+    timeline = get_global_timeline("Josué 1–5")
+    assert "joshua-entry-canaan" in timeline["highlighted_event_ids"]
+
+
+def test_timeline_highlights_joshua_conquest():
+    timeline = get_global_timeline("Josué 6–24")
+    assert "conquest-canaan" in timeline["highlighted_event_ids"]
+
+
+def test_exodus_event_explains_relative_chronology_of_moses():
+    event = next(item for item in EVENTS if item["id"] == "exodus")
+    steps = event["chronology_steps"]
+    labels = [step["label"] for step in steps]
+    assert "Moisés foge para Midiã" in labels
+    assert "Moisés em Midiã" in labels
+    assert "Jornada de Israel pelo deserto" in labels
+    assert any("430 anos" in step["duration"] for step in steps)
