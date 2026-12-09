@@ -137,9 +137,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                         const active=highlightedTimelineIds.has(event.id);
                         const selected=selectedCompactEventId===event.id;
                         return <button type="button" key={event.id} title={era.title + " — " + event.title} className={"compact-timeline-point " + (active ? "is-current " : "") + (selected ? "is-selected " : "") + ((eventIndex + eraIndex) % 2 === 0 ? "label-above" : "label-below")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
-                          <span className="compact-timeline-era-label">{era.title}</span>
-                          <small>{event.date_label}</small>
-                          <strong>{event.title}</strong>
+                          <span className="compact-timeline-event-copy"><span className="compact-timeline-era-label">{era.title}</span><small>{event.date_label}</small><strong>{event.title}</strong></span>
                           <span className="compact-timeline-dot"/>
                         </button>;
                       });
