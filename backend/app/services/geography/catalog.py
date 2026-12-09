@@ -23,8 +23,32 @@ PAUL_FIRST_JOURNEY = BiblicalRoute(
 )
 
 
+
+# Centros históricos associados à monarquia unida. São pontos de referência,
+# não polígonos de fronteira nem prova de administração direta.
+UNITED_MONARCHY_CONTEXT = BiblicalRoute(
+    id="united-monarchy-context",
+    title="Centros e regiões da monarquia unida",
+    description="Mapa contextual de localidades associadas aos reinados de Davi e Salomão. Os marcadores indicam centros e regiões de referência; não representam fronteiras políticas exatas nem domínio administrativo uniforme.",
+    period="Monarquia unida — cronologia aproximada e debatida",
+    passage_references=["2 Samuel 5–10", "1 Crônicas 18–20", "1 Reis 4", "1 Reis 9–10"],
+    route_is_schematic=False,
+    points=[
+        MapPoint(id="jerusalem", name="Jerusalém", latitude=31.7780, longitude=35.2354, passage="2 Samuel 5; 1 Reis 2–3", note="Capital política e religiosa da monarquia.", location_confidence="high"),
+        MapPoint(id="hebron", name="Hebrom", latitude=31.5326, longitude=35.0998, passage="2 Samuel 2:1–4; 5:1–5", note="Centro do governo inicial de Davi sobre Judá.", location_confidence="high"),
+        MapPoint(id="gath", name="Gate", latitude=31.7043, longitude=34.8456, passage="2 Samuel 8:1; 1 Crônicas 18:1", note="Cidade filisteia associada aos conflitos com Davi; identificação arqueológica geralmente relacionada a Tell es-Safi.", location_confidence="approximate"),
+        MapPoint(id="rabbah", name="Rabá dos amonitas", latitude=31.9516, longitude=35.9239, passage="2 Samuel 10–12; 1 Crônicas 19–20", note="Capital amonita, correspondente à região da atual Amã.", location_confidence="high"),
+        MapPoint(id="damascus", name="Damasco", latitude=33.5138, longitude=36.2765, passage="2 Samuel 8:5–6; 1 Crônicas 18:5–6", note="Centro arameu relacionado às campanhas de Davi.", location_confidence="high"),
+        MapPoint(id="hamath", name="Hamate", latitude=35.1318, longitude=36.7578, passage="2 Samuel 8:9–10; 1 Reis 8:65", note="Reino ao norte, relacionado às fronteiras e relações diplomáticas da monarquia.", location_confidence="approximate"),
+        MapPoint(id="ezion-geber", name="Eziom-Geber", latitude=29.5461, longitude=34.9708, passage="1 Reis 9:26; 2 Crônicas 8:17", note="Porto associado às expedições marítimas no reinado de Salomão; identificação arqueológica e localização exata são debatidas.", location_confidence="disputed"),
+        MapPoint(id="gaza", name="Gaza", latitude=31.5017, longitude=34.4668, passage="1 Reis 4:24", note="Referência ao limite ocidental da esfera de influência descrita no reinado de Salomão.", location_confidence="high"),
+        MapPoint(id="tiphsah", name="Tifsa", latitude=35.1150, longitude=38.0000, passage="1 Reis 4:24", note="Limite setentrional/oriental da esfera descrita; a identificação exata da Tifsa mencionada é debatida.", location_confidence="disputed"),
+    ],
+)
+
+
 def list_routes():
-    return [PAUL_FIRST_JOURNEY]
+    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT]
 
 
 def get_route(route_id: str):
