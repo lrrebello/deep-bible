@@ -14,7 +14,13 @@ from app.api.v1.editorial import router as editorial_router, image_router
 from app.api.v1.timeline import router as timeline_router
 
 app = FastAPI(title=settings.app_name, description="Estudos bíblicos, biblioteca e central editorial.", version="0.5.0")
-origins = [settings.frontend_origin, "http://127.0.0.1:3000"]
+# TEMPORÁRIO: origem externa liberada para a revisão visual e funcional.
+# Remover esta entrada ao concluir a inspeção externa e voltar ao acesso restrito.
+origins = [
+    settings.frontend_origin,
+    "http://127.0.0.1:3000",
+    "http://adjesuspn.hopto.org:3000",
+]
 app.add_middleware(
     CORSMiddleware, allow_origins=origins,
     allow_origin_regex=r"^https?://(?:localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):3000$",
