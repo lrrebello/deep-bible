@@ -61,8 +61,8 @@ EVENTS: list[dict[str, Any]] = [
 {"id":"oxford","era_id":"moderna","order":350,"title":"Movimento de Oxford","year":1833,"date_label":"A partir de 1833 d.C.","precision":"well_attested","description":"Movimento de renovação anglicana que buscou recuperar aspectos da tradição histórica da Igreja.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History."]},
 {"id":"wesley","era_id":"moderna","order":355,"title":"Experiência religiosa de John Wesley em Aldersgate","year":1738,"date_label":"1738 d.C.","precision":"well_attested","description":"Experiência de Wesley em Aldersgate, frequentemente considerada marco em sua trajetória espiritual e no desenvolvimento do metodismo.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History; Christian History Institute, Important Events Chronological Listing."]},
 {"id":"fundamentals","era_id":"moderna","order":360,"title":"Publicação de The Fundamentals","year":1910,"date_label":"1910–1915 d.C.","precision":"well_attested","description":"Série de ensaios que se tornou referência na história do fundamentalismo protestante e dos debates teológicos modernos.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History."]},
-{"id":"azusa","era_id":"contemporanea","order":365,"title":"Avivamento da Rua Azusa","year":1906,"date_label":"1906 d.C.","precision":"well_attested","description":"Reuniões de avivamento em Los Angeles associadas ao desenvolvimento do movimento pentecostal moderno e à sua expansão internacional.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History; The Christian History Timeline."]},
-{"id":"edinburgh","era_id":"contemporanea","order":366,"title":"Conferência Missionária de Edimburgo","year":1910,"date_label":"1910 d.C.","precision":"well_attested","description":"Conferência missionária internacional realizada na Escócia, importante marco do movimento missionário protestante e do movimento ecumênico moderno.","references":[],"ranges":[],"sources":["The Christian History Timeline, Christian History Institute."]},
+{"id":"azusa","era_id":"moderna","order":365,"title":"Avivamento da Rua Azusa","year":1906,"date_label":"1906 d.C.","precision":"well_attested","description":"Reuniões de avivamento em Los Angeles associadas ao desenvolvimento do movimento pentecostal moderno e à sua expansão internacional.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History; The Christian History Timeline."]},
+{"id":"edinburgh","era_id":"moderna","order":366,"title":"Conferência Missionária de Edimburgo","year":1910,"date_label":"1910 d.C.","precision":"well_attested","description":"Conferência missionária internacional realizada na Escócia, importante marco do movimento missionário protestante e do movimento ecumênico moderno.","references":[],"ranges":[],"sources":["The Christian History Timeline, Christian History Institute."]},
 {"id":"barmen","era_id":"contemporanea","order":370,"title":"Declaração de Barmen","year":1934,"date_label":"1934 d.C.","precision":"well_attested","description":"Declaração da Igreja Confessante na Alemanha contra a subordinação da Igreja à ideologia nacional-socialista.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History."]},
 {"id":"vatican-ii","era_id":"contemporanea","order":380,"title":"Concílio Vaticano II","year":1962,"date_label":"1962–1965 d.C.","precision":"well_attested","description":"Concílio que promoveu mudanças importantes na Igreja Católica Romana e em suas relações com o mundo e outras tradições cristãs.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History."]}
 ]
@@ -85,12 +85,14 @@ def extract_books(label: str | None):
                 found.append((canonical,int(m.group(1)) if m.group(1) else None)); break
     return found
 def get_global_timeline(passage_label: str | None = None):
+    era_order = {era["id"]: index for index, era in enumerate(ERAS)}
+    events = sorted(EVENTS, key=lambda event: (era_order[event["era_id"]], event["year"] if event["year"] is not None else -10**9, event["order"]))
     books=extract_books(passage_label); highlighted=[]
-    for event in EVENTS:
+    for event in events:
         for book, chapter in books:
             for ref in event["ranges"]:
                 if norm(ref[0]) == book and (chapter is None or ref[1] <= chapter <= ref[2]):
                     highlighted.append(event["id"]); break
             if event["id"] in highlighted: break
-    return {"version":"1.0","eras":ERAS,"events":EVENTS,"highlighted_event_ids":highlighted,"passage_label":passage_label,
+    return {"version":"1.0","eras":ERAS,"events":events,"highlighted_event_ids":highlighted,"passage_label":passage_label,
     "dating_note":"Datas a.C. e d.C. são apresentadas sem ano zero. Datas aproximadas, alternativas e não estabelecidas são identificadas explicitamente. A cronologia é uma ferramenta de orientação, não uma afirmação de certeza onde as fontes divergem."}
