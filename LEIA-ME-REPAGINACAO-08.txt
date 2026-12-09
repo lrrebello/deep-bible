@@ -1,0 +1,41 @@
+BÍBLIA EM PROFUNDIDADE — ATUALIZAÇÃO 08
+Repaginação, etapa 2: cabeçalho compacto e seletor de passagem recolhível
+
+O QUE MUDA
+- Cabeçalho de uma linha (marca, conta do usuário, Central Editorial e Administração
+  só aparecem para quem tem esses papéis). No celular vira um botão "Menu".
+- A grande área de apresentação (hero) foi removida; o seletor aparece logo no início.
+- Depois que o estudo é gerado/recuperado, o seletor recolhe e aparece uma faixa:
+  "PASSAGEM  Gênesis 1:1–3  Tradução  [Alterar passagem]".
+- "Alterar passagem" reabre o seletor completo com a seleção anterior preservada.
+- Nada foi removido do seletor. Backend, banco e .env não são alterados.
+- O link "Biblioteca" está preparado, mas oculto até a etapa 4 (a página ainda não existe).
+
+INSTALAÇÃO
+1. Extraia este ZIP em qualquer pasta.
+2. Abra um terminal NA PASTA DO PROJETO:
+     cd ~/Projetos/biblia-em-profundidade
+3. Execute (ajuste o caminho de onde extraiu):
+     bash ~/Downloads/ATUALIZACAO-REPAGINACAO-08/APLICAR-ATUALIZACAO-REPAGINACAO-08.sh
+4. Reinicie o frontend:
+     cd ~/Projetos/biblia-em-profundidade/frontend
+     npm run dev
+   (o backend não precisa ser reiniciado)
+
+COMO DESFAZER
+O instalador cria um backup em backups/repaginacao-08-DATA e imprime o comando
+"bash .../REVERTER.sh" que restaura os arquivos originais.
+
+ARQUIVOS
+ frontend/src/app/page.tsx                          (alterado)
+ frontend/src/app/globals.css                       (alterado: estilos novos no final)
+ frontend/src/components/layout/app-header.tsx      (novo)
+ frontend/src/components/bible/passage-summary-bar.tsx (novo)
+
+O QUE TESTAR
+1. Página inicial: o seletor aparece logo abaixo do cabeçalho compacto.
+2. Escolha passagem, carregue o texto e gere o estudo: o seletor recolhe e surge a faixa.
+3. Clique em "Alterar passagem": o seletor volta com os trechos que você tinha.
+4. Entre com uma conta comum: não deve aparecer Central Editorial nem Administração.
+   Com revisor/administrador editorial: aparece Central Editorial. Com administrador geral: aparecem os dois.
+5. No celular (ou janela estreita): botão Menu abre os links; a faixa da passagem ocupa a largura toda.

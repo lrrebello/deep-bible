@@ -31,21 +31,82 @@ def _audit(db: Session, actor_id: int, action: str, entity_type: str, entity_id:
 
 
 @router.get("/studies")
-def list_published_studies(q: str | None = Query(default=None, max_length=120), limit: int = Query(default=30, ge=1, le=100), offset: int = Query(default=0, ge=0), db: Session = Depends(get_db)):
+def list_published_studies(
+    q: str | None = Query(default=None, max_length=120),
+    book_id: int | None = Query(default=None, ge=1),
+    testament: str | None = Query(default=None, pattern="^(AT|NT)$"),
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """Galeria pública: somente estudos publicados e compartilhados (não exige login).
+
+    Devolve um resumo leve de cada estudo; o conteúdo completo vem de /studies/{id}.
+    """
     rows = db.execute(text("""
         SELECT s.id, s.title, s.passage_label, s.published_at, s.updated_at,
-               sr.version_number, sr.content
+               sr.version_number,
+               sr.content->>'subtitle' AS subtitle,
+               left(sr.content->>'summary', 400) AS summary,
+               COALESCE(sr.content->>'translation', v.name) AS translation,
+               (SELECT COALESCE(array_agg(DISTINCT b.name), '{}') FROM study_passages sp
+                  JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS books
         FROM shared_studies s
+        LEFT JOIN bible_versions v ON v.id=s.version_id
         LEFT JOIN LATERAL (
             SELECT version_number, content FROM study_revisions
             WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
         ) sr ON TRUE
         WHERE s.status='published' AND s.visibility='shared'
-          AND (:q IS NULL OR s.title ILIKE '%' || :q || '%' OR s.passage_label ILIKE '%' || :q || '%')
+          AND (CAST(:q AS text) IS NULL OR s.title ILIKE '%' || CAST(:q AS text) || '%' OR s.passage_label ILIKE '%' || CAST(:q AS text) || '%')
+          AND ((CAST(:book AS bigint) IS NULL AND CAST(:testament AS text) IS NULL) OR EXISTS (
+                SELECT 1 FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
+                WHERE sp.study_id=s.id
+                  AND (CAST(:book AS bigint) IS NULL OR sp.book_id=CAST(:book AS bigint))
+                  AND (CAST(:testament AS text) IS NULL OR b.testament=CAST(:testament AS text))))
         ORDER BY s.published_at DESC NULLS LAST, s.id DESC
         LIMIT :limit OFFSET :offset
-    """), {"q": q, "limit": limit, "offset": offset}).mappings().all()
+    """), {"q": q.strip() if q and q.strip() else None, "book": book_id, "testament": testament, "limit": limit, "offset": offset}).mappings().all()
     return [dict(row) for row in rows]
+
+
+@router.get("/my-studies")
+def list_my_studies(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                    user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Estudos criados pelo usuário logado, em qualquer estado (rascunho, em revisão, publicado...)."""
+    rows = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, s.status, s.visibility, s.created_at, s.updated_at, s.published_at,
+               sr.version_number, sr.content->>'subtitle' AS subtitle, left(sr.content->>'summary', 400) AS summary,
+               COALESCE(sr.content->>'translation', v.name) AS translation
+        FROM shared_studies s
+        LEFT JOIN bible_versions v ON v.id=s.version_id
+        LEFT JOIN LATERAL (
+            SELECT version_number, content FROM study_revisions
+            WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
+        ) sr ON TRUE
+        WHERE s.created_by=:user
+        ORDER BY s.updated_at DESC, s.id DESC
+        LIMIT :limit OFFSET :offset
+    """), {"user": user["id"], "limit": limit, "offset": offset}).mappings().all()
+    return [dict(row) for row in rows]
+
+
+@router.get("/my-studies/{study_id}")
+def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Abre um estudo do próprio usuário (inclusive rascunhos privados). Nunca expõe estudos de terceiros."""
+    row = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, s.status, s.visibility, s.published_at,
+               sr.version_number, sr.content, sr.generated_by_model, sr.generation_metadata
+        FROM shared_studies s
+        JOIN LATERAL (
+            SELECT version_number, content, generated_by_model, generation_metadata
+            FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
+        ) sr ON TRUE
+        WHERE s.id=:id AND s.created_by=:user
+    """), {"id": study_id, "user": user["id"]}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo não encontrado.")
+    return dict(row)
 
 
 @router.get("/studies/{study_id}")
@@ -63,6 +124,21 @@ def get_published_study(study_id: int, db: Session = Depends(get_db)):
     if not row:
         raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
     return dict(row)
+
+
+@router.get("/studies/{study_id}/images")
+def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
+    """Imagens APROVADAS de um estudo publicado (público). Imagens pendentes ou rejeitadas nunca aparecem aqui."""
+    published = db.execute(text("SELECT 1 FROM shared_studies WHERE id=:id AND status='published' AND visibility='shared'"),
+                           {"id": study_id}).scalar()
+    if not published:
+        raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
+    rows = db.execute(text("""
+        SELECT DISTINCT ON (scene_index) id, scene_index, title, public_url
+        FROM study_images WHERE study_id=:id AND status='approved'
+        ORDER BY scene_index, reviewed_at DESC NULLS LAST, id DESC
+    """), {"id": study_id}).mappings().all()
+    return [dict(row) for row in rows]
 
 
 @router.post("/studies/lookup")

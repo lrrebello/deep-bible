@@ -1,0 +1,38 @@
+BÍBLIA EM PROFUNDIDADE — ATUALIZAÇÃO 10
+Geração de imagens com Cloudflare (cota gratuita) e ilustrações aprovadas no estudo
+
+O QUE MUDA
+- Painel de imagens (/admin/imagens): novo seletor de provedor. Além do Google Gemini, agora existe
+  Cloudflare Workers AI (modelo FLUX.1 schnell). Campos: Account ID e Token de API. Botão "Testar conexão".
+- A chave (e o Account ID) ficam criptografados no banco, como já era com o Gemini. Nada vai para o código/GitHub.
+- Só existe UMA configuração de imagens: ao trocar de provedor a chave anterior é substituída
+  (anote a chave do Gemini se quiser voltar a usá-la).
+- Correção: o backend lia o campo "image_prompt", que o estudo não tem. Agora usa a descrição da cena
+  + o "image_brief" (direção de arte escrita pela IA do estudo), então a imagem acompanha o estudo.
+- Imagens aprovadas na Central Editorial aparecem nas "Cenas e elementos visuais" do Infográfico dos estudos
+  PUBLICADOS (público). Pendentes ou rejeitadas nunca aparecem. Rótulo: ilustração por IA, não é evidência histórica.
+- Botão da Central Editorial agora diz "Gerar imagem" (serve para qualquer provedor).
+- Sem migração de banco. Sem mexer em .env. O pacote inclui tudo das atualizações 08 e 09 (pode aplicar sem elas).
+
+COMO CRIAR AS CREDENCIAIS NO CLOUDFLARE
+1. Entre em dash.cloudflare.com (conta gratuita). Account ID: aparece na página inicial da conta / barra lateral direita.
+2. Workers AI -> "Use REST API" -> "Create a Workers AI API Token" (permissão Workers AI). Copie o token.
+
+INSTALAÇÃO
+1. Extraia o ZIP.
+2. cd ~/Projetos/biblia-em-profundidade
+3. bash ~/Downloads/ATUALIZACAO-IMAGENS-10/APLICAR-ATUALIZACAO-IMAGENS-10.sh
+4. Reinicie o BACKEND e depois o frontend (npm run dev).
+
+COMO DESFAZER
+bash backups/imagens-10-DATA/REVERTER.sh (caminho impresso ao final).
+
+O QUE TESTAR
+1. Entre como superadmin -> /admin/imagens: escolha Cloudflare, cole Account ID e token, marque "Ativar", Salvar, Testar conexão.
+2. Central Editorial -> abra um estudo -> "Gerar imagem" em uma cena. A imagem sai quadrada e pendente.
+3. Aprove a imagem (revisor diferente do autor), publique o estudo e abra em /biblioteca -> Infográfico:
+   a ilustração aparece na cena correspondente.
+4. Se der erro 401: confira Account ID/token. Erro 429: cota diária esgotada (renova 00:00 UTC).
+5. Os modelos FLUX.2 do Cloudflare exigem outro formato de envio e não foram incluídos nesta versão.
+
+PENDENTE PARA A PRÓXIMA ETAPA: o modelo visual do infográfico (layout do seu exemplo com textos do estudo).

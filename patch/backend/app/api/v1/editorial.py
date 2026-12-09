@@ -9,6 +9,7 @@ from app.core.security import get_current_user, require_permission
 from app.db.session import get_db
 from app.services.ai.crypto import decrypt_secret, encrypt_secret
 from app.services.images.gemini import generate_gemini_image
+from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflare_image
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -22,8 +23,12 @@ class RevisionPayload(BaseModel):
     content: dict
     change_summary: str = Field(min_length=3, max_length=1000)
 
+IMAGE_PROVIDERS = {"google_gemini": "Google Gemini Nano Banana", "cloudflare": "Cloudflare Workers AI (FLUX)"}
+
 class ImageConfigPayload(BaseModel):
+    provider: str = Field(default="google_gemini", pattern=r"^(google_gemini|cloudflare)$")
     api_key: str | None = Field(default=None, max_length=500)
+    account_id: str | None = Field(default=None, max_length=64)
     model_name: str = Field(default="gemini-3.1-flash-image", min_length=3, max_length=100)
     active: bool = True
     clear_api_key: bool = False
@@ -147,29 +152,92 @@ def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:
     db.commit()
     return {"study_id":study_id,"status":"published","visibility":"shared"}
 
+def _pack_credentials(provider: str, api_key: str, account_id: str | None) -> str:
+    """Cloudflare precisa de Account ID + token; ambos ficam juntos no mesmo campo criptografado."""
+    return f"{(account_id or '').strip()}|{api_key.strip()}" if provider == "cloudflare" else api_key.strip()
+
+def _unpack_credentials(provider: str, plain: str) -> tuple[str | None, str]:
+    if provider == "cloudflare":
+        account, _, token = plain.partition("|")
+        return account, token
+    return None, plain
+
+def _load_image_config(db: Session):
+    return db.execute(text("SELECT provider_slug,model_name,active,encrypted_api_key,updated_at FROM image_provider_configs WHERE id=1")).mappings().first()
+
+def _run_provider(provider: str, plain_credentials: str, model_name: str, prompt: str, aspect_ratio: str) -> bytes:
+    account, token = _unpack_credentials(provider, plain_credentials)
+    if provider == "cloudflare":
+        return generate_cloudflare_image(account or "", token, model_name, prompt)
+    return generate_gemini_image(token, model_name, prompt, aspect_ratio)
+
+def _image_extension(data: bytes) -> str:
+    if data[:8] == b"\x89PNG\r\n\x1a\n": return "png"
+    if data[:3] == b"\xff\xd8\xff": return "jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP": return "webp"
+    raise RuntimeError("O provedor retornou um formato de imagem inesperado.")
+
 @image_router.get("/config")
 def image_config(user=Depends(require_permission("ai.manage")),db:Session=Depends(get_db)):
-    row=db.execute(text("SELECT model_name,active,encrypted_api_key,updated_at FROM image_provider_configs WHERE id=1")).mappings().first()
-    return {"provider":"Google Gemini Nano Banana","model_name":row["model_name"] if row else "gemini-3.1-flash-image",
+    row=_load_image_config(db)
+    provider=row["provider_slug"] if row and row["provider_slug"] in IMAGE_PROVIDERS else "google_gemini"
+    account_id=None
+    if row and row["encrypted_api_key"] and provider=="cloudflare":
+        try: account_id=_unpack_credentials(provider,decrypt_secret(row["encrypted_api_key"]))[0]
+        except Exception: account_id=None
+    return {"provider":provider,"provider_name":IMAGE_PROVIDERS[provider],
+            "model_name":row["model_name"] if row else "gemini-3.1-flash-image",
+            "account_id":account_id,"cloudflare_models":CLOUDFLARE_MODELS,
             "active":bool(row and row["active"]),"has_api_key":bool(row and row["encrypted_api_key"]),
             "updated_at":row["updated_at"] if row else None}
 
 @image_router.put("/config")
 def update_image_config(payload:ImageConfigPayload,user=Depends(require_permission("ai.manage")),db:Session=Depends(get_db)):
-    old=db.execute(text("SELECT encrypted_api_key FROM image_provider_configs WHERE id=1")).mappings().first()
+    old=_load_image_config(db)
+    if payload.provider=="cloudflare":
+        if payload.model_name not in CLOUDFLARE_MODELS: raise HTTPException(422,"Modelo Cloudflare não suportado.")
+    same_provider=bool(old and old["provider_slug"]==payload.provider)
+    old_account=None
+    if same_provider and old["encrypted_api_key"]:
+        try: old_account,old_token=_unpack_credentials(payload.provider,decrypt_secret(old["encrypted_api_key"]))
+        except Exception: old_account,old_token=None,""
+    else: old_token=""
+    new_token=(payload.api_key or "").strip()
     if payload.clear_api_key: key=None
-    elif payload.api_key and payload.api_key.strip(): key=encrypt_secret(payload.api_key.strip())
-    else: key=old["encrypted_api_key"] if old else None
-    if payload.active and not key: raise HTTPException(422,"Informe a chave da API Gemini antes de ativar a geração.")
+    elif new_token or (payload.provider=="cloudflare" and payload.account_id and old_token):
+        token=new_token or old_token
+        account=(payload.account_id or old_account or "").strip()
+        if payload.provider=="cloudflare" and not account: raise HTTPException(422,"Informe o Account ID do Cloudflare.")
+        key=encrypt_secret(_pack_credentials(payload.provider,token,account))
+    elif same_provider and old and old["encrypted_api_key"]: key=old["encrypted_api_key"]
+    else: key=None
+    if payload.active and not key:
+        raise HTTPException(422,"Informe a chave da API do provedor escolhido antes de ativar a geração (ao trocar de provedor, a chave anterior não é reaproveitada).")
     db.execute(text("""
       INSERT INTO image_provider_configs(id,provider_slug,model_name,encrypted_api_key,active,updated_by,updated_at)
-      VALUES(1,'google_gemini',:model,:key,:active,:user,NOW())
-      ON CONFLICT(id) DO UPDATE SET model_name=EXCLUDED.model_name,encrypted_api_key=EXCLUDED.encrypted_api_key,
-       active=EXCLUDED.active,updated_by=EXCLUDED.updated_by,updated_at=NOW()
-    """),{"model":payload.model_name,"key":key,"active":payload.active,"user":user["id"]})
-    _audit(db,user["id"],"images.provider_updated","image_provider",1,{"model":payload.model_name,"active":payload.active})
+      VALUES(1,:provider,:model,:key,:active,:user,NOW())
+      ON CONFLICT(id) DO UPDATE SET provider_slug=EXCLUDED.provider_slug,model_name=EXCLUDED.model_name,
+       encrypted_api_key=EXCLUDED.encrypted_api_key,active=EXCLUDED.active,updated_by=EXCLUDED.updated_by,updated_at=NOW()
+    """),{"provider":payload.provider,"model":payload.model_name,"key":key,"active":payload.active,"user":user["id"]})
+    _audit(db,user["id"],"images.provider_updated","image_provider",1,{"provider":payload.provider,"model":payload.model_name,"active":payload.active})
     db.commit()
-    return {"saved":True,"active":payload.active,"has_api_key":bool(key)}
+    return {"saved":True,"active":payload.active,"has_api_key":bool(key),"provider":payload.provider}
+
+@image_router.post("/test")
+def test_image_provider(user=Depends(require_permission("ai.manage")),db:Session=Depends(get_db)):
+    """Gera uma imagem simples SEM salvar, só para verificar chave, Account ID e limite. Consome uma geração."""
+    config=_load_image_config(db)
+    if not config or not config["encrypted_api_key"]: raise HTTPException(422,"Nenhuma chave de imagens cadastrada.")
+    provider=config["provider_slug"]
+    try:
+        data=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],
+                           "A simple watercolor illustration of an olive tree on a hill at sunrise, no text, no letters.","1:1")
+        _image_extension(data)
+    except Exception as exc:
+        raise HTTPException(502,f"Falha no teste ({IMAGE_PROVIDERS.get(provider,provider)}): {str(exc)[:900]}") from exc
+    _audit(db,user["id"],"images.provider_tested","image_provider",1,{"provider":provider})
+    db.commit()
+    return {"ok":True,"provider":provider,"model":config["model_name"],"bytes":len(data)}
 
 @image_router.post("/studies/{study_id}/generate")
 def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(get_current_user),db:Session=Depends(get_db)):
@@ -185,21 +253,30 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     scenes=content.get("visual_scenes") or content.get("visualizations",{}).get("visual_scenes") or []
     if payload.scene_index>=len(scenes): raise HTTPException(422,"Cena não encontrada no estudo.")
     scene=scenes[payload.scene_index]
-    description=payload.prompt_override or scene.get("image_prompt") or scene.get("description") or scene.get("title","Cena bíblica")
-    prompt=("Crie uma ilustração histórica e respeitosa para um aplicativo de estudo bíblico. "
-      "Não inclua letras, palavras, versículos, legendas, mapas, símbolos denominacionais ou texto na imagem. "
-      "Não apresente como fotografia documental. Evite anacronismos. Composição editorial cinematográfica, "
-      "detalhada e visualmente coerente. Descrição da cena: "+str(description))
-    config=db.execute(text("SELECT model_name,encrypted_api_key,active FROM image_provider_configs WHERE id=1")).mappings().first()
+    brief=str(scene.get("image_brief") or scene.get("image_prompt") or "").strip()
+    base_description=str(scene.get("description") or scene.get("title") or "Cena bíblica").strip()
+    description=payload.prompt_override or (f"{base_description} Direção de arte: {brief}" if brief else base_description)
+    config=_load_image_config(db)
     if not config or not config["active"] or not config["encrypted_api_key"]:
-        raise HTTPException(503,"O gerador Gemini ainda não foi configurado pelo administrador.")
+        raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
+    provider=config["provider_slug"]
+    if provider=="cloudflare":
+        prompt=("Respectful historical editorial illustration for a Bible study app, ancient Near East setting, "
+          "avoid anachronisms, not a photograph. Absolutely no text, letters, words, captions or maps in the image. "
+          "Scene: "+str(description))[:2000]
+    else:
+        prompt=("Crie uma ilustração histórica e respeitosa para um aplicativo de estudo bíblico. "
+          "Não inclua letras, palavras, versículos, legendas, mapas, símbolos denominacionais ou texto na imagem. "
+          "Não apresente como fotografia documental. Evite anacronismos. Composição editorial cinematográfica, "
+          "detalhada e visualmente coerente. Descrição da cena: "+str(description))
     try:
-        image_bytes=generate_gemini_image(decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
+        image_bytes=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
+        extension=_image_extension(image_bytes)
     except Exception as exc:
-        raise HTTPException(502,f"Falha ao gerar imagem no Gemini: {str(exc)[:900]}") from exc
+        raise HTTPException(502,f"Falha ao gerar imagem ({IMAGE_PROVIDERS.get(provider,provider)}): {str(exc)[:900]}") from exc
     root=Path(__file__).resolve().parents[3] / "storage" / "study-images"
     root.mkdir(parents=True,exist_ok=True)
-    filename=f"study-{study_id}-scene-{payload.scene_index}-{__import__('secrets').token_hex(8)}.png"
+    filename=f"study-{study_id}-scene-{payload.scene_index}-{__import__('secrets').token_hex(8)}.{extension}"
     (root/filename).write_bytes(image_bytes)
     url=f"/study-images/{filename}"
     image_id=db.execute(text("""
