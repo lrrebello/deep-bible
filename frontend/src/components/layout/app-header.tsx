@@ -52,7 +52,8 @@ export function AppHeader() {
         <span className="brand-mark">✦</span>
         <span className="brand-text"><strong>Bíblia em Profundidade</strong><small>ESTUDO · HISTÓRIA · TEOLOGIA</small></span>
       </Link>
-      <ThemeToggle />\n      <button type="button" className="header-menu-button" aria-expanded={menuOpen} aria-controls="header-nav" onClick={() => setMenuOpen((open) => !open)}>
+      <ThemeToggle />
+      <button type="button" className="header-menu-button" aria-expanded={menuOpen} aria-controls="header-nav" onClick={() => setMenuOpen((open) => !open)}>
         {menuOpen ? "Fechar" : "Menu"}
       </button>
       <nav id="header-nav" className={menuOpen ? "header-nav open" : "header-nav"} aria-label="Navegação principal">
