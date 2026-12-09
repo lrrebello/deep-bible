@@ -47,6 +47,22 @@ def _parse_json_response(content: str) -> dict:
     return data
 
 
+@router.post("/generate-set")
+def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+    """Gera as três modalidades de forma independente, preservando revisão e publicação por versão."""
+    results = []
+    errors = []
+    for audience in ("child", "youth", "adult"):
+        variant = payload.model_copy(update={"audience_age_group": audience})
+        try:
+            results.append(generate_study(variant, user, db))
+        except HTTPException as exc:
+            errors.append({"audience_age_group": audience, "status_code": exc.status_code, "detail": exc.detail})
+    if not results:
+        raise HTTPException(status_code=502, detail={"message": "Nenhuma modalidade pôde ser gerada.", "errors": errors})
+    return {"studies": results, "errors": errors, "complete": len(results) == 3}
+
+
 @router.get("/demo")
 def demo_study():
     return get_demo_study()
