@@ -124,9 +124,10 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     try {
       const label = passages.map(formatPassage).join("; ");
       const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: audienceAgeGroup, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
-      const response = await apiFetch("/api/v1/studies/generate", { method: "POST", body: JSON.stringify(body) });
+      const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Não foi possível gerar o estudo.");
+      if (!data.studies?.length) throw new Error("Nenhuma modalidade foi gerada.");
       setGeneratedStudy(data);
       onStudyGenerated?.(data);
     } catch (error) { setGenerationError(error instanceof Error ? error.message : "Erro ao solicitar o estudo."); }
@@ -146,7 +147,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
             <option value="youth">Jovem · Adolescentes e jovens</option>
             <option value="adult">Adulto · Estudo completo</option>
           </select>
-          <small>O conteúdo, a linguagem e a direção das ilustrações serão adaptados a esse perfil.</small>
+          <small>A solicitação gera as três modalidades: infantil, jovem e adulto. Cada uma terá revisão independente.</small>
         </div>
         <div className="bible-form-grid">
           <div className="bible-field"><label>Testamento</label><div className="bible-toggle"><button type="button" className={testament === "AT" ? "selected" : ""} onClick={() => { setTestament("AT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "AT"); if (first) changeBook(String(first.id)); }}>Antigo Testamento</button><button type="button" className={testament === "NT" ? "selected" : ""} onClick={() => { setTestament("NT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "NT"); if (first) changeBook(String(first.id)); }}>Novo Testamento</button></div></div>
