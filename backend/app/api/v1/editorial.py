@@ -82,7 +82,7 @@ def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depen
       FROM shared_studies s LEFT JOIN app_users u ON u.id=s.created_by
       LEFT JOIN LATERAL (SELECT * FROM study_revisions WHERE study_id=s.id
                          ORDER BY version_number DESC LIMIT 1) r ON TRUE
-      WHERE s.id=:id AND s.deleted_at IS NULL
+      WHERE s.id=:id
     """),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     return dict(row)
@@ -321,7 +321,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     study=db.execute(text("""
       SELECT s.id,s.created_by,s.status,r.content FROM shared_studies s
       JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
-      WHERE s.id=:id
+      WHERE s.id=:id AND s.deleted_at IS NULL
     """),{"id":study_id}).mappings().first()
     if not study: raise HTTPException(404,"Estudo não encontrado.")
     if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
