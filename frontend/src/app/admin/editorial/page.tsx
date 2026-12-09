@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { InfographicSummary } from "@/components/study/infographic-summary";
 
 type StudyRow = {id:number;title:string;passage_label:string;status:string;author:string|null;version_number:number|null;generated_by_model:string|null;updated_at:string;deleted_at?:string|null};
-type StudyDetail = {id:number;title:string;passage_label:string;status:string;author:string|null;revision_id:number;version_number:number;content:any;generated_by_model:string|null;change_summary:string|null};
+type StudyDetail = {id:number;title:string;passage_label:string;status:string;deleted_at?:string|null;author:string|null;revision_id:number;version_number:number;content:any;generated_by_model:string|null;change_summary:string|null};
 type ImageRow = {id:number;scene_index:number;title:string;public_url:string;status:string};
 type CurrentUser = {email:string};
 
