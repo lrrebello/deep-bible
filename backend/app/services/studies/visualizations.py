@@ -1,7 +1,7 @@
 """Converte o estudo aprovado pela IA em dados visuais sem inventar geografia."""
 import re
 import unicodedata
-from app.services.geography.catalog import get_route
+from app.services.geography.catalog import list_routes
 
 
 def _clean(value, limit=500):
@@ -53,21 +53,26 @@ def build_visualizations(study: dict) -> dict:
                          "sequence_only": True})
 
     geography_items = study.get("geography") or []
-    known_route = get_route("paul-first-journey")
     known = {}
-    if known_route:
-        for point in known_route.points:
+    for route in list_routes():
+        for point in route.points:
             known[_key(point.name)] = point
-        aliases = {
-            "antioquia": "Antioquia da Síria", "antioquia da siria": "Antioquia da Síria",
-            "selêucia": "Selêucia", "seleucia": "Selêucia", "salamina": "Salamina",
-            "pafos": "Pafos", "perge": "Perge", "antioquia da pisidia": "Antioquia da Pisídia",
-            "iconio": "Icônio", "listra": "Listra", "derbe": "Derbe",
-        }
-        for alias, canonical in aliases.items():
-            point = next((p for p in known_route.points if _key(p.name) == _key(canonical)), None)
-            if point:
-                known[_key(alias)] = point
+    aliases = {
+        "antioquia": "Antioquia da Síria", "antioquia da siria": "Antioquia da Síria",
+        "selêucia": "Selêucia", "seleucia": "Selêucia", "salamina": "Salamina",
+        "pafos": "Pafos", "perge": "Perge", "antioquia da pisidia": "Antioquia da Pisídia",
+        "iconio": "Icônio", "listra": "Listra", "derbe": "Derbe",
+        "raba": "Rabá dos amonitas", "raba dos amonitas": "Rabá dos amonitas",
+        "rabbah": "Rabá dos amonitas", "amom": "Rabá dos amonitas",
+        "jerusalem": "Jerusalém", "hebron": "Hebrom", "gate": "Gate", "gath": "Gate",
+        "damasco": "Damasco", "damascus": "Damasco", "hamate": "Hamate",
+        "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
+        "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
+    }
+    for alias, canonical in aliases.items():
+        point = known.get(_key(canonical))
+        if point:
+            known[_key(alias)] = point
 
     map_points, unresolved = [], []
     for item in geography_items[:20]:
@@ -89,8 +94,8 @@ def build_visualizations(study: dict) -> dict:
     geography = {
         "status": "available" if map_points else ("unverified" if unresolved else "no_places_identified"),
         "title": "Lugares relacionados ao estudo",
-        "description": "Os pontos exibidos usam coordenadas de uma base geográfica editorial. A linha, quando houver, é esquemática.",
-        "route_is_schematic": True,
+        "description": "Os marcadores usam coordenadas de uma base geográfica editorial. Pontos territoriais não são unidos por linhas; fronteiras e áreas de influência exigem camadas históricas específicas.",
+        "route_is_schematic": False,
         "points": map_points,
         "unresolved_places": unresolved,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
