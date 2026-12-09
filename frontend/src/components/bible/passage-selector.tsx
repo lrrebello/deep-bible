@@ -140,10 +140,6 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       {loadError && <div className="error-banner">{loadError} Confira se a migração do catálogo foi aplicada.</div>}
       {!catalog && !loadError && <p className="loading">Carregando os livros da Bíblia…</p>}
       {catalog && <>
-        <div className="audience-selector">
-          <strong>Conjunto de estudos por público</strong>
-          <small>Uma única solicitação prepara as versões infantil, jovem e adulta. Cada versão terá conteúdo, cenas e revisão editorial próprios.</small>
-        </div>
         <div className="bible-form-grid">
           <div className="bible-field"><label>Testamento</label><div className="bible-toggle"><button type="button" className={testament === "AT" ? "selected" : ""} onClick={() => { setTestament("AT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "AT"); if (first) changeBook(String(first.id)); }}>Antigo Testamento</button><button type="button" className={testament === "NT" ? "selected" : ""} onClick={() => { setTestament("NT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "NT"); if (first) changeBook(String(first.id)); }}>Novo Testamento</button></div></div>
           <div className="bible-field"><label htmlFor="bible-search">Buscar livro</label><input id="bible-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Digite o nome do livro…" /></div>
