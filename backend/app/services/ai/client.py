@@ -25,7 +25,7 @@ STUDY_RESPONSE_SCHEMA = {
                     "research_note": {"type": "string"}
                 },
                 "required": ["author", "period", "tradition", "work", "locator", "summary", "connection_to_passage", "verification_status", "research_note"],
-                "additionalProperties": false
+                "additionalProperties": False
             }
         },
 
