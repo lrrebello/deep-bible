@@ -86,7 +86,7 @@ def list_my_studies(limit: int = Query(default=50, ge=1, le=100), offset: int = 
             SELECT version_number, content FROM study_revisions
             WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
         ) sr ON TRUE
-        WHERE s.created_by=:user
+        WHERE s.created_by=:user AND s.deleted_at IS NULL
         ORDER BY s.updated_at DESC, s.id DESC
         LIMIT :limit OFFSET :offset
     """), {"user": user["id"], "limit": limit, "offset": offset}).mappings().all()
@@ -104,7 +104,7 @@ def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = De
             SELECT version_number, content, generated_by_model, generation_metadata
             FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
         ) sr ON TRUE
-        WHERE s.id=:id AND s.created_by=:user
+        WHERE s.id=:id AND s.created_by=:user AND s.deleted_at IS NULL
     """), {"id": study_id, "user": user["id"]}).mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail="Estudo não encontrado.")
@@ -308,7 +308,7 @@ def list_my_notes(user=Depends(get_current_user), db: Session = Depends(get_db))
 
 @router.post("/studies/{study_id}/notes", status_code=201)
 def add_note(study_id: int, payload: NoteRequest, user=Depends(get_current_user), db: Session = Depends(get_db)):
-    exists = db.execute(text("SELECT 1 FROM shared_studies WHERE id=:id AND (status='published' OR created_by=:user)"), {"id": study_id, "user": user["id"]}).first()
+    exists = db.execute(text("SELECT 1 FROM shared_studies WHERE id=:id AND deleted_at IS NULL AND (status='published' OR created_by=:user)"), {"id": study_id, "user": user["id"]}).first()
     if not exists:
         raise HTTPException(status_code=404, detail="Estudo não encontrado.")
     row = db.execute(text("INSERT INTO user_study_notes (user_id, study_id, note_title, note_content) VALUES (:user, :study, :title, :content) RETURNING id"),
