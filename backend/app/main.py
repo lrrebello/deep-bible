@@ -11,6 +11,7 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.bible import router as bible_router
 from app.api.v1.ai_admin import router as ai_admin_router
 from app.api.v1.editorial import router as editorial_router, image_router
+from app.api.v1.timeline import router as timeline_router
 
 app = FastAPI(title=settings.app_name, description="Estudos bíblicos, biblioteca e central editorial.", version="0.5.0")
 origins = [settings.frontend_origin, "http://127.0.0.1:3000"]
@@ -29,6 +30,7 @@ app.include_router(bible_router, prefix=settings.api_v1_prefix)
 app.include_router(ai_admin_router, prefix=settings.api_v1_prefix)
 app.include_router(editorial_router, prefix=settings.api_v1_prefix)
 app.include_router(image_router, prefix=settings.api_v1_prefix)
+app.include_router(timeline_router, prefix=settings.api_v1_prefix)
 
 @app.get("/")
 def root():

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { Background, Controls, MiniMap, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { BiblicalRoute } from "@/types/geography";
+import { InfographicSummary } from "@/components/study/infographic-summary";
 
 const BibleMap = dynamic(() => import("@/components/maps/bible-map").then((m) => m.BibleMap), {
   ssr: false, loading: () => <div className="loading">Carregando mapa geográfico…</div>
@@ -43,6 +44,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [workflowMessage, setWorkflowMessage] = useState("");
   const study = result?.study;
   const [sceneImages, setSceneImages] = useState<Record<number, { url: string; title: string }>>({});
+  const [globalTimeline, setGlobalTimeline] = useState<any>(null);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const [timelineError, setTimelineError] = useState("");
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
@@ -56,9 +60,27 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [result?.study_id, result?.status]);
+  useEffect(() => {
+    const passage = study?.passage_label;
+    if (!passage) { setGlobalTimeline(null); return; }
+    let cancelled = false;
+    setGlobalTimeline(null);
+    setTimelineLoading(true);
+    setTimelineError("");
+    apiFetch(`/api/v1/timeline?passage_label=${encodeURIComponent(passage)}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Não foi possível carregar a linha do tempo histórica.");
+        return response.json();
+      })
+      .then((data) => { if (!cancelled) setGlobalTimeline(data); })
+      .catch((error) => { if (!cancelled) setTimelineError(error instanceof Error ? error.message : "Falha ao carregar a cronologia."); })
+      .finally(() => { if (!cancelled) setTimelineLoading(false); });
+    return () => { cancelled = true; };
+  }, [study?.passage_label]);
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const mindMap = useMemo(() => buildMindMap(study), [study]);
-  const timeline = visualizations.timeline ?? (study?.structure ?? []).map((item: any, i: number) => ({ period: item.reference || `Etapa ${i + 1}`, title: item.title, description: item.explanation, sequence_only: true }));
+  const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
+  const timelineEvents = globalTimeline?.events ?? [];
   const geography = visualizations.geography;
   const routeData: BiblicalRoute | null = geography?.points?.length ? {
     id: result?.study_id ?? "study-geography", title: geography.title ?? "Lugares do estudo", description: geography.description ?? "Pontos com localização editorialmente verificada.",
@@ -91,22 +113,42 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
 
           {activeTab === "map" && <section className="panel"><div className="panel-heading"><div><h3>Mapa mental interativo</h3><p>Os tópicos foram organizados a partir da estrutura, dos temas e dos personagens do estudo.</p></div><span className="panel-hint">INTERATIVO</span></div>{mindMap.nodes.length > 1 ? <div className="flow-wrap"><ReactFlow nodes={mindMap.nodes} edges={mindMap.edges} fitView fitViewOptions={{ padding: 0.22, minZoom: 0.25, maxZoom: 1.25 }} minZoom={0.2} maxZoom={1.8} nodesDraggable panOnDrag zoomOnPinch zoomOnDoubleClick><Background color="#a8a29e" gap={22} /><MiniMap /><Controls /></ReactFlow></div> : <p className="notice">O estudo não trouxe divisões suficientes para montar um mapa mental. Consulte as observações e a estrutura textual abaixo.</p>}</section>}
 
-          {activeTab === "infographic" && <section className="editorial-board">
-            <header className="editorial-cover"><div className="cover-kicker">CADERNO VISUAL · {study.passage_label ?? "ESTUDO BÍBLICO"}</div><div className="cover-layout"><div className="cover-copy"><span className="cover-overline">EM PROFUNDIDADE</span><h3>{study.title}</h3><p>{study.subtitle ?? "Texto bíblico, contexto e reflexão"}</p><blockquote>{study.summary}</blockquote></div><div className="cover-art" aria-hidden="true"><span className="art-orbit orbit-one"/><span className="art-orbit orbit-two"/><span className="art-symbol">✦</span><span className="art-horizon"/></div></div><div className="cover-footer"><span>LEITURA · CONTEXTO · TEOLOGIA</span><span>{study.passage_label}</span></div></header>
-            <div className="editorial-intro-grid"><article className="editorial-intro"><span className="section-kicker">01 · VISÃO GERAL</span><h4>O que precisamos compreender</h4><p>{study.summary}</p></article><article className="editorial-intro purpose-card"><span className="section-kicker">02 · FOCO DO ESTUDO</span><h4>Propósito e direção</h4><p>{study.visual_purpose ?? study.subtitle ?? "Observe como o texto desenvolve seu tema central e suas conexões."}</p></article></div>
-            {(visualizations.visual_scenes ?? []).length > 0 && <section className="scene-gallery"><div className="editorial-section-heading"><span>03 · CENAS E ELEMENTOS VISUAIS</span><h4>O que merece ser ilustrado</h4><p>Cenas derivadas da passagem. Quando existir, a ilustração é gerada por IA e aprovada pela revisão editorial; é ilustrativa e não constitui evidência histórica.</p></div><div className="scene-gallery-grid">{visualizations.visual_scenes.map((scene: any, i: number) => <article className={`scene-card scene-${i % 4}`} key={`${scene.title}-${i}`}><div className={`scene-art${sceneImages[i] ? " has-image" : ""}`} aria-hidden={sceneImages[i] ? undefined : "true"}>{sceneImages[i] ? <img src={sceneImages[i].url} alt={`Ilustração: ${sceneImages[i].title}`} loading="lazy" /> : <span>{["✧", "◈", "❧", "⌁"][i % 4]}</span>}</div><div><span className="editorial-card-index">{scene.kind?.toUpperCase() ?? "CENA"}{scene.reference ? ` · ${scene.reference}` : ""}</span><h5>{scene.title}</h5><p>{scene.description}</p></div></article>)}</div></section>}
-            <div className="editorial-section-heading"><span>04 · ESTRUTURA DO TEXTO</span><h4>Partes que formam a passagem</h4><p>Uma leitura organizada a partir das divisões identificadas no estudo — sem acrescentar acontecimentos que o texto não apresenta.</p></div>
-            <div className="editorial-cards">{(visualizations.infographic ?? mindMap.nodes.slice(1).map((n: any) => ({ title: n.data.label, description: n.data.description }))).map((item: any, index: number) => <article className={`editorial-card editorial-tone-${index % 5}`} key={`${item.title}-${index}`}><div className="editorial-card-art" aria-hidden="true"><span>{["✧", "◈", "❧", "⌁", "✦"][index % 5]}</span><i/><b/></div><div className="editorial-card-body"><span className="editorial-card-index">ETAPA {String(index + 1).padStart(2, "0")}{item.kind ? ` · ${String(item.kind).toUpperCase()}` : ""}</span><h5>{item.title}</h5><p>{item.description}</p>{item.reference && <small>{item.reference}</small>}</div></article>)}</div>
-            {(study.text_observations ?? []).length > 0 && <section className="editorial-notes"><div className="editorial-section-heading"><span>05 · OBSERVAÇÕES</span><h4>Detalhes para observar no texto</h4></div><div className="editorial-note-grid">{study.text_observations.slice(0, 6).map((item: any, i: number) => <article key={i}><span>✦</span><div><h5>{item.title}</h5><p>{item.content}</p>{item.references?.length > 0 && <small>{item.references.join(" · ")}</small>}</div></article>)}</div></section>}
-            {(study.pastoral_reflections ?? []).length > 0 && <section className="reflection-ribbon"><span>PARA REFLETIR</span><div>{study.pastoral_reflections.slice(0, 3).map((item: string, i: number) => <p key={i}>{item}</p>)}</div></section>}
-            <p className="editorial-disclaimer">Composição visual baseada no estudo gerado. Elementos decorativos não representam evidência histórica ou arqueológica. Consulte as referências e as limitações indicadas nas demais seções.</p>
-          </section>}
+          {activeTab === "infographic" && <InfographicSummary study={study} visualizations={visualizations} sceneImages={sceneImages} />}
 
-          {activeTab === "timeline" && <section className="panel"><div className="panel-heading"><div><h3>Sequência narrativa</h3><p>Ordem de leitura das partes identificadas no texto, não uma cronologia histórica absoluta.</p></div><span className="panel-hint">SEQUÊNCIA TEXTUAL</span></div>{timeline.length ? <div className="timeline">{timeline.map((item: any, index: number) => <article className="timeline-item" key={`${item.period}-${index}`}><div className="timeline-marker">{index + 1}</div><div><small>{item.period}</small><h4>{item.title}</h4><p>{item.description}</p></div></article>)}</div> : <p className="notice">Não foram identificadas etapas suficientes para criar uma sequência narrativa.</p>}</section>}
+          {activeTab === "timeline" && <section className="panel global-history-timeline">
+            <div className="panel-heading"><div><h3>Linha do tempo bíblica e história da Igreja</h3><p>Uma cronologia compartilhada por todos os estudos. O período relacionado à passagem atual aparece destacado.</p></div><span className="panel-hint">CRONOLOGIA GLOBAL</span></div>
+            {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
+            {timelineError && <p className="notice">{timelineError}</p>}
+            {!timelineLoading && !timelineError && globalTimeline && <>
+              {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
+              <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+                const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
+                const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
+                return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
+                  <summary><span className="global-timeline-era-number">{String(eraIndex+1).padStart(2,"0")}</span><span className="global-timeline-era-title"><strong>{era.title}</strong><small>{era.period}</small></span><span className="global-timeline-era-count">{events.length} marcos</span></summary>
+                  <p className="global-timeline-era-description">{era.description}</p>
+                  <div className="global-timeline-events">{events.map((event:any)=> {
+                    const active=highlightedTimelineIds.has(event.id);
+                    return <article className={`global-timeline-event ${active ? "is-current" : ""}`} key={event.id}>
+                      <div className="global-timeline-event-marker" aria-hidden="true"/>
+                      <div className="global-timeline-event-content"><div className="global-timeline-event-meta"><time>{event.date_label}</time>{active && <span>RELACIONADO AO ESTUDO</span>}{event.precision==="disputed" || event.precision==="approximate_disputed" ? <em>DATA DISCUTIDA</em> : event.precision==="undated" ? <em>SEM DATA ABSOLUTA</em> : event.precision==="approximate" ? <em>APROXIMADA</em> : null}</div>
+                        <h4>{event.title}</h4><p>{event.description}</p>
+                        {event.references?.length>0 && <small><strong>Referências bíblicas:</strong> {event.references.join(" · ")}</small>}
+                        {event.sources?.length>0 && <small className="global-timeline-source"><strong>Base cronológica:</strong> {event.sources.join(" · ")}</small>}
+                      </div>
+                    </article>;
+                  })}</div>
+                </details>;
+              })}</div>
+              <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
+            </>}
+          </section>}
 
           {activeTab === "geography" && <section className="panel"><div className="panel-heading"><div><h3>Geografia bíblica</h3><p>Lugares relacionados à passagem selecionada, sem presumir coordenadas que não foram verificadas.</p></div><span className="panel-hint">LOCALIZAÇÃO E INCERTEZA</span></div>{routeData ? <BibleMap routeData={routeData} /> : <div className="notice"><strong>Não há mapa geográfico preciso disponível para este estudo.</strong><p>{geography?.notice ?? "Não identificamos lugares com coordenadas verificadas na base geográfica do aplicativo. Preferimos informar essa limitação a apresentar pinos ou rotas inventados."}</p>{geography?.unresolved_places?.length > 0 && <><h4>Lugares mencionados, sem localização validada</h4><ul>{geography.unresolved_places.map((place: any, i: number) => <li key={`${place.name}-${i}`}><strong>{place.name}</strong>{place.reference ? ` — ${place.reference}` : ""}: {place.note || place.message}</li>)}</ul></>}</div>}</section>}
 
-          {activeTab === "commentary" && <section className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>As posições abaixo são sínteses geradas a partir do estudo, não citações literais de autores.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div><div className="commentary-grid">{(study.theological_topics ?? []).map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).map((position: any, i: number) => <p key={i}><strong>{position.position}:</strong> {position.explanation}</p>)}</article>)}</div>{!study.theological_topics?.length && <p className="notice">O estudo não retornou tópicos teológicos específicos.</p>}<div className="source-note">As interpretações devem ser conferidas com as fontes indicadas. Não atribuímos opiniões a autores sem referência verificável.</div></section>}
+          {activeTab === "commentary" && <section className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>As posições abaixo são sínteses geradas a partir do estudo, não citações literais de autores.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div><div className="commentary-grid">{(study.theological_topics ?? []).map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).map((position: any, i: number) => <p key={i}><strong>{position.position}:</strong> {position.explanation}</p>)}</article>)}</div>{!study.theological_topics?.length && <p className="notice">O estudo não retornou tópicos teológicos específicos.</p>}
+            {(study.historical_interpretations ?? []).length > 0 && <section className="historical-commentary"><div className="panel-heading"><div><h3>História da interpretação cristã</h3><p>Leituras de autores de diferentes períodos da história da Igreja, apresentadas como sínteses e não como citações literais.</p></div><span className="panel-hint">REFERÊNCIAS A CONFERIR</span></div>{study.historical_interpretations.map((item: any, i: number) => <article className="historical-commentary-card" key={i}><div><span>{item.period} · {item.tradition}</span><h4>{item.author}</h4><small>{item.work}{item.locator ? ` · ${item.locator}` : ""}</small></div><p>{item.summary}</p><p><strong>Relação com a passagem:</strong> {item.connection_to_passage}</p><p className="historical-research-note"><strong>Conferência editorial:</strong> {item.research_note} A referência ainda não foi verificada na obra original.</p></article>)}</section>}
+            <div className="source-note">As interpretações devem ser conferidas com as fontes indicadas. Não atribuímos opiniões a autores sem referência verificável.</div></section>}
 
           <section className="context-grid">{(study.historical_context ?? []).map((item: any, index: number) => <article className="context-card" key={`${item.title}-${index}`}><span>CONTEXTO · {item.confidence ?? "A VERIFICAR"}</span><h4>{item.title}</h4><p>{item.content}</p></article>)}</section>
           {(study.text_observations ?? []).length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Observações do texto</h3><p>Leitura orientada pelas referências bíblicas fornecidas.</p></div></div>{study.text_observations.map((item: any, i: number) => <article className="context-card" key={i}><h4>{item.title}</h4><p>{item.content}</p>{item.references?.length > 0 && <small>{item.references.join(" · ")}</small>}</article>)}</section>}

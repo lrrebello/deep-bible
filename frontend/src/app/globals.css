@@ -547,3 +547,57 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .scene-art.has-image:before,.scene-art.has-image:after { display:none; }
 .scene-art.has-image img { width:100%; height:100%; object-fit:cover; display:block; }
 @media(max-width:560px){ .scene-art.has-image { aspect-ratio:auto; } }
+
+/* Infográfico-resumo: composição editorial com cartões de conteúdo reais. */
+.infographic-summary{margin:8px 0 28px;padding:clamp(14px,2.4vw,30px);background:#f7f4ec;border:1px solid rgba(67,83,68,.2);box-shadow:0 18px 48px rgba(48,55,43,.08)}
+.infographic-summary-heading{text-align:center;max-width:760px;margin:0 auto 24px}.infographic-summary-heading h3{margin:8px 0;color:#2e4438;font:600 clamp(25px,3vw,38px) "Playfair Display",serif}.infographic-summary-heading p{color:#706f64;font-size:12px;line-height:1.6}
+.infographic-composition{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.9fr) minmax(0,1fr);gap:clamp(10px,1.5vw,20px);align-items:start;padding:clamp(10px,1.6vw,20px);background-color:#eeece2;background-image:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.62)),repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(83,111,97,.08) 28px),repeating-linear-gradient(90deg,transparent,transparent 27px,rgba(83,111,97,.08) 28px);border:1px solid rgba(58,103,91,.25);border-radius:22px}
+.infographic-column{display:grid;gap:14px;min-width:0}.infographic-note-card{min-width:0;padding:17px;background:rgba(255,255,255,.94);border:1.5px dashed #58a5a1;border-radius:17px;box-shadow:0 5px 16px rgba(38,70,62,.07);overflow-wrap:anywhere}
+.infographic-note-kicker{display:block;color:#258d91;font-size:9px;font-weight:800;letter-spacing:.12em;line-height:1.5}.infographic-note-card h4,.infographic-history h4{margin:7px 0 9px;color:#2d4943;font:600 18px "Playfair Display",serif}
+.infographic-note-card p,.infographic-note-card li{color:#4f554e;font-size:11px;line-height:1.65}.infographic-note-card p{margin:7px 0}.infographic-note-card ol{margin:0;padding-left:18px}.infographic-note-card li{padding:0 0 8px 2px}.infographic-note-card li strong,.infographic-note-card li span,.infographic-note-card li small{display:block}.infographic-note-card li small{margin-top:3px;color:#27878a;font-size:9px}
+.infographic-topic{padding-top:8px;margin-top:8px;border-top:1px solid rgba(64,91,76,.14)}.infographic-topic>strong{color:#285d58;font-size:12px}.infographic-topic p{font-size:10px}
+.infographic-center{min-width:0}.infographic-artwork{min-height:430px;position:relative;overflow:hidden;border-radius:48% 48% 18px 18px;background:radial-gradient(circle at 50% 32%,#fff5cf 0,#e5d5a5 37%,#758c78 100%);box-shadow:0 14px 30px rgba(39,53,42,.17)}
+.infographic-artwork>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}.infographic-artwork-shade{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(17,34,29,.78))}
+.infographic-artwork-caption{position:absolute;left:17px;right:17px;bottom:18px;color:white;text-align:center;text-shadow:0 2px 9px rgba(0,0,0,.4)}.infographic-artwork-caption span{font-size:9px;letter-spacing:.14em;text-transform:uppercase}.infographic-artwork-caption h4{margin:7px 0;font:600 clamp(21px,2.4vw,31px) "Playfair Display",serif}.infographic-artwork-caption p{margin:0;font-size:10px;line-height:1.5}
+.infographic-artwork-placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;color:#536d59;text-align:center;padding:18px}.infographic-artwork-placeholder span{font-size:54px}.infographic-artwork-placeholder p{font:600 21px "Playfair Display",serif;margin:8px 0}.infographic-artwork-placeholder small{font-size:10px}
+.infographic-purpose{margin:13px 0 0;padding:14px;border-left:3px solid #26979a;background:rgba(255,255,255,.8);color:#46594d;font:italic 13px/1.65 "Playfair Display",serif;text-align:center}.infographic-reflection{background:#e7f0e8}
+.infographic-history{margin-top:22px;padding:18px;background:rgba(255,255,255,.75);border:1px solid rgba(67,83,68,.16);border-radius:16px}.infographic-history>div:first-child>p{color:#747368;font-size:11px;line-height:1.6}.infographic-history-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.infographic-history-grid article{min-width:0;padding:14px;border-left:3px solid #b78a45;background:#f5f0e5}.infographic-history-grid article>span,.infographic-history-grid small{display:block;color:#8a744e;font-size:9px;line-height:1.5}.infographic-history-grid h5{margin:6px 0;color:#39483c;font:600 16px "Playfair Display",serif}.infographic-history-grid p{color:#5d6259;font-size:10px;line-height:1.6}.infographic-history-grid em{display:inline-block;margin-top:8px;color:#9a682e;font-size:9px;font-style:normal}
+.infographic-summary-footer{display:flex;justify-content:space-between;gap:12px;margin-top:15px;color:#8b887c;font-size:9px;letter-spacing:.06em}.infographic-summary-footer span:first-child{color:#397c79;font-weight:800}
+@media(max-width:900px){.infographic-composition{grid-template-columns:minmax(0,1fr) minmax(180px,.8fr)}.infographic-center{grid-column:2;grid-row:1/span 2}.infographic-column-right{grid-column:1;grid-row:2}.infographic-artwork{min-height:500px}}
+@media(max-width:600px){.infographic-summary{padding:12px;margin-left:-3px;margin-right:-3px}.infographic-composition{display:flex;flex-direction:column;padding:10px;border-radius:15px}.infographic-center{order:0;width:100%}.infographic-column-left{order:1;width:100%}.infographic-column-right{order:2;width:100%}.infographic-artwork{min-height:330px;border-radius:150px 150px 16px 16px}.infographic-note-card{padding:15px}.infographic-history-grid{grid-template-columns:minmax(0,1fr)}.infographic-summary-footer{flex-direction:column}}
+
+.historical-commentary{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.historical-commentary-card{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr);gap:8px 20px;padding:17px;margin:12px 0;background:#f7f3e9;border:1px solid rgba(91,77,57,.16)}.historical-commentary-card>div>span{color:#98733b;font-size:9px;letter-spacing:.1em}.historical-commentary-card h4{margin:6px 0;font:600 18px "Playfair Display",serif}.historical-commentary-card small{color:#7d7568;font-size:10px}.historical-commentary-card p{margin:3px 0;color:#615b52;font-size:11px;line-height:1.7}.historical-commentary-card .historical-research-note{grid-column:1/-1;padding-top:9px;border-top:1px solid var(--line);color:#93682e;font-size:10px}@media(max-width:600px){.historical-commentary-card{grid-template-columns:minmax(0,1fr);gap:8px}.historical-commentary-card .historical-research-note{grid-column:auto}}
+
+/* Cronologia histórica compartilhada entre todos os estudos. */
+.global-history-timeline{overflow:hidden}
+.timeline-current-study{margin:14px 0 22px;padding:15px 17px;border-left:4px solid #269b88;background:rgba(38,155,136,.09);border-radius:0 12px 12px 0}
+.timeline-current-study strong{display:block;color:#267b70;font-size:12px}.timeline-current-study p{margin:5px 0;color:var(--ink);font-weight:650;font-size:14px}.timeline-current-study small{display:block;color:var(--muted);font-size:10px;line-height:1.6}
+.global-timeline-eras{display:grid;gap:10px}
+.global-timeline-era{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:hidden}
+.global-timeline-era.has-current-event{border-color:rgba(38,155,136,.5);box-shadow:0 0 0 1px rgba(38,155,136,.08)}
+.global-timeline-era>summary{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none}
+.global-timeline-era>summary::-webkit-details-marker{display:none}
+.global-timeline-era>summary:after{content:"＋";margin-left:auto;color:var(--muted);font-size:16px}
+.global-timeline-era[open]>summary:after{content:"−"}
+.global-timeline-era-number{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#f0ece3;color:var(--muted);font-size:10px;font-weight:800}
+.global-timeline-era.has-current-event .global-timeline-era-number{background:rgba(38,155,136,.15);color:#238574}
+.global-timeline-era-title{display:grid;gap:3px;min-width:0}.global-timeline-era-title strong{color:var(--ink);font-size:13px}.global-timeline-era-title small{color:var(--muted);font-size:10px}
+.global-timeline-era-count{color:var(--muted);font-size:9px;white-space:nowrap}
+.global-timeline-era-description{margin:0;padding:0 16px 13px 58px;color:var(--muted);font-size:11px;line-height:1.6}
+.global-timeline-events{display:grid;padding:0 14px 14px 29px}
+.global-timeline-event{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding:0 0 18px}
+.global-timeline-event:not(:last-child):before{content:"";position:absolute;left:5px;top:11px;bottom:-1px;width:1px;background:var(--line)}
+.global-timeline-event-marker{position:relative;z-index:1;width:11px;height:11px;margin-top:3px;border:2px solid #9a9a8e;border-radius:50%;background:#fff}
+.global-timeline-event.is-current .global-timeline-event-marker{border-color:#238f7d;background:#238f7d;box-shadow:0 0 0 4px rgba(35,143,125,.13)}
+.global-timeline-event-content{min-width:0;padding:0 0 4px}
+.global-timeline-event.is-current .global-timeline-event-content{padding:12px 14px;background:rgba(38,155,136,.08);border:1px solid rgba(38,155,136,.3);border-radius:12px;margin-top:-9px}
+.global-timeline-event-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:5px}
+.global-timeline-event-meta time{color:#8b754c;font-size:10px;font-weight:750}
+.global-timeline-event-meta span,.global-timeline-event-meta em{padding:3px 6px;border-radius:4px;background:rgba(38,155,136,.12);color:#278777;font-size:8px;font-style:normal;font-weight:800;letter-spacing:.04em}
+.global-timeline-event-meta em{background:rgba(170,129,66,.12);color:#9a7137}
+.global-timeline-event h4{margin:0 0 5px;color:var(--ink);font:600 16px "Playfair Display",serif}
+.global-timeline-event p{margin:0 0 7px;color:var(--muted);font-size:11px;line-height:1.65}
+.global-timeline-event-content>small{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5}
+.global-timeline-source{opacity:.82}
+.global-timeline-dating-note{margin:16px 0 0;padding:12px;background:#f0ece3;border-radius:9px;color:var(--muted);font-size:10px;line-height:1.65}
+@media(max-width:600px){.global-timeline-era>summary{gap:9px;padding:12px}.global-timeline-era-count{font-size:8px}.global-timeline-era-description{padding-left:53px;padding-right:12px}.global-timeline-events{padding-left:22px;padding-right:10px}.global-timeline-event{gap:9px}.global-timeline-event h4{font-size:15px}.global-timeline-event.is-current .global-timeline-event-content{padding:10px}.timeline-current-study{padding:12px}}
