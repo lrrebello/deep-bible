@@ -44,6 +44,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [workflowMessage, setWorkflowMessage] = useState("");
   const study = result?.study;
   const [sceneImages, setSceneImages] = useState<Record<number, { url: string; title: string }>>({});
+  const [globalTimeline, setGlobalTimeline] = useState<any>(null);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const [timelineError, setTimelineError] = useState("");
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
@@ -57,9 +60,26 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [result?.study_id, result?.status]);
+  useEffect(() => {
+    const passage = study?.passage_label;
+    if (!passage) { setGlobalTimeline(null); return; }
+    let cancelled = false;
+    setTimelineLoading(true);
+    setTimelineError("");
+    apiFetch(`/api/v1/timeline?passage_label=${encodeURIComponent(passage)}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Não foi possível carregar a linha do tempo histórica.");
+        return response.json();
+      })
+      .then((data) => { if (!cancelled) setGlobalTimeline(data); })
+      .catch((error) => { if (!cancelled) setTimelineError(error instanceof Error ? error.message : "Falha ao carregar a cronologia."); })
+      .finally(() => { if (!cancelled) setTimelineLoading(false); });
+    return () => { cancelled = true; };
+  }, [study?.passage_label]);
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const mindMap = useMemo(() => buildMindMap(study), [study]);
-  const timeline = visualizations.timeline ?? (study?.structure ?? []).map((item: any, i: number) => ({ period: item.reference || `Etapa ${i + 1}`, title: item.title, description: item.explanation, sequence_only: true }));
+  const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
+  const timelineEvents = globalTimeline?.events ?? [];
   const geography = visualizations.geography;
   const routeData: BiblicalRoute | null = geography?.points?.length ? {
     id: result?.study_id ?? "study-geography", title: geography.title ?? "Lugares do estudo", description: geography.description ?? "Pontos com localização editorialmente verificada.",
@@ -94,7 +114,34 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
 
           {activeTab === "infographic" && <InfographicSummary study={study} visualizations={visualizations} sceneImages={sceneImages} />}
 
-          {activeTab === "timeline" && <section className="panel"><div className="panel-heading"><div><h3>Sequência narrativa</h3><p>Ordem de leitura das partes identificadas no texto, não uma cronologia histórica absoluta.</p></div><span className="panel-hint">SEQUÊNCIA TEXTUAL</span></div>{timeline.length ? <div className="timeline">{timeline.map((item: any, index: number) => <article className="timeline-item" key={`${item.period}-${index}`}><div className="timeline-marker">{index + 1}</div><div><small>{item.period}</small><h4>{item.title}</h4><p>{item.description}</p></div></article>)}</div> : <p className="notice">Não foram identificadas etapas suficientes para criar uma sequência narrativa.</p>}</section>}
+          {activeTab === "timeline" && <section className="panel global-history-timeline">
+            <div className="panel-heading"><div><h3>Linha do tempo bíblica e história da Igreja</h3><p>Uma cronologia compartilhada por todos os estudos. O período relacionado à passagem atual aparece destacado.</p></div><span className="panel-hint">CRONOLOGIA GLOBAL</span></div>
+            {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
+            {timelineError && <p className="notice">{timelineError}</p>}
+            {!timelineLoading && !timelineError && globalTimeline && <>
+              {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
+              <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+                const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
+                const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
+                return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
+                  <summary><span className="global-timeline-era-number">{String(eraIndex+1).padStart(2,"0")}</span><span className="global-timeline-era-title"><strong>{era.title}</strong><small>{era.period}</small></span><span className="global-timeline-era-count">{events.length} marcos</span></summary>
+                  <p className="global-timeline-era-description">{era.description}</p>
+                  <div className="global-timeline-events">{events.map((event:any)=> {
+                    const active=highlightedTimelineIds.has(event.id);
+                    return <article className={`global-timeline-event ${active ? "is-current" : ""}`} key={event.id}>
+                      <div className="global-timeline-event-marker" aria-hidden="true"/>
+                      <div className="global-timeline-event-content"><div className="global-timeline-event-meta"><time>{event.date_label}</time>{active && <span>RELACIONADO AO ESTUDO</span>}{event.precision==="disputed" || event.precision==="approximate_disputed" ? <em>DATA DISCUTIDA</em> : event.precision==="undated" ? <em>SEM DATA ABSOLUTA</em> : event.precision==="approximate" ? <em>APROXIMADA</em> : null}</div>
+                        <h4>{event.title}</h4><p>{event.description}</p>
+                        {event.references?.length>0 && <small><strong>Referências bíblicas:</strong> {event.references.join(" · ")}</small>}
+                        {event.sources?.length>0 && <small className="global-timeline-source"><strong>Base cronológica:</strong> {event.sources.join(" · ")}</small>}
+                      </div>
+                    </article>;
+                  })}</div>
+                </details>;
+              })}</div>
+              <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
+            </>}
+          </section>}
 
           {activeTab === "geography" && <section className="panel"><div className="panel-heading"><div><h3>Geografia bíblica</h3><p>Lugares relacionados à passagem selecionada, sem presumir coordenadas que não foram verificadas.</p></div><span className="panel-hint">LOCALIZAÇÃO E INCERTEZA</span></div>{routeData ? <BibleMap routeData={routeData} /> : <div className="notice"><strong>Não há mapa geográfico preciso disponível para este estudo.</strong><p>{geography?.notice ?? "Não identificamos lugares com coordenadas verificadas na base geográfica do aplicativo. Preferimos informar essa limitação a apresentar pinos ou rotas inventados."}</p>{geography?.unresolved_places?.length > 0 && <><h4>Lugares mencionados, sem localização validada</h4><ul>{geography.unresolved_places.map((place: any, i: number) => <li key={`${place.name}-${i}`}><strong>{place.name}</strong>{place.reference ? ` — ${place.reference}` : ""}: {place.note || place.message}</li>)}</ul></>}</div>}</section>}
 
