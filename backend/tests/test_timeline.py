@@ -32,3 +32,11 @@ def test_disputed_exodus_date_is_explicitly_labelled():
     event = next(item for item in EVENTS if item["id"] == "exodus")
     assert event["precision"] == "disputed"
     assert "1446" in event["date_label"] and "1260" in event["date_label"]
+
+def test_public_timeline_api_returns_global_history(client):
+    response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["version"] == "1.0"
+    assert "jesus" in payload["highlighted_event_ids"]
+    assert any(event["id"] == "reformation" for event in payload["events"])
