@@ -28,6 +28,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [verseEnd, setVerseEnd] = useState("");
   const [passages, setPassages] = useState<Passage[]>([]);
   const [versionCode, setVersionCode] = useState("BPM");
+  const [audienceAgeGroup, setAudienceAgeGroup] = useState("adult");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [chaptersText, setChaptersText] = useState<BibleChapter[]>([]);
@@ -122,7 +123,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null);
     try {
       const label = passages.map(formatPassage).join("; ");
-      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
+      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: audienceAgeGroup, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
       const response = await apiFetch("/api/v1/studies/generate", { method: "POST", body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Não foi possível gerar o estudo.");

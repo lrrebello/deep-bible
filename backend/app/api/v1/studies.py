@@ -32,6 +32,7 @@ class GenerateStudyRequest(BaseModel):
     version_name: str = Field(min_length=1, max_length=180)
     passages: list[PassageText] = Field(min_length=1, max_length=20)
     theological_scope: dict = Field(default_factory=lambda: {"editorial_scope": "protestante_evangelico_amplo"})
+    audience_age_group: str = Field(default="adult", pattern=r"^(4-6|7-9|10-12|13-15|16\+|adult)$")
 
 
 def _parse_json_response(content: str) -> dict:
@@ -62,7 +63,7 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
     cache_material = {
         "passage_label": payload.passage_label.strip(), "version_code": payload.version_code,
         "version_name": payload.version_name, "passages": [p.model_dump() for p in payload.passages],
-        "theological_scope": payload.theological_scope, "prompt_version": "1.3", "methodology_version": "1.3",
+        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "1.4", "methodology_version": "1.3",
     }
     cache_key = hashlib.sha256(json.dumps(cache_material, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
@@ -85,7 +86,7 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
     for candidate in providers:
         try:
             api_key = decrypt_secret(candidate["encrypted_api_key"])
-            raw = chat_completion(candidate["base_url"], api_key, candidate["model_name"], build_messages(payload.passage_label, payload.version_name, bible_text))
+            raw = chat_completion(candidate["base_url"], api_key, candidate["model_name"], build_messages(payload.passage_label, payload.version_name, bible_text, payload.audience_age_group))
             study_content = _parse_json_response(raw)
             provider = candidate
             break
@@ -94,6 +95,9 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
     if provider is None:
         raise HTTPException(status_code=502, detail=f"Nenhum provedor de IA ativo conseguiu concluir a solicitação. Último erro: {str(last_error)[:1200]}") from last_error
 
+    age_labels = {"4-6": "Primeiros passos · 4 a 6 anos", "7-9": "Descobrindo a Bíblia · 7 a 9 anos", "10-12": "Exploradores · 10 a 12 anos", "13-15": "Aprofundamento · 13 a 15 anos", "16+": "Estudo completo · 16 anos ou mais", "adult": "Estudo completo"}
+    study_content["audience_age_group"] = payload.audience_age_group
+    study_content["audience_label"] = age_labels[payload.audience_age_group]
     study_content["passage_label"] = payload.passage_label
     study_content["translation"] = payload.version_name
     study_content["visualizations"] = build_visualizations(study_content)
@@ -101,7 +105,7 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
     version_id = db.execute(text("SELECT id FROM bible_versions WHERE code=:code"), {"code": payload.version_code}).scalar()
     study_row = db.execute(text("""
         INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,theological_scope,status,visibility,created_by)
-        VALUES (:key,:title,:passage,:version,'1.3','1.3',CAST(:scope AS jsonb),'draft','private',:user)
+        VALUES (:key,:title,:passage,:version,'1.3','1.4',CAST(:scope AS jsonb),'draft','private',:user)
         ON CONFLICT (cache_key) DO NOTHING RETURNING id
     """), {"key": cache_key, "title": str(study_content["title"])[:250], "passage": payload.passage_label,
           "version": version_id, "scope": json.dumps(payload.theological_scope, ensure_ascii=False), "user": user["id"]}).first()
@@ -113,7 +117,7 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
         INSERT INTO study_revisions (study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
         VALUES (:study,1,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Primeira geração automática; aguardando revisão editorial')
     """), {"study": study_id, "content": json.dumps(study_content, ensure_ascii=False), "model": f"{provider['display_name']} / {provider['model_name']}",
-          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "1.3", "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
+          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "1.4", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
     for index, passage in enumerate(payload.passages, start=1):
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             db.execute(text("INSERT INTO study_passages (study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) VALUES (:study,:book,:cs,:vs,:ce,:ve,:pos)"),

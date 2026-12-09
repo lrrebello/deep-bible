@@ -24,14 +24,26 @@ Responda SOMENTE com JSON válido, sem markdown, seguindo exatamente esta estrut
 Mantenha a resposta aprofundada, mas proporcional ao tamanho da passagem. Em historical_interpretations, selecione com parcimônia autores de períodos distintos (Igreja antiga, medieval quando pertinente, Reforma e pós-Reforma, e autores contemporâneos), apenas quando houver relação reconhecível com a passagem ou tema. Não force nomes para preencher períodos. Prefira uma lista vazia a atribuições frágeis. Diferencie autores e tradições; não trate Pais da Igreja como protestantes. O estudo principal deve explicar o texto por si mesmo; a história da interpretação é uma camada complementar, nunca substitui a exegese. Se o texto bíblico fornecido for insuficiente ou estiver incompleto, informe isso em limitations. Na seção geography, liste somente lugares realmente mencionados no texto ou necessários para contextualizá-lo; não invente lugares, coordenadas, trajetos ou localizações. Não forneça latitude nem longitude. Se a localização for incerta, indique essa incerteza em note e limitations. A linha do tempo deve representar a sequência literária do texto, não datas históricas absolutas sem base. Em visual_scenes, descreva de 2 a 6 cenas ou elementos visuais que realmente estejam apoiados na passagem. A descrição serve como briefing para uma futura ilustração e não é uma afirmação histórica adicional. Não inclua palavras, letras, versículos ou legendas dentro da imagem. Se não houver cena visual clara, retorne uma lista vazia. Use apenas estes valores em kind: narrative, setting, symbol ou character."""
 
 
-def build_messages(passage_label: str, version_name: str, bible_text: str) -> list[dict]:
+AGE_GUIDANCE = {
+    "4-6": "PÚBLICO: crianças de 4 a 6 anos. Use frases muito curtas, vocabulário concreto, tom acolhedor e narrativa simples. Explique uma ideia por vez, com exemplos cotidianos e perguntas fáceis. Não descreva graficamente violência, ferimentos, morte, abuso, sofrimento ou punições. Quando esses temas forem indispensáveis ao sentido do texto, mencione-os de forma breve, delicada e não gráfica, sem transformar a passagem em algo diferente; recomende mediação de um adulto. Evite medo, culpa excessiva e ameaças. Cenas visuais: ilustração infantil lúdica, cores suaves e personagens expressivos; nunca mostrar sangue, ferimentos ou morte.",
+    "7-9": "PÚBLICO: crianças de 7 a 9 anos. Use linguagem simples, parágrafos curtos, narrativa clara, explicação de palavras difíceis e aplicações concretas. Trate conflitos e temas sensíveis com cuidado, sem imagens gráficas ou detalhes desnecessários de violência, morte e sofrimento. Preserve o significado bíblico e sinalize quando a conversa com um adulto for apropriada. Ilustrações lúdicas, acolhedoras e não realistas em cenas violentas.",
+    "10-12": "PÚBLICO: pré-adolescentes de 10 a 12 anos. Use linguagem acessível sem infantilizar, explique contexto e termos, estimule perguntas e reflexão. Aborde violência, morte e sofrimento com sobriedade e sem detalhes gráficos; não esconda o tema quando ele for central ao texto. Imagens ilustrativas adequadas à idade, sem gore, ferimentos explícitos ou terror.",
+    "13-15": "PÚBLICO: adolescentes de 13 a 15 anos. Mantenha profundidade crescente, linguagem direta e respeitosa, contexto histórico e espaço para perguntas difíceis. Aborde temas sensíveis com sobriedade, sem exploração gráfica ou sensacionalismo. As imagens devem ser respeitosas e não explícitas.",
+    "16+": "PÚBLICO: jovens a partir de 16 anos. Ofereça estudo aprofundado, com linguagem clara, exegese, contexto histórico e teológico, divergências interpretativas e reflexão crítica. Trate temas difíceis com sobriedade, sem sensacionalismo.",
+    "adult": "PÚBLICO: adulto. Ofereça estudo completo e aprofundado, com exegese, contexto histórico e teológico, divergências interpretativas e reflexão crítica."
+}
+
+def build_messages(passage_label: str, version_name: str, bible_text: str, audience_age_group: str = "adult") -> list[dict]:
+    age_guidance = AGE_GUIDANCE.get(audience_age_group, AGE_GUIDANCE["adult"])
     user_content = {
+        "audience_age_group": audience_age_group,
+        "audience_guidance": age_guidance,
         "passage": passage_label,
         "translation": version_name,
         "biblical_text": bible_text,
         "instruction": "Elabore um estudo inicial estruturado com base prioritária no texto fornecido. Não suponha que trechos ausentes foram lidos. Respeite as instruções de cautela e divergência teológica."
     }
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + age_guidance},
         {"role": "user", "content": json.dumps(user_content, ensure_ascii=False)},
     ]
