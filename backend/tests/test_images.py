@@ -69,10 +69,12 @@ def test_cloudflare_config_roundtrip_and_generation(client, make_user, monkeypat
     assert g.json()["url"].endswith(".png")
     assert g.json()["url"].startswith("/api/v1/library/images/")
     assert client.get(g.json()["url"]).status_code == 404
-    owner_preview = client.get(g.json()["url"], headers=owner["headers"])
+    editorial_images = client.get(f"/api/v1/admin/images/studies/{sid}", headers=owner["headers"]).json()
+    preview_url = editorial_images[0]["public_url"]
+    owner_preview = client.get(preview_url, headers=owner["headers"])
     assert owner_preview.status_code == 200 and owner_preview.content.startswith(b"\\x89PNG")
     stranger = make_user()
-    assert client.get(g.json()["url"], headers=stranger["headers"]).status_code == 403
+    assert client.get(preview_url, headers=stranger["headers"]).status_code == 403
 
     # imagem pendente não aparece na biblioteca; aprovada aparece (somente em estudo publicado)
     with SessionLocal() as db:
