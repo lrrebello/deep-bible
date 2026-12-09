@@ -72,7 +72,7 @@ def test_cloudflare_config_roundtrip_and_generation(client, make_user, monkeypat
     editorial_images = client.get(f"/api/v1/admin/images/studies/{sid}", headers=owner["headers"]).json()
     preview_url = editorial_images[0]["public_url"]
     owner_preview = client.get(preview_url, headers=owner["headers"])
-    assert owner_preview.status_code == 200 and owner_preview.content.startswith(b"\\x89PNG")
+    assert owner_preview.status_code == 200 and owner_preview.content.startswith(bytes([137, 80, 78, 71]))
     stranger = make_user()
     assert client.get(preview_url, headers=stranger["headers"]).status_code == 403
 
@@ -88,7 +88,7 @@ def test_cloudflare_config_roundtrip_and_generation(client, make_user, monkeypat
     imgs = client.get(f"/api/v1/library/studies/{sid}/images").json()
     assert len(imgs) == 1 and imgs[0]["scene_index"] == 0
     delivered = client.get(imgs[0]["public_url"])
-    assert delivered.status_code == 200 and delivered.content.startswith(b"\\x89PNG")
+    assert delivered.status_code == 200 and delivered.content.startswith(bytes([137, 80, 78, 71]))
 
 
 def test_images_of_unpublished_study_are_not_public(client, make_user):
