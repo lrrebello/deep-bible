@@ -1,4 +1,6 @@
 import json
+import hashlib
+import time
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -53,17 +55,17 @@ def _can_manage_editorial(user):
 def editorial_queue(status: str = "in_review", user=Depends(get_current_user), db: Session=Depends(get_db)):
     if not _can_manage_editorial(user):
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
-    allowed={"draft","in_review","changes_requested","published","archived","all"}
+    allowed={"draft","in_review","changes_requested","published","archived","deleted","all"}
     if status not in allowed:
         raise HTTPException(422,"Filtro de status inválido.")
     rows=db.execute(text("""
-      SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_at,s.updated_at,
+      SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_at,s.updated_at,s.deleted_at,
              u.display_name AS author, r.version_number, r.generated_by_model
       FROM shared_studies s
       LEFT JOIN app_users u ON u.id=s.created_by
       LEFT JOIN LATERAL (SELECT version_number,generated_by_model FROM study_revisions
                          WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
-      WHERE (:status='all' OR s.status=:status)
+      WHERE ((:status='deleted' AND s.deleted_at IS NOT NULL) OR (:status<>'deleted' AND s.deleted_at IS NULL AND (:status='all' OR s.status=:status)))
       ORDER BY CASE s.status WHEN 'in_review' THEN 0 WHEN 'changes_requested' THEN 1 ELSE 2 END,
                s.updated_at DESC LIMIT 200
     """),{"status":status}).mappings().all()
@@ -84,6 +86,69 @@ def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depen
     """),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     return dict(row)
+
+@router.delete("/studies/{study_id}")
+def delete_study(study_id: int, user=Depends(require_permission("studies.manage")), db: Session=Depends(get_db)):
+    """Oculta o estudo e preserva todo o histórico para eventual restauração."""
+    row=db.execute(text("""
+      SELECT id,status,visibility,deleted_at FROM shared_studies WHERE id=:id FOR UPDATE
+    """),{"id":study_id}).mappings().first()
+    if not row or row["deleted_at"] is not None:
+        raise HTTPException(404,"Estudo não encontrado ou já excluído.")
+    # Libera a chave de cache original para que uma geração futura possa criar uma nova versão.
+    replacement_key=hashlib.sha256(f"deleted-study:{study_id}:{user['id']}:{time.time_ns()}".encode()).hexdigest()
+    db.execute(text("""
+      UPDATE shared_studies
+      SET deleted_previous_status=status, deleted_previous_visibility=visibility,
+          status='archived', visibility='private', deleted_at=NOW(), deleted_by=:user,
+          cache_key=:cache_key, updated_at=NOW()
+      WHERE id=:id
+    """),{"id":study_id,"user":user["id"],"cache_key":replacement_key})
+    _audit(db,user["id"],"study.deleted","shared_study",study_id,
+           {"previous_status":row["status"],"previous_visibility":row["visibility"]})
+    db.commit()
+    return {"study_id":study_id,"deleted":True,"recoverable":True}
+
+
+@router.post("/studies/{study_id}/restore")
+def restore_study(study_id:int,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
+    row=db.execute(text("""
+      SELECT id,deleted_previous_status,deleted_previous_visibility
+      FROM shared_studies WHERE id=:id AND deleted_at IS NOT NULL FOR UPDATE
+    """),{"id":study_id}).mappings().first()
+    if not row:
+        raise HTTPException(404,"Estudo excluído não encontrado.")
+    previous_status=row["deleted_previous_status"] or "draft"
+    previous_visibility=row["deleted_previous_visibility"] or "private"
+    db.execute(text("""
+      UPDATE shared_studies SET status=:status,visibility=:visibility,
+        deleted_at=NULL,deleted_by=NULL,deleted_previous_status=NULL,
+        deleted_previous_visibility=NULL,updated_at=NOW()
+      WHERE id=:id
+    """),{"id":study_id,"status":previous_status,"visibility":previous_visibility})
+    _audit(db,user["id"],"study.restored","shared_study",study_id,
+           {"restored_status":previous_status,"restored_visibility":previous_visibility})
+    db.commit()
+    return {"study_id":study_id,"restored":True,"status":previous_status,"visibility":previous_visibility}
+
+
+@router.post("/studies/{study_id}/unpublish")
+def unpublish_study(study_id:int,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
+    row=db.execute(text("""
+      SELECT id,status FROM shared_studies WHERE id=:id AND deleted_at IS NULL FOR UPDATE
+    """),{"id":study_id}).mappings().first()
+    if not row:
+        raise HTTPException(404,"Estudo não encontrado.")
+    if row["status"]!="published":
+        raise HTTPException(409,"Somente estudos publicados podem ser retirados da biblioteca.")
+    db.execute(text("""
+      UPDATE shared_studies SET status='draft',visibility='private',
+        published_by=NULL,published_at=NULL,updated_at=NOW() WHERE id=:id
+    """),{"id":study_id})
+    _audit(db,user["id"],"study.unpublished","shared_study",study_id)
+    db.commit()
+    return {"study_id":study_id,"status":"draft","visibility":"private"}
+
 
 @router.put("/studies/{study_id}/revision")
 def save_revision(study_id:int,payload:RevisionPayload,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
