@@ -28,7 +28,6 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [verseEnd, setVerseEnd] = useState("");
   const [passages, setPassages] = useState<Passage[]>([]);
   const [versionCode, setVersionCode] = useState("BPM");
-  const [audienceAgeGroup, setAudienceAgeGroup] = useState("adult");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [chaptersText, setChaptersText] = useState<BibleChapter[]>([]);
@@ -123,7 +122,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null);
     try {
       const label = passages.map(formatPassage).join("; ");
-      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: audienceAgeGroup, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
+      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
       const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Não foi possível gerar o estudo.");
@@ -140,14 +139,9 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       {loadError && <div className="error-banner">{loadError} Confira se a migração do catálogo foi aplicada.</div>}
       {!catalog && !loadError && <p className="loading">Carregando os livros da Bíblia…</p>}
       {catalog && <>
-        <div className="bible-field audience-selector">
-          <label htmlFor="audience-age">Perfil do estudo</label>
-          <select id="audience-age" value={audienceAgeGroup} onChange={(e) => setAudienceAgeGroup(e.target.value)}>
-            <option value="child">Infantil · Crianças</option>
-            <option value="youth">Jovem · Adolescentes e jovens</option>
-            <option value="adult">Adulto · Estudo completo</option>
-          </select>
-          <small>A solicitação gera as três modalidades: infantil, jovem e adulto. Cada uma terá revisão independente.</small>
+        <div className="audience-selector">
+          <strong>Conjunto de estudos por público</strong>
+          <small>Uma única solicitação prepara as versões infantil, jovem e adulta. Cada versão terá conteúdo, cenas e revisão editorial próprios.</small>
         </div>
         <div className="bible-form-grid">
           <div className="bible-field"><label>Testamento</label><div className="bible-toggle"><button type="button" className={testament === "AT" ? "selected" : ""} onClick={() => { setTestament("AT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "AT"); if (first) changeBook(String(first.id)); }}>Antigo Testamento</button><button type="button" className={testament === "NT" ? "selected" : ""} onClick={() => { setTestament("NT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "NT"); if (first) changeBook(String(first.id)); }}>Novo Testamento</button></div></div>
