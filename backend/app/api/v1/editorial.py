@@ -82,7 +82,7 @@ def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depen
       FROM shared_studies s LEFT JOIN app_users u ON u.id=s.created_by
       LEFT JOIN LATERAL (SELECT * FROM study_revisions WHERE study_id=s.id
                          ORDER BY version_number DESC LIMIT 1) r ON TRUE
-      WHERE s.id=:id
+      WHERE s.id=:id AND s.deleted_at IS NULL
     """),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     return dict(row)
