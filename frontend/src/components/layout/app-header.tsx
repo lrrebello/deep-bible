@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -18,6 +19,7 @@ export function AppHeader() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [checked, setChecked] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!getAccessToken()) { setChecked(true); return; }
@@ -35,6 +37,7 @@ export function AppHeader() {
   const roles = user?.roles ?? [];
   const canEditorial = roles.some((role) => EDITORIAL_ROLES.includes(role));
   const canAdmin = roles.includes("superadmin");
+  const canUseEditorial = canEditorial || canAdmin;
 
   function logout() {
     clearSession();
@@ -53,9 +56,12 @@ export function AppHeader() {
         {menuOpen ? "Fechar" : "Menu"}
       </button>
       <nav id="header-nav" className={menuOpen ? "header-nav open" : "header-nav"} aria-label="Navegação principal">
-        <Link className="header-link" href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
-        {canEditorial && <Link className="header-link" href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
-        {canAdmin && <Link className="header-link" href="/admin" onClick={() => setMenuOpen(false)}>Administração</Link>}
+        <Link className={pathname === "/biblioteca" ? "header-link active" : "header-link"} href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
+        {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
+        {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
+        {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
+        {canAdmin && <Link className={pathname === "/admin" ? "header-link active" : "header-link"} href="/admin" onClick={() => setMenuOpen(false)}>Administração</Link>}
+        {pathname.startsWith("/admin") && <Link className="header-link" href="/" onClick={() => setMenuOpen(false)}>Voltar ao estudo</Link>}
         {checked && (user
           ? <span className="header-account"><span className="header-user" title={user.email}>{user.display_name}</span><button type="button" className="header-link header-logout" onClick={logout}>Sair</button></span>
           : <Link className="header-cta" href="/login" onClick={() => setMenuOpen(false)}>Entrar / Criar conta</Link>)}

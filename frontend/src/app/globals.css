@@ -741,3 +741,26 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 .audience-tag { display:inline-flex; align-items:center; width:fit-content; padding:7px 11px; border:1px solid rgba(95,112,83,.25); border-radius:999px; background:rgba(220,228,217,.55); color:#53664f; font-size:9px; font-weight:700; letter-spacing:.04em; }
 :root[data-theme="dark"] .audience-tag { background:#2b3b2e; border-color:#536b50; color:#d5e2c9; }
+
+
+/* Cabeçalho único em todas as áreas, incluindo administração */
+.header-link.active { background:#34463b; color:#fff; }
+.header-link.active:hover { background:#2a382f; color:#fff; }
+:root[data-theme="dark"] .app-header { border-color:var(--line); }
+:root[data-theme="dark"] .header-link { color:#d5c7ad; }
+:root[data-theme="dark"] .header-link.active { background:#496653; color:#fff; }
+:root[data-theme="dark"] .header-user { color:#eee9df; }
+:root[data-theme="dark"] .header-menu-button { background:#222b25; color:#eee9df; border-color:var(--line); }
+@media(max-width:900px) {
+  .app-header { flex-wrap:wrap; }
+  .app-header .theme-toggle { margin-left:auto; }
+  .header-nav { flex-wrap:wrap; justify-content:flex-end; }
+}
+@media(max-width:760px) {
+  .app-header { align-items:center; }
+  .header-nav { display:none; flex:1 0 100%; align-items:stretch; flex-direction:column; gap:4px; padding:10px 0 4px; }
+  .header-nav.open { display:flex; }
+  .header-nav .header-link, .header-nav .header-cta { justify-content:flex-start; width:100%; }
+  .header-account { justify-content:space-between; width:100%; padding:8px 0 0; border-left:0; border-top:1px solid var(--line); }
+  .header-menu-button { display:inline-flex; align-items:center; }
+}

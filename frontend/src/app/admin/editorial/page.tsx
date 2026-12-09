@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
-import { AdminNavigation } from "@/components/layout/admin-navigation";
+import { AppHeader } from "@/components/layout/app-header";
 
 type StudyRow = {id:number;title:string;passage_label:string;status:string;author:string|null;version_number:number|null;generated_by_model:string|null;updated_at:string};
 type StudyDetail = {id:number;title:string;passage_label:string;status:string;author:string|null;revision_id:number;version_number:number;content:any;generated_by_model:string|null;change_summary:string|null};
@@ -23,7 +23,7 @@ export default function EditorialPage(){
  async function saveRevision(){if(!selected)return;setBusy(true);setError("");try{const content=JSON.parse(jsonText);const r=await apiFetch(`/api/v1/editorial/studies/${selected.id}/revision`,{method:"PUT",body:JSON.stringify({content,change_summary:"Edição editorial do conteúdo"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao salvar revisão.");setMessage(`Nova versão ${d.version_number} salva como rascunho.`);await openStudy(selected.id);await load();}catch(e){setError(e instanceof Error?e.message:"JSON inválido.");}finally{setBusy(false);}}
  async function generateImage(index:number){if(!selected)return;setBusy(true);setError("");try{const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/generate`,{method:"POST",body:JSON.stringify({scene_index:index,aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar imagem.");setMessage("Imagem gerada e enviada para aprovação visual.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração.");}finally{setBusy(false);}}
  async function reviewImage(id:number,decision:string){if(!selected)return;setBusy(true);try{const r=await apiFetch(`/api/v1/admin/images/${id}/review?decision=${decision}`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao avaliar imagem.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro.");}finally{setBusy(false);}}
- return <main className="admin-shell"><AdminNavigation />
+ return <main className="admin-shell"><AppHeader />
  <section className="admin-heading"><div className="eyebrow">PUBLICAÇÃO E CONTROLE DE QUALIDADE</div><h1>Central Editorial</h1><p>Revise o conteúdo, registre pareceres, aprove imagens e publique somente versões aprovadas.</p></section>
  {message&&<div className="admin-alert success">{message}</div>}{error&&<div className="admin-alert" role="alert">{error}</div>}
  <section className="admin-panel"><div className="admin-panel-head"><div><h2>Fila de estudos</h2><p>{rows.length} item(ns)</p></div><select value={status} onChange={e=>{setStatus(e.target.value);setSelected(null);}}>{["in_review","draft","changes_requested","published","archived","all"].map(x=><option key={x} value={x}>{statusLabel[x]||"Todos"}</option>)}</select></div>

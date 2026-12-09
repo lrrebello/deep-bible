@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
-import { AdminNavigation } from "@/components/layout/admin-navigation";
+import { AppHeader } from "@/components/layout/app-header";
 
 type AdminUser = {
   id: number;
@@ -81,7 +81,7 @@ export default function AdminPage() {
 
   return (
     <main className="admin-shell">
-      <AdminNavigation />
+      <AppHeader />
       <section className="admin-heading">
         <div className="eyebrow">PAINEL RESTRITO</div>
         <h1>Administração de usuários</h1>
