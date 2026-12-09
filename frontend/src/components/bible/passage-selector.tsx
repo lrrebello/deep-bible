@@ -35,6 +35,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [textError, setTextError] = useState("");
   const [showText, setShowText] = useState(false);
   const [generatingStudy, setGeneratingStudy] = useState(false);
+  const [selectedAudiences, setSelectedAudiences] = useState<string[]>(["adult"]);
   const [generatedStudy, setGeneratedStudy] = useState<any>(null);
   const [generationError, setGenerationError] = useState("");
 
@@ -122,7 +123,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null);
     try {
       const label = passages.map(formatPassage).join("; ");
-      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
+      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", audiences: selectedAudiences, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
       const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Não foi possível gerar o estudo.");
@@ -168,7 +169,23 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
         {showText && <section className="bible-reading" aria-live="polite">
           <div className="bible-reading-heading"><div><span className="eyebrow">TEXTO BÍBLICO</span><h4>{passages.map(formatPassage).join("; ")}</h4><p>{selectedVersion?.name}</p></div>{chaptersText.length > 0 && <button type="button" className="secondary-action" onClick={copyLoadedText}>Copiar texto</button>}</div>
           {loadingText ? <p className="loading">Buscando os capítulos selecionados…</p> : chaptersText.map((chapter, index) => <article className="bible-chapter" key={`${chapter.abbreviation}-${chapter.chapter}-${index}`}><h5>{chapter.book} {chapter.chapter}</h5><div className="bible-verses">{chapter.verses.map((verse) => <p key={verse.number}><sup>{verse.number}</sup> {verse.text}</p>)}</div>{chapter.copyright && <p className="bible-copyright">{chapter.copyright}</p>}</article>)}
-          {!loadingText && chaptersText.length > 0 && <div className="bible-actions"><button type="button" className="primary-action" onClick={requestStudy} disabled={generatingStudy}>{generatingStudy ? "Gerando estudo com IA…" : "Gerar estudo aprofundado"}</button><span>É necessário estar conectado a uma conta. A geração depende da configuração do administrador.</span></div>}
+          {!loadingText && chaptersText.length > 0 && <>
+            <div className="audience-selector" style={{marginTop:24}}>
+              <strong>Quais modalidades deseja gerar?</strong>
+              <small>Selecione uma, duas ou as três. Somente as modalidades escolhidas consumirão recursos de geração.</small>
+              <div style={{display:"grid",gap:10,marginTop:12}}>
+                {[
+                  {id:"child",title:"Infantil · Crianças",detail:"Linguagem simples e ilustrações lúdicas."},
+                  {id:"youth",title:"Jovem · Adolescentes e jovens",detail:"Linguagem contemporânea e reflexão."},
+                  {id:"adult",title:"Adulto · Estudo completo",detail:"Exegese, contexto histórico e teológico."}
+                ].map((item) => <label key={item.id} style={{display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}>
+                  <input type="checkbox" checked={selectedAudiences.includes(item.id)} onChange={(event) => setSelectedAudiences((current) => event.target.checked ? [...current,item.id] : current.filter((value) => value !== item.id))}/>
+                  <span><strong>{item.title}</strong><br/><small>{item.detail}</small></span>
+                </label>)}
+              </div>
+            </div>
+            <div className="bible-actions"><button type="button" className="primary-action" onClick={requestStudy} disabled={generatingStudy || selectedAudiences.length === 0}>{generatingStudy ? "Gerando estudos selecionados…" : "Gerar estudos selecionados"}</button><span>{selectedAudiences.length} modalidade(s) selecionada(s). A geração depende da configuração do administrador.</span></div>
+          </>} 
           {generationError && <div className="error-banner">{generationError}</div>}
           
         </section>}
