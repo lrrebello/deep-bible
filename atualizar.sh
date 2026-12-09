@@ -10,10 +10,12 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ -n "$(git status --porcelain)" ]]; then
-  echo "ERRO: existem alterações locais ou arquivos não versionados."
+# Arquivos novos de imagens são dados locais e podem permanecer sem commit.
+DIRTY="$(git status --porcelain --untracked-files=all | grep -v '^?? backend/storage/study-images/' || true)"
+if [[ -n "$DIRTY" ]]; then
+  echo "ERRO: existem alterações locais fora da pasta de imagens."
   echo "Salve/commite suas alterações antes de atualizar. Nenhum arquivo foi alterado."
-  git status --short
+  printf '%s\n' "$DIRTY"
   exit 1
 fi
 
