@@ -1,5 +1,6 @@
 import json
 import hashlib
+import time
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -91,6 +92,37 @@ def list_my_studies(limit: int = Query(default=50, ge=1, le=100), offset: int = 
         LIMIT :limit OFFSET :offset
     """), {"user": user["id"], "limit": limit, "offset": offset}).mappings().all()
     return [dict(row) for row in rows]
+
+
+@router.delete("/my-studies/{study_id}")
+def delete_my_study(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    """O autor pode excluir seus próprios rascunhos; a equipe com studies.manage pode excluir qualquer estudo."""
+    row=db.execute(text("""
+      SELECT id,created_by,status,visibility,deleted_at FROM shared_studies WHERE id=:id FOR UPDATE
+    """),{"id":study_id}).mappings().first()
+    if not row or row["deleted_at"] is not None:
+        raise HTTPException(status_code=404,detail="Estudo não encontrado ou já excluído.")
+    can_manage=db.execute(text("""
+      SELECT EXISTS(
+        SELECT 1 FROM user_roles ur JOIN role_permissions rp ON rp.role_id=ur.role_id
+        JOIN permissions p ON p.id=rp.permission_id
+        WHERE ur.user_id=:user AND p.slug='studies.manage'
+      )
+    """),{"user":user["id"]}).scalar_one()
+    is_owner=row["created_by"]==user["id"]
+    if not can_manage and not (is_owner and row["status"] in ("draft","changes_requested")):
+        raise HTTPException(status_code=403,detail="Você só pode excluir seus próprios rascunhos ou estudos com correções solicitadas.")
+    replacement_key=hashlib.sha256(f"deleted-study:{study_id}:{user['id']}:{time.time_ns()}".encode()).hexdigest()
+    db.execute(text("""
+      UPDATE shared_studies SET deleted_previous_status=status,
+        deleted_previous_visibility=visibility,status='archived',visibility='private',
+        deleted_at=NOW(),deleted_by=:user,cache_key=:cache_key,updated_at=NOW()
+      WHERE id=:id
+    """),{"id":study_id,"user":user["id"],"cache_key":replacement_key})
+    _audit(db,user["id"],"study.deleted","shared_study",study_id,
+           {"previous_status":row["status"],"previous_visibility":row["visibility"]})
+    db.commit()
+    return {"study_id":study_id,"deleted":True,"recoverable":True}
 
 
 @router.get("/my-studies/{study_id}")
