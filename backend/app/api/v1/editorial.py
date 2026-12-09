@@ -118,7 +118,8 @@ def review(study_id:int,payload:ReviewPayload,user=Depends(require_permission("s
     study=db.execute(text("SELECT id,status,created_by FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
     if not study: raise HTTPException(404,"Estudo não encontrado.")
     if study["status"]!="in_review": raise HTTPException(409,"Somente estudos em revisão podem receber parecer.")
-    if study["created_by"]==user["id"]: raise HTTPException(403,"O autor não pode revisar o próprio estudo.")
+    test_admin = user["email"].strip().lower() == "lrrebello@gmail.com" and "superadmin" in user["roles"]
+    if study["created_by"]==user["id"] and not test_admin: raise HTTPException(403,"O autor não pode revisar o próprio estudo.")
     specialty_id=None
     if payload.specialty_slug:
         specialty_id=db.execute(text("SELECT id FROM reviewer_specialties WHERE slug=:slug"),{"slug":payload.specialty_slug}).scalar()
@@ -144,9 +145,18 @@ def review(study_id:int,payload:ReviewPayload,user=Depends(require_permission("s
 def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:Session=Depends(get_db)):
     row=db.execute(text("SELECT id,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
-    if row["status"]!="in_review": raise HTTPException(409,"O estudo precisa estar em revisão para ser publicado.")
+    test_admin = user["email"].strip().lower() == "lrrebello@gmail.com" and "superadmin" in user["roles"]
+    allowed_statuses = ("in_review", "draft", "changes_requested") if test_admin else ("in_review",)
+    if row["status"] not in allowed_statuses: raise HTTPException(409,"O estudo precisa estar em revisão para ser publicado.")
     revision=db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
     approved=db.execute(text("SELECT EXISTS(SELECT 1 FROM study_reviews WHERE study_id=:s AND revision_id=:r AND decision='approved')"),{"s":study_id,"r":revision}).scalar_one()
+    if not approved and test_admin:
+        db.execute(text("""
+          INSERT INTO study_reviews(study_id,revision_id,reviewer_id,decision,comments)
+          VALUES(:study,:revision,:reviewer,'approved','Aprovação administrativa para teste; fluxo editorial simplificado exclusivo da conta autorizada.')
+        """),{"study":study_id,"revision":revision,"reviewer":user["id"]})
+        approved=True
+        _audit(db,user["id"],"study.test_admin_review_bypass","shared_study",study_id,{"revision_id":revision})
     if not approved: raise HTTPException(409,"É necessário um parecer de aprovação para a versão atual.")
     db.execute(text("UPDATE shared_studies SET status='published',visibility='shared',published_by=:u,published_at=NOW(),updated_at=NOW() WHERE id=:id"),{"u":user["id"],"id":study_id})
     _audit(db,user["id"],"study.published","shared_study",study_id,{"revision_id":revision})
@@ -322,7 +332,8 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
     if decision not in ("approved","rejected"): raise HTTPException(422,"Decisão inválida.")
     row=db.execute(text("SELECT id,study_id,status,created_by FROM study_images WHERE id=:id"),{"id":image_id}).mappings().first()
     if not row: raise HTTPException(404,"Imagem não encontrada.")
-    if row["created_by"]==user["id"]: raise HTTPException(403,"Quem gerou a imagem não pode revisar a própria imagem.")
+    test_admin = user["email"].strip().lower() == "lrrebello@gmail.com" and "superadmin" in user["roles"]
+    if row["created_by"]==user["id"] and not test_admin: raise HTTPException(403,"Quem gerou a imagem não pode revisar a própria imagem.")
     if row["status"]!="pending": raise HTTPException(409,"Somente imagens pendentes podem receber decisão editorial.")
     db.execute(text("UPDATE study_images SET status=:status,reviewed_by=:user,reviewed_at=NOW() WHERE id=:id"),{"status":decision,"user":user["id"],"id":image_id})
     _audit(db,user["id"],f"study.image_{decision}","study_image",image_id,{"study_id":row["study_id"]})
