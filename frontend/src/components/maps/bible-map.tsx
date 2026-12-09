@@ -27,7 +27,7 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
       <div className="map-frame"><MapContainer center={positions[0]} zoom={6} scrollWheelZoom={false} touchZoom doubleClickZoom dragging className="leaflet-map">
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <FitRoute points={points} />
-        {points.length > 1 && <Polyline positions={positions} pathOptions={{ color: "#b7791f", weight: 4, dashArray: "8 7" }} />}
+        {routeData.route_is_schematic && points.length > 1 && <Polyline positions={positions} pathOptions={{ color: "#b7791f", weight: 4, dashArray: "8 7" }} />}
         {points.map((point, index) => <CircleMarker key={point.id} center={[point.latitude, point.longitude]} radius={7} pathOptions={{ color: "#7c2d12", fillColor: "#f59e0b", fillOpacity: 0.9 }}><Popup><strong>{index + 1}. {point.name}</strong>{point.passage && <p>Referência: {point.passage}</p>}{point.note && <p>{point.note}</p>}<em>{confidence[point.location_confidence]}</em></Popup></CircleMarker>)}
       </MapContainer></div>
       <p className="map-warning">{routeData.description} As coordenadas são aproximadas quando indicado; a linha tracejada é apenas esquemática e não representa estradas antigas comprovadas. Mapa-base: OpenStreetMap.</p>
