@@ -12,20 +12,24 @@ import { StudyView, type StudyResult } from "@/components/study/study-view";
 export default function Home() {
   const [result, setResult] = useState<StudyResult | null>(null);
   const [studySet, setStudySet] = useState<StudyResult[]>([]);
+  const [batchErrors, setBatchErrors] = useState<any[]>([]);
   const [selectorOpen, setSelectorOpen] = useState(false);
   const study = result?.study;
-  function acceptStudy(data: StudyResult | null) {
+  function acceptStudy(data: any | null) {
     if (data?.studies?.length) {
       const variants = data.studies as StudyResult[];
       setStudySet(variants);
+      setBatchErrors(data.errors ?? []);
       setResult(variants.find((item) => item.study?.audience_age_group === "adult") ?? variants[0]);
     } else {
       setResult(data);
       setStudySet(data ? [data] : []);
+      setBatchErrors([]);
     }
-    if (!data) { setStudySet([]); setSelectorOpen(false); return; }
+    if (!data) { setStudySet([]); setBatchErrors([]); setSelectorOpen(false); return; }
     setSelectorOpen(false);
-    saveLastStudy({ id: data.study_id, title: data.study?.title ?? "Estudo", passage: data.study?.passage_label });
+    const initial = data.studies?.find((item: StudyResult) => item.study?.audience_age_group === "adult") ?? data.studies?.[0] ?? data;
+    saveLastStudy({ id: initial.study_id, title: initial.study?.title ?? "Estudo", passage: initial.study?.passage_label });
     window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 100);
   }
 
@@ -41,6 +45,7 @@ export default function Home() {
         <PassageSelector onStudyGenerated={acceptStudy} />
       </div>
 
+      {batchErrors.length > 0 && <div className="notice" role="status">Algumas modalidades não foram geradas: {batchErrors.map((item) => item.audience_age_group).join(", ")}. As versões concluídas continuam disponíveis para revisão.</div>}
       {studySet.length > 1 && <nav className="study-set-switch" aria-label="Modalidades do estudo" style={{display:"flex",gap:8,flexWrap:"wrap",margin:"18px 0"}}>
         {studySet.map((item) => <button key={item.study_id} type="button" className={result?.study_id===item.study_id ? "primary-action" : "secondary-action"} onClick={() => setResult(item)}>{item.study?.audience_label || item.study?.audience_age_group}</button>)}
       </nav>}
