@@ -64,6 +64,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     const passage = study?.passage_label;
     if (!passage) { setGlobalTimeline(null); return; }
     let cancelled = false;
+    setGlobalTimeline(null);
     setTimelineLoading(true);
     setTimelineError("");
     apiFetch(`/api/v1/timeline?passage_label=${encodeURIComponent(passage)}`)
