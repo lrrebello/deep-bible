@@ -293,8 +293,28 @@ def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Dep
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     if row["status"]!="published" and row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Acesso não autorizado.")
-    rows=db.execute(text("SELECT id,scene_index,title,public_url,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
-    return [dict(x) for x in rows]
+    rows=db.execute(text("SELECT id,scene_index,title,storage_filename,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
+    return [{**dict(x), "public_url": "/api/v1/admin/images/files/" + x["storage_filename"]} for x in rows]
+
+
+@image_router.get("/files/{filename}")
+def get_editorial_image_file(filename: str, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    """Prévia autenticada para autor/equipe editorial; pendentes e rejeitadas nunca são públicas."""
+    if Path(filename).name != filename:
+        raise HTTPException(404, "Imagem não encontrada.")
+    row=db.execute(text("""
+      SELECT i.storage_filename,s.created_by AS study_owner
+      FROM study_images i JOIN shared_studies s ON s.id=i.study_id
+      WHERE i.storage_filename=:filename LIMIT 1
+    """), {"filename":filename}).mappings().first()
+    if not row:
+        raise HTTPException(404, "Imagem não encontrada.")
+    if row["study_owner"] != user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403, "Acesso não autorizado.")
+    image_path=Path(__file__).resolve().parents[3] / "storage" / "study-images" / row["storage_filename"]
+    if not image_path.is_file():
+        raise HTTPException(404, "Arquivo de imagem não encontrado no armazenamento.")
+    return FileResponse(image_path, filename=row["storage_filename"], content_disposition_type="inline")
 
 @image_router.post("/{image_id}/review")
 def review_image(image_id:int,decision:str,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):

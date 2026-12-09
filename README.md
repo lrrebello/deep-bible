@@ -1,134 +1,118 @@
 # Bíblia em Profundidade
 
-Aplicação web de estudo bíblico visual, com backend FastAPI e frontend Next.js.
+Aplicação web de estudo bíblico aprofundado, com frontend Next.js/React e API FastAPI.
 
-## O que já existe
-- Interface responsiva com imagens e identidade visual editorial.
-- Estudo demonstrativo de Gênesis 1–3.
-- Mapa mental interativo (React Flow).
-- Visão em infográfico e linha do tempo.
-- Mapa geográfico interativo (Leaflet/OpenStreetMap) e rota demonstrativa da primeira viagem missionária de Paulo.
-- Perspectivas teológicas demonstrativas, com política de procedência editorial.
-- API FastAPI com documentação automática.
+## Funcionalidades
 
-## Nova base de biblioteca, contas e revisão editorial
-Esta atualização acrescenta a fundação do backend para:
-- Cadastro e autenticação de usuários por token.
-- Papéis: usuário, colaborador, revisor, administrador editorial e administrador geral.
-- Permissões separadas dos papéis (controle RBAC).
-- Especialidades de revisão: línguas bíblicas, contexto histórico, teologia sistemática, história da Igreja e estudos bíblicos.
-- Biblioteca de estudos compartilhados, com chave de reutilização calculada no servidor.
-- Versões imutáveis do conteúdo, pareceres de revisão, fila editorial e publicação controlada.
-- Sugestões de correção, notas privadas por usuário e trilha de auditoria.
-- Estrutura de catálogo para traduções, livros, capítulos e versículos.
-
-**Regra editorial:** um estudo gerado ou criado começa como rascunho privado. Só pode ser publicado depois de parecer aprovado por revisor autorizado e ação de publicação por alguém com permissão editorial. O cadastro público recebe somente o papel básico. Papéis privilegiados são atribuídos por administrador.
-
-## Telas de conta e administração (atualização)
-- A tela `/login` permite entrar e criar uma conta.
-- A tela `/admin` consulta usuários e permite atribuir ou retirar papéis, conforme as permissões da conta conectada.
-- A API continua validando cada ação no backend; esconder ou abrir a tela no navegador não concede privilégios.
-- O painel de administração de usuários exige o papel/permissão administrativa. Para criar o primeiro administrador geral, siga o procedimento local abaixo.
-
-## Limites desta etapa
-- A geração por IA ainda não está conectada.
-- A administração nesta etapa cobre consulta de contas e atribuição/remoção de papéis. Não inclui ainda bloqueio de contas, recuperação de senha, verificação de e-mail ou gestão completa de especialidades.
-- O catálogo de livros, traduções e versículos está preparado no banco, mas ainda não foi preenchido com o texto bíblico. A inclusão dependerá de fonte e licença adequadas.
-- A autenticação é uma primeira versão para desenvolvimento. Antes de disponibilizar o serviço publicamente, será necessário configurar uma chave secreta forte, HTTPS, verificação de e-mail, recuperação de senha, limitação de tentativas e política de privacidade.
-- O estudo de Gênesis, a cronologia, as coordenadas e os comentários exibidos na interface continuam sendo dados demonstrativos, não uma conclusão exegética definitiva nem citações históricas verificadas.
+- Seleção de livros, capítulos, versículos e passagens bíblicas.
+- Geração de estudos com provedores de IA configuráveis.
+- Biblioteca compartilhada, busca, filtros e área de estudos pessoais.
+- Fluxo editorial com rascunhos, revisões, pareceres, aprovação e publicação.
+- Controle de acesso por papéis e permissões.
+- Central de imagens com Google Gemini e Cloudflare Workers AI.
+- Imagens vinculadas às cenas; somente imagens aprovadas de estudos publicados são entregues publicamente.
+- Mapa mental, infográfico, linha do tempo e mapa geográfico com indicação de incertezas.
+- Histórico de versões, anotações pessoais e trilha de auditoria.
 
 ## Requisitos
+
 - Python 3.12+
 - Node.js 20.9+
 - npm
 - PostgreSQL 16+
 
-## Backend
+## Configuração inicial
+
+### Backend
+
 ```bash
-cd ~/Projetos/biblia-em-profundidade/backend
+cd backend
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-API: http://localhost:8001  
-Documentação: http://localhost:8001/docs  
-Verificação: http://localhost:8001/health
-
-## Banco de dados
-Configure `backend/.env` com a conexão PostgreSQL. Exemplo:
+Crie `backend/.env` usando `backend/.env.example` como referência. Configure ao menos uma URL válida do PostgreSQL e uma chave secreta forte.
 
 ```env
 DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@localhost:5432/biblia_em_profundidade
-SECRET_KEY=coloque-uma-chave-aleatoria-longa-aqui
+SECRET_KEY=gere-uma-chave-aleatoria-longa-e-exclusiva
 ACCESS_TOKEN_MINUTES=720
 ```
 
-A atualização instala a migração `database/migrations/001_biblioteca_e_permissoes.sql`. Para executá-la manualmente:
+Aplique as migrações e inicie a API:
 
 ```bash
-cd ~/Projetos/biblia-em-profundidade/backend
-source .venv/bin/activate
 python -m app.scripts.apply_migrations
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-O instalador tenta criar o banco `biblia_em_profundidade` automaticamente caso ele ainda não exista, desde que o usuário PostgreSQL configurado tenha permissão para criar bancos. Se não tiver, crie o banco com uma conta administradora e execute novamente a migração. Não execute o antigo `database/init.sql` como substituto desta migração.
+API: http://localhost:8001 · Documentação: http://localhost:8001/docs · Health: http://localhost:8001/health
 
-### Criar o primeiro administrador geral
-1. Inicie o backend e abra `http://localhost:8001/docs`.
-2. Cadastre sua conta em `POST /api/v1/auth/register`.
-3. No terminal, execute:
+### Frontend
+
+Em outro terminal:
 
 ```bash
-cd ~/Projetos/biblia-em-profundidade/backend
+cd frontend
+npm ci
+npm run dev
+```
+
+Aplicação: http://localhost:3000
+
+## Primeiro administrador
+
+Crie sua conta pela tela de login. Com o backend ativo e o ambiente virtual ativado:
+
+```bash
+cd backend
 source .venv/bin/activate
 python -m app.scripts.promote_admin SEU_EMAIL
 ```
 
-Substitua `SEU_EMAIL` pelo endereço usado no cadastro. Esse comando local atribui o papel `superadmin`; o cadastro público nunca concede esse papel.
+Substitua `SEU_EMAIL` pelo endereço usado no cadastro. O cadastro público não concede privilégios administrativos.
 
-## Frontend
-Em outro terminal:
+## Provedores de IA
+
+Configure os provedores pelos painéis administrativos. As credenciais são criptografadas no banco de dados. Nunca coloque tokens ou chaves no Git, no frontend ou em arquivos versionados.
+
+- Geração de texto: `/admin/ia`.
+- Geração de imagens: `/admin/imagens`.
+- Cloudflare Workers AI: Account ID e token com permissão Workers AI.
+- Google Gemini: chave da API e modelo habilitado na conta.
+
+## Imagens geradas e armazenamento
+
+Os arquivos ficam localmente em `backend/storage/study-images/`, pasta ignorada pelo Git. O diretório não é exposto como conteúdo estático: a rota pública verifica se a imagem foi aprovada e se o estudo está publicado e compartilhado. A prévia de imagens pendentes/rejeitadas exige autenticação e autorização do autor ou da equipe editorial. Quem gerou uma imagem não pode aprová-la.
+
+**Produção:** disco local é adequado para desenvolvimento em uma máquina, mas não garante persistência em ambientes efêmeros nem compartilhamento entre instâncias. Antes de escalar o deploy, migre para armazenamento de objetos persistente (por exemplo, Cloudflare R2), mantendo a verificação editorial no acesso.
+
+## Atualizar uma instalação existente
+
+Na raiz do repositório:
 
 ```bash
-cd ~/Projetos/biblia-em-profundidade/frontend
-npm run dev
+./atualizar.sh
 ```
 
-Aplicação: http://localhost:3000  
-Login/cadastro: http://localhost:3000/login  
-Painel administrativo: http://localhost:3000/admin
+O atualizador exige uma árvore Git sem alterações locais, usa somente atualização fast-forward, preserva imagens locais, atualiza dependências quando encontra os ambientes instalados e aplica as migrações. Não sobrescreve arquivos `.env` nem apaga imagens geradas.
 
-## Endpoints novos (prefixo `/api/v1`)
-- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
-- `GET /library/studies`, `GET /library/studies/{id}`, `POST /library/studies/lookup`
-- `POST /library/studies` (rascunho; exige permissão)
-- `POST /library/studies/{id}/submit`, `/review`, `/publish`
-- `POST /library/studies/{id}/suggestions`, `GET /library/my-notes`, `POST /library/studies/{id}/notes`
-- `GET /admin/users`, `/roles`, `/specialties`, `/review-queue`, `/suggestions`
-- `POST /admin/users/{id}/roles`, `POST /admin/users/{id}/specialties`
-- `DELETE /admin/users/{id}/roles/{role}`, `DELETE /admin/users/{id}/specialties/{specialty}`
+## Testes
 
-As rotas protegidas exigem `Authorization: Bearer <token>`. Consulte `/docs` para os formatos de entrada e saída.
+Os testes do backend ficam em `backend/tests`. Com o ambiente virtual e banco de testes configurados:
 
-## Estrutura principal
-```text
-biblia-em-profundidade/
-├── backend/
-│   └── app/
-│       ├── api/v1/
-│       ├── core/
-│       ├── db/
-│       ├── schemas/
-│       └── scripts/
-├── frontend/
-└── database/
-    └── migrations/
+```bash
+cd backend
+pytest
 ```
 
-## Próximas etapas
-1. Completar a gestão de contas (ativação/desativação, especialidades e recuperação de acesso).
-2. Implementar a seleção de traduções e passagens bíblicas.
-3. Popular o catálogo bíblico com uma fonte licenciada.
-4. Integrar a geração por IA, reutilização de estudos e fila de geração para evitar chamadas duplicadas.
-5. Evoluir os mapas e os recursos de estudo.
+## Estrutura
+
+- `backend/`: API, serviços de IA, autenticação, biblioteca e fluxo editorial.
+- `database/`: SQL inicial e migrações versionadas.
+- `frontend/`: aplicação Next.js, componentes, mapas e telas.
+
+## Diretrizes editoriais
+
+O conteúdo gerado é material de apoio e deve passar pelo fluxo de revisão antes da publicação. Diferencie texto bíblico, contexto histórico, interpretação teológica e aplicação pastoral. Identifique divergências entre tradições cristãs sem apresentar uma posição denominacional como consenso. Ilustrações geradas por IA são representações artísticas, não evidência histórica ou arqueológica.

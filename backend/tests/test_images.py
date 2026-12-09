@@ -67,16 +67,26 @@ def test_cloudflare_config_roundtrip_and_generation(client, make_user, monkeypat
     assert captured["token"] == "tok-secreto" and captured["account"] == "f" * 32 and captured["model"] == model
     assert "Luz suave, oliveiras" in captured["prompt"] and len(captured["prompt"]) <= 2000  # image_brief é usado
     assert g.json()["url"].endswith(".png")
+    assert g.json()["url"].startswith("/api/v1/library/images/")
+    assert client.get(g.json()["url"]).status_code == 404
+    owner_preview = client.get(g.json()["url"], headers=owner["headers"])
+    assert owner_preview.status_code == 200 and owner_preview.content.startswith(b"\\x89PNG")
+    stranger = make_user()
+    assert client.get(g.json()["url"], headers=stranger["headers"]).status_code == 403
 
     # imagem pendente não aparece na biblioteca; aprovada aparece (somente em estudo publicado)
     with SessionLocal() as db:
         db.execute(text("UPDATE shared_studies SET status='published', visibility='shared', published_at=NOW() WHERE id=:i"), {"i": sid})
         db.commit()
     assert client.get(f"/api/v1/library/studies/{sid}/images").json() == []
+    self_review = client.post(f"/api/v1/admin/images/{g.json()['image_id']}/review", params={"decision": "approved"}, headers=owner["headers"])
+    assert self_review.status_code == 403
     reviewer = make_user(["reviewer"])
     assert client.post(f"/api/v1/admin/images/{g.json()['image_id']}/review", params={"decision": "approved"}, headers=reviewer["headers"]).status_code == 200
     imgs = client.get(f"/api/v1/library/studies/{sid}/images").json()
     assert len(imgs) == 1 and imgs[0]["scene_index"] == 0
+    delivered = client.get(imgs[0]["public_url"])
+    assert delivered.status_code == 200 and delivered.content.startswith(b"\\x89PNG")
 
 
 def test_images_of_unpublished_study_are_not_public(client, make_user):

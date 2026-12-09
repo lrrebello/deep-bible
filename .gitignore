@@ -10,3 +10,5 @@ node_modules/
 dist/
 build/
 backups/
+# Imagens geradas localmente: não versionar mídia de estudos.
+backend/storage/study-images/

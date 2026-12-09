@@ -1,7 +1,5 @@
-from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.api.v1.studies import router as studies_router
@@ -31,9 +29,6 @@ app.include_router(bible_router, prefix=settings.api_v1_prefix)
 app.include_router(ai_admin_router, prefix=settings.api_v1_prefix)
 app.include_router(editorial_router, prefix=settings.api_v1_prefix)
 app.include_router(image_router, prefix=settings.api_v1_prefix)
-image_dir = Path(__file__).resolve().parents[1] / "storage" / "study-images"
-image_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/study-images", StaticFiles(directory=str(image_dir)), name="study-images")
 
 @app.get("/")
 def root():
