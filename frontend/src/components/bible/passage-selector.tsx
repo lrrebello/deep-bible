@@ -139,6 +139,18 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       {loadError && <div className="error-banner">{loadError} Confira se a migração do catálogo foi aplicada.</div>}
       {!catalog && !loadError && <p className="loading">Carregando os livros da Bíblia…</p>}
       {catalog && <>
+        <div className="bible-field audience-selector">
+          <label htmlFor="audience-age">Perfil do estudo</label>
+          <select id="audience-age" value={audienceAgeGroup} onChange={(e) => setAudienceAgeGroup(e.target.value)}>
+            <option value="adult">Estudo completo · Adultos</option>
+            <option value="4-6">Primeiros passos · 4 a 6 anos</option>
+            <option value="7-9">Descobrindo a Bíblia · 7 a 9 anos</option>
+            <option value="10-12">Exploradores · 10 a 12 anos</option>
+            <option value="13-15">Aprofundamento · 13 a 15 anos</option>
+            <option value="16+">Estudo completo · 16 anos ou mais</option>
+          </select>
+          <small>O conteúdo, a linguagem e a direção das ilustrações serão adaptados a esse perfil.</small>
+        </div>
         <div className="bible-form-grid">
           <div className="bible-field"><label>Testamento</label><div className="bible-toggle"><button type="button" className={testament === "AT" ? "selected" : ""} onClick={() => { setTestament("AT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "AT"); if (first) changeBook(String(first.id)); }}>Antigo Testamento</button><button type="button" className={testament === "NT" ? "selected" : ""} onClick={() => { setTestament("NT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "NT"); if (first) changeBook(String(first.id)); }}>Novo Testamento</button></div></div>
           <div className="bible-field"><label htmlFor="bible-search">Buscar livro</label><input id="bible-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Digite o nome do livro…" /></div>
