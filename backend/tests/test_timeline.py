@@ -1,0 +1,34 @@
+from app.services.timeline_data import EVENTS, ERAS, get_global_timeline
+
+def test_global_timeline_contains_biblical_and_church_history():
+    timeline = get_global_timeline()
+    assert len(timeline["eras"]) >= 10
+    assert len(timeline["events"]) >= 30
+    ids = {event["id"] for event in timeline["events"]}
+    assert "jesus" in ids
+    assert "nicaea" in ids
+    assert "reformation" in ids
+    assert "vatican-ii" in ids
+
+def test_timeline_highlights_genesis_chapter_range():
+    timeline = get_global_timeline("Gênesis 15:1-6")
+    assert "patriarchs" in timeline["highlighted_event_ids"]
+    assert "origens-genesis" not in timeline["highlighted_event_ids"]
+
+def test_timeline_highlights_jesus_for_gospel_passage():
+    timeline = get_global_timeline("João 1:1-18")
+    assert "jesus" in timeline["highlighted_event_ids"]
+
+def test_timeline_highlights_pauline_context():
+    timeline = get_global_timeline("Romanos 8")
+    assert "paul" in timeline["highlighted_event_ids"]
+
+def test_timeline_does_not_invent_absolute_date_for_genesis_origins():
+    event = next(item for item in EVENTS if item["id"] == "origens-genesis")
+    assert event["year"] is None
+    assert event["precision"] == "undated"
+
+def test_disputed_exodus_date_is_explicitly_labelled():
+    event = next(item for item in EVENTS if item["id"] == "exodus")
+    assert event["precision"] == "disputed"
+    assert "1446" in event["date_label"] and "1260" in event["date_label"]
