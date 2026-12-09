@@ -70,6 +70,16 @@ export default function LibraryPage() {
 
   useEffect(() => { void load(0); }, [load]);
 
+  async function deleteMyStudy(id:number,title:string){
+    if(!window.confirm(`Excluir o estudo "${title}"? Ele sairá da sua lista, mas poderá ser restaurado pela equipe editorial.`))return;
+    try{
+      const response=await apiFetch(`/api/v1/library/my-studies/${id}`,{method:"DELETE"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.detail||"Não foi possível excluir o estudo.");
+      await load(0);
+    }catch(e){setError(e instanceof Error?e.message:"Erro ao excluir o estudo.");}
+  }
+
   const visibleBooks = books.filter((b) => !testament || b.testament === testament);
   const filtersActive = Boolean(debounced || testament || bookId);
 
@@ -116,7 +126,7 @@ export default function LibraryPage() {
         {items.map((study) => {
           const info = statusInfo(study.status ?? "published");
           return (
-            <Link key={study.id} href={`/estudo/${study.id}`} className="library-card">
+            <article key={study.id} className="library-card"><Link href={`/estudo/${study.id}`} className="library-card-link">
               <div className="library-card-top">
                 <span className="library-card-passage">{study.passage_label}</span>
                 {mode === "mine" && <span className={`status-badge tone-${info.tone}`}>{info.label}</span>}
@@ -128,7 +138,7 @@ export default function LibraryPage() {
                 {study.translation && <span>{study.translation}</span>}
                 {(study.published_at || study.updated_at) && <span>{mode === "published" ? "Publicado em " : "Atualizado em "}{formatDate(mode === "published" ? study.published_at : study.updated_at)}</span>}
               </div>
-            </Link>
+            </Link>{mode === "mine" && ["draft","changes_requested"].includes(study.status||"") && <button type="button" className="secondary-action" onClick={()=>deleteMyStudy(study.id,study.title)}>Excluir rascunho</button>}</article>
           );
         })}
       </section>
