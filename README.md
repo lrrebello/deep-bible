@@ -11,7 +11,8 @@ Aplicação web de estudo bíblico aprofundado, com frontend Next.js/React e API
 - Controle de acesso por papéis e permissões.
 - Central de imagens com Google Gemini e Cloudflare Workers AI.
 - Imagens vinculadas às cenas; somente imagens aprovadas de estudos publicados são entregues publicamente.
-- Mapa mental, infográfico, linha do tempo e mapa geográfico com indicação de incertezas.
+- Mapa mental, infográfico-resumo responsivo, linha do tempo histórica global compartilhada e mapa geográfico com indicação de incertezas.
+- Linha do tempo centralizada com história bíblica e história da Igreja; cada estudo destaca marcos relacionados por livro e capítulo, preservando datas aproximadas e controvérsias cronológicas.
 - Histórico de versões, anotações pessoais e trilha de auditoria.
 
 ## Requisitos
