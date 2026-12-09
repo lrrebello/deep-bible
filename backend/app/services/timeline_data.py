@@ -83,7 +83,7 @@ def extract_books(label: str | None):
     value=norm(label); found=[]
     for canonical, aliases in ALIASES.items():
         for alias in aliases:
-            m=re.search(r"(?<![a-z0-9])"+re.escape(norm(alias))+r"\s*(\d{1,3})?",value)
+            m=re.search(r"(?<![a-z0-9])"+re.escape(norm(alias))+r"\s*(\d{1,3})?(?![a-z])",value)
             if m:
                 found.append((canonical,int(m.group(1)) if m.group(1) else None)); break
     return found
