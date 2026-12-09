@@ -129,23 +129,22 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
               </div>
               {timelineView === "compact" ? <>
                 <div className="compact-timeline">
-                  {(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
-                    const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
-                    if (!events.length) return null;
-                    const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
-                    return <section className={"compact-timeline-era " + (hasMatch ? "has-current-event" : "")} key={era.id}>
-                      <div className="compact-timeline-era-heading"><span>{String(eraIndex+1).padStart(2,"0")}</span><div><strong>{era.title}</strong><small>{era.period}</small></div></div>
-                      <div className="compact-timeline-track-wrap"><div className="compact-timeline-track">
-                        {events.map((event:any) => {
-                          const active=highlightedTimelineIds.has(event.id);
-                          const selected=selectedCompactEventId===event.id;
-                          return <button type="button" key={event.id} className={"compact-timeline-point " + (active ? "is-current " : "") + (selected ? "is-selected" : "")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
-                            <span className="compact-timeline-dot"/><small>{event.date_label}</small><strong>{event.title}</strong>
-                          </button>;
-                        })}
-                      </div></div>
-                    </section>;
-                  })}
+                  <div className="compact-timeline-track">
+                    {(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+                      const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
+                      if (!events.length) return null;
+                      return events.map((event:any,eventIndex:number) => {
+                        const active=highlightedTimelineIds.has(event.id);
+                        const selected=selectedCompactEventId===event.id;
+                        return <button type="button" key={event.id} title={era.title + " — " + event.title} className={"compact-timeline-point " + (active ? "is-current " : "") + (selected ? "is-selected " : "") + ((eventIndex + eraIndex) % 2 === 0 ? "label-above" : "label-below")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
+                          <span className="compact-timeline-era-label">{era.title}</span>
+                          <small>{event.date_label}</small>
+                          <strong>{event.title}</strong>
+                          <span className="compact-timeline-dot"/>
+                        </button>;
+                      });
+                    })}
+                  </div>
                 </div>
                 {(() => {
                   const selected=timelineEvents.find((event:any)=>event.id===selectedCompactEventId);
