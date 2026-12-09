@@ -76,7 +76,7 @@ def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depen
     if not _can_manage_editorial(user):
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
     row=db.execute(text("""
-      SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_by,
+      SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_by,s.deleted_at,
              u.display_name AS author,r.id AS revision_id,r.version_number,r.content,
              r.generated_by_model,r.generation_metadata,r.change_summary,r.created_at AS revision_created_at
       FROM shared_studies s LEFT JOIN app_users u ON u.id=s.created_by
