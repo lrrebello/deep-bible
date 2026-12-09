@@ -142,12 +142,9 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
         <div className="bible-field audience-selector">
           <label htmlFor="audience-age">Perfil do estudo</label>
           <select id="audience-age" value={audienceAgeGroup} onChange={(e) => setAudienceAgeGroup(e.target.value)}>
-            <option value="adult">Estudo completo · Adultos</option>
-            <option value="4-6">Primeiros passos · 4 a 6 anos</option>
-            <option value="7-9">Descobrindo a Bíblia · 7 a 9 anos</option>
-            <option value="10-12">Exploradores · 10 a 12 anos</option>
-            <option value="13-15">Aprofundamento · 13 a 15 anos</option>
-            <option value="16+">Estudo completo · 16 anos ou mais</option>
+            <option value="child">Infantil · Crianças</option>
+            <option value="youth">Jovem · Adolescentes e jovens</option>
+            <option value="adult">Adulto · Estudo completo</option>
           </select>
           <small>O conteúdo, a linguagem e a direção das ilustrações serão adaptados a esse perfil.</small>
         </div>
