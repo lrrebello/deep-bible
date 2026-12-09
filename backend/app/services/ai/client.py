@@ -12,6 +12,23 @@ STUDY_RESPONSE_SCHEMA = {
         "subtitle": {"type": "string"},
         "summary": {"type": "string"},
         "visual_purpose": {"type": "string"},
+        "historical_interpretations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "author": {"type": "string"}, "period": {"type": "string"},
+                    "tradition": {"type": "string"}, "work": {"type": "string"},
+                    "locator": {"type": "string"}, "summary": {"type": "string"},
+                    "connection_to_passage": {"type": "string"},
+                    "verification_status": {"type": "string", "enum": ["needs_verification"]},
+                    "research_note": {"type": "string"}
+                },
+                "required": ["author", "period", "tradition", "work", "locator", "summary", "connection_to_passage", "verification_status", "research_note"],
+                "additionalProperties": false
+            }
+        },
+
         "visual_scenes": {
             "type": "array",
             "items": {
@@ -132,7 +149,7 @@ STUDY_RESPONSE_SCHEMA = {
         },
     },
     "required": [
-        "title", "subtitle", "summary", "visual_purpose", "visual_scenes",
+        "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "visual_scenes",
         "text_observations", "historical_context", "structure", "characters",
         "theological_topics", "cross_references", "pastoral_reflections",
         "limitations", "sources_to_verify", "geography",
