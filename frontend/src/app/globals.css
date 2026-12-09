@@ -674,3 +674,27 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .compact-timeline-point.is-selected .compact-timeline-event-copy{background:rgba(38,155,136,.1);box-shadow:inset 0 0 0 1px rgba(38,155,136,.35)}
 .compact-timeline-point:focus-visible{outline:2px solid #238f7d;outline-offset:-2px}
 @media(max-width:600px){.compact-timeline-track{height:310px}.compact-timeline-point{flex-basis:150px;width:150px;padding:0 8px}.compact-timeline-event-copy strong{font-size:9px}}
+
+
+/* Navegação administrativa compartilhada */
+.admin-navigation { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+.admin-navigation .admin-nav-link, .admin-navigation .admin-nav-logout {
+  display:inline-flex; align-items:center; min-height:38px; padding:8px 12px;
+  border:1px solid transparent; border-radius:999px; background:transparent;
+  color:#75664e; font:inherit; font-size:11px; font-weight:600; text-decoration:none;
+  cursor:pointer; transition:background .18s ease, color .18s ease, border-color .18s ease;
+}
+.admin-navigation .admin-nav-link:hover, .admin-navigation .admin-nav-logout:hover {
+  background:#eee7d9; color:#4e3e25;
+}
+.admin-navigation .admin-nav-link.active {
+  background:#34463b; color:#fff; border-color:#34463b;
+}
+.admin-navigation .admin-nav-logout { border-color:#e4dac9; }
+@media (max-width:760px) {
+  .admin-topbar { align-items:flex-start; flex-direction:column; padding:18px 0; gap:14px; }
+  .admin-navigation { justify-content:flex-start; width:100%; gap:6px; }
+  .admin-navigation .admin-nav-link, .admin-navigation .admin-nav-logout {
+    min-height:40px; padding:8px 11px; font-size:10px;
+  }
+}

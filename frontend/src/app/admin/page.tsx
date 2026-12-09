@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
+import { AdminNavigation } from "@/components/layout/admin-navigation";
 
 type AdminUser = {
   id: number;
@@ -81,10 +81,7 @@ export default function AdminPage() {
 
   return (
     <main className="admin-shell">
-      <header className="admin-topbar">
-        <Link className="account-brand" href="/">✦ Bíblia em Profundidade</Link>
-        <div><Link href="/admin/editorial">Central Editorial</Link><Link href="/admin/imagens">Configurar imagens</Link><Link href="/admin/ia">Configurar inteligência artificial</Link><Link href="/">Voltar ao estudo</Link><button type="button" onClick={signOut}>Sair</button></div>
-      </header>
+      <AdminNavigation />
       <section className="admin-heading">
         <div className="eyebrow">PAINEL RESTRITO</div>
         <h1>Administração de usuários</h1>

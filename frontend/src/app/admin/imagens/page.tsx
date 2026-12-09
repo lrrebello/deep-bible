@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import {useEffect,useState} from "react";
 import {apiFetch,getAccessToken,clearSession} from "@/lib/api";
+import { AdminNavigation } from "@/components/layout/admin-navigation";
 
 const GEMINI_MODELS:[string,string][]=[["gemini-3.1-flash-image","Nano Banana 2 · gemini-3.1-flash-image"],["gemini-3-pro-image","Nano Banana Pro · gemini-3-pro-image"],["gemini-nano-banana-2.1","Nano Banana 2.1 · gemini-nano-banana-2.1"]];
 const CF_DEFAULT="@cf/black-forest-labs/flux-1-schnell";
@@ -15,7 +15,7 @@ export default function ImageAdminPage(){
  async function test(){setBusy(true);setError("");setMessage("");try{const r=await apiFetch("/api/v1/admin/images/test",{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(typeof d.detail==="string"?d.detail:"Falha no teste.");setMessage(`Conexão funcionando: uma imagem de teste foi gerada (${Math.round(d.bytes/1024)} KB) e descartada.`);}catch(e){setError(e instanceof Error?e.message:"Erro.");}finally{setBusy(false);}}
  const isCf=provider==="cloudflare";
  const sameAsSaved=provider===savedProvider;
- return <main className="admin-shell"><header className="admin-topbar"><Link className="account-brand" href="/">✦ Bíblia em Profundidade</Link><div><Link href="/admin/editorial">Central Editorial</Link><Link href="/admin">Administração</Link><button onClick={()=>{clearSession();window.location.href="/login";}}>Sair</button></div></header>
+ return <main className="admin-shell"><AdminNavigation />
  <section className="admin-heading"><div className="eyebrow">CONFIGURAÇÃO DO PROVEDOR VISUAL</div><h1>Geração de imagens</h1><p>Escolha o provedor que desenha as ilustrações das cenas. A chave é criptografada no backend e nunca é exibida novamente.</p></section>
  {message&&<div className="admin-alert success">{message}</div>}{error&&<div className="admin-alert" role="alert">{error}</div>}
  <section className="admin-panel">
