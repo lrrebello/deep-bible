@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.services.ai.crypto import decrypt_secret, encrypt_secret
 from app.services.images.gemini import generate_gemini_image
 from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflare_image
+from app.services.ai.study_prompt import AGE_GUIDANCE
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -267,6 +268,8 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     brief=str(scene.get("image_brief") or scene.get("image_prompt") or "").strip()
     base_description=str(scene.get("description") or scene.get("title") or "Cena bíblica").strip()
     description=payload.prompt_override or (f"{base_description} Direção de arte: {brief}" if brief else base_description)
+    audience_age_group=str(content.get("audience_age_group") or "adult")
+    child_art_guidance=AGE_GUIDANCE.get(audience_age_group, AGE_GUIDANCE["adult"])
     description=f"{child_art_guidance} Cena: {description}"
     config=_load_image_config(db)
     if not config or not config["active"] or not config["encrypted_api_key"]:
