@@ -56,7 +56,7 @@ def test_cloudflare_config_roundtrip_and_generation(client, make_user, monkeypat
         return PNG
     monkeypatch.setattr("app.api.v1.editorial.generate_cloudflare_image", fake)
 
-    owner = make_user()
+    owner = make_user(["reviewer"])
     sid, _ = _insert_study(owner["id"], "in_review", "private")
     with SessionLocal() as db:
         db.execute(text("UPDATE study_revisions SET content = content || CAST(:c AS jsonb) WHERE study_id=:i"),
