@@ -548,3 +548,15 @@ def test_joshua_two_and_three_adds_shittim_as_disputed_regional_identification()
     assert shittim["location_confidence"] == "disputed"
     assert "Tell el-Hammam" in shittim["note"] and "Tell el-Kefrein" in shittim["note"]
     assert geography["route_is_schematic"] is False
+
+
+def test_conquest_coverage_tracks_contextual_joshua_entry_map():
+    from app.services.geography.coverage import get_geography_coverage
+    conquest = next(
+        period for period in get_geography_coverage()
+        if period["id"] == "conquest"
+    )
+    assert {
+        "plains-of-moab", "shittim-region", "jordan-jericho", "jericho"
+    }.issubset(set(conquest["mapped_places"]))
+    assert "joshua-entry-context" in conquest["available_maps"]
