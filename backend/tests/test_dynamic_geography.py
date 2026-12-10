@@ -647,3 +647,48 @@ def test_regional_context_points_are_not_numbered_when_no_visit_sequence_is_know
     }
     geography = build_visualizations(study)["geography"]
     assert all(point["visit_order"] is None for point in geography["points"])
+
+
+def test_paul_third_journey_has_narrative_order_without_claiming_route():
+    from app.services.geography.catalog import get_route
+    route = get_route("paul-third-journey")
+    assert route is not None
+    assert route.route_is_schematic is False
+    assert [point.visit_order for point in route.points] == list(range(1, 18))
+    assert next(point for point in route.points if point.id == "chios").note.lower().find("não afirma") >= 0
+    assert all(point.sources for point in route.points)
+
+
+def test_paul_voyage_to_rome_preserves_passages_and_uncertain_locations():
+    from app.services.geography.catalog import get_route
+    route = get_route("paul-voyage-to-rome")
+    assert route is not None
+    assert route.route_is_schematic is False
+    assert [point.visit_order for point in route.points] == list(range(1, 15))
+    assert next(point for point in route.points if point.id == "malta").location_confidence == "symbolic"
+    assert next(point for point in route.points if point.id == "cauda").location_confidence == "approximate"
+    assert next(point for point in route.points if point.id == "appii-forum").location_confidence == "approximate"
+
+
+def test_seven_churches_map_numbers_textual_order_not_a_route():
+    from app.services.geography.catalog import get_route
+    route = get_route("seven-churches-revelation")
+    assert route is not None
+    assert route.route_is_schematic is False
+    ordered = [point for point in route.points if point.visit_order]
+    assert [point.name for point in ordered] == [
+        "Éfeso", "Esmirna", "Pérgamo", "Tiatira", "Sardes",
+        "Filadélfia (Ásia)", "Laodiceia do Lico"
+    ]
+    assert next(point for point in route.points if point.id == "patmos").visit_order is None
+
+
+def test_apostolic_geography_coverage_includes_pauls_final_journeys_and_revelation():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    early = next(period for period in periods if period["id"] == "early-church")
+    later = next(period for period in periods if period["id"] == "later-apostolic")
+    assert {"paul-third-journey", "paul-voyage-to-rome"}.issubset(set(early["available_maps"]))
+    assert {"sidon", "myra", "malta", "puteoli", "rome"}.issubset(set(early["mapped_places"]))
+    assert "seven-churches-revelation" in later["available_maps"]
+    assert {"smyrna", "pergamon", "thyatira", "sardis", "philadelphia-asia", "laodicea", "patmos"}.issubset(set(later["mapped_places"]))
