@@ -146,7 +146,7 @@ def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = De
     content.setdefault("passage_label", result.get("passage_label"))
     current_visuals = content.get("visualizations") or {}
     current_geography = current_visuals.get("geography") or {}
-    if "historical_atlas" not in current_geography:
+    if not current_geography.get("map_plan"):
         content["visualizations"] = build_visualizations(content)
         result["content"] = content
     return result
