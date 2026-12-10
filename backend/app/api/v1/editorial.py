@@ -430,8 +430,10 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
 
     content=dict(study["content"] or {})
     plan=content.get("geography_map")
+    visualizations=content.get("visualizations") if isinstance(content.get("visualizations"),dict) else {}
+    visual_geography=visualizations.get("geography") if isinstance(visualizations.get("geography"),dict) else {}
     if not isinstance(plan,dict):
-        plan=((content.get("visualizations") or {}).get("geography") or {}).get("map_plan")
+        plan=visual_geography.get("map_plan")
     if not isinstance(plan,dict):
         plan={}
     title=str(plan.get("event") or content.get("title") or study["passage_label"] or "Mapa bíblico")[:240]
@@ -459,12 +461,12 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
             safe_alternatives.append({"name":str(item["name"])[:100],"description":str(item.get("description") or "")[:350],
                                       "confidence":str(item.get("confidence") or "disputed")[:30]})
     context_places=[]
-    for item in (content.get("geography") or [])[:20]:
+    geography_items=content.get("geography") if isinstance(content.get("geography"),list) else []
+    for item in geography_items[:20]:
         if isinstance(item,dict) and item.get("place_name"):
             context_places.append({"name":str(item["place_name"])[:120],"reference":str(item.get("reference") or "")[:100],
                                    "note":str(item.get("note") or "")[:220]})
-    visual_geo=((content.get("visualizations") or {}).get("geography") or {})
-    verified_points=visual_geo.get("points") if isinstance(visual_geo.get("points"),list) else []
+    verified_points=visual_geography.get("points") if isinstance(visual_geography.get("points"),list) else []
     verified_locations=[]
     for point in verified_points[:20]:
         if isinstance(point,dict) and point.get("name") and point.get("latitude") is not None and point.get("longitude") is not None:
