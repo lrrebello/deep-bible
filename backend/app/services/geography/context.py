@@ -18,13 +18,17 @@ def _normalize(value: str) -> str:
 def _book_range(passage_label: str):
     label = _normalize(passage_label)
     match = re.search(
-        r"\b(josue|joshua)\s+(\d+)(?::\d+)?(?:\s*(?:-|a)\s*(\d+)(?::\d+)?)?",
+        r"\\b(josue|joshua)\\s+(\\d+)(?::(\\d+))?(?:\\s*(?:-|a)\\s*(\\d+)(?::(\\d+))?)?",
         label,
     )
     if not match:
         return None
     start = int(match.group(2))
-    end = int(match.group(3) or start)
+    # "Josué 1:1–18" é intervalo de versículos do mesmo capítulo;
+    # "Josué 1:1–3:17" é intervalo que atravessa capítulos.
+    has_cross_chapter_end = match.group(5) is not None
+    has_chapter_range = match.group(3) is None and match.group(4) is not None
+    end = int(match.group(4)) if has_cross_chapter_end or has_chapter_range else start
     return ("josue", min(start, end), max(start, end))
 
 
