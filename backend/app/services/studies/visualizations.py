@@ -135,6 +135,8 @@ def build_visualizations(study: dict) -> dict:
         "dotan": "Dotã", "dothan": "Dotã", "tell dothan": "Dotã",
         "monte nebo": "Monte Nebo", "mount nebo": "Monte Nebo", "jebel neba": "Monte Nebo", "ras siyagha": "Monte Nebo",
         "planicies de moabe": "Planícies de Moabe", "plains of moab": "Planícies de Moabe", "moab": "Planícies de Moabe",
+        "shittim": "Sitim / Abel-Sitim (região)", "abel shittim": "Sitim / Abel-Sitim (região)", "abel-shittim": "Sitim / Abel-Sitim (região)",
+        "jordan": "Rio Jordão (trecho diante de Jericó)", "jordan river": "Rio Jordão (trecho diante de Jericó)", "rio jordao": "Rio Jordão (trecho diante de Jericó)", "rio jordao diante de jerico": "Rio Jordão (trecho diante de Jericó)",
         "hazor": "Hazor", "tel hazor": "Hazor", "hatsor": "Hazor",
         "laquis": "Laquis", "lachish": "Laquis", "tel lachish": "Laquis", "tell ed duweir": "Laquis",
         "silo": "Siló", "shiloh": "Siló", "khirbet seilun": "Siló", "tel shiloh": "Siló",
