@@ -18,7 +18,7 @@ def _normalize(value: str) -> str:
 def _book_range(passage_label: str):
     label = _normalize(passage_label)
     match = re.search(
-        r"\\b(josue|joshua)\\s+(\\d+)(?::(\\d+))?(?:\\s*(?:-|a)\\s*(\\d+)(?::(\\d+))?)?",
+        r"\b(josue|joshua)\s+(\d+)(?::(\d+))?(?:\s*(?:-|a)\s*(\d+)(?::(\d+))?)?",
         label,
     )
     if not match:
