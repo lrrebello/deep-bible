@@ -23,6 +23,7 @@ export function DynamicStudyMap({ title, eventDescription, mapPlan }: Props) {
       passage: item.passage || "",
       note: item.note || "",
       location_confidence: ["high", "approximate", "disputed", "symbolic"].includes(item.confidence) ? item.confidence : "approximate",
+      sources: Array.isArray(item.sources) ? item.sources : [],
     }));
   if (!points.length) return <p className="notice">Não há coordenadas verificadas suficientes para exibir este mapa.</p>;
   const route: BiblicalRoute = {
