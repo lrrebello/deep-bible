@@ -890,3 +890,51 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .map-visit-number::before {
   display: none !important;
 }
+
+
+/* Cartão de mapa na Central Editorial: ocupar toda a largura também no celular. */
+.scene-map-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.scene-map-card > .dynamic-study-map,
+.scene-map-card > .map-section,
+.scene-map-card .map-section {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.scene-map-card .map-frame {
+  width: 100%;
+  height: clamp(320px, 58vw, 480px);
+  min-width: 0;
+  margin: 0;
+}
+.scene-map-card .leaflet-map {
+  width: 100%;
+  height: 100%;
+}
+.scene-map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.scene-map-meta .bible-actions { margin: 0; }
+@media (max-width: 560px) {
+  .scene-map-card { display: block !important; }
+  .scene-map-card .map-frame {
+    height: min(112vw, 420px);
+    min-height: 300px;
+    margin: 0;
+  }
+  .scene-map-card .map-caption { padding: 14px 14px 0; }
+  .scene-map-card .map-warning { padding: 0 14px; }
+  .scene-map-card .stop-list { padding: 0 14px 14px; }
+  .scene-map-meta { align-items: stretch; flex-direction: column; }
+  .scene-map-meta .bible-actions { display: flex; flex-wrap: wrap; }
+}
