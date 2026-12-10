@@ -216,7 +216,11 @@ def _classify_source(source: MapSource) -> MapSource:
             evidence_role = "alternative_hypothesis"
         elif any(token in note for token in ("contexto histórico", "papel político", "desenvolvimento", "fundação", "historical context", "diferenças topográficas", "análise das referências", "discute a relação", "revisa o debate", "contextualiza", "importância política", "papel da cidade", "história arqueológica", "evolução do papel")):
             evidence_role = "supports_historical_context"
-        elif any(token in note for token in ("identifica", "identificação", "localiza", "coordenadas", "sítio", "cidade antiga", "ancient city", "location", "referência geográfica", "resumo da identificação", "síntese arqueológica", "escavações", "registro geográfico", "descreve a fundação", "documenta a localização", "relação com a atual", "associa", "registra", "relaciona", "posição", "escala", "sequência", "porto", "mapa", "referências bíblicas", "complexo arqueológico", "site", "gazetteer")):
+        elif any(token in note for token in ("identifica", "identificação", "localiza", "coordenadas", "sítio", "cidade antiga", "ancient city", "location", "referência geográfica", "resumo da identificação", "síntese arqueológica", "escavações", "registro geográfico", "descreve a fundação", "documenta a localização", "relação com a atual", "associa", "registra", "relaciona", "posição", "posição", "escala", "sequência", "porto", "mapa", "referências bíblicas", "complexo arqueológico", "site", "gazetteer")):
+            evidence_role = "supports_location"
+        elif any(token in label for token in ("gass,", "kennedy, the geology")):
+            evidence_role = "supports_historical_context"
+        elif any(token in label for token in ("israel nature and parks", "unesco", "bible map atlas", "scriptoria")):
             evidence_role = "supports_location"
     return source.model_copy(update={"source_type": source_type, "evidence_role": evidence_role})
 
