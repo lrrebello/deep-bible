@@ -16,6 +16,7 @@ from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflar
 from app.services.ai.study_prompt import AGE_GUIDANCE
 from app.services.geography.atlas import select_historical_atlas
 from app.services.studies.visualizations import build_visualizations
+from app.services.geography.coverage import get_geography_coverage
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -577,3 +578,10 @@ def review_study_map(map_id:int,decision:str,user=Depends(require_permission("st
     _audit(db,user["id"],f"study.map_{decision}","study_map",map_id,{"study_id":row["study_id"]})
     db.commit()
     return {"map_id":map_id,"status":decision}
+
+
+@router.get("/geography/coverage")
+def geography_coverage(user=Depends(get_current_user)):
+    if not _can_manage_editorial(user):
+        raise HTTPException(403,"Acesso restrito à equipe editorial.")
+    return get_geography_coverage()
