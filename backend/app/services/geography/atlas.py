@@ -54,7 +54,7 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
             "references": ["Gênesis 11:27–32", "Gênesis 12:1–20", "Gênesis 13:1–18"],
         }
 
-    if suggested == "paul-first-journey" or bool(re.search(r"atos\\s+1[34]", label)):
+    if suggested == "paul-first-journey" or bool(re.search(r"atos\s+1[34]", label)):
         return {
             "key": "paul-first-journey",
             "title": "A primeira viagem missionária de Paulo",
