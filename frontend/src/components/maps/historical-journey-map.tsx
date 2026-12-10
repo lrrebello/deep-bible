@@ -13,7 +13,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
   points: [
     {
       id: "ur-of-chaldeans",
-      name: "Ur (identificação tradicional)",
+      name: "Ur dos caldeus", modern_name: "Tell el-Muqayyar", modern_region: "Sul do Iraque",
       latitude: 30.9626,
       longitude: 46.1031,
       passage: "Gênesis 11:28, 31; 15:7",
@@ -22,7 +22,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
     },
     {
       id: "haran",
-      name: "Harã",
+      name: "Harã", modern_name: "Harran", modern_region: "Província de Şanlıurfa, Turquia",
       latitude: 36.8641,
       longitude: 39.0318,
       passage: "Gênesis 11:31–32; 12:4–5",
@@ -31,7 +31,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
     },
     {
       id: "shechem",
-      name: "Siquém",
+      name: "Siquém", modern_name: "Nablus (área de Tell Balata)", modern_region: "Cisjordânia",
       latitude: 32.2132,
       longitude: 35.2820,
       passage: "Gênesis 12:6–7",
@@ -40,7 +40,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
     },
     {
       id: "bethel-ai",
-      name: "Região de Betel e Ai",
+      name: "Região de Betel e Ai", modern_name: "Beitin (identificação de Betel)", modern_region: "Cisjordânia; identificação debatida",
       latitude: 31.9300,
       longitude: 35.2300,
       passage: "Gênesis 12:8; 13:3–4",
@@ -49,7 +49,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
     },
     {
       id: "egypt-delta-region",
-      name: "Egito (região do delta oriental)",
+      name: "Egito", modern_name: "Delta oriental do Nilo", modern_region: "Norte do Egito; região aproximada, sem cidade identificada no texto",
       latitude: 30.9000,
       longitude: 31.2000,
       passage: "Gênesis 12:10–20",
@@ -58,7 +58,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
     },
     {
       id: "negev",
-      name: "Neguebe",
+      name: "Neguebe", modern_name: "Deserto do Negev", modern_region: "Sul de Israel",
       latitude: 30.8500,
       longitude: 34.8000,
       passage: "Gênesis 13:1",
@@ -67,7 +67,7 @@ const ABRAHAM_JOURNEY: BiblicalRoute = {
     },
     {
       id: "bethel-return",
-      name: "Betel (retorno à região)",
+      name: "Betel (retorno à região)", modern_name: "Beitin (identificação de Betel)", modern_region: "Cisjordânia; identificação debatida",
       latitude: 31.9300,
       longitude: 35.2300,
       passage: "Gênesis 13:3–4",
