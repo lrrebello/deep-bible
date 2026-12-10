@@ -8,7 +8,7 @@ type Props = { atlasKey: AtlasKey; modernMap?: ReactNode; eventContext?: any };
 const atlases = {
   "united-monarchy": {
     title: "A monarquia unida",
-    period: "Saul, Davi e Salomão · período da monarquia unida",
+    period: "Saul, Davi e Salomão · período da monarquia unida",\n    map_type: "territory",
     subtitle: "Do núcleo israelita à expansão política e à esfera de influência atribuída ao reinado de Salomão.",
     references: "2 Samuel 5–10; 1 Crônicas 18–20; 1 Reis 4:21–24",
     note: "A área central representa de modo esquemático o núcleo do reino. A faixa tracejada indica a esfera de influência descrita em 1 Reis 4, que não deve ser confundida com administração direta e uniforme. Os limites exatos são debatidos.",
@@ -40,7 +40,7 @@ const atlases = {
   },
   "divided-kingdom": {
     title: "Os reinos de Israel e Judá",
-    period: "Depois da ruptura do reino unido · monarquia dividida",
+    period: "Depois da ruptura do reino unido · monarquia dividida",\n    map_type: "territory",
     subtitle: "O reino do Norte (Israel) e o reino do Sul (Judá), com capitais e povos vizinhos.",
     references: "1 Reis 12; 2 Reis 14–17; 2 Crônicas 10–13",
     note: "A divisão é representada de forma didática, não como levantamento cadastral. As fronteiras variaram ao longo dos séculos e foram alteradas por guerras, alianças e expansão assíria. A posição de algumas localidades e linhas de fronteira é aproximada.",
@@ -53,7 +53,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
   return <section className="historical-atlas">
     <header className="historical-atlas-heading">
       <div><span className="historical-atlas-kicker">ATLAS BÍBLICO · RECONSTRUÇÃO HISTÓRICA</span><h3>{atlas.title}</h3><p>{atlas.period}</p></div>
-      <span className="historical-atlas-reference">NORTE ↑</span>
+      <span className="historical-atlas-reference">{atlas.map_type === "itinerary" || atlas.map_type === "itinerary_with_hypotheses" ? "ESQUEMA" : "NORTE ↑"}</span>
     </header>
     <p className="historical-atlas-subtitle">{atlas.subtitle}</p>
     <div className="historical-atlas-frame">
@@ -83,7 +83,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <path d="M600 180 Q530 220 475 275 T365 350 T275 400" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="9 7" strokeLinecap="round"/>
           <path d="M600 180 Q650 225 615 285 T540 345 T470 390" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="9 7" strokeLinecap="round"/>
           <text x="590" y="95" className="atlas-region-label">ÁSIA MENOR</text><text x="160" y="240" className="atlas-region-label">CHIPRE</text><text x="510" y="480" className="atlas-region-label">MAR MEDITERRÂNEO</text>
-          <g className="atlas-city"><circle cx="600" cy="180" r="6"/><text x="612" y="176">Antioquia</text></g>
+          <g className="atlas-city"><circle cx="600" cy="180" r="6"/><text x="612" y="176">Antioquia da Síria</text></g>
           <g className="atlas-city"><circle cx="475" cy="275" r="6"/><text x="487" y="271">Selêucia</text></g>
           <g className="atlas-city"><circle cx="275" cy="400" r="6"/><text x="287" y="396">Salamina</text></g>
           <g className="atlas-city"><circle cx="220" cy="430" r="6"/><text x="232" y="426">Pafos</text></g>
@@ -97,7 +97,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <text x="515" y="95" className="atlas-region-label">MESOPOTÂMIA</text><text x="390" y="285" className="atlas-region-label">SÍRIA</text><text x="260" y="430" className="atlas-region-label">EGITO</text><text x="420" y="470" className="atlas-territory-label">CANAÃ</text>
           <g className="atlas-city"><circle cx="470" cy="130" r="6"/><text x="482" y="126">Ur</text></g>
           <g className="atlas-city"><circle cx="425" cy="205" r="6"/><text x="437" y="201">Harã</text></g>
-          <g className="atlas-city"><circle cx="370" cy="300" r="6"/><text x="382" y="296">Damasco (região)</text></g>
+          <text x="390" y="285" className="atlas-region-label">REGIÃO DA SÍRIA</text>
           <g className="atlas-city"><circle cx="390" cy="390" r="6"/><text x="402" y="386">Canaã</text></g>
           <g className="atlas-city"><circle cx="320" cy="470" r="6"/><text x="332" y="466">Egito</text></g>
           <g className="atlas-city"><circle cx="405" cy="420" r="5"/><text x="417" y="436">Betel / Ai</text></g>
