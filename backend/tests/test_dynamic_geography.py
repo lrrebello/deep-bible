@@ -86,3 +86,32 @@ def test_catalog_resolves_jacob_and_joseph_places_with_uncertainty():
     assert next(p for p in geography["points"] if p["name"] == "Mahanaim")["location_confidence"] == "disputed"
     assert next(p for p in geography["points"] if p["name"] == "Dotã")["location_confidence"] == "high"
     assert next(p for p in geography["points"] if p["name"].startswith("Egito"))["location_confidence"] == "symbolic"
+
+
+def test_exodus_catalog_marks_nebo_and_moab_as_context_not_route():
+    study = {
+        "title": "Últimas etapas do deserto e chegada às planícies de Moabe",
+        "passage_label": "Números 22–36; Deuteronômio 32–34",
+        "geography_map": {
+            "event": "Contexto regional do fim da peregrinação",
+            "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Monte Nebo", "reference": "Deuteronômio 34:1"},
+                {"place": "Planícies de Moabe", "reference": "Números 22:1"},
+                {"place": "Cades-Barneia", "reference": "Números 20:1"},
+                {"place": "Pi-Ramessés", "reference": "Êxodo 12:37"},
+            ],
+        },
+        "geography": [],
+        "structure": [],
+        "theological_topics": [],
+        "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [point["name"] for point in geography["points"]]
+    assert "Monte Nebo" in names
+    assert "Planícies de Moabe" in names
+    assert geography["route_is_schematic"] is False
+    plains = next(p for p in geography["points"] if p["name"] == "Planícies de Moabe")
+    assert plains["location_confidence"] == "symbolic"
+    assert "regional" in plains["note"].lower()
