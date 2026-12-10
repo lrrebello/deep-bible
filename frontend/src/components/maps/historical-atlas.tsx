@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 type AtlasKey = "united-monarchy" | "divided-kingdom";
-type Props = { atlasKey: AtlasKey; modernMap?: React.ReactNode };
+type Props = { atlasKey: AtlasKey; modernMap?: ReactNode };
 
 const atlases = {
   "united-monarchy": {
