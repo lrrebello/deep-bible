@@ -15,7 +15,34 @@ def _key(value):
     return re.sub(r"[^a-z0-9]+", " ", value).strip()
 
 
+def _safe_map_plan(value) -> dict:
+    if not isinstance(value, dict):
+        return {}
+    stages = value.get("route_stages") if isinstance(value.get("route_stages"), list) else []
+    alternatives = value.get("alternative_routes") if isinstance(value.get("alternative_routes"), list) else []
+    return {
+        "event": _clean(value.get("event"), 240),
+        "map_type": _clean(value.get("map_type"), 40),
+        "suggested_atlas": value.get("suggested_atlas") if value.get("suggested_atlas") in {
+            "abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"
+        } else None,
+        "route_stages": [
+            {"place": _clean(item.get("place"), 120), "reference": _clean(item.get("reference"), 100),
+             "confidence": _clean(item.get("confidence"), 30), "note": _clean(item.get("note"), 300)}
+            for item in stages[:12] if isinstance(item, dict) and item.get("place")
+        ],
+        "alternative_routes": [
+            {"name": _clean(item.get("name"), 100), "description": _clean(item.get("description"), 400),
+             "confidence": _clean(item.get("confidence"), 30)}
+            for item in alternatives[:5] if isinstance(item, dict) and item.get("name")
+        ],
+        "uncertainty_note": _clean(value.get("uncertainty_note"), 600),
+    }
+
+
 def build_visualizations(study: dict) -> dict:
+    map_plan = _safe_map_plan(study.get("geography_map"))
+    study = {**study, "geography_map": map_plan}
     structure = study.get("structure") or []
     topics = study.get("theological_topics") or []
     characters = study.get("characters") or []
@@ -101,7 +128,7 @@ def build_visualizations(study: dict) -> dict:
         "points": map_points,
         "historical_atlas": historical_atlas,
         "event_map": historical_atlas,
-        "map_plan": study.get("geography_map") or {},
+        "map_plan": map_plan,
         "unresolved_places": unresolved,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
                    "Não há, nesta versão, coordenadas geográficas verificadas para os lugares identificados. Por isso, não exibimos pinos nem inventamos uma localização. As informações abaixo são referências textuais, não um mapa preciso.")
