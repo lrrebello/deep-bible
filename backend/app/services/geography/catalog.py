@@ -47,23 +47,6 @@ UNITED_MONARCHY_CONTEXT = BiblicalRoute(
 )
 
 
-PERSIAN_RETURN_CONTEXT = BiblicalRoute(
-    id="persian-return-context",
-    title="Centros do exílio e do período persa",
-    description="Mapa contextual de centros mencionados no exílio, na diáspora e na administração persa. Os pontos não formam uma rota de retorno nem indicam fronteiras imperiais.",
-    period="Exílio e período persa — séculos VI–V a.C. (cronologia geral)",
-    passage_references=["Esdras 1–6", "Neemias 1–2", "Ester 1–4", "Daniel 8"],
-    route_is_schematic=False,
-    points=[
-        next(p for p in BIBLICAL_PLACES if p.id == "babylon"),
-        next(p for p in BIBLICAL_PLACES if p.id == "susa"),
-        next(p for p in BIBLICAL_PLACES if p.id == "ecbatana"),
-        next(p for p in BIBLICAL_PLACES if p.id == "jerusalem"),
-        next(p for p in BIBLICAL_PLACES if p.id == "mount-gerizim"),
-    ],
-)
-
-
 def list_routes():
     return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT]
 
@@ -289,6 +272,22 @@ BIBLICAL_PLACES = [
 
 ]
 
+
+PERSIAN_RETURN_CONTEXT = BiblicalRoute(
+    id="persian-return-context",
+    title="Centros do exílio e do período persa",
+    description="Mapa contextual de centros mencionados no exílio, na diáspora e na administração persa. Os pontos não formam uma rota de retorno nem indicam fronteiras imperiais.",
+    period="Exílio e período persa — séculos VI–V a.C. (cronologia geral)",
+    passage_references=["Esdras 1–6", "Neemias 1–2", "Ester 1–4", "Daniel 8"],
+    route_is_schematic=False,
+    points=[
+        next(p for p in BIBLICAL_PLACES if p.id == "babylon"),
+        next(p for p in BIBLICAL_PLACES if p.id == "susa"),
+        next(p for p in BIBLICAL_PLACES if p.id == "ecbatana"),
+        next(p for p in BIBLICAL_PLACES if p.id == "jerusalem"),
+        next(p for p in BIBLICAL_PLACES if p.id == "mount-gerizim"),
+    ],
+)
 
 def list_known_points():
     """Retorna localidades cadastradas; a confiança de cada ponto deve ser respeitada."""
