@@ -496,7 +496,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
                "references":plan.get("references",[])[:12] if isinstance(plan.get("references"),list) else [],
-               "visual_brief":str(plan.get("visual_brief") or "")[:800]}
+               "visual_brief":str(plan.get("visual_brief") or "")[:800],
+               "route_is_schematic": bool(visual_geography.get("route_is_schematic"))}
 
     # O mapa passa a ser renderizado em SVG pela aplicação. Nenhum modelo de imagem
     # é chamado: isso elimina inscrições inventadas e mantém nomes/referências legíveis.
