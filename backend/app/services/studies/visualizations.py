@@ -133,6 +133,13 @@ def build_visualizations(study: dict) -> dict:
         "bete semes": "Bete-Semes", "beth shemesh": "Bete-Semes", "tel beth shemesh": "Bete-Semes",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
+        "monte tabor": "Monte Tabor", "mount tabor": "Monte Tabor", "tabor": "Monte Tabor",
+        "taanach": "Taanaque", "taanaque": "Taanaque", "tell ta annek": "Taanaque",
+        "megiddo": "Megido", "megido": "Megido", "tel megiddo": "Megido",
+        "jezreel": "Jezreel", "tel jezreel": "Jezreel",
+        "ein harod": "Fonte de Harode", "en harod": "Fonte de Harode", "fonte de harode": "Fonte de Harode", "spring of harod": "Fonte de Harode",
+        "en gedi": "En-Gedi", "ein gedi": "En-Gedi", "engedi": "En-Gedi",
+        "azekah": "Azeqa", "azeqa": "Azeqa", "tel azekah": "Azeqa",
     }
     for alias, canonical in aliases.items():
         point = known.get(_key(canonical))
