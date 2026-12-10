@@ -197,6 +197,39 @@ def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
     return result
 
 
+@router.get("/studies/{study_id}/maps")
+def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
+    """Entrega somente mapas aprovados vinculados a estudos publicados."""
+    published=db.execute(text("SELECT 1 FROM shared_studies WHERE id=:id AND status='published' AND visibility='shared'"),
+                         {"id":study_id}).scalar()
+    if not published:
+        raise HTTPException(status_code=404,detail="Estudo publicado não encontrado.")
+    rows=db.execute(text("""
+        SELECT id,title,event_description,map_type,map_plan,model_name,storage_filename,reviewed_at
+        FROM study_maps WHERE study_id=:id AND status='approved'
+        ORDER BY reviewed_at DESC NULLS LAST,id DESC LIMIT 5
+    """),{"id":study_id}).mappings().all()
+    return [{**dict(row),"public_url":f"/api/v1/library/maps/{row['storage_filename']}"} for row in rows]
+
+
+@router.get("/maps/{filename}")
+def get_approved_study_map(filename: str, db: Session = Depends(get_db)):
+    if Path(filename).name != filename:
+        raise HTTPException(status_code=404,detail="Mapa não encontrado.")
+    row=db.execute(text("""
+        SELECT m.storage_filename FROM study_maps m
+        JOIN shared_studies s ON s.id=m.study_id
+        WHERE m.storage_filename=:filename AND m.status='approved'
+          AND s.status='published' AND s.visibility='shared' LIMIT 1
+    """),{"filename":filename}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404,detail="Mapa aprovado não encontrado.")
+    image_path=Path(__file__).resolve().parents[3] / "storage" / "study-images" / row["storage_filename"]
+    if not image_path.is_file():
+        raise HTTPException(status_code=404,detail="Arquivo do mapa não encontrado.")
+    return FileResponse(image_path,filename=row["storage_filename"],content_disposition_type="inline")
+
+
 @router.get("/images/{filename}")
 def get_approved_study_image(filename: str, db: Session = Depends(get_db)):
     """Entrega somente arquivos de imagens aprovadas vinculadas a estudos publicados."""
