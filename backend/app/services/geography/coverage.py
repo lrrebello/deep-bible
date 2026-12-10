@@ -70,6 +70,7 @@ def get_geography_source_audit():
    source_type: sum(1 for point in point_index.values() for source in point.sources if source.source_type == source_type)
    for source_type in sorted({source.source_type for point in point_index.values() for source in point.sources})
   },
+  "source_classification_method": "Classificação inicial baseada no publicador/domínio e na descrição cadastrada; requer revisão editorial do conteúdo integral.",
   "total_source_entries": sum(len(point.sources) for point in point_index.values()),
   "classified_source_entries": sum(
    1 for point in point_index.values() for source in point.sources
