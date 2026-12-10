@@ -102,7 +102,6 @@ def build_visualizations(study: dict) -> dict:
         "historical_atlas": historical_atlas,
         "event_map": historical_atlas,
         "map_plan": study.get("geography_map") or {},
-        "event_map": historical_atlas,
         "unresolved_places": unresolved,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
                    "Não há, nesta versão, coordenadas geográficas verificadas para os lugares identificados. Por isso, não exibimos pinos nem inventamos uma localização. As informações abaixo são referências textuais, não um mapa preciso.")
