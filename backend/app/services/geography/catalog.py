@@ -150,21 +150,81 @@ CURATED_MAP_SOURCES = {
          "url": "https://doi.org/10.1080/03344355.2024.2385148",
          "note": "O artigo discute os dois tells de Tulul adh-Dhahab e a identificação do tell oriental com Penuel; trata-se de proposta acadêmica, não de consenso absoluto.",
          "source_type": "academic_research", "evidence_role": "alternative_hypothesis"},
+    ],,
+    "mount-nebo": [
+        {"label": "Department of Antiquities of Jordan – Shrine of the Prophet Moses, Mount Nebo",
+         "url": "https://biblical.visitjordan.com/en/BiblicalSite/80",
+         "note": "Registra a tradição de veneração de Moisés no monte e testemunhos de peregrinação cristã desde o século IV; Deuteronômio, porém, afirma que o local da sepultura é desconhecido.",
+         "source_type": "historical_record", "evidence_role": "documents_tradition"},
+        {"label": "Judd, Gregoricka e Foran – The monastic mosaic at Mount Nebo, Jordan (Antiquity, 2019)",
+         "url": "https://www.cambridge.org/core/journals/antiquity/article/monastic-mosaic-at-mount-nebo-jordan-biogeochemical-and-epigraphical-evidence-for-diverse-origins/BDBDA76294E5D7E2A20DC8F0DCA77AAE",
+         "note": "Estudo arqueológico e epigráfico que documenta o mosteiro bizantino e sua associação histórica com Moisés e a peregrinação cristã.",
+         "source_type": "academic_research", "evidence_role": "documents_tradition"},
+    ],
+    "canah-galilee": [
+        {"label": "Ariel – The Coins, in Cana of Galilee: Excavations at Karm er-Ras (IAA Reports 75, 2025)",
+         "url": "https://www.academia.edu/143320706/Ariel_D_T_2025_The_Coins_In_Cana_of_Galilee_Excavations_at_Karm_er_Ras_IAA_Reports_75_",
+         "note": "Registra a tradição de peregrinação que favoreceu Kafr Kanna e apresenta Khirbet Qana e Karm er-Ras como alternativas debatidas; não permite tratar Kafr Kanna como identificação indiscutível.",
+         "source_type": "academic_research", "evidence_role": "documents_tradition"},
+        {"label": "The Oxford Handbook of the Archaeology of the Gospels – Survey and Identification of Sites",
+         "url": "https://api.pageplace.de/preview/DT0400.9780199369058_A35646659/preview-9780199369058_A35646659.pdf",
+         "note": "Resume o debate histórico entre Kafr Kanna, Khirbet Qana e Ain Kanah, incluindo a associação de Kafr Kanna à tradição eclesiástica.",
+         "source_type": "academic_research", "evidence_role": "alternative_hypothesis"},
+    ],
+    "bethany": [
+        {"label": "Jerome Murphy-O'Connor – The Holy Land: An Oxford Archaeological Guide",
+         "url": "https://ndl.ethernet.edu.et/bitstream/123456789/52968/1/18.Murphy-O%E2%80%99Connor.pdf",
+         "note": "Guia arqueológico identifica Bethany com al-Eizariya por distância, topografia e continuidade do nome; documenta testemunhos de Eusebius e peregrinos cristãos antigos. A localização do povoado não comprova a identidade de uma tumba específica.",
+         "source_type": "academic_research", "evidence_role": "supports_location"},
     ],
 }
+
+def _classify_source(source: MapSource) -> MapSource:
+    """Classificação editorial inicial baseada na identidade e na descrição da fonte."""
+    label = source.label.casefold()
+    url = source.url.casefold()
+    note = (source.note or "").casefold()
+    source_type = source.source_type
+    if source_type == "not_classified":
+        if "chabad.org" in url:
+            source_type = "local_tradition"
+        elif any(token in url for token in ("biblegateway.com/passage", "bible.com", "sefaria.org")):
+            source_type = "biblical_text"
+        elif any(token in url for token in ("unesco.org", "iaa.org.il", "doa.gov.jo", "parks.org.il", "ngsba.org")):
+            source_type = "archaeology"
+        elif any(token in url for token in ("pleiades.stoa.org", "getty.edu", "imperium.ahlfeldt", "gazetteer.dainst", "openbible.info", "biblemapatlas.org", "scriptoria.digital", "chre.ashmus.ox.ac.uk")):
+            source_type = "modern_reference"
+        elif any(token in url for token in ("doi.org", "academic.oup.com", "cambridge.org", "mdpi.com", "jstor.org", "tandfonline.com", "peeters-leuven", "cris.tau.ac.il", "ariel.ac.il", "academia.edu")):
+            source_type = "academic_research"
+        elif any(token in label for token in ("oxford", "cambridge", "journal", "university", "archaeology", "arqueológ")):
+            source_type = "academic_research"
+    evidence_role = source.evidence_role
+    if evidence_role == "not_assessed":
+        if any(token in note for token in ("tradição", "peregrina", "traditionally", "pilgrim")):
+            evidence_role = "documents_tradition"
+        elif any(token in note for token in ("alternativa", "alternative", "proposta", "proposed", "debate", "discut", "questiona")):
+            evidence_role = "alternative_hypothesis"
+        elif any(token in note for token in ("contexto histórico", "papel político", "desenvolvimento", "fundação", "historical context")):
+            evidence_role = "supports_historical_context"
+        elif any(token in note for token in ("identifica", "localiza", "coordenadas", "sítio", "cidade antiga", "ancient city", "location")):
+            evidence_role = "supports_location"
+    return source.model_copy(update={"source_type": source_type, "evidence_role": evidence_role})
+
 
 def _enrich_point(point: MapPoint) -> MapPoint:
     basis = point.identification_basis
     if basis == "not_assessed":
         basis = IDENTIFICATION_BASIS_BY_POINT.get(point.id, "not_assessed")
-    existing_urls = {source.url for source in point.sources}
+    existing_sources = [_classify_source(source) for source in point.sources]
+    existing_urls = {source.url for source in existing_sources}
     extra_sources = [
-        MapSource(**source) for source in CURATED_MAP_SOURCES.get(point.id, [])
+        _classify_source(MapSource(**source))
+        for source in CURATED_MAP_SOURCES.get(point.id, [])
         if source["url"] not in existing_urls
     ]
     return point.model_copy(update={
         "identification_basis": basis,
-        "sources": [*point.sources, *extra_sources],
+        "sources": [*existing_sources, *extra_sources],
     })
 
 
