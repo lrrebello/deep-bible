@@ -54,7 +54,7 @@ def build_visualizations(study: dict) -> dict:
                          "sequence_only": True})
 
     geography_items = study.get("geography") or []
-    historical_atlas = select_historical_atlas(study.get("passage_label") or study.get("passage") or "")
+    historical_atlas = select_historical_atlas(study.get("passage_label") or study.get("passage") or "", study)
     known = {}
     for route in list_routes():
         for point in route.points:
@@ -100,6 +100,7 @@ def build_visualizations(study: dict) -> dict:
         "route_is_schematic": bool(map_points) and all(point["id"] in {"antioch-syria", "seleucia", "salamis", "paphos", "perga", "pisidian-antioch", "iconium", "lystra", "derbe"} for point in map_points),
         "points": map_points,
         "historical_atlas": historical_atlas,
+        "event_map": historical_atlas,
         "unresolved_places": unresolved,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
                    "Não há, nesta versão, coordenadas geográficas verificadas para os lugares identificados. Por isso, não exibimos pinos nem inventamos uma localização. As informações abaixo são referências textuais, não um mapa preciso.")
