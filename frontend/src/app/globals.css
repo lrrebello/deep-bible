@@ -874,3 +874,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .geography-coverage-status span{font-size:.82rem;font-weight:650}
 .coverage-partial{color:#a16a18}.coverage-not_started{color:#777}.coverage-not_mappable{color:#397b67}
 @media(max-width:640px){.geography-coverage-item{flex-direction:column}.geography-coverage-status{text-align:left;min-width:0}}
+
+
+/* Numeração da sequência narrativa nos mapas, sem linha de rota. */
+.map-visit-number {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+}
+.map-visit-number::before {
+  display: none !important;
+}
