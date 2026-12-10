@@ -31,7 +31,7 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
     suggested = map_plan.get("suggested_atlas")
 
     # A indicação estruturada da IA é aceita apenas para chaves do catálogo.
-    if suggested in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"}:
+    if isinstance(suggested, str) and suggested in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"}:
         combined = f"{combined} {suggested.replace('-', ' ')}"
 
     if suggested == "exodus" or any(x in combined for x in ("travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")) or bool(re.search(r"exodo\s+1[2-5]", label)):
