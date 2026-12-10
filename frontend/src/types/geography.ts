@@ -13,6 +13,7 @@ export interface MapPoint {
   longitude: number;
   passage?: string | null;
   note?: string | null;
+  visit_order?: number | null;
   location_confidence: LocationConfidence;
   sources?: MapSource[];
 }
