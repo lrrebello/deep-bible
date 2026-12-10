@@ -430,7 +430,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         raise HTTPException(403,"Você não pode gerar mapas para este estudo.")
     pending=db.execute(text("SELECT id,title,model_name FROM study_maps WHERE revision_id=:revision AND status='pending' ORDER BY created_at DESC,id DESC LIMIT 1"),
                        {"revision":study["revision_id"]}).mappings().first()
-    if pending:
+    if pending and not payload.force:
         return {"map_id":pending["id"],"study_id":study_id,"title":pending["title"],"status":"pending",
                 "model":pending["model_name"],"reused":True}
     if not payload.force:
