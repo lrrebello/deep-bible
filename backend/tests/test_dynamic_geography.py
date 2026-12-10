@@ -197,3 +197,13 @@ def test_samuel_and_saul_places_are_resolved_with_identification_caveats():
     assert geography["route_is_schematic"] is False
     assert next(p for p in geography["points"] if p["name"] == "Mispa de Benjamim")["location_confidence"] == "disputed"
     assert next(p for p in geography["points"] if p["name"].startswith("Gibeá"))["location_confidence"] == "disputed"
+
+
+def test_geography_coverage_reports_united_monarchy_atlas_as_available():
+    from app.services.geography.coverage import get_geography_coverage
+
+    periods = get_geography_coverage()
+    monarchy = next(item for item in periods if item["id"] == "united-monarchy")
+    judges = next(item for item in periods if item["id"] == "judges")
+    assert "united-monarchy" in monarchy["available_maps"]
+    assert {"ramah-benjamin", "mizpah-benjamin", "gibeah-saul"}.issubset(set(judges["mapped_places"]))
