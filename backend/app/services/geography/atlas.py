@@ -31,7 +31,7 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
     suggested = map_plan.get("suggested_atlas")
 
     # A indicação estruturada da IA é aceita apenas para chaves do catálogo.
-    if suggested in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom"}:
+    if suggested in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"}:
         combined = f"{combined} {suggested.replace('-', ' ')}"
 
     if suggested == "exodus" or any(x in combined for x in ("travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")) or bool(re.search(r"exodo\s+1[2-5]", label)):
@@ -52,6 +52,16 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
             "map_type": "itinerary",
             "confidence": "Ur e Harã são identificações tradicionais; etapas e caminhos exatos são aproximados.",
             "references": ["Gênesis 11:27–32", "Gênesis 12:1–20", "Gênesis 13:1–18"],
+        }
+
+    if suggested == "paul-first-journey" or bool(re.search(r"atos\\s+1[34]", label)):
+        return {
+            "key": "paul-first-journey",
+            "title": "A primeira viagem missionária de Paulo",
+            "period": "Viagem missionária narrada em Atos 13–14",
+            "map_type": "itinerary",
+            "confidence": "Localização das cidades é bem estabelecida em geral; o traçado exato entre elas é esquemático.",
+            "references": ["Atos 13", "Atos 14"],
         }
 
     # Monarquia dividida tem precedência sobre marcadores gerais de Reis/Crônicas.
