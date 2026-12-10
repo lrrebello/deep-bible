@@ -447,10 +447,12 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     plan=content.get("geography_map")
     visualizations=content.get("visualizations") if isinstance(content.get("visualizations"),dict) else {}
     visual_geography=visualizations.get("geography") if isinstance(visualizations.get("geography"),dict) else {}
-    if not visual_geography.get("points"):
+    visual_plan = visual_geography.get("map_plan") if isinstance(visual_geography.get("map_plan"), dict) else {}
+    if not visual_geography.get("points") or not visual_plan.get("event"):
         visual_geography = build_visualizations(content).get("geography", {})
-    if not isinstance(plan,dict):
-        plan=visual_geography.get("map_plan")
+        visual_plan = visual_geography.get("map_plan") if isinstance(visual_geography.get("map_plan"), dict) else {}
+    if not isinstance(plan,dict) or not plan.get("event"):
+        plan=visual_plan
     if not isinstance(plan,dict):
         plan={}
     title=str(plan.get("event") or content.get("title") or study["passage_label"] or "Mapa bíblico")[:240]
