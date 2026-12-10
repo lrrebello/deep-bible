@@ -53,6 +53,14 @@ def inherited_geography_context(passage_label: str) -> dict | None:
             "note": "Cenário herdado do fim de Deuteronômio: Israel está acampado a leste do Jordão, diante de Jericó. O marcador representa uma região, não o ponto exato do acampamento.",
         },
         {
+            "place": "Monte Nebo",
+            "modern_equivalent": "Jebel Neba / Ras Siyagha (identificação tradicional)",
+            "modern_region": "Região de Madaba, Jordânia",
+            "reference": "Deuteronômio 34:1–5",
+            "confidence": "traditional",
+            "note": "Local tradicionalmente associado ao episódio da morte de Moisés. É um ponto de contexto imediatamente anterior a Josué, não o local do acampamento de Israel; a identificação do cume exato tem nuances topográficas.",
+        },
+        {
             "place": "Rio Jordão (trecho diante de Jericó)",
             "modern_equivalent": "Rio Jordão",
             "modern_region": "Vale do Jordão, entre a atual Jordânia e a Cisjordânia",
