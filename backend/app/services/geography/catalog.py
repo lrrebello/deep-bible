@@ -139,12 +139,6 @@ BIBLICAL_PLACES = [
              passage="Jonas 1:3; Atos 9:36",
              note="Antigo porto associado à atual Jaffa.",
              location_confidence="high"),
-    MapPoint(id="tarshish", name="Társis", modern_name="Localização não estabelecida",
-             modern_region="Identificação antiga debatida; possivelmente extremo ocidental do Mediterrâneo",
-             latitude= -4.0, longitude=-36.0,
-             passage="Jonas 1:3",
-             note="Não há consenso sobre a localização de Társis. Coordenada deliberadamente ausente em mapas: este registro não deve ser plotado.",
-             location_confidence="disputed"),
 ]
 
 
