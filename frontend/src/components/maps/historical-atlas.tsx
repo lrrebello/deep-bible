@@ -18,6 +18,7 @@ const atlases = {
   "abraham-journey": {
     title: "As jornadas de Abraão",
     period: "Período patriarcal · cronologia e identificações antigas debatidas",
+    map_type: "itinerary",
     subtitle: "Uma visão esquemática do percurso narrado em Gênesis, da Mesopotâmia até Canaã, com a passagem pelo Egito.",
     references: "Gênesis 11:27–32; 12:1–20; 13:1–18",
     note: "Ur é tradicionalmente identificada no sul da Mesopotâmia e Harã no norte. O traçado não representa uma estrada comprovada; as etapas e a localização de alguns lugares antigos são aproximadas.",
@@ -26,6 +27,7 @@ const atlases = {
   "exodus": {
     title: "O Êxodo e a travessia do mar",
     period: "Saída do Egito e caminho pelo deserto · localização debatida",
+    map_type: "itinerary_with_hypotheses",
     subtitle: "O texto descreve a saída do Egito e a travessia das águas; a identificação do corpo d’água e do ponto exato permanece discutida.",
     references: "Êxodo 12–15; Números 33",
     note: "As linhas tracejadas indicam possibilidades gerais discutidas na pesquisa e na tradição, não rotas comprovadas. A expressão hebraica Yam Suph é traduzida de diferentes maneiras; propostas incluem áreas ao norte do golfo de Suez e regiões de lagos/águas rasas. Não há consenso sobre o local exato.",
@@ -34,6 +36,7 @@ const atlases = {
   "paul-first-journey": {
     title: "A primeira viagem missionária de Paulo",
     period: "Atos 13–14 · cronologia aproximada",
+    map_type: "itinerary",
     subtitle: "Percurso missionário a partir de Antioquia da Síria, passando por Chipre e cidades da Ásia Menor.",
     references: "Atos 13–14",
     note: "As cidades são identificações geográficas conhecidas, mas a linha é uma conexão didática entre localidades citadas, não a reconstrução de estradas antigas. Distâncias e trajetos marítimos exatos não estão representados em escala.",
