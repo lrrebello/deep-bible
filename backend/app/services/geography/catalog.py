@@ -48,7 +48,7 @@ UNITED_MONARCHY_CONTEXT = BiblicalRoute(
 
 
 def list_routes():
-    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT]
+    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT]
 
 
 def get_route(route_id: str):
@@ -313,6 +313,28 @@ HELLENISTIC_CENTERS_CONTEXT = BiblicalRoute(
         next(p for p in BIBLICAL_PLACES if p.id == "ptolemais-acre"),
         next(p for p in BIBLICAL_PLACES if p.id == "jerusalem"),
         next(p for p in BIBLICAL_PLACES if p.id == "mount-gerizim"),
+    ],
+)
+
+
+
+
+HERODIAN_JUDEA_CONTEXT = BiblicalRoute(
+    id="herodian-judea-context",
+    title="Judeia herodiana e região do Mar Morto",
+    description="Mapa contextual de fortalezas, centros administrativos e sítios do judaísmo do Segundo Templo. Os pontos não formam uma rota e não indicam fronteiras políticas.",
+    period="Período hasmoneu, herodiano e romano — século II a.C. ao século I d.C.",
+    passage_references=["Mateus 14:3–12", "Marcos 6:17–29", "Atos 10", "Atos 21–26", "contexto histórico dos Manuscritos do Mar Morto"],
+    route_is_schematic=False,
+    points=[
+        next(p for p in BIBLICAL_PLACES if p.id == "caesarea-maritima"),
+        next(p for p in BIBLICAL_PLACES if p.id == "qumran"),
+        next(p for p in BIBLICAL_PLACES if p.id == "masada"),
+        next(p for p in BIBLICAL_PLACES if p.id == "herodium"),
+        next(p for p in BIBLICAL_PLACES if p.id == "machaerus"),
+        next(p for p in BIBLICAL_PLACES if p.id == "jerusalem"),
+        next(p for p in BIBLICAL_PLACES if p.id == "jericho"),
+        next(p for p in BIBLICAL_PLACES if p.id == "bethlehem"),
     ],
 )
 
