@@ -1,7 +1,7 @@
 """Converte o estudo aprovado pela IA em dados visuais sem inventar geografia."""
 import re
 import unicodedata
-from app.services.geography.catalog import list_routes
+from app.services.geography.catalog import list_routes, list_known_points
 from app.services.geography.atlas import select_historical_atlas
 
 
@@ -88,9 +88,10 @@ def build_visualizations(study: dict) -> dict:
     geography_items = study.get("geography") or []
     historical_atlas = select_historical_atlas(study.get("passage_label") or study.get("passage") or "", study)
     known = {}
-    for route in list_routes():
-        for point in route.points:
-            known[_key(point.name)] = point
+    for point in list_known_points():
+        known[_key(point.name)] = point
+        if getattr(point, "modern_name", None):
+            known[_key(point.modern_name)] = point
     aliases = {
         "antioquia": "Antioquia da Síria", "antioquia da siria": "Antioquia da Síria",
         "selêucia": "Selêucia", "seleucia": "Selêucia", "salamina": "Salamina",
@@ -99,6 +100,12 @@ def build_visualizations(study: dict) -> dict:
         "raba": "Rabá dos amonitas", "raba dos amonitas": "Rabá dos amonitas",
         "rabbah": "Rabá dos amonitas", "amom": "Rabá dos amonitas",
         "jerusalem": "Jerusalém", "hebron": "Hebrom", "gate": "Gate", "gath": "Gate",
+        "belem": "Belém", "bethlehem": "Belém", "nazare": "Nazaré", "nazareth": "Nazaré",
+        "cafarnaum": "Cafarnaum", "capernaum": "Cafarnaum", "jerico": "Jericó", "jericho": "Jericó",
+        "ninive": "Nínive", "nineveh": "Nínive", "mosul": "Região de Mossul",
+        "jope": "Jope", "joppa": "Jope", "betania": "Betânia", "bethany": "Betânia",
+        "cana": "Caná da Galileia", "caná da galileia": "Caná da Galileia",
+        "tell el muqayyar": "Ur dos caldeus", "harran": "Harã", "nablus": "Siquém",
         "damasco": "Damasco", "damascus": "Damasco", "hamate": "Hamate",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
@@ -116,7 +123,7 @@ def build_visualizations(study: dict) -> dict:
         point = known.get(_key(name))
         if point:
             map_points.append({"id": point.id, "name": point.name, "latitude": point.latitude,
-                               "longitude": point.longitude, "passage": _clean(item.get("reference"), 100) or point.passage,
+                               "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
                                "note": _clean(item.get("note"), 300) or point.note,
                                "location_confidence": point.location_confidence})
         else:
@@ -129,7 +136,8 @@ def build_visualizations(study: dict) -> dict:
         "status": "available" if map_points else ("unverified" if unresolved else "no_places_identified"),
         "title": "Lugares relacionados ao estudo",
         "description": "Os marcadores usam coordenadas de uma base geográfica editorial. Pontos territoriais não são unidos por linhas; fronteiras e áreas de influência exigem camadas históricas específicas.",
-        "route_is_schematic": bool(map_points) and all(point["id"] in {"antioch-syria", "seleucia", "salamis", "paphos", "perga", "pisidian-antioch", "iconium", "lystra", "derbe"} for point in map_points),
+        "route_is_schematic": bool(map_points) and map_plan.get("map_type") in {"itinerary", "migration"},
+
         "points": map_points,
         "historical_atlas": historical_atlas,
         "event_map": historical_atlas,
