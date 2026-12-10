@@ -66,6 +66,14 @@ def get_geography_source_audit():
    basis: sum(1 for point in point_index.values() if point.identification_basis == basis)
    for basis in sorted({point.identification_basis for point in point_index.values()})
   },
+  "source_type_counts": {
+   source_type: sum(1 for point in point_index.values() for source in point.sources if source.source_type == source_type)
+   for source_type in sorted({source.source_type for point in point_index.values() for source in point.sources})
+  },
+  "unclassified_source_entries": sum(
+   1 for point in point_index.values() for source in point.sources
+   if source.source_type == "not_classified" or source.evidence_role == "not_assessed"
+  ),
   "unassessed_identification_basis": [
    {"id": point.id, "name": point.name}
    for point in sorted(point_index.values(), key=lambda item: item.name.casefold())
