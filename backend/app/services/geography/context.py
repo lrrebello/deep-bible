@@ -12,7 +12,7 @@ def _normalize(value: str) -> str:
     value = unicodedata.normalize("NFKD", str(value or "").casefold())
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
     value = value.replace("–", "-").replace("—", "-")
-    return re.sub(r"[^a-z0-9-]+", " ", value).strip()
+    return re.sub(r"[^a-z0-9:-]+", " ", value).strip()
 
 
 def _book_range(passage_label: str):
