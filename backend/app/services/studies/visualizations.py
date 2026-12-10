@@ -34,7 +34,7 @@ def _safe_map_plan(value) -> dict:
             {"place": _clean(item.get("place"), 120), "modern_equivalent": _clean(item.get("modern_equivalent"), 160),
              "modern_region": _clean(item.get("modern_region"), 160), "reference": _clean(item.get("reference"), 100),
              "visit_order": item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None,
-             "confidence": _clean(item.get("confidence"), 30), "note": _clean(item.get("note"), 300)}
+             "confidence": _clean(item.get("confidence"), 30), "identification_basis": _clean(item.get("identification_basis"), 40), "note": _clean(item.get("note"), 300)}
             for item in stages[:30] if isinstance(item, dict) and item.get("place")
         ],
         "alternative_routes": [
@@ -234,6 +234,7 @@ def build_visualizations(study: dict) -> dict:
                                    "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
                                    "note": _clean(item.get("note"), 300) or point.note,
                                    "location_confidence": point.location_confidence,
+                                   "identification_basis": point.identification_basis,
                                    "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None),
                                    "sources": [source.model_dump() for source in point.sources]})
         else:
