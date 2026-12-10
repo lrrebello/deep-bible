@@ -470,7 +470,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     if not event:
         raise HTTPException(422,"A IA não identificou um acontecimento geográfico suficientemente definido para propor um mapa.")
     safe_stages=[]
-    for item in stages[:12]:
+    for item in stages[:30]:
         if isinstance(item,dict) and item.get("place"):
             safe_stages.append({"place":str(item["place"])[:120],"modern_equivalent":str(item.get("modern_equivalent") or "")[:160],"modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
                                 "visit_order":item.get("visit_order") if isinstance(item.get("visit_order"),int) and not isinstance(item.get("visit_order"),bool) and item.get("visit_order") > 0 else None,
@@ -488,7 +488,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                    "note":str(item.get("note") or "")[:220]})
     verified_points=visual_geography.get("points") if isinstance(visual_geography.get("points"),list) else []
     verified_locations=[]
-    for point in verified_points[:20]:
+    for point in verified_points[:30]:
         if isinstance(point,dict) and point.get("name") and point.get("latitude") is not None and point.get("longitude") is not None:
             verified_locations.append({"name":str(point["name"])[:120],"modern_name":str(point.get("modern_name") or "")[:160],
                                        "modern_region":str(point.get("modern_region") or "")[:160],
