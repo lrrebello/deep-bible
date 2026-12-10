@@ -110,7 +110,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     cache_material = {
         "passage_label": payload.passage_label.strip(), "version_code": payload.version_code,
         "version_name": payload.version_name, "passages": [p.model_dump() for p in payload.passages],
-        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.10", "methodology_version": "1.3",
+        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.11", "methodology_version": "1.3",
     }
     cache_key = hashlib.sha256(json.dumps(cache_material, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
@@ -125,12 +125,16 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             content.setdefault("passage_label", existing["passage_label"])
             saved_visuals = content.get("visualizations") or {}
             saved_geography = saved_visuals.get("geography") or {}
-            if not saved_geography.get("map_plan"):
+            saved_map_plan = saved_geography.get("map_plan") if isinstance(saved_geography.get("map_plan"), dict) else {}
+            if not saved_map_plan.get("event") or not saved_geography.get("points"):
                 content["visualizations"] = build_visualizations(content)
             else:
                 content.setdefault("visualizations", saved_visuals)
             map_plan = content.get("geography_map") if isinstance(content.get("geography_map"), dict) else {}
-            map_is_relevant = bool(str(map_plan.get("event") or "").strip()) or bool(select_historical_atlas(existing["passage_label"], content))
+            saved_visuals = content.get("visualizations") if isinstance(content.get("visualizations"), dict) else {}
+            saved_visual_geo = saved_visuals.get("geography") if isinstance(saved_visuals.get("geography"), dict) else {}
+            saved_visual_plan = saved_visual_geo.get("map_plan") if isinstance(saved_visual_geo.get("map_plan"), dict) else {}
+            map_is_relevant = bool(str(map_plan.get("event") or saved_visual_plan.get("event") or "").strip()) or bool(select_historical_atlas(existing["passage_label"], content))
             map_can_generate = existing["created_by"] == user["id"] or bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
             if map_is_relevant and map_can_generate:
                 background_tasks.add_task(_generate_map_after_study, existing["id"], dict(user))
@@ -164,7 +168,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     version_id = db.execute(text("SELECT id FROM bible_versions WHERE code=:code"), {"code": payload.version_code}).scalar()
     study_row = db.execute(text("""
         INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,theological_scope,status,visibility,created_by)
-        VALUES (:key,:title,:passage,:version,'1.3' ,'2.7',CAST(:scope AS jsonb),'draft','private',:user)
+        VALUES (:key,:title,:passage,:version,'1.3' ,'2.11',CAST(:scope AS jsonb),'draft','private',:user)
         ON CONFLICT (cache_key) DO NOTHING RETURNING id
     """), {"key": cache_key, "title": str(study_content["title"])[:250], "passage": payload.passage_label,
           "version": version_id, "scope": json.dumps(payload.theological_scope, ensure_ascii=False), "user": user["id"]}).first()
@@ -176,7 +180,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
         INSERT INTO study_revisions (study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
         VALUES (:study,1,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Primeira geração automática; aguardando revisão editorial')
     """), {"study": study_id, "content": json.dumps(study_content, ensure_ascii=False), "model": f"{provider['display_name']} / {provider['model_name']}",
-          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.10", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
+          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.11", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
     for index, passage in enumerate(payload.passages, start=1):
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             db.execute(text("INSERT INTO study_passages (study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) VALUES (:study,:book,:cs,:vs,:ce,:ve,:pos)"),
@@ -187,7 +191,9 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
                {"actor": user["id"], "entity": str(study_id), "provider": provider["provider_slug"], "model": provider["model_name"]})
     db.commit()
     map_plan = study_content.get("geography_map") if isinstance(study_content.get("geography_map"), dict) else {}
-    map_is_relevant = bool(map_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
+    visual_geo = (study_content.get("visualizations") or {}).get("geography") or {}
+    visual_plan = visual_geo.get("map_plan") if isinstance(visual_geo.get("map_plan"), dict) else {}
+    map_is_relevant = bool(map_plan.get("event") or visual_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
     if map_is_relevant:
         background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
     map_status = "queued" if map_is_relevant else "not_needed"
