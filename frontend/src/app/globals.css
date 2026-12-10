@@ -765,3 +765,72 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .header-account { justify-content:space-between; width:100%; padding:8px 0 0; border-left:0; border-top:1px solid var(--line); }
   .header-menu-button { display:inline-flex; align-items:center; }
 }
+
+
+/* Infográfico: fundo de pergaminho, preservando a composição e a ilustração. */
+.infographic-summary{
+ background-color:#e9d8b7;
+ background-image:radial-gradient(ellipse at 18% 22%,rgba(255,249,225,.72),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(157,111,58,.15),transparent 45%),repeating-linear-gradient(7deg,rgba(112,77,39,.025) 0,rgba(112,77,39,.025) 1px,transparent 1px,transparent 5px);
+ border-color:rgba(117,83,43,.35);
+ box-shadow:inset 0 0 55px rgba(111,75,35,.12),0 18px 48px rgba(48,55,43,.08);
+}
+.infographic-composition{
+ background-color:rgba(238,222,190,.56);
+ background-image:radial-gradient(ellipse at 50% 50%,rgba(255,249,231,.5),transparent 72%),repeating-linear-gradient(0deg,transparent,transparent 30px,rgba(126,91,49,.045) 31px);
+ border-color:rgba(117,83,43,.28);
+}
+.infographic-note-card{
+ background:rgba(255,248,229,.78);
+ border:1px solid rgba(133,97,51,.32);
+ box-shadow:0 5px 16px rgba(86,59,27,.07);
+}
+.infographic-note-kicker{color:#8b6735}
+.infographic-note-card h4,.infographic-history h4{color:#51402b}
+.infographic-note-card p,.infographic-note-card li{color:#5d4b35}
+.infographic-note-card li small{color:#8a693b}
+.infographic-overview-card{background:rgba(255,250,235,.88)}
+.infographic-key-ideas ul{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 0;padding:0;list-style:none}
+.infographic-key-ideas li{padding:7px 9px;border:1px solid rgba(139,103,53,.28);border-radius:999px;background:rgba(211,185,139,.24);font-size:10px}
+.infographic-reading-invitation{background:rgba(246,235,211,.88)}
+.infographic-purpose{border-left-color:#9c7948;background:rgba(255,248,229,.8);color:#5b4931}
+.infographic-summary-footer span:first-child{color:#75572e}
+:root[data-theme="dark"] .infographic-summary{background-color:#443a2b;background-image:radial-gradient(ellipse at 18% 22%,rgba(127,101,65,.25),transparent 42%),repeating-linear-gradient(7deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 5px)}
+:root[data-theme="dark"] .infographic-composition{background-color:rgba(65,55,40,.75)}
+:root[data-theme="dark"] .infographic-note-card{background:rgba(53,47,37,.92);border-color:rgba(206,177,128,.25)}
+:root[data-theme="dark"] .infographic-note-card h4,:root[data-theme="dark"] .infographic-history h4{color:#ead9b9}
+:root[data-theme="dark"] .infographic-note-card p,:root[data-theme="dark"] .infographic-note-card li{color:#d8cbb2}
+
+/* Atlas bíblico histórico em SVG: sem mapa-base moderno ou fronteiras nacionais atuais. */
+.historical-atlas{margin:8px 0 4px;padding:clamp(12px,2vw,24px);border:1px solid rgba(117,83,43,.25);border-radius:14px;background:#f4eddd;color:#463d30}
+.historical-atlas-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.historical-atlas-kicker{color:#8d6a36;font-size:9px;font-weight:800;letter-spacing:.14em}
+.historical-atlas-heading h3{margin:7px 0 4px;font:600 clamp(22px,3vw,32px) "Playfair Display",serif;color:#403728}
+.historical-atlas-heading p{margin:0;color:#786b55;font-size:11px}
+.historical-atlas-reference{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(117,83,43,.3);border-radius:6px;color:#7e633b;font-size:9px;font-weight:800}
+.historical-atlas-subtitle{margin:15px 0;color:#665943;font-size:12px;line-height:1.6}
+.historical-atlas-frame{overflow:hidden;border:1px solid #bca982;border-radius:8px;background:#e9dfc7;box-shadow:inset 0 0 35px rgba(101,76,42,.12)}
+.historical-atlas-frame svg{display:block;width:100%;height:auto;max-height:680px}
+.historical-atlas-frame .atlas-water-label{fill:#4f7772;font:italic 12px Georgia,serif;letter-spacing:.08em}
+.historical-atlas-frame .atlas-region-label{fill:#88775b;font:700 12px Georgia,serif;letter-spacing:.1em;opacity:.8}
+.historical-atlas-frame .atlas-territory-label{fill:#fff9e9;font:700 14px Georgia,serif;letter-spacing:.12em;text-shadow:0 1px 3px rgba(40,40,30,.4)}
+.historical-atlas-frame .atlas-city circle{fill:#743f2c;stroke:#fff1d2;stroke-width:2}
+.historical-atlas-frame .atlas-city text{fill:#493b2b;font:600 12px "DM Sans",sans-serif;paint-order:stroke;stroke:#f2e7cf;stroke-width:3px;stroke-linejoin:round}
+.historical-atlas-frame .atlas-small-note{fill:#806f53;font:italic 10px Georgia,serif}
+.historical-atlas-legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:13px 0}
+.historical-atlas-legend span{display:inline-flex;align-items:center;gap:7px;color:#665943;font-size:10px}
+.atlas-legend-swatch{display:inline-block;width:17px;height:12px;border:1px solid #7d765f;border-radius:2px}
+.atlas-legend-swatch.core{background:#8da58a}.atlas-legend-swatch.tributary{background:repeating-linear-gradient(135deg,#e6d6b8 0 4px,#a98c5d 4px 6px)}.atlas-legend-swatch.neighbor{background:#d9cdb5}
+.atlas-legend-swatch.north{background:#789c8a}.atlas-legend-swatch.south{background:#c18a65}
+.historical-atlas-notes{padding:12px 14px;border-left:3px solid #a98650;background:rgba(218,202,170,.35)}
+.historical-atlas-notes p{margin:0 0 7px;color:#5f503a;font-size:11px;line-height:1.65}
+.historical-atlas-notes small{color:#85775f;font-size:9px;line-height:1.6}
+.historical-atlas-modern{margin-top:14px;border-top:1px solid rgba(117,83,43,.2);padding-top:10px}
+.historical-atlas-modern>summary{color:#806239;font-size:10px;font-weight:750;cursor:pointer}
+.historical-atlas-modern>.map-section{margin-top:12px}
+@media(max-width:600px){
+ .historical-atlas{padding:11px;margin-left:-4px;margin-right:-4px}
+ .historical-atlas-heading h3{font-size:22px}
+ .historical-atlas-frame .atlas-city text{font-size:14px}
+ .historical-atlas-legend{gap:8px 12px}
+ .historical-atlas-legend span{font-size:9px}
+}
