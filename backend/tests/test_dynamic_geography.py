@@ -519,7 +519,7 @@ def test_second_temple_and_early_church_coverage_includes_herodian_sites():
 
 def test_joshua_one_inherits_moab_jordan_and_jericho_context_without_shittim_pin():
     study = {
-        "title": "A comissão de Josué", "passage_label": "Josué 1",
+        "title": "A comissão de Josué", "passage_label": "Josué 1:1–18",
         "geography": [], "structure": [], "theological_topics": [], "characters": [],
     }
     geography = build_visualizations(study)["geography"]
