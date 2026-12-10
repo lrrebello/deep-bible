@@ -155,7 +155,7 @@ CURATED_MAP_SOURCES = {
         {"label": "Department of Antiquities of Jordan – Shrine of the Prophet Moses, Mount Nebo",
          "url": "https://biblical.visitjordan.com/en/BiblicalSite/80",
          "note": "Registra a tradição de veneração de Moisés no monte e testemunhos de peregrinação cristã desde o século IV; Deuteronômio, porém, afirma que o local da sepultura é desconhecido.",
-         "source_type": "historical_record", "evidence_role": "documents_tradition"},
+         "source_type": "modern_reference", "evidence_role": "documents_tradition"},
         {"label": "Judd, Gregoricka e Foran – The monastic mosaic at Mount Nebo, Jordan (Antiquity, 2019)",
          "url": "https://www.cambridge.org/core/journals/antiquity/article/monastic-mosaic-at-mount-nebo-jordan-biogeochemical-and-epigraphical-evidence-for-diverse-origins/BDBDA76294E5D7E2A20DC8F0DCA77AAE",
          "note": "Estudo arqueológico e epigráfico que documenta o mosteiro bizantino e sua associação histórica com Moisés e a peregrinação cristã.",
