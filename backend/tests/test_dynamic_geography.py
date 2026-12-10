@@ -28,7 +28,7 @@ def test_dynamic_map_resolves_jesus_childhood_places_from_shared_catalog():
     assert geography["route_is_schematic"] is True
     egypt = geography["points"][2]
     assert egypt["location_confidence"] == "symbolic"
-    assert "não identifica" in egypt["note"].lower()
+    assert "não identificam" in egypt["note"].lower()
 
 
 def test_dynamic_map_resolves_nineveh_but_does_not_invent_tarshish():
