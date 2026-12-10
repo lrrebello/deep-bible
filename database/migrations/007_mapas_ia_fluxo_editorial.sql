@@ -2,6 +2,7 @@
 CREATE TABLE IF NOT EXISTS study_maps (
   id BIGSERIAL PRIMARY KEY,
   study_id BIGINT NOT NULL REFERENCES shared_studies(id) ON DELETE CASCADE,
+  revision_id BIGINT NOT NULL REFERENCES study_revisions(id) ON DELETE CASCADE,
   title VARCHAR(250) NOT NULL,
   event_description TEXT NOT NULL,
   map_type VARCHAR(40) NOT NULL,
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS study_maps (
   reviewed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_study_maps_study ON study_maps(study_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_study_maps_revision ON study_maps(revision_id,status,created_at DESC);
 
 INSERT INTO schema_migrations(version,description)
 VALUES('007','Mapas históricos gerados por IA e revisão editorial independente')
