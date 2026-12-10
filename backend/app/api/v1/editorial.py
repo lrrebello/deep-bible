@@ -458,8 +458,21 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         if isinstance(item,dict) and item.get("name"):
             safe_alternatives.append({"name":str(item["name"])[:100],"description":str(item.get("description") or "")[:350],
                                       "confidence":str(item.get("confidence") or "disputed")[:30]})
+    context_places=[]
+    for item in (content.get("geography") or [])[:20]:
+        if isinstance(item,dict) and item.get("place_name"):
+            context_places.append({"name":str(item["place_name"])[:120],"reference":str(item.get("reference") or "")[:100],
+                                   "note":str(item.get("note") or "")[:220]})
+    visual_geo=((content.get("visualizations") or {}).get("geography") or {})
+    verified_points=visual_geo.get("points") if isinstance(visual_geo.get("points"),list) else []
+    verified_locations=[]
+    for point in verified_points[:20]:
+        if isinstance(point,dict) and point.get("name") and point.get("latitude") is not None and point.get("longitude") is not None:
+            verified_locations.append({"name":str(point["name"])[:120],"latitude":point["latitude"],"longitude":point["longitude"],
+                                       "confidence":str(point.get("location_confidence") or "approximate")[:30]})
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
-               "alternative_routes":safe_alternatives,"uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
+               "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
+               "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
                "references":plan.get("references",[])[:12] if isinstance(plan.get("references"),list) else [],
                "visual_brief":str(plan.get("visual_brief") or "")[:800]}
 
@@ -468,6 +481,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
     stage_text="; ".join(f"{x['place']} ({x['reference']}; {x['confidence']})" for x in safe_stages)
     alternative_text="; ".join(f"{x['name']}: {x['description']} [{x['confidence']}]" for x in safe_alternatives)
+    place_text="; ".join(f"{x['name']} ({x['reference']}; {x['note']})" for x in context_places)
+    verified_text="; ".join(f"{x['name']} at approximate latitude {x['latitude']}, longitude {x['longitude']} [{x['confidence']}]" for x in verified_locations)
     prompt=(
       "Create a historically informed illustrated biblical atlas MAP artwork, not a scene or landscape painting. "
       "Wide antique study-Bible atlas plate on aged parchment, top-down cartographic composition, restrained "
@@ -481,6 +496,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
       "certainty where the source data says traditional, approximate or disputed. "
       f"Biblical event: {event}. Map type: {map_type}. Study passage: {study['passage_label']}. "
       f"Ordered places: {stage_text or 'No verified ordered route supplied; show only a cautious regional context.'}. "
+      f"Other relevant named places: {place_text or 'None supplied.'}. "
+      f"Verified coordinate anchors from the application gazetteer: {verified_text or 'None supplied; do not invent coordinates.'}. "
       f"Alternative hypotheses: {alternative_text or 'None specified.'}. "
       f"Uncertainty: {safe_plan['uncertainty_note']}. Art direction: {safe_plan['visual_brief']}. References: {', '.join(map(str,safe_plan['references']))}."
     )
