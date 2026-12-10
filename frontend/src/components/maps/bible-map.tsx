@@ -63,7 +63,7 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
               pathOptions={{ color: "#b7791f", weight: 4, dashArray: "8 7" }}
             />
           )}
-          {points.map((point, index) => (
+          {points.map((point) => (
             <CircleMarker
               key={point.id}
               center={[point.latitude, point.longitude]}
@@ -85,7 +85,7 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
       </div>
 
       <p className="map-warning">
-        {routeData.description} As coordenadas são aproximadas quando indicado; a linha tracejada é apenas esquemática e não representa estradas antigas comprovadas. Mapa-base: OpenStreetMap.
+        {routeData.description} As coordenadas são aproximadas quando indicado. {routeData.route_is_schematic ? "A linha tracejada é apenas esquemática e não representa estradas antigas comprovadas." : "Os marcadores não estão conectados por linhas."} Mapa-base: OpenStreetMap.
       </p>
 
       {hasVisitOrder && <p className="map-warning">A numeração indica a ordem das visitas conforme a sequência narrativa identificada; não representa uma rota física nem o traçado do deslocamento.</p>}
