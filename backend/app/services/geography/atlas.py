@@ -11,7 +11,7 @@ import unicodedata
 def _normalized(value: str) -> str:
     value = unicodedata.normalize("NFKD", str(value or "").casefold())
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def select_historical_atlas(passage_label: str | None) -> dict | None:
