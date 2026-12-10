@@ -837,3 +837,17 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 .atlas-legend-swatch.route{background:repeating-linear-gradient(135deg,#f3e7c9 0 4px,#9b7541 4px 7px)}
 .atlas-legend-swatch.hypothesis{background:repeating-linear-gradient(135deg,#f3e7c9 0 3px,#a65c3b 3px 5px)}
+
+.historical-atlas-event-stages,.historical-atlas-alternatives{margin-top:16px;padding:13px 15px;border:1px solid rgba(117,83,43,.22);border-radius:8px;background:rgba(255,249,232,.55)}
+.historical-atlas-event-stages h4,.historical-atlas-alternatives h4{margin:0 0 10px;color:#6f542f;font:600 15px Georgia,serif}
+.historical-atlas-event-stages ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px 22px;margin:0;padding-left:22px}
+.historical-atlas-event-stages li{padding-left:3px;color:#6d5737}
+.historical-atlas-event-stages li strong{display:block;color:#4f422e;font-size:12px}
+.historical-atlas-event-stages li small,.historical-atlas-event-stages li em{display:block;margin-top:3px;color:#8a7758;font-size:9px;font-style:normal}
+.historical-atlas-event-stages li p{margin:5px 0;color:#6e604b;font-size:10px;line-height:1.5}
+.historical-atlas-alternatives p{margin:7px 0;color:#66543b;font-size:11px;line-height:1.55}
+.historical-atlas-alternatives small{color:#8b6a3b}
+.historical-atlas-ai-note{margin:12px 0 0;padding:10px 12px;border-left:3px solid #a98650;background:rgba(218,202,170,.28);color:#69563b;font-size:10px;line-height:1.6}
+:root[data-theme="dark"] .historical-atlas-event-stages,:root[data-theme="dark"] .historical-atlas-alternatives{background:rgba(53,47,37,.7);border-color:rgba(206,177,128,.22)}
+:root[data-theme="dark"] .historical-atlas-event-stages h4,:root[data-theme="dark"] .historical-atlas-alternatives h4{color:#e2c99e}
+:root[data-theme="dark"] .historical-atlas-event-stages li strong,:root[data-theme="dark"] .historical-atlas-event-stages li p,:root[data-theme="dark"] .historical-atlas-alternatives p,:root[data-theme="dark"] .historical-atlas-ai-note{color:#d8cbb2}
