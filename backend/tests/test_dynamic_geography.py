@@ -560,3 +560,53 @@ def test_conquest_coverage_tracks_contextual_joshua_entry_map():
         "plains-of-moab", "shittim-region", "jordan-jericho", "jericho"
     }.issubset(set(conquest["mapped_places"]))
     assert "joshua-entry-context" in conquest["available_maps"]
+
+
+def test_paul_macedonia_achaia_context_maps_cities_without_inventing_a_route():
+    study = {
+        "title": "Paulo na Macedônia e na Acaia",
+        "passage_label": "Atos 16–18",
+        "geography_map": {
+            "event": "Cidades da missão de Paulo no Egeu, Macedônia e Acaia",
+            "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Trôade", "reference": "Atos 16:8–11"},
+                {"place": "Neápolis", "reference": "Atos 16:11"},
+                {"place": "Filipos", "reference": "Atos 16:12–40"},
+                {"place": "Anfípolis", "reference": "Atos 17:1"},
+                {"place": "Apollônia", "reference": "Atos 17:1"},
+                {"place": "Tessalônica", "reference": "Atos 17:1–9"},
+                {"place": "Bereia", "reference": "Atos 17:10–15"},
+                {"place": "Atenas", "reference": "Atos 17:16–34"},
+                {"place": "Corinto", "reference": "Atos 18:1–18"},
+                {"place": "Cencreia", "reference": "Atos 18:18"},
+                {"place": "Éfeso", "reference": "Atos 18:19–21"},
+            ],
+        },
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    ids = {point["id"] for point in geography["points"]}
+    assert {
+        "alexandria-troas", "neapolis-macedonia", "philippi", "amphipolis",
+        "apollonia-macedonia", "thessalonica", "berea", "athens",
+        "corinth", "cenchreae", "ephesus",
+    }.issubset(ids)
+    assert geography["route_is_schematic"] is False
+    assert all(point["sources"] for point in geography["points"])
+
+
+def test_paul_macedonia_achaia_coverage_has_verified_contextual_places():
+    from app.services.geography.coverage import get_geography_coverage
+    early_church = next(
+        period for period in get_geography_coverage()
+        if period["id"] == "early-church"
+    )
+    expected = {
+        "alexandria-troas", "neapolis-macedonia", "philippi", "amphipolis",
+        "apollonia-macedonia", "thessalonica", "berea", "athens",
+        "corinth", "cenchreae", "ephesus", "miletus", "assos",
+    }
+    assert expected.issubset(set(early_church["mapped_places"]))
+    assert "paul-macedonia-achaia-context" in early_church["available_maps"]
+    assert early_church["status"] == "partial"
