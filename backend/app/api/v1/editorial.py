@@ -370,7 +370,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     """),{"study":study_id,"idx":payload.scene_index,"title":str(scene.get("title","Cena"))[:250],"prompt":prompt,"file":filename,"url":url,"model":config["model_name"],"user":user["id"]}).scalar_one()
     _audit(db,user["id"],"study.image_generated","study_image",image_id,{"study_id":study_id,"scene_index":payload.scene_index})
     db.commit()
-    return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":config["model_name"]}
+    return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":model_name}
 
 @image_router.get("/studies/{study_id}")
 def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
@@ -490,47 +490,24 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                "references":plan.get("references",[])[:12] if isinstance(plan.get("references"),list) else [],
                "visual_brief":str(plan.get("visual_brief") or "")[:800]}
 
-    config=_load_image_config(db)
-    if not config or not config["active"] or not config["encrypted_api_key"]:
-        raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
-    # A imagem é somente a base cartográfica. Nomes, números, referências e hipóteses
-    # ficam fora do prompt visual e são apresentados pela interface em texto real.
-    # Isso reduz drasticamente a tendência dos modelos de imagem de inventar letras.
-    prompt=(
-      "Create a completely UNLABELLED historical biblical atlas base map. "
-      "This is a clean cartographic background, NOT an infographic and NOT a poster. "
-      "Show only natural geography and a few simple route/boundary strokes where appropriate: "
-      "coastlines, broad landforms, mountain relief, rivers and muted sea areas. "
-      "For an itinerary map, show only a simple thin dashed route line, with no dots, pins, "
-      "arrows, symbols or numbered stops. For alternative hypotheses, use separate thin dashed "
-      "lines with clearly different line patterns. For a territorial map, show only restrained "
-      "approximate boundary strokes, never filled labels or political emblems. "
-      "Antique study-Bible atlas style, aged parchment, subtle engraved terrain, restrained "
-      "earth pigments and muted blue water, top-down orthographic cartography, clean uncluttered "
-      "composition, wide landscape plate with generous empty space. "
-      "ABSOLUTELY NO TEXT OF ANY KIND: no letters, no words, no numbers, no glyphs, no labels, "
-      "no place names, no title, no legend, no compass, no scale bar, no border captions, "
-      "no pseudo-writing, no decorative calligraphy, no watermark, no symbols that resemble writing. "
-      "Do not draw city markers or icons. Do not invent detailed borders or precise roads. "
-      "Do not use modern political boundaries, modern map UI, satellite imagery or photographic style. "
-      "The result must contain only the unlabelled geographic artwork and simple linework. "
-      "All names, references, explanations and uncertainty notes will be added separately by the app."
-    )
-    provider=config["provider_slug"]
-    try:
-        image_bytes=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
-        extension=_image_extension(image_bytes)
-    except Exception as exc:
-        raise HTTPException(502,f"Falha ao gerar mapa ({IMAGE_PROVIDERS.get(provider,provider)}): {str(exc)[:900]}") from exc
-    root=Path(__file__).resolve().parents[3] / "storage" / "study-images"
-    root.mkdir(parents=True,exist_ok=True)
-    filename=f"study-{study_id}-map-{__import__('secrets').token_hex(8)}.{extension}"
-    (root/filename).write_bytes(image_bytes)
+    # O mapa passa a ser renderizado em SVG pela aplicação. Nenhum modelo de imagem
+    # é chamado: isso elimina inscrições inventadas e mantém nomes/referências legíveis.
+    atlas_key=atlas.get("key") if atlas else None
+    if not atlas_key:
+        suggested=plan.get("suggested_atlas")
+        if isinstance(suggested,str) and suggested in {"abraham-journey","exodus","united-monarchy","divided-kingdom","paul-first-journey"}:
+            atlas_key=suggested
+    if not atlas_key:
+        raise HTTPException(422,"Ainda não há um modelo cartográfico editorial para este acontecimento. A proposta não foi criada.")
+    safe_plan["atlas_key"]=atlas_key
+    prompt="Mapa vetorial editorial renderizado pela aplicação; sem imagem gerada por IA."
+    filename=None
+    model_name="Atlas vetorial editorial"
     map_id=db.execute(text("""
       INSERT INTO study_maps(study_id,revision_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
       VALUES(:study,:revision,:title,:event,:type,CAST(:plan AS jsonb),:prompt,:file,:model,'pending',:user) RETURNING id
     """),{"study":study_id,"revision":study["revision_id"],"title":title,"event":event,"type":map_type,"plan":json.dumps(safe_plan,ensure_ascii=False),
-          "prompt":prompt,"file":filename,"model":config["model_name"],"user":user["id"]}).scalar_one()
+          "prompt":prompt,"file":filename,"model":model_name,"user":user["id"]}).scalar_one()
     _audit(db,user["id"],"study.map_generated","study_map",map_id,{"study_id":study_id,"map_type":map_type})
     db.commit()
     return {"map_id":map_id,"study_id":study_id,"title":title,"status":"pending","model":config["model_name"]}
