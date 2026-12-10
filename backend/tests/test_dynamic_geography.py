@@ -571,16 +571,17 @@ def test_paul_macedonia_achaia_context_maps_cities_without_inventing_a_route():
             "map_type": "regional_context",
             "route_stages": [
                 {"place": "Trôade", "reference": "Atos 16:8–11", "visit_order": 1},
-                {"place": "Neápolis", "reference": "Atos 16:11", "visit_order": 2},
-                {"place": "Filipos", "reference": "Atos 16:12–40", "visit_order": 3},
-                {"place": "Anfípolis", "reference": "Atos 17:1", "visit_order": 4},
-                {"place": "Apollônia", "reference": "Atos 17:1", "visit_order": 5},
-                {"place": "Tessalônica", "reference": "Atos 17:1–9", "visit_order": 6},
-                {"place": "Bereia", "reference": "Atos 17:10–15", "visit_order": 7},
-                {"place": "Atenas", "reference": "Atos 17:16–34", "visit_order": 8},
-                {"place": "Corinto", "reference": "Atos 18:1–18", "visit_order": 9},
-                {"place": "Cencreia", "reference": "Atos 18:18", "visit_order": 10},
-                {"place": "Éfeso", "reference": "Atos 18:19–21", "visit_order": 11},
+                {"place": "Samotrácia", "reference": "Atos 16:11", "visit_order": 2},
+                {"place": "Neápolis", "reference": "Atos 16:11", "visit_order": 3},
+                {"place": "Filipos", "reference": "Atos 16:12–40", "visit_order": 4},
+                {"place": "Anfípolis", "reference": "Atos 17:1", "visit_order": 5},
+                {"place": "Apollônia", "reference": "Atos 17:1", "visit_order": 6},
+                {"place": "Tessalônica", "reference": "Atos 17:1–9", "visit_order": 7},
+                {"place": "Bereia", "reference": "Atos 17:10–15", "visit_order": 8},
+                {"place": "Atenas", "reference": "Atos 17:16–34", "visit_order": 9},
+                {"place": "Corinto", "reference": "Atos 18:1–18", "visit_order": 10},
+                {"place": "Cencreia", "reference": "Atos 18:18", "visit_order": 11},
+                {"place": "Éfeso", "reference": "Atos 18:19–21", "visit_order": 12},
             ],
         },
         "geography": [], "structure": [], "theological_topics": [], "characters": [],
@@ -588,12 +589,12 @@ def test_paul_macedonia_achaia_context_maps_cities_without_inventing_a_route():
     geography = build_visualizations(study)["geography"]
     ids = {point["id"] for point in geography["points"]}
     assert {
-        "alexandria-troas", "neapolis-macedonia", "philippi", "amphipolis",
+        "alexandria-troas", "samothrace", "neapolis-macedonia", "philippi", "amphipolis",
         "apollonia-macedonia", "thessalonica", "berea", "athens",
         "corinth", "cenchreae", "ephesus",
     }.issubset(ids)
     assert geography["route_is_schematic"] is False
-    assert [point["visit_order"] for point in geography["points"]] == list(range(1, 12))
+    assert [point["visit_order"] for point in geography["points"]] == list(range(1, 13))
     assert all(point["sources"] for point in geography["points"])
 
 
