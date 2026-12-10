@@ -115,3 +115,33 @@ def test_exodus_catalog_marks_nebo_and_moab_as_context_not_route():
     plains = next(p for p in geography["points"] if p["name"] == "Planícies de Moabe")
     assert plains["location_confidence"] == "symbolic"
     assert "regional" in plains["note"].lower()
+
+
+def test_catalog_resolves_conquest_and_judges_sites_without_claiming_route():
+    study = {
+        "title": "Centros cananeus e santuários no período de Josué e dos Juízes",
+        "passage_label": "Josué 9–18; Juízes 1–21",
+        "geography_map": {
+            "event": "Contexto regional das cidades e centros do período",
+            "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Jericó", "reference": "Josué 6"},
+                {"place": "Hazor", "reference": "Josué 11:1–13"},
+                {"place": "Laquis", "reference": "Josué 10:31–32"},
+                {"place": "Gibeão", "reference": "Josué 9"},
+                {"place": "Debir", "reference": "Josué 10:38–39"},
+                {"place": "Siló", "reference": "Josué 18:1"},
+            ],
+        },
+        "geography": [],
+        "structure": [],
+        "theological_topics": [],
+        "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [point["name"] for point in geography["points"]]
+    assert names == ["Jericó", "Hazor", "Laquis", "Gibeão", "Debir / Quiriate-Sefer", "Siló"]
+    assert geography["route_is_schematic"] is False
+    debir = next(p for p in geography["points"] if p["name"].startswith("Debir"))
+    assert debir["location_confidence"] == "disputed"
+    assert all(point["location_confidence"] for point in geography["points"])
