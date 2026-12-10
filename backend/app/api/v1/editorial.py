@@ -493,27 +493,28 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     config=_load_image_config(db)
     if not config or not config["active"] or not config["encrypted_api_key"]:
         raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
-    stage_text="; ".join(f"{x['place']} ({x['reference']}; {x['confidence']})" for x in safe_stages)
-    alternative_text="; ".join(f"{x['name']}: {x['description']} [{x['confidence']}]" for x in safe_alternatives)
-    place_text="; ".join(f"{x['name']} ({x['reference']}; {x['note']})" for x in context_places)
-    verified_text="; ".join(f"{x['name']} at approximate latitude {x['latitude']}, longitude {x['longitude']} [{x['confidence']}]" for x in verified_locations)
+    # A imagem é somente a base cartográfica. Nomes, números, referências e hipóteses
+    # ficam fora do prompt visual e são apresentados pela interface em texto real.
+    # Isso reduz drasticamente a tendência dos modelos de imagem de inventar letras.
     prompt=(
-      "Create a historically informed illustrated biblical atlas MAP artwork, not a scene or landscape painting. "
-      "Wide antique study-Bible atlas plate on aged parchment, top-down cartographic composition, restrained "
-      "earth pigments, muted blue seas/rivers, subtle relief and coastlines, clean geographic shapes, "
-      "editorial scholarly atlas aesthetic. Depict only the broad region and geographic relationships supported "
-      "by the supplied event data. If a route is supplied, show it as a clearly schematic dashed path, not a road "
-      "or measured itinerary. If alternatives are supplied, show them as separate subtle dashed alternatives. "
-      "Do not invent borders, city locations, distances, coastlines, place names, lettering, labels, numbers, "
-      "compass roses, legends, captions, scripture text, modern political boundaries or modern map interfaces. "
-      "No text whatsoever; labels and references will be typeset separately by the application. Do not imply "
-      "certainty where the source data says traditional, approximate or disputed. "
-      f"Biblical event: {event}. Map type: {map_type}. Study passage: {study['passage_label']}. "
-      f"Ordered places: {stage_text or 'No verified ordered route supplied; show only a cautious regional context.'}. "
-      f"Other relevant named places: {place_text or 'None supplied.'}. "
-      f"Verified coordinate anchors from the application gazetteer: {verified_text or 'None supplied; do not invent coordinates.'}. "
-      f"Alternative hypotheses: {alternative_text or 'None specified.'}. "
-      f"Uncertainty: {safe_plan['uncertainty_note']}. Art direction: {safe_plan['visual_brief']}. References: {', '.join(map(str,safe_plan['references']))}."
+      "Create a completely UNLABELLED historical biblical atlas base map. "
+      "This is a clean cartographic background, NOT an infographic and NOT a poster. "
+      "Show only natural geography and a few simple route/boundary strokes where appropriate: "
+      "coastlines, broad landforms, mountain relief, rivers and muted sea areas. "
+      "For an itinerary map, show only a simple thin dashed route line, with no dots, pins, "
+      "arrows, symbols or numbered stops. For alternative hypotheses, use separate thin dashed "
+      "lines with clearly different line patterns. For a territorial map, show only restrained "
+      "approximate boundary strokes, never filled labels or political emblems. "
+      "Antique study-Bible atlas style, aged parchment, subtle engraved terrain, restrained "
+      "earth pigments and muted blue water, top-down orthographic cartography, clean uncluttered "
+      "composition, wide landscape plate with generous empty space. "
+      "ABSOLUTELY NO TEXT OF ANY KIND: no letters, no words, no numbers, no glyphs, no labels, "
+      "no place names, no title, no legend, no compass, no scale bar, no border captions, "
+      "no pseudo-writing, no decorative calligraphy, no watermark, no symbols that resemble writing. "
+      "Do not draw city markers or icons. Do not invent detailed borders or precise roads. "
+      "Do not use modern political boundaries, modern map UI, satellite imagery or photographic style. "
+      "The result must contain only the unlabelled geographic artwork and simple linework. "
+      "All names, references, explanations and uncertainty notes will be added separately by the app."
     )
     provider=config["provider_slug"]
     try:
