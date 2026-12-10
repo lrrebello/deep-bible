@@ -1,8 +1,7 @@
-"""Seleção editorial de mapas históricos esquemáticos por período bíblico.
+"""Atlas bíblico editorial: seleção por acontecimento, não apenas por livro.
 
-Os mapas vetoriais são ilustrações didáticas, não polígonos georreferenciados.
-A seleção é conservadora: só apresenta um atlas quando a referência indica
-claramente o período da monarquia unida ou dividida.
+As ilustrações são esquemáticas. Localizações e percursos incertos são
+explicitamente rotulados; o catálogo não transforma hipóteses em fatos.
 """
 import re
 import unicodedata
@@ -11,15 +10,45 @@ import unicodedata
 def _normalized(value: str) -> str:
     value = unicodedata.normalize("NFKD", str(value or "").casefold())
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
-    return re.sub(r"\s+", " ", value).strip()
+    return re.sub(r"\\s+", " ", value).strip()
 
 
-def select_historical_atlas(passage_label: str | None) -> dict | None:
+def select_historical_atlas(passage_label: str | None, study: dict | None = None) -> dict | None:
+    study = study or {}
     label = _normalized(passage_label or "")
-    if not label:
-        return None
+    text = _normalized(" ".join([
+        str(study.get("title") or ""), str(study.get("summary") or ""),
+        str(study.get("subtitle") or ""),
+        " ".join(str(x.get("title") or "") + " " + str(x.get("explanation") or "")
+                 for x in (study.get("structure") or []) if isinstance(x, dict)),
+        " ".join(str(x.get("place_name") or "") + " " + str(x.get("note") or "")
+                 for x in (study.get("geography") or []) if isinstance(x, dict)),
+    ]))
+    combined = f"{label} {text}"
 
-    # A ruptura política e o período posterior: Reis, Crônicas, profetas do reino dividido.
+    # Seleção por episódio narrativo: a referência bíblica tem prioridade,
+    # mas título/estrutura/contexto ajudam a distinguir estudos temáticos.
+    if any(x in combined for x in ("exodo", "travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")):
+        return {
+            "key": "exodus",
+            "title": "O Êxodo e a travessia do mar",
+            "period": "Saída do Egito e caminho pelo deserto",
+            "map_type": "itinerary_with_hypotheses",
+            "confidence": "Percurso geral e local exato da travessia são objeto de debate.",
+            "references": ["Êxodo 12–15", "Números 33"],
+        }
+
+    if any(x in combined for x in ("abraao", "abrão", "ur dos caldeus", "harã", "haran", "patriarcas")):
+        return {
+            "key": "abraham-journey",
+            "title": "As jornadas de Abraão",
+            "period": "Período patriarcal · cronologia e identificações antigas debatidas",
+            "map_type": "itinerary",
+            "confidence": "Ur e Harã são identificações tradicionais; etapas e caminhos exatos são aproximados.",
+            "references": ["Gênesis 11:27–32", "Gênesis 12:1–20", "Gênesis 13:1–18"],
+        }
+
+    # Monarquia dividida tem precedência sobre marcadores gerais de Reis/Crônicas.
     divided_markers = (
         "1 reis 12", "2 reis", "2 cronicas 10", "2 cronicas 11",
         "2 cronicas 12", "2 cronicas 13", "2 cronicas 14", "2 cronicas 15",
@@ -32,26 +61,21 @@ def select_historical_atlas(passage_label: str | None) -> dict | None:
         "sofonias", "jeremias", "ezequiel",
     )
     if any(marker in label for marker in divided_markers):
-        return {
-            "key": "divided-kingdom",
-            "title": "Os reinos de Israel e Judá",
-            "period": "Monarquia dividida",
-            "confidence": "reconstrução esquemática; fronteiras variaram ao longo do período",
-        }
+        return {"key": "divided-kingdom", "title": "Os reinos de Israel e Judá",
+                "period": "Monarquia dividida", "map_type": "territory",
+                "confidence": "Reconstrução esquemática; fronteiras variaram ao longo do período.",
+                "references": ["1 Reis 12", "2 Reis 14–17", "2 Crônicas 10–13"]}
 
     united_markers = (
         "1 samuel", "2 samuel", "1 cronicas", "2 cronicas 1",
         "2 cronicas 2", "2 cronicas 3", "2 cronicas 4", "2 cronicas 5",
         "2 cronicas 6", "2 cronicas 7", "2 cronicas 8", "2 cronicas 9",
         "1 reis 1", "1 reis 2", "1 reis 3", "1 reis 4", "1 reis 5",
-        "1 reis 6", "1 reis 7", "1 reis 8", "1 reis 9", "1 reis 10",
-        "1 reis 11",
+        "1 reis 6", "1 reis 7", "1 reis 8", "1 reis 9", "1 reis 10", "1 reis 11",
     )
     if any(marker in label for marker in united_markers):
-        return {
-            "key": "united-monarchy",
-            "title": "A monarquia unida",
-            "period": "Saul, Davi e Salomão",
-            "confidence": "esfera de influência e limites políticos aproximados",
-        }
+        return {"key": "united-monarchy", "title": "A monarquia unida",
+                "period": "Saul, Davi e Salomão", "map_type": "territory",
+                "confidence": "Esfera de influência e limites políticos aproximados.",
+                "references": ["2 Samuel 5–10", "1 Crônicas 18–20", "1 Reis 4:21–24"]}
     return None
