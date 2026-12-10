@@ -253,6 +253,7 @@ def test_david_map_uses_en_gedi_and_azekah_but_no_specific_cave_or_ziklag():
             "map_type": "regional_context", "route_stages": [
                 {"place": "Belém", "reference": "1 Samuel 17:12"},
                 {"place": "Azeqa", "reference": "1 Samuel 17:1"},
+                {"place": "Socó da Sefelá", "reference": "1 Samuel 17:1"},
                 {"place": "En-Gedi", "reference": "1 Samuel 24:1"},
                 {"place": "Caverna de Adulão", "reference": "1 Samuel 22:1"},
                 {"place": "Ziclague", "reference": "1 Samuel 27:6"}]},
@@ -260,11 +261,11 @@ def test_david_map_uses_en_gedi_and_azekah_but_no_specific_cave_or_ziklag():
     }
     geography = build_visualizations(study)["geography"]
     names = [p["name"] for p in geography["points"]]
-    assert "En-Gedi" in names and "Azeqa" in names
+    assert "En-Gedi" in names and "Azeqa" in names and "Socó da Sefelá" in names
     assert geography["route_is_schematic"] is False
     assert any(p["name"] == "Caverna de Adulão" for p in geography["unresolved_places"])
     assert any(p["name"] == "Ziclague" for p in geography["unresolved_places"])
-    assert all(p["sources"] for p in geography["points"] if p["id"] in {"en-gedi", "azekah"})
+    assert all(p["sources"] for p in geography["points"] if p["id"] in {"en-gedi", "azekah", "socoh-shefelah"})
 
 
 def test_geography_coverage_includes_deborah_gideon_and_david_sites():
