@@ -851,3 +851,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .historical-atlas-event-stages,:root[data-theme="dark"] .historical-atlas-alternatives{background:rgba(53,47,37,.7);border-color:rgba(206,177,128,.22)}
 :root[data-theme="dark"] .historical-atlas-event-stages h4,:root[data-theme="dark"] .historical-atlas-alternatives h4{color:#e2c99e}
 :root[data-theme="dark"] .historical-atlas-event-stages li strong,:root[data-theme="dark"] .historical-atlas-event-stages li p,:root[data-theme="dark"] .historical-atlas-alternatives p,:root[data-theme="dark"] .historical-atlas-ai-note{color:#d8cbb2}
+
+.published-map-card{padding:clamp(14px,2vw,24px);border:1px solid var(--border);border-radius:14px;background:var(--card);overflow:hidden}
+.published-map-card>img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;border-radius:10px;background:#eee3c9}
+.map-image-caption{margin:9px 0 16px;color:var(--muted);font-size:12px;line-height:1.55}
+.published-map-card .panel-heading{margin-bottom:12px}
+.published-map-card .historical-atlas-event-stages,.published-map-card .historical-atlas-alternatives{margin-top:14px}
