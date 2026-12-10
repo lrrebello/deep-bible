@@ -141,6 +141,10 @@ def build_visualizations(study: dict) -> dict:
         "en gedi": "En-Gedi", "ein gedi": "En-Gedi", "engedi": "En-Gedi",
         "azekah": "Azeqa", "azeqa": "Azeqa", "tel azekah": "Azeqa",
         "socoh": "Socó da Sefelá", "soco": "Socó da Sefelá", "socó": "Socó da Sefelá", "socho": "Socó da Sefelá", "tel socho": "Socó da Sefelá", "khirbet abbad": "Socó da Sefelá",
+        "gilead": "Gileade (região)", "gileade": "Gileade (região)", "land of gilead": "Gileade (região)", "terras de gileade": "Gileade (região)",
+        "jabesh gilead": "Jabes-Gileade", "jabesh-gilead": "Jabes-Gileade", "jabes gileade": "Jabes-Gileade", "jabes-gileade": "Jabes-Gileade", "tell el maqlub": "Jabes-Gileade",
+        "keilah": "Queila", "queila": "Queila", "khirbet qila": "Queila", "khirbet qeila": "Queila",
+        "gezer": "Gezer", "tel gezer": "Gezer", "tell jezer": "Gezer",
     }
     for alias, canonical in aliases.items():
         point = known.get(_key(canonical))
