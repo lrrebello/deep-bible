@@ -106,6 +106,8 @@ def build_visualizations(study: dict) -> dict:
         "jope": "Jope", "joppa": "Jope", "betania": "Betânia", "bethany": "Betânia",
         "cana": "Caná da Galileia", "caná da galileia": "Caná da Galileia",
         "tell el muqayyar": "Ur dos caldeus", "harran": "Harã", "nablus": "Siquém",
+        "ramesses": "Ramessés / Pi-Ramessés", "rameses": "Ramessés / Pi-Ramessés", "pi ramesses": "Ramessés / Pi-Ramessés", "qantir": "Ramessés / Pi-Ramessés",
+        "cades barneia": "Cades-Barneia", "kadesh barnea": "Cades-Barneia", "tell el qudeirat": "Cades-Barneia",
         "damasco": "Damasco", "damascus": "Damasco", "hamate": "Hamate",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
