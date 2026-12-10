@@ -51,7 +51,7 @@ def _parse_json_response(content: str) -> dict:
 
 
 @router.post("/generate-set")
-def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+def generate_study_set(payload: GenerateStudyRequest, background_tasks: BackgroundTasks, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
     """Gera somente as modalidades solicitadas, cada uma como estudo independente."""
     results = []
     errors = []
@@ -63,7 +63,7 @@ def generate_study_set(payload: GenerateStudyRequest, user=Depends(require_permi
     for audience in requested_audiences:
         variant = payload.model_copy(update={"audience_age_group": audience})
         try:
-            results.append(generate_study(variant, user, db))
+            results.append(generate_study(variant, background_tasks, user, db))
         except HTTPException as exc:
             errors.append({"audience_age_group": audience, "status_code": exc.status_code, "detail": exc.detail})
     if not results:
