@@ -28,10 +28,10 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <FitRoute points={points} />
         {routeData.route_is_schematic && points.length > 1 && <Polyline positions={positions} pathOptions={{ color: "#b7791f", weight: 4, dashArray: "8 7" }} />}
-        {points.map((point, index) => <CircleMarker key={point.id} center={[point.latitude, point.longitude]} radius={7} pathOptions={{ color: "#7c2d12", fillColor: "#f59e0b", fillOpacity: 0.9 }}><Popup><strong>{index + 1}. {point.name}</strong>{point.passage && <p>Referência: {point.passage}</p>}{point.note && <p>{point.note}</p>}<em>{confidence[point.location_confidence]}</em></Popup></CircleMarker>)}
+        {points.map((point, index) => <CircleMarker key={point.id} center={[point.latitude, point.longitude]} radius={7} pathOptions={{ color: "#7c2d12", fillColor: "#f59e0b", fillOpacity: 0.9 }}><Popup><strong>{index + 1}. {point.modern_name || point.name}</strong><p><em>Identificação bíblica: {point.name}</em></p>{point.modern_region && <p>{point.modern_region}</p>}{point.passage && <p>Referência: {point.passage}</p>}{point.note && <p>{point.note}</p>}<em>{confidence[point.location_confidence]}</em></Popup></CircleMarker>)}
       </MapContainer></div>
       <p className="map-warning">{routeData.description} As coordenadas são aproximadas quando indicado; a linha tracejada é apenas esquemática e não representa estradas antigas comprovadas. Mapa-base: OpenStreetMap.</p>
-      <ol className="stop-list">{points.map((point, index) => <li key={point.id}><b>{index + 1}. {point.name}</b><span>{point.passage}</span><p>{point.note}</p><small>{confidence[point.location_confidence]}</small></li>)}</ol>
+      <ol className="stop-list">{points.map((point, index) => <li key={point.id}><b>{index + 1}. {point.modern_name || point.name}</b><span>Referência antiga: {point.name}</span>{point.modern_region && <span>Localização atual: {point.modern_region}</span><span>{point.passage}</span><p>{point.note}</p><small>{confidence[point.location_confidence]}</small></li>)}</ol>
     </div>
   );
 }
