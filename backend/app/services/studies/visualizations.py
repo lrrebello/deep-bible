@@ -196,9 +196,13 @@ def build_visualizations(study: dict) -> dict:
     map_points, unresolved = [], []
     stage_items = map_plan.get("route_stages") if isinstance(map_plan.get("route_stages"), list) else []
     combined_geography = []
-    for stage in stage_items[:12]:
+    for stage_index, stage in enumerate(stage_items[:12], start=1):
         if isinstance(stage, dict) and stage.get("place"):
-            combined_geography.append({"place_name": stage.get("place"), "reference": stage.get("reference"), "note": stage.get("note"), "visit_order": stage.get("visit_order")})
+            explicit_order = stage.get("visit_order")
+            if not (isinstance(explicit_order, int) and not isinstance(explicit_order, bool) and explicit_order > 0):
+                explicit_order = stage_index if map_plan.get("map_type") in {"itinerary", "migration"} else None
+            combined_geography.append({"place_name": stage.get("place"), "reference": stage.get("reference"),
+                                       "note": stage.get("note"), "visit_order": explicit_order})
     combined_geography.extend(geography_items[:20])
     seen_point_ids = set()
     for item in combined_geography:
@@ -213,7 +217,7 @@ def build_visualizations(study: dict) -> dict:
                                    "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
                                    "note": _clean(item.get("note"), 300) or point.note,
                                    "location_confidence": point.location_confidence,
-                                   "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else getattr(point, "visit_order", None)),
+                                   "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None),
                                    "sources": [source.model_dump() for source in point.sources]})
         else:
             unresolved.append({"name": name, "reference": _clean(item.get("reference"), 100),
