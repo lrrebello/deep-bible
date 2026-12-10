@@ -1,24 +1,29 @@
 from app.schemas.geography import BiblicalRoute, MapPoint
 
+def _ordered_point(point: MapPoint, order: int) -> MapPoint:
+    """Anota a ordem narrativa sem afirmar um traçado físico entre os pontos."""
+    return point.model_copy(update={"visit_order": order})
+
+
 # Coordenadas modernas aproximadas. A linha da rota é esquemática, não uma reconstrução
 # de estradas antigas. A cronologia é aproximada e pode variar entre pesquisadores.
 PAUL_FIRST_JOURNEY = BiblicalRoute(
     id="paul-first-journey",
     title="Primeira viagem missionária de Paulo",
-    description="Percurso associado a Atos 13–14. As cidades são localizações modernas aproximadas; a ligação entre elas é apenas didática.",
+    description="Primeiras visitas narradas na primeira viagem missionária (Atos 13–14). A numeração segue a ordem do relato; o retorno por cidades já visitadas não é repetido. Os pontos não são ligados por uma linha de rota.",
     period="Aproximadamente 46–48 d.C. (datação discutida)",
     passage_references=["Atos 13", "Atos 14"],
-    route_is_schematic=True,
+    route_is_schematic=False,
     points=[
-        MapPoint(id="antioch-syria", name="Antioquia da Síria", modern_name="Antakya", modern_region="Província de Hatay, sul da Turquia", latitude=36.2021, longitude=36.1600, passage="Atos 11:19–26; 13:1–3; 14:26–28; 15:22–41", note="Centro importante da comunidade cristã primitiva e capital do reino selêucida em parte do período helenístico. A identificação com Antakya é bem estabelecida; não confundir com Antioquia da Pisídia nem com outras cidades homônimas.", location_confidence="high", sources=[{"label":"Oxford University Press – Antioch on the Orontes","url":"https://academic.oup.com/book/41960/chapter-abstract/355227856","note":"Identifica a cidade antiga com Antakya e descreve sua fundação por Seleuco I e seu papel como capital selêucida."},{"label":"Cambridge University Press – Antioch and the Seleucid Kingdom","url":"https://assets.cambridge.org/97811089/40375/excerpt/9781108940375_excerpt.pdf","note":"Estudo acadêmico sobre a fundação em 300 a.C. e a evolução do papel político da cidade."}]),
-        MapPoint(id="seleucia", name="Selêucia", modern_name="Çevlik, perto de Samandağ", modern_region="Província de Hatay, sul da Turquia", latitude=36.1280, longitude=35.9290, passage="Atos 13:4", note="Porto de Antioquia da Síria, de onde Paulo e Barnabé navegaram para Chipre. Trata-se de Selêucia Pieria, não de Selêucia no Tigre ou de outras cidades homônimas.", location_confidence="high", sources=[{"label":"Oxford University Press – Seleucia Pieria","url":"https://academic.oup.com/book/41960/chapter-abstract/355229147","note":"Identifica o porto antigo na região de Çevlik, perto de Samandağ, e seu vínculo com Antioquia."},{"label":"Pleiades – Seleucia Pieria","url":"https://pleiades.stoa.org/places/658483","note":"Gazetteer acadêmico com identificação e coordenadas do sítio."}]),
-        MapPoint(id="salamis", name="Salamina", latitude=35.1856, longitude=33.9020, passage="Atos 13:5", note="Pregaram nas sinagogas.", location_confidence="high"),
-        MapPoint(id="paphos", name="Pafos", latitude=34.7754, longitude=32.4245, passage="Atos 13:6–12", note="Encontro com o procônsul Sérgio Paulo e Elimas.", location_confidence="high"),
-        MapPoint(id="perga", name="Perge", latitude=36.9614, longitude=30.8520, passage="Atos 13:13; 14:25", note="João Marcos retorna a Jerusalém.", location_confidence="high"),
-        MapPoint(id="pisidian-antioch", name="Antioquia da Pisídia", latitude=38.2960, longitude=31.1900, passage="Atos 13:14–52", note="Paulo anuncia na sinagoga.", location_confidence="approximate"),
-        MapPoint(id="iconium", name="Icônio", latitude=37.8714, longitude=32.4846, passage="Atos 14:1–6", note="Pregação e oposição.", location_confidence="high"),
-        MapPoint(id="lystra", name="Listra", latitude=37.5774, longitude=32.4430, passage="Atos 14:8–20", note="Cura de um homem e oposição posterior.", location_confidence="approximate"),
-        MapPoint(id="derbe", name="Derbe", latitude=37.3650, longitude=33.0330, passage="Atos 14:20–21", note="Anúncio do evangelho e formação de discípulos.", location_confidence="approximate"),
+        _ordered_point(MapPoint(id="antioch-syria", name="Antioquia da Síria", modern_name="Antakya", modern_region="Província de Hatay, sul da Turquia", latitude=36.2021, longitude=36.1600, passage="Atos 11:19–26; 13:1–3; 14:26–28; 15:22–41", note="Centro importante da comunidade cristã primitiva e capital do reino selêucida em parte do período helenístico. A identificação com Antakya é bem estabelecida; não confundir com Antioquia da Pisídia nem com outras cidades homônimas.", location_confidence="high", sources=[{"label":"Oxford University Press – Antioch on the Orontes","url":"https://academic.oup.com/book/41960/chapter-abstract/355227856","note":"Identifica a cidade antiga com Antakya e descreve sua fundação por Seleuco I e seu papel como capital selêucida."},{"label":"Cambridge University Press – Antioch and the Seleucid Kingdom","url":"https://assets.cambridge.org/97811089/40375/excerpt/9781108940375_excerpt.pdf","note":"Estudo acadêmico sobre a fundação em 300 a.C. e a evolução do papel político da cidade."}]), 1),
+        _ordered_point(MapPoint(id="seleucia", name="Selêucia", modern_name="Çevlik, perto de Samandağ", modern_region="Província de Hatay, sul da Turquia", latitude=36.1280, longitude=35.9290, passage="Atos 13:4", note="Porto de Antioquia da Síria, de onde Paulo e Barnabé navegaram para Chipre. Trata-se de Selêucia Pieria, não de Selêucia no Tigre ou de outras cidades homônimas.", location_confidence="high", sources=[{"label":"Oxford University Press – Seleucia Pieria","url":"https://academic.oup.com/book/41960/chapter-abstract/355229147","note":"Identifica o porto antigo na região de Çevlik, perto de Samandağ, e seu vínculo com Antioquia."},{"label":"Pleiades – Seleucia Pieria","url":"https://pleiades.stoa.org/places/658483","note":"Gazetteer acadêmico com identificação e coordenadas do sítio."}]), 2),
+        _ordered_point(MapPoint(id="salamis", name="Salamina", latitude=35.1856, longitude=33.9020, passage="Atos 13:5", note="Pregaram nas sinagogas.", location_confidence="high"), 3),
+        _ordered_point(MapPoint(id="paphos", name="Pafos", latitude=34.7754, longitude=32.4245, passage="Atos 13:6–12", note="Encontro com o procônsul Sérgio Paulo e Elimas.", location_confidence="high"), 4),
+        _ordered_point(MapPoint(id="perga", name="Perge", latitude=36.9614, longitude=30.8520, passage="Atos 13:13; 14:25", note="João Marcos retorna a Jerusalém.", location_confidence="high"), 5),
+        _ordered_point(MapPoint(id="pisidian-antioch", name="Antioquia da Pisídia", latitude=38.2960, longitude=31.1900, passage="Atos 13:14–52", note="Paulo anuncia na sinagoga.", location_confidence="approximate"), 6),
+        _ordered_point(MapPoint(id="iconium", name="Icônio", latitude=37.8714, longitude=32.4846, passage="Atos 14:1–6", note="Pregação e oposição.", location_confidence="high"), 7),
+        _ordered_point(MapPoint(id="lystra", name="Listra", latitude=37.5774, longitude=32.4430, passage="Atos 14:8–20", note="Cura de um homem e oposição posterior.", location_confidence="approximate"), 8),
+        _ordered_point(MapPoint(id="derbe", name="Derbe", latitude=37.3650, longitude=33.0330, passage="Atos 14:20–21", note="Anúncio do evangelho e formação de discípulos.", location_confidence="approximate"), 9),
     ],
 )
 
@@ -388,24 +393,23 @@ BIBLICAL_PLACES = [
 
 PAUL_MACEDONIA_ACHAIA_CONTEXT = BiblicalRoute(
     id="paul-macedonia-achaia-context",
-    title="Paulo na Macedônia e na Acaia",
-    description="Mapa contextual das cidades relacionadas à passagem de Paulo pelo Egeu, Macedônia e Acaia em Atos 16–18. Os marcadores localizam cidades e portos; não conectam os pontos nem pretendem reconstruir cada trecho da viagem.",
-    period="Meados do século I d.C. — sequência geral de Atos 16–18; datas absolutas discutidas",
-    passage_references=["Atos 16:6–18:22", "1–2 Tessalonicenses", "1–2 Coríntios", "Filipenses"],
+    title="Da Trôade à Acaia: visitas de Paulo",
+    description="Seleção das principais cidades visitadas na sequência narrada em Atos 16–18. Os números indicam a ordem das visitas descritas nesta etapa, sem desenhar uma linha nem reconstruir estradas ou trajetos marítimos.",
+    period="Meados do século I d.C. — sequência narrativa de Atos 16:8–18:22; datas absolutas discutidas",
+    passage_references=["Atos 16:8–18:22", "1–2 Tessalonicenses", "1–2 Coríntios", "Filipenses"],
     route_is_schematic=False,
     points=[
-        next(p for p in PAUL_FIRST_JOURNEY.points if p.id == "antioch-syria"),
-        next(p for p in BIBLICAL_PLACES if p.id == "alexandria-troas"),
-        next(p for p in BIBLICAL_PLACES if p.id == "neapolis-macedonia"),
-        next(p for p in BIBLICAL_PLACES if p.id == "philippi"),
-        next(p for p in BIBLICAL_PLACES if p.id == "amphipolis"),
-        next(p for p in BIBLICAL_PLACES if p.id == "apollonia-macedonia"),
-        next(p for p in BIBLICAL_PLACES if p.id == "thessalonica"),
-        next(p for p in BIBLICAL_PLACES if p.id == "berea"),
-        next(p for p in BIBLICAL_PLACES if p.id == "athens"),
-        next(p for p in BIBLICAL_PLACES if p.id == "corinth"),
-        next(p for p in BIBLICAL_PLACES if p.id == "cenchreae"),
-        next(p for p in BIBLICAL_PLACES if p.id == "ephesus"),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "alexandria-troas"), 1),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "neapolis-macedonia"), 2),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "philippi"), 3),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "amphipolis"), 4),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "apollonia-macedonia"), 5),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "thessalonica"), 6),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "berea"), 7),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "athens"), 8),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "corinth"), 9),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "cenchreae"), 10),
+        _ordered_point(next(p for p in BIBLICAL_PLACES if p.id == "ephesus"), 11),
     ],
 )
 
