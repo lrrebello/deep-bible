@@ -530,12 +530,12 @@ def test_joshua_one_inherits_moab_jordan_and_jericho_context_without_shittim_pin
     assert plan["event"]
     assert plan["map_type"] == "regional_context"
     assert "Deuteronômio 34:1" in plan["route_stages"][0]["reference"]
-    assert "ponto exato da travessia" in plan["route_stages"][1]["note"]
+    assert "local exato da travessia" in plan["route_stages"][1]["note"]
 
 
 def test_joshua_two_and_three_adds_shittim_as_disputed_regional_identification():
     study = {
-        "title": "Os espias e a travessia do Jordão", "passage_label": "Josué 2–3",
+        "title": "Os espias e a travessia do Jordão", "passage_label": "Josué 1–3",
         "geography": [], "structure": [], "theological_topics": [], "characters": [],
     }
     geography = build_visualizations(study)["geography"]
