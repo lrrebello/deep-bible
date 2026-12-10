@@ -830,3 +830,14 @@ def test_existing_map_sources_receive_provisional_source_type_and_evidence_role(
     assert all(source.source_type != "not_classified"
                and source.evidence_role != "not_assessed"
                for source in points["antioch-syria"].sources + points["seleucia"].sources)
+
+
+
+def test_geography_source_audit_requires_all_current_sources_to_be_classified():
+    from app.services.geography.coverage import get_geography_source_audit
+    audit = get_geography_source_audit()
+    assert audit["total_source_entries"] > 0
+    assert audit["classified_source_entries"] == audit["total_source_entries"]
+    assert audit["source_classification_percent"] == 100
+    assert audit["unclassified_source_entries"] == 0
+    assert "requer revisão editorial" in audit["source_classification_method"]
