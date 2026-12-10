@@ -183,7 +183,7 @@ def build_visualizations(study: dict) -> dict:
         "athens": "Atenas", "atenas": "Atenas", "corinth": "Corinto", "corinto": "Corinto",
         "cenchreae": "Cencreia", "kenchreai": "Cencreia", "cencreia": "Cencreia",
         "ephesus": "Éfeso", "efeso": "Éfeso", "selcuk": "Éfeso",
-        "troas": "Trôade (Alexandria Troas)", "alexandria troas": "Trôade (Alexandria Troas)", "alexandria de troas": "Trôade (Alexandria Troas)",
+        "troas": "Trôade (Alexandria Troas)", "troade": "Trôade (Alexandria Troas)", "tróade": "Trôade (Alexandria Troas)", "alexandria troas": "Trôade (Alexandria Troas)", "alexandria de troas": "Trôade (Alexandria Troas)",
         "miletus": "Mileto", "mileto": "Mileto", "assos": "Assos", "behramkale": "Assos",
         "zarephath": "Sarepta / Zarefate", "zarefate": "Sarepta / Zarefate", "sarepta": "Sarepta / Zarefate", "sarafand": "Sarepta / Zarefate", "tell jezer": "Gezer",
     }
