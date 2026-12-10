@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { BiblicalRoute, MapPoint } from "@/types/geography";
 
 function FitRoute({ points }: { points: MapPoint[] }) {
@@ -27,6 +27,8 @@ const confidence: Record<MapPoint["location_confidence"], string> = {
 export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
   const points = routeData.points ?? [];
   if (!points.length) return <p className="notice">Não há coordenadas verificadas para exibir.</p>;
+
+  const hasVisitOrder = points.some((point) => Number.isInteger(point.visit_order) && Number(point.visit_order) > 0);
 
   const positions = points.map(
     (point) => [point.latitude, point.longitude] as [number, number],
@@ -65,11 +67,12 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
             <CircleMarker
               key={point.id}
               center={[point.latitude, point.longitude]}
-              radius={7}
+              radius={point.visit_order ? 12 : 7}
               pathOptions={{ color: "#7c2d12", fillColor: "#f59e0b", fillOpacity: 0.9 }}
             >
+              {point.visit_order && <Tooltip permanent direction="center" className="map-visit-number" opacity={1}>{point.visit_order}</Tooltip>}
               <Popup>
-                <strong>{index + 1}. {point.modern_name || point.name}</strong>
+                <strong>{point.visit_order ? `${point.visit_order}. ` : ""}{point.modern_name || point.name}</strong>
                 <p><em>Identificação bíblica: {point.name}</em></p>
                 {point.modern_region && <p>{point.modern_region}</p>}
                 {point.passage && <p>Referência: {point.passage}</p>}
@@ -85,10 +88,11 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
         {routeData.description} As coordenadas são aproximadas quando indicado; a linha tracejada é apenas esquemática e não representa estradas antigas comprovadas. Mapa-base: OpenStreetMap.
       </p>
 
+      {hasVisitOrder && <p className="map-warning">A numeração indica a ordem das visitas conforme a sequência narrativa identificada; não representa uma rota física nem o traçado do deslocamento.</p>}
       <ol className="stop-list">
-        {points.map((point, index) => (
+        {points.map((point) => (
           <li key={point.id}>
-            <b>{index + 1}. {point.modern_name || point.name}</b>
+            <b>{point.visit_order ? `${point.visit_order}. ` : ""}{point.modern_name || point.name}</b>
             <span>Referência antiga: {point.name}</span>
             {point.modern_region && <span>Localização atual: {point.modern_region}</span>}
             {point.passage && <span>{point.passage}</span>}
