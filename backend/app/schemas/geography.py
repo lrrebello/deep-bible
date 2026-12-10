@@ -17,6 +17,7 @@ class MapPoint(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     passage: str | None = None
     note: str | None = None
+    visit_order: int | None = Field(default=None, ge=1)
     location_confidence: Literal["high", "approximate", "disputed", "symbolic"] = "approximate"
     sources: list[MapSource] = Field(default_factory=list)
 
