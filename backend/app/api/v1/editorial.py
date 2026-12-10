@@ -45,6 +45,7 @@ class ImageGeneratePayload(BaseModel):
 
 class MapGeneratePayload(BaseModel):
     aspect_ratio: str = Field(default="16:9", pattern=r"^(1:1|3:2|2:3|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$")
+    force: bool = False
 
 def _audit(db, actor, action, entity_type, entity_id, details=None):
     db.execute(text("""
@@ -432,6 +433,12 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     if pending:
         return {"map_id":pending["id"],"study_id":study_id,"title":pending["title"],"status":"pending",
                 "model":pending["model_name"],"reused":True}
+    if not payload.force:
+        approved=db.execute(text("SELECT id,title,model_name FROM study_maps WHERE revision_id=:revision AND status='approved' ORDER BY reviewed_at DESC,id DESC LIMIT 1"),
+                             {"revision":study["revision_id"]}).mappings().first()
+        if approved:
+            return {"map_id":approved["id"],"study_id":study_id,"title":approved["title"],"status":"approved",
+                    "model":approved["model_name"],"reused":True}
 
     content=dict(study["content"] or {})
     plan=content.get("geography_map")
