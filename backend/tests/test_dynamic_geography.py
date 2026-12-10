@@ -275,3 +275,65 @@ def test_geography_coverage_includes_deborah_gideon_and_david_sites():
     monarchy = next(p for p in periods if p["id"] == "united-monarchy")
     assert {"mount-tabor", "taanach", "megiddo", "jezreel", "harod-spring"}.issubset(set(judges["mapped_places"]))
     assert {"en-gedi", "azekah"}.issubset(set(monarchy["mapped_places"]))
+
+
+def test_jephthah_map_uses_gilead_region_without_inventing_mizpah():
+    study = {
+        "title": "Jefté e os amonitas", "passage_label": "Juízes 10–12",
+        "geography_map": {"event": "Contexto regional do ciclo de Jefté",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Gileade", "reference": "Juízes 10:8"},
+                {"place": "Mispa de Gileade", "reference": "Juízes 11:11, 29, 34"},
+                {"place": "Amom", "reference": "Juízes 11:12–33"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [p["name"] for p in geography["points"]] == ["Gileade (região)"]
+    assert geography["points"][0]["location_confidence"] == "symbolic"
+    assert any(p["name"] == "Mispa de Gileade" for p in geography["unresolved_places"])
+    assert geography["route_is_schematic"] is False
+
+
+def test_jabesh_gilead_is_marked_as_disputed_and_not_confused_with_mizpah():
+    study = {
+        "title": "Saul resgata Jabes-Gileade", "passage_label": "1 Samuel 11",
+        "geography_map": {"event": "Contexto regional do resgate de Jabes-Gileade",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Jabes-Gileade", "reference": "1 Samuel 11:1–11"},
+                {"place": "Mispa de Benjamim", "reference": "1 Samuel 10:17"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    jabesh = next(p for p in geography["points"] if p["id"] == "jabesh-gilead")
+    assert jabesh["location_confidence"] == "disputed"
+    assert jabesh["sources"]
+    assert any(p["id"] == "mizpah-benjamin" for p in geography["points"])
+    assert geography["route_is_schematic"] is False
+
+
+def test_david_keilah_and_solomon_gezer_have_sources_and_historical_caveats():
+    study = {
+        "title": "Davi em Queila e o reino de Salomão", "passage_label": "1 Samuel 23; 1 Reis 9",
+        "geography_map": {"event": "Centros relacionados a Davi e Salomão",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Queila", "reference": "1 Samuel 23:1–13"},
+                {"place": "Gezer", "reference": "1 Reis 9:15–17"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [p["name"] for p in geography["points"]] == ["Queila", "Gezer"]
+    assert all(p["sources"] for p in geography["points"])
+    gezer = next(p for p in geography["points"] if p["id"] == "gezer")
+    assert "cronologia" in gezer["note"].lower()
+    assert geography["route_is_schematic"] is False
+
+
+def test_coverage_includes_jephthah_david_and_solomon_geography():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    judges = next(p for p in periods if p["id"] == "judges")
+    monarchy = next(p for p in periods if p["id"] == "united-monarchy")
+    divided = next(p for p in periods if p["id"] == "divided-kingdom")
+    assert {"gilead-region", "jabesh-gilead"}.issubset(set(judges["mapped_places"]))
+    assert {"keilah", "gezer", "jabesh-gilead"}.issubset(set(monarchy["mapped_places"]))
+    assert "gezer" in divided["mapped_places"]
