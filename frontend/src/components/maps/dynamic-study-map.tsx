@@ -31,7 +31,7 @@ export function DynamicStudyMap({ title, eventDescription, mapPlan }: Props) {
     description: eventDescription + " As localizações vêm do catálogo geográfico editorial compartilhado.",
     period: "Contexto geográfico bíblico",
     passage_references: points.map((point) => point.passage || "").filter(Boolean),
-    route_is_schematic: ["itinerary", "migration"].includes(String(mapPlan?.map_type)),
+    route_is_schematic: Boolean(mapPlan?.route_is_schematic) && ["itinerary", "migration"].includes(String(mapPlan?.map_type)),
     points,
   };
   return (
