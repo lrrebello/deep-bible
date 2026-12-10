@@ -692,3 +692,26 @@ def test_apostolic_geography_coverage_includes_pauls_final_journeys_and_revelati
     assert {"sidon", "myra", "malta", "puteoli", "rome"}.issubset(set(early["mapped_places"]))
     assert "seven-churches-revelation" in later["available_maps"]
     assert {"smyrna", "pergamon", "thyatira", "sardis", "philadelphia-asia", "laodicea", "patmos"}.issubset(set(later["mapped_places"]))
+
+
+def test_chronological_context_maps_exist_without_invented_routes():
+    from app.services.geography.catalog import get_route
+    expected = ["patriarchs-family-context", "exodus-context", "judges-context", "exile-context", "jesus-early-life-context", "jesus-ministry-context"]
+    for route_id in expected:
+        route = get_route(route_id)
+        assert route is not None
+        assert route.route_is_schematic is False
+        assert len(route.points) >= 3
+        assert all(point.visit_order is None for point in route.points)
+
+
+def test_chronological_coverage_has_context_maps_for_all_mappable_periods():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = {period["id"]: period for period in get_geography_coverage()}
+    expected = {
+        "patriarchs": "patriarchs-family-context", "exodus": "exodus-context",
+        "judges": "judges-context", "exile": "exile-context",
+        "jesus-early-life": "jesus-early-life-context", "jesus-ministry": "jesus-ministry-context",
+    }
+    for period_id, map_id in expected.items():
+        assert map_id in periods[period_id]["available_maps"]
