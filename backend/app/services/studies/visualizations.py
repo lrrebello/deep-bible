@@ -109,6 +109,11 @@ def build_visualizations(study: dict) -> dict:
         "ramesses": "Ramessés / Pi-Ramessés", "rameses": "Ramessés / Pi-Ramessés", "pi ramesses": "Ramessés / Pi-Ramessés", "qantir": "Ramessés / Pi-Ramessés",
         "cades barneia": "Cades-Barneia", "kadesh barnea": "Cades-Barneia", "tell el qudeirat": "Cades-Barneia",
         "damasco": "Damasco", "damascus": "Damasco", "hamate": "Hamate",
+        "berseba": "Berseba", "beersheba": "Berseba", "tel beer sheva": "Berseba",
+        "gerar": "Gerar", "tell haror": "Gerar", "tel haror": "Gerar",
+        "mahanaim": "Mahanaim", "maanaim": "Mahanaim",
+        "peniel": "Peniel / Penuel", "penuel": "Peniel / Penuel", "tell edh dhahab": "Peniel / Penuel",
+        "dotan": "Dotã", "dothan": "Dotã", "tell dothan": "Dotã",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
     }
