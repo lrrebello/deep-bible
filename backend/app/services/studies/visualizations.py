@@ -116,6 +116,11 @@ def build_visualizations(study: dict) -> dict:
         "dotan": "Dotã", "dothan": "Dotã", "tell dothan": "Dotã",
         "monte nebo": "Monte Nebo", "mount nebo": "Monte Nebo", "jebel neba": "Monte Nebo", "ras siyagha": "Monte Nebo",
         "planicies de moabe": "Planícies de Moabe", "plains of moab": "Planícies de Moabe", "moab": "Planícies de Moabe",
+        "hazor": "Hazor", "tel hazor": "Hazor", "hatsor": "Hazor",
+        "laquis": "Laquis", "lachish": "Laquis", "tel lachish": "Laquis", "tell ed duweir": "Laquis",
+        "silo": "Siló", "shiloh": "Siló", "khirbet seilun": "Siló", "tel shiloh": "Siló",
+        "gibeao": "Gibeão", "gibeon": "Gibeão", "al jib": "Gibeão",
+        "debir": "Debir / Quiriate-Sefer", "kiriath sepher": "Debir / Quiriate-Sefer", "quiriate sefer": "Debir / Quiriate-Sefer", "khirbet rabud": "Debir / Quiriate-Sefer",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
     }
