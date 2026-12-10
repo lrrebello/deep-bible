@@ -194,8 +194,12 @@ def _classify_source(source: MapSource) -> MapSource:
             source_type = "archaeology"
         elif any(token in url for token in ("pleiades.stoa.org", "getty.edu", "imperium.ahlfeldt", "gazetteer.dainst", "openbible.info", "biblemapatlas.org", "scriptoria.digital", "chre.ashmus.ox.ac.uk")):
             source_type = "modern_reference"
-        elif any(token in url for token in ("doi.org", "academic.oup.com", "cambridge.org", "mdpi.com", "jstor.org", "tandfonline.com", "peeters-leuven", "cris.tau.ac.il", "ariel.ac.il", "academia.edu")):
+        elif any(token in url for token in ("doi.org", "academic.oup.com", "cambridge.org", "mdpi.com", "jstor.org", "tandfonline.com", "peeters-leuven", "cris.tau.ac.il", "ariel.ac.il", "academia.edu", "bibelwissenschaft.de", "pmc.ncbi.nlm.nih.gov", "iranicaonline.org", "grisda.org")):
             source_type = "academic_research"
+        elif any(token in url for token in ("biblia.com", "classic.biblegateway.com", "library.biblicalarchaeology.org", "jcuenod.github.io/obbd", "biblegateway.com/resources")):
+            source_type = "modern_reference"
+        elif "biblical.visitjordan.com" in url:
+            source_type = "modern_reference"
         elif any(token in label for token in ("oxford", "cambridge", "journal", "university", "archaeology", "arqueológ")):
             source_type = "academic_research"
     evidence_role = source.evidence_role
@@ -204,9 +208,9 @@ def _classify_source(source: MapSource) -> MapSource:
             evidence_role = "documents_tradition"
         elif any(token in note for token in ("alternativa", "alternative", "proposta", "proposed", "debate", "discut", "questiona")):
             evidence_role = "alternative_hypothesis"
-        elif any(token in note for token in ("contexto histórico", "papel político", "desenvolvimento", "fundação", "historical context")):
+        elif any(token in note for token in ("contexto histórico", "papel político", "desenvolvimento", "fundação", "historical context", "diferenças topográficas", "análise das referências", "discute a relação", "revisa o debate")):
             evidence_role = "supports_historical_context"
-        elif any(token in note for token in ("identifica", "localiza", "coordenadas", "sítio", "cidade antiga", "ancient city", "location")):
+        elif any(token in note for token in ("identifica", "identificação", "localiza", "coordenadas", "sítio", "cidade antiga", "ancient city", "location", "referência geográfica", "resumo da identificação", "síntese arqueológica", "escavações", "registro geográfico", "descreve a fundação", "documenta a localização", "relação com a atual")):
             evidence_role = "supports_location"
     return source.model_copy(update={"source_type": source_type, "evidence_role": evidence_role})
 
