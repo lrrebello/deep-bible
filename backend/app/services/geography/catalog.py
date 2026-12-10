@@ -364,6 +364,7 @@ JOSHUA_ENTRY_CONTEXT = BiblicalRoute(
     route_is_schematic=False,
     points=[
         next(p for p in BIBLICAL_PLACES if p.id == "plains-of-moab"),
+        next(p for p in BIBLICAL_PLACES if p.id == "mount-nebo"),
         next(p for p in BIBLICAL_PLACES if p.id == "shittim-region"),
         next(p for p in BIBLICAL_PLACES if p.id == "jordan-jericho"),
         next(p for p in BIBLICAL_PLACES if p.id == "jericho"),
