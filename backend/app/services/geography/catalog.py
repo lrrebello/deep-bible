@@ -48,7 +48,7 @@ UNITED_MONARCHY_CONTEXT = BiblicalRoute(
 
 
 def list_routes():
-    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT]
+    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT, JOSHUA_ENTRY_CONTEXT]
 
 
 def get_route(route_id: str):
@@ -353,6 +353,22 @@ HERODIAN_JUDEA_CONTEXT = BiblicalRoute(
     ],
 )
 
+
+
+JOSHUA_ENTRY_CONTEXT = BiblicalRoute(
+    id="joshua-entry-context",
+    title="Contexto da entrada de Israel em Canaã",
+    description="Mapa regional do acampamento nas planícies de Moabe, da região de Sitim, do Jordão e de Jericó. Os marcadores não formam uma rota exata.",
+    period="Transição narrativa entre Deuteronômio e Josué",
+    passage_references=["Números 33:48–49", "Deuteronômio 34:1", "Josué 1–3"],
+    route_is_schematic=False,
+    points=[
+        next(p for p in BIBLICAL_PLACES if p.id == "plains-of-moab"),
+        next(p for p in BIBLICAL_PLACES if p.id == "shittim-region"),
+        next(p for p in BIBLICAL_PLACES if p.id == "jordan-jericho"),
+        next(p for p in BIBLICAL_PLACES if p.id == "jericho"),
+    ],
+)
 
 def list_known_points():
     """Retorna localidades cadastradas; a confiança de cada ponto deve ser respeitada."""
