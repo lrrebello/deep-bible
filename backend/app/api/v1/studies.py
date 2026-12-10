@@ -123,8 +123,13 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
                 content["visualizations"] = build_visualizations(content)
             else:
                 content.setdefault("visualizations", saved_visuals)
+            map_plan = content.get("geography_map") if isinstance(content.get("geography_map"), dict) else {}
+            map_was_queued = bool(map_plan.get("event")) or bool(select_historical_atlas(existing["passage_label"], content))
+            if map_was_queued:
+                background_tasks.add_task(_generate_map_after_study, existing["id"], dict(user))
             return {"study_id": existing["id"], "status": existing["status"], "reused": True, "study": content,
-                    "visualizations": content["visualizations"]}
+                    "visualizations": content["visualizations"],
+                    "map_generation": {"status": "queued" if map_was_queued else "not_needed"}}
         raise HTTPException(status_code=409, detail="Já existe uma solicitação equivalente em andamento ou aguardando revisão.")
 
     provider = None
