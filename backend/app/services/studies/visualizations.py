@@ -140,6 +140,7 @@ def build_visualizations(study: dict) -> dict:
         "ein harod": "Fonte de Harode", "en harod": "Fonte de Harode", "fonte de harode": "Fonte de Harode", "spring of harod": "Fonte de Harode",
         "en gedi": "En-Gedi", "ein gedi": "En-Gedi", "engedi": "En-Gedi",
         "azekah": "Azeqa", "azeqa": "Azeqa", "tel azekah": "Azeqa",
+        "socoh": "Socó da Sefelá", "soco": "Socó da Sefelá", "socó": "Socó da Sefelá", "socho": "Socó da Sefelá", "tel socho": "Socó da Sefelá", "khirbet abbad": "Socó da Sefelá",
     }
     for alias, canonical in aliases.items():
         point = known.get(_key(canonical))
