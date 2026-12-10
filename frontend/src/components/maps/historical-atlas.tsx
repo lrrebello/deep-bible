@@ -8,7 +8,8 @@ type Props = { atlasKey: AtlasKey; modernMap?: ReactNode; eventContext?: any };
 const atlases = {
   "united-monarchy": {
     title: "A monarquia unida",
-    period: "Saul, Davi e Salomão · período da monarquia unida",\n    map_type: "territory",
+    period: "Saul, Davi e Salomão · período da monarquia unida",
+    map_type: "territory",
     subtitle: "Do núcleo israelita à expansão política e à esfera de influência atribuída ao reinado de Salomão.",
     references: "2 Samuel 5–10; 1 Crônicas 18–20; 1 Reis 4:21–24",
     note: "A área central representa de modo esquemático o núcleo do reino. A faixa tracejada indica a esfera de influência descrita em 1 Reis 4, que não deve ser confundida com administração direta e uniforme. Os limites exatos são debatidos.",
@@ -40,7 +41,8 @@ const atlases = {
   },
   "divided-kingdom": {
     title: "Os reinos de Israel e Judá",
-    period: "Depois da ruptura do reino unido · monarquia dividida",\n    map_type: "territory",
+    period: "Depois da ruptura do reino unido · monarquia dividida",
+    map_type: "territory",
     subtitle: "O reino do Norte (Israel) e o reino do Sul (Judá), com capitais e povos vizinhos.",
     references: "1 Reis 12; 2 Reis 14–17; 2 Crônicas 10–13",
     note: "A divisão é representada de forma didática, não como levantamento cadastral. As fronteiras variaram ao longo dos séculos e foram alteradas por guerras, alianças e expansão assíria. A posição de algumas localidades e linhas de fronteira é aproximada.",
