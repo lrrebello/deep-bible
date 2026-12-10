@@ -38,6 +38,18 @@ const sourceRoleLabels: Record<string, string> = {
   not_assessed: "papel da fonte não avaliado",
 };
 
+const sourceTypeLabels: Record<string, string> = {
+  biblical_text: "Texto bíblico",
+  ancient_literature: "Literatura antiga",
+  historical_record: "Registro histórico",
+  archaeology: "Fonte arqueológica",
+  religious_tradition: "Tradição religiosa",
+  local_tradition: "Tradição local",
+  academic_research: "Pesquisa acadêmica",
+  modern_reference: "Referência geográfica moderna",
+  not_classified: "Natureza não classificada",
+};
+
 const confidence: Record<MapPoint["location_confidence"], string> = {
   high: "Localização bem estabelecida",
   approximate: "Localização aproximada",
@@ -121,7 +133,7 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
             {point.note && <p>{point.note}</p>}
             {point.identification_basis && <small><strong>{basisLabels[point.identification_basis] || point.identification_basis}</strong></small>}
             <small>{confidence[point.location_confidence]}</small>
-            {point.sources && point.sources.length > 0 && <div className="map-source-list"><strong>Fontes e identificação</strong><ul>{point.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{source.note && <small> — {source.note}</small>}{source.evidence_role && <small> ({sourceRoleLabels[source.evidence_role] || source.evidence_role})</small>}</li>)}</ul></div>}
+            {point.sources && point.sources.length > 0 && <div className="map-source-list"><strong>Fontes e identificação</strong><ul>{point.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{source.note && <small> — {source.note}</small>}{source.source_type && <small> · Natureza: {sourceTypeLabels[source.source_type] || source.source_type}</small>}{source.evidence_role && <small> · Papel: {sourceRoleLabels[source.evidence_role] || source.evidence_role}</small>}</li>)}</ul></div>}
           </li>
         ))}
       </ol>
