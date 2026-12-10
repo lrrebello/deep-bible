@@ -53,7 +53,7 @@ UNITED_MONARCHY_CONTEXT = BiblicalRoute(
 
 
 def list_routes():
-    return [PAUL_FIRST_JOURNEY, PAUL_MACEDONIA_ACHAIA_CONTEXT, PAUL_THIRD_JOURNEY, PAUL_VOYAGE_TO_ROME, SEVEN_CHURCHES_REVELATION, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT, JOSHUA_ENTRY_CONTEXT]
+    return [PAUL_FIRST_JOURNEY, PAUL_MACEDONIA_ACHAIA_CONTEXT, PAUL_THIRD_JOURNEY, PAUL_VOYAGE_TO_ROME, SEVEN_CHURCHES_REVELATION, PATRIARCHS_FAMILY_CONTEXT, EXODUS_CONTEXT, JUDGES_CONTEXT, EXILE_CONTEXT, JESUS_EARLY_LIFE_CONTEXT, JESUS_MINISTRY_CONTEXT, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT, JOSHUA_ENTRY_CONTEXT]
 
 
 def get_route(route_id: str):
@@ -585,6 +585,63 @@ PAUL_MACEDONIA_ACHAIA_CONTEXT = BiblicalRoute(
     ],
 )
 
+
+
+PATRIARCHS_FAMILY_CONTEXT = BiblicalRoute(
+    id="patriarchs-family-context", title="Patriarcas: famílias de Isaque, Jacó e José",
+    description="Mapa contextual de localidades ligadas às narrativas patriarcais. Os pontos reúnem episódios de gerações e momentos distintos; não formam uma única viagem nem uma cronologia contínua.",
+    period="Narrativas patriarcais — cronologia e datação debatidas", passage_references=["Gênesis 25–50"], route_is_schematic=False,
+    points=[
+        next(p for p in BIBLICAL_PLACES if p.id == "beersheba"), next(p for p in BIBLICAL_PLACES if p.id == "gerar"),
+        next(p for p in UNITED_MONARCHY_CONTEXT.points if p.id == "hebron"), next(p for p in BIBLICAL_PLACES if p.id == "bethel"),
+        next(p for p in BIBLICAL_PLACES if p.id == "shechem"), next(p for p in BIBLICAL_PLACES if p.id == "haran"),
+        next(p for p in BIBLICAL_PLACES if p.id == "mahanaim"), next(p for p in BIBLICAL_PLACES if p.id == "penuel"),
+        next(p for p in BIBLICAL_PLACES if p.id == "dothan"), next(p for p in BIBLICAL_PLACES if p.id == "egypt-delta"),
+    ],
+)
+
+EXODUS_CONTEXT = BiblicalRoute(
+    id="exodus-context", title="Êxodo e travessia do deserto: referências geográficas",
+    description="Mapa de referências regionais e sítios candidatos associados ao Êxodo. Não reconstrói uma rota contínua: a localização do Sinai, o ponto da travessia do mar e várias estações permanecem debatidos ou sem identificação segura.",
+    period="Narrativa do Êxodo e peregrinação — cronologia discutida",
+    passage_references=["Êxodo 1–19", "Números 10–14; 20–21; 33", "Deuteronômio 1–4; 34"], route_is_schematic=False,
+    points=[next(p for p in BIBLICAL_PLACES if p.id == "pi-ramesses"), next(p for p in BIBLICAL_PLACES if p.id == "kadesh-barnea"),
+            next(p for p in BIBLICAL_PLACES if p.id == "mount-nebo"), next(p for p in BIBLICAL_PLACES if p.id == "plains-of-moab")],
+)
+
+JUDGES_CONTEXT = BiblicalRoute(
+    id="judges-context", title="Israel no período dos Juízes",
+    description="Mapa regional de localidades associadas a diferentes ciclos dos Juízes e à transição para a monarquia. Os pontos pertencem a episódios distintos e não devem ser lidos como uma rota ou como fronteiras tribais.",
+    period="Período dos Juízes — cronologia e duração debatidas",
+    passage_references=["Josué 18", "Juízes 4–8; 13–21", "1 Samuel 1–12", "Rute"], route_is_schematic=False,
+    points=[next(p for p in BIBLICAL_PLACES if p.id == pid) for pid in [
+        "shiloh","bethel","gibeon","zorah","eshtaol","beth-shemesh","ramah-benjamin","mizpah-benjamin",
+        "gibeah-saul","mount-tabor","taanach","megiddo","jezreel","harod-spring","gilead-region","jabesh-gilead"]],
+)
+
+EXILE_CONTEXT = BiblicalRoute(
+    id="exile-context", title="Queda dos reinos e deslocamentos do exílio",
+    description="Mapa contextual de centros relacionados à queda de Samaria, às deportações assírias e ao exílio judaíta na Babilônia. Os pontos representam processos e períodos diferentes, não uma única rota de deportação.",
+    period="Séculos VIII–VI a.C.; ondas de deportação distintas",
+    passage_references=["2 Reis 17", "2 Reis 24–25", "2 Crônicas 36", "Jeremias 39; 52", "Ezequiel 1"], route_is_schematic=False,
+    points=[next(p for p in BIBLICAL_PLACES if p.id == pid) for pid in ["samaria","nineveh","jerusalem","babylon"]],
+)
+
+JESUS_EARLY_LIFE_CONTEXT = BiblicalRoute(
+    id="jesus-early-life-context", title="Nascimento e infância de Jesus: Mateus e Lucas",
+    description="Mapa de localidades mencionadas nos relatos do nascimento e da infância de Jesus. Mateus e Lucas apresentam episódios e ênfases diferentes; os pontos não devem ser ligados como uma única sequência harmonizada. O Egito é representado por região ampla, pois Mateus não nomeia a cidade.",
+    period="Nascimento e infância de Jesus — sequência dos Evangelhos, sem datas absolutas impostas",
+    passage_references=["Mateus 1–2", "Lucas 1–2"], route_is_schematic=False,
+    points=[next(p for p in BIBLICAL_PLACES if p.id == pid) for pid in ["bethlehem","jerusalem","egypt-delta","nazareth"]],
+)
+
+JESUS_MINISTRY_CONTEXT = BiblicalRoute(
+    id="jesus-ministry-context", title="Regiões e localidades do ministério de Jesus",
+    description="Mapa contextual de localidades ligadas a episódios do ministério nos Evangelhos. Os pontos representam episódios em regiões diferentes e não formam uma rota cronológica única.",
+    period="Ministério público de Jesus — sequência e duração conforme os Evangelhos",
+    passage_references=["Mateus 4–20", "Marcos 1–10", "Lucas 4–19", "João 1–12"], route_is_schematic=False,
+    points=[next(p for p in BIBLICAL_PLACES if p.id == pid) for pid in ["nazareth","canah-galilee","capernaum","bethany","jericho","jerusalem","machaerus"]],
+)
 
 PAUL_THIRD_JOURNEY = BiblicalRoute(
     id="paul-third-journey",
