@@ -418,9 +418,9 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
 def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(get_current_user), db: Session=Depends(get_db)):
     """Gera uma proposta de mapa histórico; ela começa pendente e nunca é publicada automaticamente."""
     study=db.execute(text("""
-      SELECT s.id,s.created_by,s.status,s.passage_label,r.content
+      SELECT s.id,s.created_by,s.status,s.passage_label,r.id AS revision_id,r.content
       FROM shared_studies s
-      JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      JOIN LATERAL(SELECT id,content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
       WHERE s.id=:id AND s.deleted_at IS NULL
     """),{"id":study_id}).mappings().first()
     if not study:
@@ -495,9 +495,9 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     filename=f"study-{study_id}-map-{__import__('secrets').token_hex(8)}.{extension}"
     (root/filename).write_bytes(image_bytes)
     map_id=db.execute(text("""
-      INSERT INTO study_maps(study_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
-      VALUES(:study,:title,:event,:type,CAST(:plan AS jsonb),:prompt,:file,:model,'pending',:user) RETURNING id
-    """),{"study":study_id,"title":title,"event":event,"type":map_type,"plan":json.dumps(safe_plan,ensure_ascii=False),
+      INSERT INTO study_maps(study_id,revision_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
+      VALUES(:study,:revision,:title,:event,:type,CAST(:plan AS jsonb),:prompt,:file,:model,'pending',:user) RETURNING id
+    """),{"study":study_id,"revision":study["revision_id"],"title":title,"event":event,"type":map_type,"plan":json.dumps(safe_plan,ensure_ascii=False),
           "prompt":prompt,"file":filename,"model":config["model_name"],"user":user["id"]}).scalar_one()
     _audit(db,user["id"],"study.map_generated","study_map",map_id,{"study_id":study_id,"map_type":map_type})
     db.commit()
@@ -506,15 +506,15 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
 
 @image_router.get("/studies/{study_id}/maps")
 def list_study_maps(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
-    row=db.execute(text("SELECT created_by FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
+    row=db.execute(text("""SELECT s.created_by,r.id AS revision_id FROM shared_studies s LEFT JOIN LATERAL(SELECT id FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE WHERE s.id=:id"""),{"id":study_id}).mappings().first()
     if not row:
         raise HTTPException(404,"Estudo não encontrado.")
     if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Acesso não autorizado.")
     rows=db.execute(text("""
       SELECT id,title,event_description,map_type,map_plan,model_name,status,storage_filename,created_at
-      FROM study_maps WHERE study_id=:id ORDER BY created_at DESC,id DESC
-    """),{"id":study_id}).mappings().all()
+      FROM study_maps WHERE study_id=:id AND revision_id=:revision ORDER BY created_at DESC,id DESC
+    """),{"id":study_id,"revision":row["revision_id"]}).mappings().all()
     return [{**dict(row),"public_url":f"/api/v1/admin/images/maps/{row['id']}/file"} for row in rows]
 
 
@@ -538,12 +538,14 @@ def get_editorial_map_file(map_id:int,user=Depends(get_current_user),db:Session=
 def review_study_map(map_id:int,decision:str,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):
     if decision not in ("approved","rejected"):
         raise HTTPException(422,"Decisão inválida.")
-    row=db.execute(text("SELECT id,study_id,status,created_by FROM study_maps WHERE id=:id"),{"id":map_id}).mappings().first()
+    row=db.execute(text("""SELECT m.id,m.study_id,m.status,m.created_by,m.revision_id,r.id AS current_revision_id FROM study_maps m JOIN LATERAL(SELECT id FROM study_revisions WHERE study_id=m.study_id ORDER BY version_number DESC LIMIT 1) r ON TRUE WHERE m.id=:id"""),{"id":map_id}).mappings().first()
     if not row:
         raise HTTPException(404,"Mapa não encontrado.")
     test_admin=user["email"].strip().lower()=="lrrebello@gmail.com" and "superadmin" in user["roles"]
     if row["created_by"]==user["id"] and not test_admin:
         raise HTTPException(403,"Quem gerou o mapa não pode revisar o próprio mapa.")
+    if row["revision_id"]!=row["current_revision_id"]:
+        raise HTTPException(409,"Este mapa pertence a uma versão anterior do estudo. Gere uma nova proposta para a revisão atual.")
     if row["status"]!="pending":
         raise HTTPException(409,"Somente mapas pendentes podem receber decisão editorial.")
     db.execute(text("UPDATE study_maps SET status=:status,reviewed_by=:user,reviewed_at=NOW() WHERE id=:id"),
