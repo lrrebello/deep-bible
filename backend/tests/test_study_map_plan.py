@@ -23,7 +23,7 @@ def test_safe_map_plan_preserves_valid_event_and_visual_direction():
 def test_safe_map_plan_rejects_unknown_atlas_key_and_malformed_items():
     plan = _safe_map_plan({
         "event": "Travessia do mar",
-        "suggested_atlas": "made-up-atlas",
+        "suggested_atlas": ["unhashable", "bad"],
         "route_stages": ["not an object", {"place": "Gosém" * 1000}],
         "alternative_routes": None,
         "visual_brief": "x" * 2000,
