@@ -715,3 +715,29 @@ def test_chronological_coverage_has_context_maps_for_all_mappable_periods():
     }
     for period_id, map_id in expected.items():
         assert map_id in periods[period_id]["available_maps"]
+
+
+
+def test_geography_source_audit_is_explicit_and_deduplicates_shared_places():
+    from app.services.geography.coverage import get_geography_source_audit
+    audit = get_geography_source_audit()
+    assert audit["total_unique_places"] == (
+        audit["places_with_sources"] + audit["places_without_sources"]
+    )
+    assert audit["total_unique_places"] == 125
+    assert audit["places_without_sources"] > 0
+    assert 0 < audit["source_coverage_percent"] < 100
+    assert all(item["id"] and item["name"] for item in audit["unreferenced_places"])
+
+
+def test_period_coverage_distinguishes_catalog_presence_from_source_validation():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    assert len(periods) == 14
+    for period in periods:
+        assert period["mapped_places_count"] == (
+            len(period["mapped_places_with_sources"])
+            + len(period["mapped_places_without_sources"])
+        )
+        assert "não representa validação histórica" in period["coverage_basis"]
+        assert 0 <= period["source_coverage_percent"] <= 100
