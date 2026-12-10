@@ -175,6 +175,16 @@ def build_visualizations(study: dict) -> dict:
         "tomb of daniel": "Túmulo de Daniel em Susã (tradição local)", "túmulo de daniel": "Túmulo de Daniel em Susã (tradição local)", "daniel tomb": "Túmulo de Daniel em Susã (tradição local)",
         "tirzah": "Tirza", "tell el farah north": "Tirza", "tell el farah norte": "Tirza",
         "mount carmel": "Monte Carmelo (região)", "monte carmelo": "Monte Carmelo (região)",
+        "neapolis": "Neápolis da Macedônia", "neapolis of macedonia": "Neápolis da Macedônia", "kavala": "Neápolis da Macedônia",
+        "philippi": "Filipos", "filipos": "Filipos", "amphipolis": "Anfípolis", "anfipolis": "Anfípolis",
+        "apollonia": "Apollônia da Macedônia", "apollonia of mygdonia": "Apollônia da Macedônia",
+        "thessalonica": "Tessalônica", "thessaloniki": "Tessalônica", "tessalonica": "Tessalônica",
+        "berea": "Bereia", "beroea": "Bereia", "veria": "Bereia",
+        "athens": "Atenas", "atenas": "Atenas", "corinth": "Corinto", "corinto": "Corinto",
+        "cenchreae": "Cencreia", "kenchreai": "Cencreia", "cencreia": "Cencreia",
+        "ephesus": "Éfeso", "efeso": "Éfeso", "selcuk": "Éfeso",
+        "troas": "Trôade (Alexandria Troas)", "alexandria troas": "Trôade (Alexandria Troas)", "alexandria de troas": "Trôade (Alexandria Troas)",
+        "miletus": "Mileto", "mileto": "Mileto", "assos": "Assos", "behramkale": "Assos",
         "zarephath": "Sarepta / Zarefate", "zarefate": "Sarepta / Zarefate", "sarepta": "Sarepta / Zarefate", "sarafand": "Sarepta / Zarefate", "tell jezer": "Gezer",
     }
     for alias, canonical in aliases.items():
