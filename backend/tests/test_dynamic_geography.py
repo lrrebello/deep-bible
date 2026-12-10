@@ -145,3 +145,28 @@ def test_catalog_resolves_conquest_and_judges_sites_without_claiming_route():
     debir = next(p for p in geography["points"] if p["name"].startswith("Debir"))
     assert debir["location_confidence"] == "disputed"
     assert all(point["location_confidence"] for point in geography["points"])
+
+
+def test_samson_region_resolves_sites_but_keeps_eshtaol_disputed_and_no_route():
+    study = {
+        "title": "Sansão e a região da Sefelá",
+        "passage_label": "Juízes 13–16",
+        "geography_map": {
+            "event": "Contexto regional das narrativas de Sansão",
+            "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Zorá", "reference": "Juízes 13:2"},
+                {"place": "Estaol", "reference": "Juízes 13:25"},
+                {"place": "Bete-Semes", "reference": "Juízes 16:31"},
+            ],
+        },
+        "geography": [],
+        "structure": [],
+        "theological_topics": [],
+        "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [point["name"] for point in geography["points"]] == ["Zorá", "Estaol", "Bete-Semes"]
+    assert geography["route_is_schematic"] is False
+    assert next(p for p in geography["points"] if p["name"] == "Estaol")["location_confidence"] == "disputed"
+    assert next(p for p in geography["points"] if p["name"] == "Zorá")["location_confidence"] == "high"
