@@ -10,7 +10,7 @@ import unicodedata
 def _normalized(value: str) -> str:
     value = unicodedata.normalize("NFKD", str(value or "").casefold())
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def select_historical_atlas(passage_label: str | None, study: dict | None = None) -> dict | None:
@@ -25,10 +25,14 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
                  for x in (study.get("geography") or []) if isinstance(x, dict)),
     ]))
     combined = f"{label} {text}"
+    map_plan = study.get("geography_map") or {}
+    suggested = map_plan.get("suggested_atlas")
 
-    # Seleção por episódio narrativo: a referência bíblica tem prioridade,
-    # mas título/estrutura/contexto ajudam a distinguir estudos temáticos.
-    if any(x in combined for x in ("exodo", "travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")):
+    # A indicação estruturada da IA é aceita apenas para chaves do catálogo.
+    if suggested in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom"}:
+        combined = f"{combined} {suggested.replace('-', ' ')}"
+
+    if suggested == "exodus" or any(x in combined for x in ("travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")) or bool(re.search(r"exodo\\s+1[2-5]", label)):
         return {
             "key": "exodus",
             "title": "O Êxodo e a travessia do mar",
@@ -38,7 +42,7 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
             "references": ["Êxodo 12–15", "Números 33"],
         }
 
-    if any(x in combined for x in ("abraao", "abrão", "ur dos caldeus", "harã", "haran", "patriarcas")):
+    if suggested == "abraham-journey" or any(x in combined for x in ("jornada de abraao", "jornadas de abraao", "ur dos caldeus", "harã", "haran", "patriarcas")) or bool(re.search(r"genesis\\s+1[123]", label)):
         return {
             "key": "abraham-journey",
             "title": "As jornadas de Abraão",
