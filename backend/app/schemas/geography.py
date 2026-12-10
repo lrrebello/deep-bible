@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 class MapPoint(BaseModel):
     id: str
     name: str
+    modern_name: str | None = None
+    modern_region: str | None = None
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     passage: str | None = None
