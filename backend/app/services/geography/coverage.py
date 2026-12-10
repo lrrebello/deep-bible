@@ -18,15 +18,53 @@ PERIODS = [
  {"id":"later-apostolic","order":14,"period":"Últimas décadas apostólicas e século I","references":"Cartas gerais; Apocalipse","status":"partial","maps":["seven-churches-revelation"],"places":["ephesus","smyrna","pergamon","thyatira","sardis","philadelphia-asia","laodicea","patmos"],"note":"As sete cidades destinatárias do Apocalipse e Patmos estão cadastradas em mapa contextual. Ainda faltam outras comunidades das cartas gerais, redes regionais e locais associados à tradição apostólica posterior."},
 ]
 
+def _unique_point_index():
+ """Deduplica localidades e prefere a definição que já possui fontes cadastradas."""
+ points = {}
+ for point in list_known_points():
+  current = points.get(point.id)
+  if current is None or (not current.sources and point.sources):
+   points[point.id] = point
+ return points
+
+
 def get_geography_coverage():
- points={p.id for p in list_known_points()}
- routes={r.id for r in list_routes()}
- result=[]
+ point_index = _unique_point_index()
+ routes = {route.id for route in list_routes()}
+ result = []
  for item in PERIODS:
-  row=dict(item)
-  row["mapped_places"]=[p for p in item["places"] if p in points]
-  row["mapped_places_count"]=len(row["mapped_places"])
-  row["available_maps"]=[m for m in item["maps"] if m in routes or m in {"abraham-journey","exodus","united-monarchy","divided-kingdom"}]
-  row["coverage_percent"]=round(100*len(row["mapped_places"])/len(item["places"])) if item["places"] else 0
+  row = dict(item)
+  mapped = [point_index[place_id] for place_id in item["places"] if place_id in point_index]
+  with_sources = [point for point in mapped if point.sources]
+  without_sources = [point for point in mapped if not point.sources]
+  row["mapped_places"] = [point.id for point in mapped]
+  row["mapped_places_count"] = len(mapped)
+  row["mapped_places_with_sources"] = [point.id for point in with_sources]
+  row["mapped_places_without_sources"] = [point.id for point in without_sources]
+  row["source_coverage_percent"] = round(100 * len(with_sources) / len(mapped)) if mapped else 0
+  row["available_maps"] = [
+   map_id for map_id in item["maps"]
+   if map_id in routes or map_id in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom"}
+  ]
+  # Compatibilidade: este percentual mede presença no catálogo, não maturidade histórica.
+  row["coverage_percent"] = round(100 * len(mapped) / len(item["places"])) if item["places"] else 0
+  row["coverage_basis"] = "localidades cadastradas / localidades previstas no inventário; não representa validação histórica"
   result.append(row)
  return result
+
+
+def get_geography_source_audit():
+ """Resumo global da rastreabilidade documental das localidades do catálogo."""
+ point_index = _unique_point_index()
+ documented = [point for point in point_index.values() if point.sources]
+ undocumented = [point for point in point_index.values() if not point.sources]
+ return {
+  "total_unique_places": len(point_index),
+  "places_with_sources": len(documented),
+  "places_without_sources": len(undocumented),
+  "source_coverage_percent": round(100 * len(documented) / len(point_index)) if point_index else 0,
+  "unreferenced_places": [
+   {"id": point.id, "name": point.name, "location_confidence": point.location_confidence}
+   for point in sorted(undocumented, key=lambda item: item.name.casefold())
+  ],
+ }
