@@ -95,7 +95,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <g className="atlas-city"><circle cx="365" cy="350" r="6"/><text x="377" y="346">Perge</text></g>
           <g className="atlas-city"><circle cx="470" cy="390" r="6"/><text x="482" y="386">Antioquia da Pisídia</text></g>
           <g className="atlas-city"><circle cx="540" cy="345" r="5"/><text x="552" y="341">Icônio / Listra</text></g>
-          <text x="260" y="600" className="atlas-small-note">Diagrama de sequência regional · rotas e distâncias não estão em escala</text>
+          
         </> : atlasKey === "abraham-journey" ? <>
           <path d="M470 130 Q430 180 385 220 T340 310 T390 390 T320 470" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="10 7" strokeLinecap="round"/>
           <path d="M470 130 Q430 180 385 220 T340 310 T390 390 T320 470" fill="none" stroke="#fff4d9" strokeWidth="1.5"/>
@@ -107,7 +107,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <g className="atlas-city"><circle cx="320" cy="470" r="6"/><text x="332" y="466">Egito</text></g>
           <g className="atlas-city"><circle cx="405" cy="420" r="5"/><text x="417" y="436">Betel / Ai</text></g>
           <path d="M320 470 Q350 450 390 390" fill="none" stroke="#9b7541" strokeWidth="4" strokeDasharray="6 6"/>
-          <text x="260" y="600" className="atlas-small-note">Diagrama regional · não representa estrada ou distância em escala</text>
+          
         </> : atlasKey === "exodus" ? <>
           <path d="M220 130 Q310 145 355 220 T390 340 T450 455" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="10 7" strokeLinecap="round"/>
           <path d="M350 280 Q410 260 465 300" fill="none" stroke="#a65c3b" strokeWidth="4" strokeDasharray="7 7"/>
@@ -120,7 +120,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <g className="atlas-city"><circle cx="350" cy="280" r="7"/><text x="365" y="272">Travessia?</text></g>
           <g className="atlas-city"><circle cx="450" cy="455" r="6"/><text x="462" y="451">Região do Sinai</text></g>
           <text x="455" y="295" className="atlas-region-label">HIPÓTESE A</text><text x="455" y="355" className="atlas-region-label">HIPÓTESE B</text>
-          <text x="260" y="600" className="atlas-small-note">Pontos de travessia ilustrativos · nenhuma localização exata é afirmada</text>
+          
         </> : atlasKey === "united-monarchy" ? <>
           <path d="M300 190 Q365 150 435 180 L465 255 440 325 465 395 430 460 365 450 330 385 315 300Z" fill="#8da58a" stroke="#3f644d" strokeWidth="4"/>
           <path d="M435 175 Q525 145 620 190 L650 260 600 325 520 300 465 255Z" fill="url(#atlas-hatch)" stroke="#9b7541" strokeWidth="3" strokeDasharray="9 7"/>
@@ -147,12 +147,13 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <g className="atlas-city"><circle cx="470" cy="465" r="5"/><text x="482" y="469">Edom</text></g>
         </>}
         {(atlasKey === "united-monarchy" || atlasKey === "divided-kingdom") && <><text x="350" y="120" className="atlas-water-label">MAR DA GALILEIA</text><text x="410" y="385" className="atlas-water-label">MAR MORTO</text></>}
-        <text x="260" y="600" className="atlas-small-note">Representação esquemática · sem fronteiras modernas</text>
+        
       </svg>
     </div>
     <div className="historical-atlas-legend">{atlas.legend.map(([kind,label])=><span key={kind}><i className={"atlas-legend-swatch "+kind}/>{label}</span>)}</div>
     <div className="historical-atlas-notes"><p>{atlas.note}</p><small>Referências bíblicas para orientação: {atlas.references}. O desenho é uma síntese editorial e não uma delimitação cartográfica exata.</small></div>
     {eventContext?.route_stages?.length > 0 && <div className="historical-atlas-event-stages"><h4>Etapas identificadas no estudo</h4><ol>{eventContext.route_stages.map((stage: any, index: number) => <li key={index}><strong>{stage.place}</strong>{stage.reference && <small>{stage.reference}</small>}{stage.note && <p>{stage.note}</p>}<em>{stage.confidence === "biblical" ? "Referência bíblica" : stage.confidence === "historical" ? "Identificação histórica" : stage.confidence === "traditional" ? "Tradição" : "Localização discutida"}</em></li>)}</ol></div>}
+    {eventContext?.context_places?.length > 0 && <div className="historical-atlas-event-stages"><h4>Localidades de contexto</h4><ul>{eventContext.context_places.map((place: any, index: number) => <li key={index}><strong>{place.name}</strong>{place.reference && <small>{place.reference}</small>}{place.note && <p>{place.note}</p>}</li>)}</ul></div>}
     {eventContext?.alternative_routes?.length > 0 && <div className="historical-atlas-alternatives"><h4>Outras hipóteses consideradas</h4>{eventContext.alternative_routes.map((item: any, index: number) => <p key={index}><strong>{item.name}:</strong> {item.description} <small>({item.confidence})</small></p>)}</div>}
     {eventContext?.uncertainty_note && <p className="historical-atlas-ai-note">{eventContext.uncertainty_note}</p>}
     {modernMap && <details className="historical-atlas-modern"><summary>Consultar também a localização geográfica atual</summary>{modernMap}</details>}
