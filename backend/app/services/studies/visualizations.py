@@ -116,6 +116,22 @@ def build_visualizations(study: dict) -> dict:
         "machaerus": "Maquero / Machaerus", "machaeerus": "Maquero / Machaerus", "mukawir": "Maquero / Machaerus", "mukawir jordan": "Maquero / Machaerus",
         "selêucia": "Selêucia", "seleucia": "Selêucia", "seleucia pieria": "Selêucia", "selêucia pieria": "Selêucia", "salamina": "Salamina",
         "pafos": "Pafos", "perge": "Perge", "antioquia da pisidia": "Antioquia da Pisídia",
+        "mitilene": "Mitilene (Lesbos)", "mitylene": "Mitilene (Lesbos)", "mytilene": "Mitilene (Lesbos)",
+        "quios": "Quios (ilha)", "chios": "Quios (ilha)", "samos": "Samos", "cos": "Cós", "kos": "Cós",
+        "rodes": "Rodes", "rhodes": "Rodes", "patara": "Patara", "tiro": "Tiro", "tyre": "Tiro",
+        "sidom": "Sidom", "sidon": "Sidom", "mira": "Mira (Myra)", "myra": "Mira (Myra)",
+        "cnido": "Cnido", "cnidus": "Cnido", "salmona": "Salmona (costa oriental de Creta)",
+        "bons portos": "Bons Portos", "fair havens": "Bons Portos", "kaloi limenes": "Bons Portos",
+        "cauda": "Cauda (identificação com Gavdos proposta)", "gavdos": "Cauda (identificação com Gavdos proposta)",
+        "malta": "Malta (Melite)", "melite": "Malta (Melite)", "siracusa": "Siracusa", "syracuse": "Siracusa",
+        "régio": "Régio (Rhegium)", "regio": "Régio (Rhegium)", "rhegium": "Régio (Rhegium)",
+        "puteoli": "Puteoli", "pozzuoli": "Puteoli", "forum appii": "Fórum de Ápio", "fórum de ápio": "Fórum de Ápio",
+        "three taverns": "Três Vendas", "tres vendas": "Três Vendas", "três vendas": "Três Vendas",
+        "roma": "Roma", "rome": "Roma", "esmirna": "Esmirna", "smyrna": "Esmirna",
+        "pergamo": "Pérgamo", "pergamon": "Pérgamo", "pergamum": "Pérgamo",
+        "tiatira": "Tiatira", "thyatira": "Tiatira", "sardes": "Sardes", "sardis": "Sardes",
+        "filadelfia": "Filadélfia (Ásia)", "philadelphia": "Filadélfia (Ásia)",
+        "laodiceia": "Laodiceia do Lico", "laodicea": "Laodiceia do Lico", "patmos": "Patmos",
         "iconio": "Icônio", "listra": "Listra", "derbe": "Derbe",
         "raba": "Rabá dos amonitas", "raba dos amonitas": "Rabá dos amonitas",
         "rabbah": "Rabá dos amonitas", "amom": "Rabá dos amonitas",
@@ -197,7 +213,7 @@ def build_visualizations(study: dict) -> dict:
     map_points, unresolved = [], []
     stage_items = map_plan.get("route_stages") if isinstance(map_plan.get("route_stages"), list) else []
     combined_geography = []
-    for stage_index, stage in enumerate(stage_items[:12], start=1):
+    for stage_index, stage in enumerate(stage_items[:30], start=1):
         if isinstance(stage, dict) and stage.get("place"):
             explicit_order = stage.get("visit_order")
             if not (isinstance(explicit_order, int) and not isinstance(explicit_order, bool) and explicit_order > 0):
