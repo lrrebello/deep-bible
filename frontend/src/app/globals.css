@@ -863,3 +863,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
    Nomes, regiões e referências são exibidos em texto HTML abaixo do desenho. */
 .historical-atlas-frame svg text { display: none !important; }
 .historical-atlas-frame svg { width: 100%; height: auto; display: block; }
+
+/* Inventário cronológico interno de cobertura geográfica */
+.geography-coverage-list{display:grid;gap:10px;margin:16px 0 28px}
+.geography-coverage-item{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:14px 16px;border:1px solid var(--border,#ddd);border-radius:12px;background:var(--card,rgba(128,128,128,.04))}
+.geography-coverage-item strong,.geography-coverage-item small{display:block}
+.geography-coverage-item small{opacity:.72;margin-top:4px}
+.geography-coverage-item p{margin:8px 0 0;font-size:.9rem;opacity:.86}
+.geography-coverage-status{display:grid;gap:6px;min-width:190px;text-align:right}
+.geography-coverage-status span{font-size:.82rem;font-weight:650}
+.coverage-partial{color:#a16a18}.coverage-not_started{color:#777}.coverage-not_mappable{color:#397b67}
+@media(max-width:640px){.geography-coverage-item{flex-direction:column}.geography-coverage-status{text-align:left;min-width:0}}
