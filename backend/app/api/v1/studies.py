@@ -132,10 +132,9 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             map_plan = content.get("geography_map") if isinstance(content.get("geography_map"), dict) else {}
             map_is_relevant = bool(str(map_plan.get("event") or "").strip()) or bool(select_historical_atlas(existing["passage_label"], content))
             map_can_generate = existing["created_by"] == user["id"] or bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
-            map_provider_ready = _map_image_provider_ready(db) if map_is_relevant and map_can_generate else False
-            if map_is_relevant and map_provider_ready:
+            if map_is_relevant and map_can_generate:
                 background_tasks.add_task(_generate_map_after_study, existing["id"], dict(user))
-            map_status = "queued" if map_provider_ready else "provider_unavailable" if map_is_relevant and map_can_generate else "not_available" if map_is_relevant else "not_needed"
+            map_status = "queued" if map_is_relevant and map_can_generate else "not_available" if map_is_relevant else "not_needed"
             return {"study_id": existing["id"], "status": existing["status"], "reused": True, "study": content,
                     "visualizations": content["visualizations"],
                     "map_generation": {"status": map_status}}
@@ -189,10 +188,9 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     db.commit()
     map_plan = study_content.get("geography_map") if isinstance(study_content.get("geography_map"), dict) else {}
     map_is_relevant = bool(map_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
-    map_provider_ready = _map_image_provider_ready(db) if map_is_relevant else False
-    if map_is_relevant and map_provider_ready:
+    if map_is_relevant:
         background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
-    map_status = "queued" if map_provider_ready else "provider_unavailable" if map_is_relevant else "not_needed"
+    map_status = "queued" if map_is_relevant else "not_needed"
     return {"study_id": study_id, "status": "draft", "reused": False, "study": study_content,
             "visualizations": study_content["visualizations"],
             "map_generation": {"status": map_status},
