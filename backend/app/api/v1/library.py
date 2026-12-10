@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.security import get_current_user, require_permission
 from app.db.session import get_db
 from app.schemas.library import NoteRequest, ReviewRequest, StudyDraftRequest, StudyIdentityRequest, SuggestionRequest
+from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
 
@@ -140,7 +141,15 @@ def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = De
     """), {"id": study_id, "user": user["id"]}).mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail="Estudo não encontrado.")
-    return dict(row)
+    result = dict(row)
+    content = dict(result.get("content") or {})
+    content.setdefault("passage_label", result.get("passage_label"))
+    current_visuals = content.get("visualizations") or {}
+    current_geography = current_visuals.get("geography") or {}
+    if "historical_atlas" not in current_geography:
+        content["visualizations"] = build_visualizations(content)
+        result["content"] = content
+    return result
 
 
 @router.get("/studies/{study_id}")
@@ -157,7 +166,15 @@ def get_published_study(study_id: int, db: Session = Depends(get_db)):
     """), {"id": study_id}).mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
-    return dict(row)
+    result = dict(row)
+    content = dict(result.get("content") or {})
+    content.setdefault("passage_label", result.get("passage_label"))
+    current_visuals = content.get("visualizations") or {}
+    current_geography = current_visuals.get("geography") or {}
+    if "historical_atlas" not in current_geography:
+        content["visualizations"] = build_visualizations(content)
+        result["content"] = content
+    return result
 
 
 @router.get("/studies/{study_id}/images")
