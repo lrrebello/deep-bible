@@ -70,6 +70,16 @@ def get_geography_source_audit():
    source_type: sum(1 for point in point_index.values() for source in point.sources if source.source_type == source_type)
    for source_type in sorted({source.source_type for point in point_index.values() for source in point.sources})
   },
+  "total_source_entries": sum(len(point.sources) for point in point_index.values()),
+  "classified_source_entries": sum(
+   1 for point in point_index.values() for source in point.sources
+   if source.source_type != "not_classified" and source.evidence_role != "not_assessed"
+  ),
+  "source_classification_percent": round(
+   100 * sum(1 for point in point_index.values() for source in point.sources
+             if source.source_type != "not_classified" and source.evidence_role != "not_assessed")
+   / sum(len(point.sources) for point in point_index.values())
+  ) if any(point.sources for point in point_index.values()) else 0,
   "unclassified_source_entries": sum(
    1 for point in point_index.values() for source in point.sources
    if source.source_type == "not_classified" or source.evidence_role == "not_assessed"
