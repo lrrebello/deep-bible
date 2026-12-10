@@ -174,6 +174,16 @@ BIBLICAL_PLACES = [
              passage="Gênesis 37:17; 2 Reis 6:13",
              note="Tell Dothan é amplamente identificado com a cidade bíblica; sítio arqueológico escavado.",
              location_confidence="high"),
+    MapPoint(id="mount-nebo", name="Monte Nebo", modern_name="Jebel Neba / Ras Siyagha (tradição local)",
+             modern_region="Governadoria de Madaba, Jordânia", latitude=31.7683, longitude=35.7253,
+             passage="Números 27:12; Deuteronômio 32:49; 34:1",
+             note="Monte associado à tradição da visão de Moisés sobre a terra. A identificação tradicional é antiga; a relação exata entre Nebo, Pisga e os cumes vizinhos tem discussão acadêmica.",
+             location_confidence="approximate"),
+    MapPoint(id="plains-of-moab", name="Planícies de Moabe", modern_name="Vale do Jordão, margem oriental (região ampla)",
+             modern_region="Região de Balqa, Jordânia", latitude=31.7700, longitude=35.5500,
+             passage="Números 22:1; 33:48–50; Deuteronômio 34:1",
+             note="Região de acampamento indicada pelo texto como situada junto ao Jordão, em frente a Jericó. O marcador é regional e não representa um acampamento ou limite exato.",
+             location_confidence="symbolic"),
 ]
 
 
