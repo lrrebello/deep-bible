@@ -515,3 +515,36 @@ def test_second_temple_and_early_church_coverage_includes_herodian_sites():
     assert "caesarea-maritima" in church["mapped_places"]
     assert "herodian-judea-context" in second_temple["available_maps"]
     assert "herodian-judea-context" in jesus["available_maps"]
+
+
+def test_joshua_one_inherits_moab_jordan_and_jericho_context_without_shittim_pin():
+    study = {
+        "title": "A comissão de Josué", "passage_label": "Josué 1",
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [point["name"] for point in geography["points"]]
+    assert names == ["Planícies de Moabe", "Rio Jordão (trecho diante de Jericó)", "Jericó"]
+    assert geography["route_is_schematic"] is False
+    plan = geography["map_plan"]
+    assert plan["event"]
+    assert plan["map_type"] == "regional_context"
+    assert "Deuteronômio 34:1" in plan["route_stages"][0]["reference"]
+    assert "ponto exato da travessia" in plan["route_stages"][1]["note"]
+
+
+def test_joshua_two_and_three_adds_shittim_as_disputed_regional_identification():
+    study = {
+        "title": "Os espias e a travessia do Jordão", "passage_label": "Josué 2–3",
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [point["name"] for point in geography["points"]]
+    assert names == [
+        "Planícies de Moabe", "Sitim / Abel-Sitim (região)",
+        "Rio Jordão (trecho diante de Jericó)", "Jericó",
+    ]
+    shittim = geography["points"][1]
+    assert shittim["location_confidence"] == "disputed"
+    assert "Tell el-Hammam" in shittim["note"] and "Tell el-Kefrein" in shittim["note"]
+    assert geography["route_is_schematic"] is False
