@@ -147,7 +147,10 @@ def build_visualizations(study: dict) -> dict:
         "gezer": "Gezer", "tel gezer": "Gezer",
         "samaria": "Samaria (capital do reino do Norte)", "sebastia": "Samaria (capital do reino do Norte)", "samaria sebastia": "Samaria (capital do reino do Norte)", "samaria-sebastia": "Samaria (capital do reino do Norte)",
         "dan": "Dã (antiga Laís)", "tel dan": "Dã (antiga Laís)", "laish": "Dã (antiga Laís)", "laís": "Dã (antiga Laís)",
-        "babylon": "Babilônia", "babilonia": "Babilônia", "babilônia": "Babilônia", "babel": "Babilônia", "tell jezer": "Gezer",
+        "babylon": "Babilônia", "babilonia": "Babilônia", "babilônia": "Babilônia", "babel": "Babilônia",
+        "tirzah": "Tirza", "tell el farah north": "Tirza", "tell el farah norte": "Tirza",
+        "mount carmel": "Monte Carmelo (região)", "monte carmelo": "Monte Carmelo (região)", "carmel": "Monte Carmelo (região)",
+        "zarephath": "Sarepta / Zarefate", "zarefate": "Sarepta / Zarefate", "sarepta": "Sarepta / Zarefate", "sarafand": "Sarepta / Zarefate", "tell jezer": "Gezer",
     }
     for alias, canonical in aliases.items():
         point = known.get(_key(canonical))
