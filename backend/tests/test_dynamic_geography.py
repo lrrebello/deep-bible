@@ -804,3 +804,29 @@ def test_curated_geography_sources_explain_what_they_support():
                for source in points["kadesh-barnea"].sources)
     assert any(source.evidence_role == "alternative_hypothesis"
                for source in points["penuel"].sources)
+
+
+
+def test_religious_and_local_traditions_have_explicit_documentary_sources():
+    from app.services.geography.catalog import list_known_points
+    points = {point.id: point for point in list_known_points()}
+    assert any(source.evidence_role == "documents_tradition"
+               for source in points["mount-nebo"].sources)
+    assert any(source.evidence_role == "documents_tradition"
+               for source in points["canah-galilee"].sources)
+    assert any(source.evidence_role == "supports_location"
+               for source in points["bethany"].sources)
+    assert all(source.source_type != "not_classified"
+               for place_id in ("mount-nebo", "canah-galilee", "bethany")
+               for source in points[place_id].sources)
+
+
+def test_existing_map_sources_receive_provisional_source_type_and_evidence_role():
+    from app.services.geography.catalog import list_known_points
+    points = {point.id: point for point in list_known_points()}
+    assert points["antioch-syria"].sources[0].source_type == "academic_research"
+    assert points["antioch-syria"].sources[1].source_type == "academic_research"
+    assert points["seleucia"].sources[-1].source_type == "modern_reference"
+    assert all(source.source_type != "not_classified"
+               and source.evidence_role != "not_assessed"
+               for source in points["antioch-syria"].sources + points["seleucia"].sources)
