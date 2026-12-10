@@ -494,10 +494,11 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                        "modern_region":str(point.get("modern_region") or "")[:160],
                                        "latitude":point["latitude"],"longitude":point["longitude"],
                                        "confidence":str(point.get("location_confidence") or "approximate")[:30],
+                                       "identification_basis":str(point.get("identification_basis") or "not_assessed")[:40],
                                        "passage":str(point.get("passage") or "")[:100],
                                        "visit_order":point.get("visit_order") if isinstance(point.get("visit_order"),int) and not isinstance(point.get("visit_order"),bool) and point.get("visit_order") > 0 else None,
                                        "note":str(point.get("note") or "")[:300],
-                                       "sources":[{"label":str(source.get("label") or "")[:180],"url":str(source.get("url") or "")[:500],"note":str(source.get("note") or "")[:250]} for source in (point.get("sources") or [])[:5] if isinstance(source,dict) and str(source.get("url") or "").startswith("https://")]})
+                                       "sources":[{"label":str(source.get("label") or "")[:180],"url":str(source.get("url") or "")[:500],"note":str(source.get("note") or "")[:250],"source_type":str(source.get("source_type") or "not_classified")[:40],"evidence_role":str(source.get("evidence_role") or "not_assessed")[:40]} for source in (point.get("sources") or [])[:5] if isinstance(source,dict) and str(source.get("url") or "").startswith("https://")]})
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
