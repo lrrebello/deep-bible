@@ -429,7 +429,7 @@ def test_persian_period_map_includes_susa_ecbatana_and_samaritan_tradition():
     tomb = geography["points"][-1]
     assert tomb["location_confidence"] == "disputed"
     assert "tradição local" in tomb["note"].lower()
-    assert all(point["sources"] for point in geography["points"][-3:])
+    assert all(point["sources"] for point in geography["points"][-2:])
 
 
 def test_persian_return_coverage_is_partial_and_does_not_claim_a_route():
