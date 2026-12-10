@@ -365,3 +365,45 @@ def test_exile_coverage_marks_babylon_and_assyrian_context_as_partial():
     assert {"samaria", "dan"}.issubset(set(divided["mapped_places"]))
     assert {"babylon", "nineveh", "jerusalem", "samaria"}.issubset(set(exile["mapped_places"]))
     assert exile["status"] == "partial"
+
+
+def test_elijah_map_uses_regional_carmel_and_secure_zarephath_without_exact_altar():
+    study = {
+        "title": "Elias e a viúva de Sarepta", "passage_label": "1 Reis 17–18",
+        "geography_map": {"event": "Contexto regional do ministério de Elias",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Monte Carmelo", "reference": "1 Reis 18:19–46"},
+                {"place": "Sarepta", "reference": "1 Reis 17:8–24"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [p["name"] for p in geography["points"]] == ["Monte Carmelo (região)", "Sarepta / Zarefate"]
+    carmel = geography["points"][0]
+    assert carmel["location_confidence"] == "approximate"
+    assert "local exato" in carmel["note"].lower()
+    assert geography["points"][1]["location_confidence"] == "high"
+    assert all(p["sources"] for p in geography["points"])
+    assert geography["route_is_schematic"] is False
+
+
+def test_tirzah_is_mapped_as_predominant_but_not_absolute_identification():
+    study = {
+        "title": "Os primeiros reis do Norte", "passage_label": "1 Reis 14–16",
+        "geography_map": {"event": "Capitais iniciais do reino do Norte",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Tirza", "reference": "1 Reis 14:17"},
+                {"place": "Samaria", "reference": "1 Reis 16:24"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    tirzah = next(p for p in geography["points"] if p["id"] == "tirzah")
+    assert tirzah["location_confidence"] == "approximate"
+    assert tirzah["sources"]
+    assert any(p["id"] == "samaria" for p in geography["points"])
+
+
+def test_divided_kingdom_coverage_includes_elijah_and_early_capital_sites():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    divided = next(p for p in periods if p["id"] == "divided-kingdom")
+    assert {"samaria", "dan", "tirzah", "mount-carmel", "zarephath"}.issubset(set(divided["mapped_places"]))
