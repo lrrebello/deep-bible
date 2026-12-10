@@ -211,7 +211,7 @@ def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
           AND m.revision_id=(SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1)
         ORDER BY m.reviewed_at DESC NULLS LAST,m.id DESC LIMIT 1
     """),{"id":study_id}).mappings().all()
-    return [{**dict(row),"public_url":f"/api/v1/library/maps/{row['storage_filename']}"} for row in rows]
+    return [{**dict(row),"public_url":(f"/api/v1/library/maps/{row['storage_filename']}" if row["storage_filename"] else None)} for row in rows]
 
 
 @router.get("/maps/{filename}")
