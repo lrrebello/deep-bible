@@ -2,6 +2,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class MapSource(BaseModel):
+    label: str
+    url: str
+    note: str | None = None
+
+
 class MapPoint(BaseModel):
     id: str
     name: str
@@ -12,6 +18,7 @@ class MapPoint(BaseModel):
     passage: str | None = None
     note: str | None = None
     location_confidence: Literal["high", "approximate", "disputed", "symbolic"] = "approximate"
+    sources: list[MapSource] = Field(default_factory=list)
 
 
 class BiblicalRoute(BaseModel):
