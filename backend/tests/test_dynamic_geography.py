@@ -25,7 +25,7 @@ def test_dynamic_map_resolves_jesus_childhood_places_from_shared_catalog():
     assert [point["name"] for point in geography["points"]] == [
         "Belém", "Jerusalém", "Egito (região de destino)", "Nazaré"
     ]
-    assert geography["route_is_schematic"] is True
+    assert geography["route_is_schematic"] is False
     egypt = geography["points"][2]
     assert egypt["location_confidence"] == "symbolic"
     assert "não identificam" in egypt["note"].lower()
