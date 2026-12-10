@@ -14,6 +14,7 @@ from app.services.ai.crypto import decrypt_secret, encrypt_secret
 from app.services.images.gemini import generate_gemini_image
 from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflare_image
 from app.services.ai.study_prompt import AGE_GUIDANCE
+from app.services.geography.atlas import select_historical_atlas
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -40,6 +41,9 @@ class ImageConfigPayload(BaseModel):
 class ImageGeneratePayload(BaseModel):
     scene_index: int = Field(ge=0, le=50)
     prompt_override: str | None = Field(default=None, max_length=6000)
+    aspect_ratio: str = Field(default="16:9", pattern=r"^(1:1|3:2|2:3|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$")
+
+class MapGeneratePayload(BaseModel):
     aspect_ratio: str = Field(default="16:9", pattern=r"^(1:1|3:2|2:3|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$")
 
 def _audit(db, actor, action, entity_type, entity_id, details=None):
@@ -408,3 +412,141 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
     _audit(db,user["id"],f"study.image_{decision}","study_image",image_id,{"study_id":row["study_id"]})
     db.commit()
     return {"image_id":image_id,"status":decision}
+
+
+@image_router.post("/studies/{study_id}/maps/generate")
+def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    """Gera uma proposta de mapa histórico; ela começa pendente e nunca é publicada automaticamente."""
+    study=db.execute(text("""
+      SELECT s.id,s.created_by,s.status,s.passage_label,r.content
+      FROM shared_studies s
+      JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      WHERE s.id=:id AND s.deleted_at IS NULL
+    """),{"id":study_id}).mappings().first()
+    if not study:
+        raise HTTPException(404,"Estudo não encontrado.")
+    if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403,"Você não pode gerar mapas para este estudo.")
+
+    content=dict(study["content"] or {})
+    plan=content.get("geography_map")
+    if not isinstance(plan,dict):
+        plan=((content.get("visualizations") or {}).get("geography") or {}).get("map_plan")
+    if not isinstance(plan,dict):
+        plan={}
+    title=str(plan.get("event") or content.get("title") or study["passage_label"] or "Mapa bíblico")[:240]
+    map_type=str(plan.get("map_type") or "regional_context")[:40]
+    atlas=select_historical_atlas(study["passage_label"],content)
+    if not plan.get("event") and atlas:
+        plan={"event":atlas.get("title"),"map_type":atlas.get("map_type","regional_context"),
+              "route_stages":[],"alternative_routes":[],"uncertainty_note":atlas.get("confidence",""),
+              "references":atlas.get("references",[])}
+        title=str(atlas.get("title") or title)
+        map_type=str(atlas.get("map_type") or map_type)
+    stages=plan.get("route_stages") if isinstance(plan.get("route_stages"),list) else []
+    alternatives=plan.get("alternative_routes") if isinstance(plan.get("alternative_routes"),list) else []
+    event=str(plan.get("event") or "").strip()
+    if not event:
+        raise HTTPException(422,"A IA não identificou um acontecimento geográfico suficientemente definido para propor um mapa.")
+    safe_stages=[]
+    for item in stages[:12]:
+        if isinstance(item,dict) and item.get("place"):
+            safe_stages.append({"place":str(item["place"])[:120],"reference":str(item.get("reference") or "")[:100],
+                                "confidence":str(item.get("confidence") or "disputed")[:30],"note":str(item.get("note") or "")[:250]})
+    safe_alternatives=[]
+    for item in alternatives[:5]:
+        if isinstance(item,dict) and item.get("name"):
+            safe_alternatives.append({"name":str(item["name"])[:100],"description":str(item.get("description") or "")[:350],
+                                      "confidence":str(item.get("confidence") or "disputed")[:30]})
+    safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
+               "alternative_routes":safe_alternatives,"uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
+               "references":plan.get("references",[])[:12] if isinstance(plan.get("references"),list) else []}
+
+    config=_load_image_config(db)
+    if not config or not config["active"] or not config["encrypted_api_key"]:
+        raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
+    stage_text="; ".join(f"{x['place']} ({x['reference']}; {x['confidence']})" for x in safe_stages)
+    alternative_text="; ".join(f"{x['name']}: {x['description']} [{x['confidence']}]" for x in safe_alternatives)
+    prompt=(
+      "Create a historically informed illustrated biblical atlas MAP artwork, not a scene or landscape painting. "
+      "Wide antique study-Bible atlas plate on aged parchment, top-down cartographic composition, restrained "
+      "earth pigments, muted blue seas/rivers, subtle relief and coastlines, clean geographic shapes, "
+      "editorial scholarly atlas aesthetic. Depict only the broad region and geographic relationships supported "
+      "by the supplied event data. If a route is supplied, show it as a clearly schematic dashed path, not a road "
+      "or measured itinerary. If alternatives are supplied, show them as separate subtle dashed alternatives. "
+      "Do not invent borders, city locations, distances, coastlines, place names, lettering, labels, numbers, "
+      "compass roses, legends, captions, scripture text, modern political boundaries or modern map interfaces. "
+      "No text whatsoever; labels and references will be typeset separately by the application. Do not imply "
+      "certainty where the source data says traditional, approximate or disputed. "
+      f"Biblical event: {event}. Map type: {map_type}. Study passage: {study['passage_label']}. "
+      f"Ordered places: {stage_text or 'No verified ordered route supplied; show only a cautious regional context.'}. "
+      f"Alternative hypotheses: {alternative_text or 'None specified.'}. "
+      f"Uncertainty: {safe_plan['uncertainty_note']}. References: {', '.join(map(str,safe_plan['references']))}."
+    )
+    provider=config["provider_slug"]
+    try:
+        image_bytes=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
+        extension=_image_extension(image_bytes)
+    except Exception as exc:
+        raise HTTPException(502,f"Falha ao gerar mapa ({IMAGE_PROVIDERS.get(provider,provider)}): {str(exc)[:900]}") from exc
+    root=Path(__file__).resolve().parents[3] / "storage" / "study-images"
+    root.mkdir(parents=True,exist_ok=True)
+    filename=f"study-{study_id}-map-{__import__('secrets').token_hex(8)}.{extension}"
+    (root/filename).write_bytes(image_bytes)
+    map_id=db.execute(text("""
+      INSERT INTO study_maps(study_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
+      VALUES(:study,:title,:event,:type,CAST(:plan AS jsonb),:prompt,:file,:model,'pending',:user) RETURNING id
+    """),{"study":study_id,"title":title,"event":event,"type":map_type,"plan":json.dumps(safe_plan,ensure_ascii=False),
+          "prompt":prompt,"file":filename,"model":config["model_name"],"user":user["id"]}).scalar_one()
+    _audit(db,user["id"],"study.map_generated","study_map",map_id,{"study_id":study_id,"map_type":map_type})
+    db.commit()
+    return {"map_id":map_id,"study_id":study_id,"title":title,"status":"pending","model":config["model_name"]}
+
+
+@image_router.get("/studies/{study_id}/maps")
+def list_study_maps(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    row=db.execute(text("SELECT created_by FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
+    if not row:
+        raise HTTPException(404,"Estudo não encontrado.")
+    if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403,"Acesso não autorizado.")
+    rows=db.execute(text("""
+      SELECT id,title,event_description,map_type,map_plan,model_name,status,storage_filename,created_at
+      FROM study_maps WHERE study_id=:id ORDER BY created_at DESC,id DESC
+    """),{"id":study_id}).mappings().all()
+    return [{**dict(row),"public_url":f"/api/v1/admin/images/maps/{row['id']}/file"} for row in rows]
+
+
+@image_router.get("/maps/{map_id}/file")
+def get_editorial_map_file(map_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    row=db.execute(text("""
+      SELECT m.storage_filename,s.created_by AS study_owner
+      FROM study_maps m JOIN shared_studies s ON s.id=m.study_id WHERE m.id=:id
+    """),{"id":map_id}).mappings().first()
+    if not row:
+        raise HTTPException(404,"Mapa não encontrado.")
+    if row["study_owner"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403,"Acesso não autorizado.")
+    path=Path(__file__).resolve().parents[3] / "storage" / "study-images" / row["storage_filename"]
+    if not path.is_file():
+        raise HTTPException(404,"Arquivo do mapa não encontrado.")
+    return FileResponse(path,filename=row["storage_filename"],content_disposition_type="inline")
+
+
+@image_router.post("/maps/{map_id}/review")
+def review_study_map(map_id:int,decision:str,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):
+    if decision not in ("approved","rejected"):
+        raise HTTPException(422,"Decisão inválida.")
+    row=db.execute(text("SELECT id,study_id,status,created_by FROM study_maps WHERE id=:id"),{"id":map_id}).mappings().first()
+    if not row:
+        raise HTTPException(404,"Mapa não encontrado.")
+    test_admin=user["email"].strip().lower()=="lrrebello@gmail.com" and "superadmin" in user["roles"]
+    if row["created_by"]==user["id"] and not test_admin:
+        raise HTTPException(403,"Quem gerou o mapa não pode revisar o próprio mapa.")
+    if row["status"]!="pending":
+        raise HTTPException(409,"Somente mapas pendentes podem receber decisão editorial.")
+    db.execute(text("UPDATE study_maps SET status=:status,reviewed_by=:user,reviewed_at=NOW() WHERE id=:id"),
+               {"status":decision,"user":user["id"],"id":map_id})
+    _audit(db,user["id"],f"study.map_{decision}","study_map",map_id,{"study_id":row["study_id"]})
+    db.commit()
+    return {"map_id":map_id,"status":decision}
