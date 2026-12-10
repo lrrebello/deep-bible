@@ -6,6 +6,15 @@ class MapSource(BaseModel):
     label: str
     url: str
     note: str | None = None
+    source_type: Literal[
+        "biblical_text", "ancient_literature", "historical_record",
+        "archaeology", "religious_tradition", "local_tradition",
+        "academic_research", "modern_reference", "not_classified"
+    ] = "not_classified"
+    evidence_role: Literal[
+        "supports_location", "documents_tradition", "supports_historical_context",
+        "alternative_hypothesis", "context_only", "not_assessed"
+    ] = "not_assessed"
 
 
 class MapPoint(BaseModel):
@@ -19,6 +28,11 @@ class MapPoint(BaseModel):
     note: str | None = None
     visit_order: int | None = Field(default=None, ge=1)
     location_confidence: Literal["high", "approximate", "disputed", "symbolic"] = "approximate"
+    identification_basis: Literal[
+        "biblical_text", "ancient_historical_source", "archaeological_identification",
+        "religious_tradition", "local_tradition", "academic_consensus",
+        "scholarly_hypothesis", "regional_marker", "not_assessed"
+    ] = "not_assessed"
     sources: list[MapSource] = Field(default_factory=list)
 
 
