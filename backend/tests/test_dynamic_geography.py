@@ -593,6 +593,7 @@ def test_paul_macedonia_achaia_context_maps_cities_without_inventing_a_route():
         "corinth", "cenchreae", "ephesus",
     }.issubset(ids)
     assert geography["route_is_schematic"] is False
+    assert [point["visit_order"] for point in geography["points"]] == list(range(1, 12))
     assert all(point["sources"] for point in geography["points"])
 
 
@@ -610,3 +611,38 @@ def test_paul_macedonia_achaia_coverage_has_verified_contextual_places():
     assert expected.issubset(set(early_church["mapped_places"]))
     assert "paul-macedonia-achaia-context" in early_church["available_maps"]
     assert early_church["status"] == "partial"
+
+
+def test_regional_context_can_show_explicit_visit_order_without_route_line():
+    study = {
+        "title": "Deslocamento de Paulo", "passage_label": "Atos 16",
+        "geography_map": {
+            "event": "Sequência de visitas", "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Trôade", "reference": "Atos 16:8–11", "visit_order": 1},
+                {"place": "Neápolis", "reference": "Atos 16:11", "visit_order": 2},
+                {"place": "Filipos", "reference": "Atos 16:12", "visit_order": 3},
+            ],
+        },
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [point["visit_order"] for point in geography["points"]] == [1, 2, 3]
+    assert geography["route_is_schematic"] is False
+
+
+def test_regional_context_points_are_not_numbered_when_no_visit_sequence_is_known():
+    study = {
+        "title": "Centros do período persa", "passage_label": "Esdras 1–6",
+        "geography_map": {
+            "event": "Centros do período persa", "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Babilônia", "reference": "Esdras 1:1"},
+                {"place": "Susã", "reference": "Ester 1:2"},
+                {"place": "Acmeta", "reference": "Esdras 6:2"},
+            ],
+        },
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert all(point["visit_order"] is None for point in geography["points"])
