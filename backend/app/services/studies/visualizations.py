@@ -121,6 +121,9 @@ def build_visualizations(study: dict) -> dict:
         "silo": "Siló", "shiloh": "Siló", "khirbet seilun": "Siló", "tel shiloh": "Siló",
         "gibeao": "Gibeão", "gibeon": "Gibeão", "al jib": "Gibeão",
         "debir": "Debir / Quiriate-Sefer", "kiriath sepher": "Debir / Quiriate-Sefer", "quiriate sefer": "Debir / Quiriate-Sefer", "khirbet rabud": "Debir / Quiriate-Sefer",
+        "zora": "Zorá", "zorah": "Zorá", "tel tzora": "Zorá", "tsora": "Zorá",
+        "estaol": "Estaol", "eshtaol": "Estaol", "khirbet deir shubeib": "Estaol",
+        "bete semes": "Bete-Semes", "beth shemesh": "Bete-Semes", "tel beth shemesh": "Bete-Semes",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
     }
