@@ -17,6 +17,27 @@ function FitRoute({ points }: { points: MapPoint[] }) {
   return null;
 }
 
+const basisLabels: Record<string, string> = {
+  biblical_text: "Lugar citado no texto bíblico",
+  ancient_historical_source: "Identificação apoiada por fonte histórica antiga",
+  archaeological_identification: "Identificação arqueológica",
+  religious_tradition: "Identificação segundo tradição religiosa",
+  local_tradition: "Identificação segundo tradição local",
+  academic_consensus: "Identificação predominante na pesquisa acadêmica",
+  scholarly_hypothesis: "Hipótese acadêmica",
+  regional_marker: "Marcador regional aproximado",
+  not_assessed: "Origem da identificação ainda não avaliada",
+};
+
+const sourceRoleLabels: Record<string, string> = {
+  supports_location: "apoia a localização",
+  documents_tradition: "documenta a tradição",
+  supports_historical_context: "apoia o contexto histórico",
+  alternative_hypothesis: "registra hipótese alternativa",
+  context_only: "referência contextual",
+  not_assessed: "papel da fonte não avaliado",
+};
+
 const confidence: Record<MapPoint["location_confidence"], string> = {
   high: "Localização bem estabelecida",
   approximate: "Localização aproximada",
@@ -77,6 +98,7 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
                 {point.modern_region && <p>{point.modern_region}</p>}
                 {point.passage && <p>Referência: {point.passage}</p>}
                 {point.note && <p>{point.note}</p>}
+                {point.identification_basis && <p><strong>{basisLabels[point.identification_basis] || point.identification_basis}</strong></p>}
                 <em>{confidence[point.location_confidence]}</em>
               </Popup>
             </CircleMarker>
@@ -97,8 +119,9 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
             {point.modern_region && <span>Localização atual: {point.modern_region}</span>}
             {point.passage && <span>{point.passage}</span>}
             {point.note && <p>{point.note}</p>}
+            {point.identification_basis && <small><strong>{basisLabels[point.identification_basis] || point.identification_basis}</strong></small>}
             <small>{confidence[point.location_confidence]}</small>
-            {point.sources && point.sources.length > 0 && <div className="map-source-list"><strong>Fontes e identificação</strong><ul>{point.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{source.note && <small> — {source.note}</small>}</li>)}</ul></div>}
+            {point.sources && point.sources.length > 0 && <div className="map-source-list"><strong>Fontes e identificação</strong><ul>{point.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{source.note && <small> — {source.note}</small>}{source.evidence_role && <small> ({sourceRoleLabels[source.evidence_role] || source.evidence_role})</small>}</li>)}</ul></div>}
           </li>
         ))}
       </ol>
