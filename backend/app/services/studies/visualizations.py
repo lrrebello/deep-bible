@@ -33,6 +33,7 @@ def _safe_map_plan(value) -> dict:
         "route_stages": [
             {"place": _clean(item.get("place"), 120), "modern_equivalent": _clean(item.get("modern_equivalent"), 160),
              "modern_region": _clean(item.get("modern_region"), 160), "reference": _clean(item.get("reference"), 100),
+             "visit_order": item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None,
              "confidence": _clean(item.get("confidence"), 30), "note": _clean(item.get("note"), 300)}
             for item in stages[:12] if isinstance(item, dict) and item.get("place")
         ],
@@ -197,7 +198,7 @@ def build_visualizations(study: dict) -> dict:
     combined_geography = []
     for stage in stage_items[:12]:
         if isinstance(stage, dict) and stage.get("place"):
-            combined_geography.append({"place_name": stage.get("place"), "reference": stage.get("reference"), "note": stage.get("note")})
+            combined_geography.append({"place_name": stage.get("place"), "reference": stage.get("reference"), "note": stage.get("note"), "visit_order": stage.get("visit_order")})
     combined_geography.extend(geography_items[:20])
     seen_point_ids = set()
     for item in combined_geography:
@@ -212,6 +213,7 @@ def build_visualizations(study: dict) -> dict:
                                    "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
                                    "note": _clean(item.get("note"), 300) or point.note,
                                    "location_confidence": point.location_confidence,
+                                   "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else getattr(point, "visit_order", None)),
                                    "sources": [source.model_dump() for source in point.sources]})
         else:
             unresolved.append({"name": name, "reference": _clean(item.get("reference"), 100),
