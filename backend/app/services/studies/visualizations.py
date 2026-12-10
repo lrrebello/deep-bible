@@ -37,6 +37,7 @@ def _safe_map_plan(value) -> dict:
             for item in alternatives[:5] if isinstance(item, dict) and item.get("name")
         ],
         "uncertainty_note": _clean(value.get("uncertainty_note"), 600),
+        "visual_brief": _clean(value.get("visual_brief"), 800),
     }
 
 
