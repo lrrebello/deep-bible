@@ -15,6 +15,7 @@ from app.services.images.gemini import generate_gemini_image
 from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflare_image
 from app.services.ai.study_prompt import AGE_GUIDANCE
 from app.services.geography.atlas import select_historical_atlas
+from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -441,9 +442,12 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                     "model":approved["model_name"],"reused":True}
 
     content=dict(study["content"] or {})
+    content.setdefault("passage_label", study["passage_label"])
     plan=content.get("geography_map")
     visualizations=content.get("visualizations") if isinstance(content.get("visualizations"),dict) else {}
     visual_geography=visualizations.get("geography") if isinstance(visualizations.get("geography"),dict) else {}
+    if not visual_geography.get("points"):
+        visual_geography = build_visualizations(content).get("geography", {})
     if not isinstance(plan,dict):
         plan=visual_geography.get("map_plan")
     if not isinstance(plan,dict):
