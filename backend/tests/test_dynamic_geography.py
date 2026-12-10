@@ -407,3 +407,39 @@ def test_divided_kingdom_coverage_includes_elijah_and_early_capital_sites():
     periods = get_geography_coverage()
     divided = next(p for p in periods if p["id"] == "divided-kingdom")
     assert {"samaria", "dan", "tirzah", "mount-carmel", "zarephath"}.issubset(set(divided["mapped_places"]))
+
+
+def test_persian_period_map_includes_susa_ecbatana_and_samaritan_tradition():
+    study = {
+        "title": "Exílio, Susã e retorno", "passage_label": "Esdras 1–6; Neemias 1; Ester 1; Daniel 8",
+        "geography_map": {"event": "Centros do exílio e do período persa", "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Babilônia", "reference": "Esdras 1:1"},
+                {"place": "Susã", "reference": "Neemias 1:1; Ester 1:2"},
+                {"place": "Acmeta", "reference": "Esdras 6:2"},
+                {"place": "Jerusalém", "reference": "Esdras 1:3"},
+                {"place": "Monte Gerizim", "reference": "Contexto samaritano posterior"},
+                {"place": "Túmulo de Daniel", "reference": "Tradição local posterior"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [p["name"] for p in geography["points"]]
+    assert names == ["Babilônia", "Susã / Shushan", "Acmeta / Ecbatana", "Jerusalém", "Monte Gerizim", "Túmulo de Daniel em Susã (tradição local)"]
+    assert geography["route_is_schematic"] is False
+    tomb = geography["points"][-1]
+    assert tomb["location_confidence"] == "disputed"
+    assert "tradição local" in tomb["note"].lower()
+    assert all(point["sources"] for point in geography["points"][-3:])
+
+
+def test_persian_return_coverage_is_partial_and_does_not_claim_a_route():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    exile = next(p for p in periods if p["id"] == "exile")
+    returned = next(p for p in periods if p["id"] == "return")
+    second_temple = next(p for p in periods if p["id"] == "second-temple")
+    assert {"susa", "daniel-tomb-susa-tradition"}.issubset(set(exile["mapped_places"]))
+    assert {"babylon", "susa", "ecbatana", "jerusalem", "mount-gerizim"}.issubset(set(returned["mapped_places"]))
+    assert "persian-return-context" in returned["available_maps"]
+    assert returned["status"] == "partial"
+    assert second_temple["status"] == "partial"
