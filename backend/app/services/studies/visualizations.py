@@ -18,14 +18,17 @@ def _key(value):
 def _safe_map_plan(value) -> dict:
     if not isinstance(value, dict):
         return {}
+    suggested_atlas = value.get("suggested_atlas")
+    if not isinstance(suggested_atlas, str) or suggested_atlas not in {
+        "abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"
+    }:
+        suggested_atlas = None
     stages = value.get("route_stages") if isinstance(value.get("route_stages"), list) else []
     alternatives = value.get("alternative_routes") if isinstance(value.get("alternative_routes"), list) else []
     return {
         "event": _clean(value.get("event"), 240),
         "map_type": _clean(value.get("map_type"), 40),
-        "suggested_atlas": value.get("suggested_atlas") if value.get("suggested_atlas") in {
-            "abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"
-        } else None,
+        "suggested_atlas": suggested_atlas,
         "route_stages": [
             {"place": _clean(item.get("place"), 120), "reference": _clean(item.get("reference"), 100),
              "confidence": _clean(item.get("confidence"), 30), "note": _clean(item.get("note"), 300)}
