@@ -9,4 +9,4 @@ def test_geography_coverage_is_chronological_and_tracks_known_catalog():
     assert by_id["patriarchs"]["status"] == "partial"
     assert "ur-of-chaldeans" in by_id["patriarchs"]["mapped_places"]
     assert by_id["jesus-early-life"]["mapped_places_count"] >= 3
-    assert by_id["judges"]["status"] == "not_started"
+    assert by_id["judges"]["status"] == "partial"
