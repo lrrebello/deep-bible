@@ -2,13 +2,14 @@ import hashlib
 import json
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.security import require_permission
-from app.db.session import get_db
+from app.db.session import get_db, SessionLocal
+from app.services.geography.atlas import select_historical_atlas
 from app.services.ai.client import chat_completion
 from app.services.ai.crypto import decrypt_secret
 from app.services.ai.study_prompt import build_messages
@@ -74,8 +75,26 @@ def demo_study():
     return get_demo_study()
 
 
+logger = logging.getLogger(__name__)
+
+
+def _generate_map_after_study(study_id: int, user: dict):
+    """Gera o mapa em segundo plano; falha visual não invalida o estudo textual."""
+    from app.api.v1.editorial import MapGeneratePayload, generate_study_map
+    db = SessionLocal()
+    try:
+        generate_study_map(study_id, MapGeneratePayload(), user, db)
+    except HTTPException as exc:
+        if exc.status_code != 422:
+            logger.warning("Mapa automático do estudo %s não foi gerado: %s", study_id, exc.detail)
+    except Exception:
+        logger.exception("Falha inesperada ao gerar mapa automático do estudo %s", study_id)
+    finally:
+        db.close()
+
+
 @router.post("/generate")
-def generate_study(payload: GenerateStudyRequest, user=Depends(require_permission("studies.request_generation")), db: Session = Depends(get_db)):
+def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTasks, user=Depends(require_permission("studies.request_generation")), db: Session = Depends(get_db)):
     providers = db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC, updated_at DESC")).mappings().all()
     if not providers:
         raise HTTPException(status_code=503, detail="A inteligência artificial ainda não foi configurada pelo administrador.")
@@ -154,6 +173,11 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
     db.execute(text("INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,details) VALUES (:actor,'study.ai_generated','shared_study',:entity,jsonb_build_object('provider',CAST(:provider AS text),'model',CAST(:model AS text)))"),
                {"actor": user["id"], "entity": str(study_id), "provider": provider["provider_slug"], "model": provider["model_name"]})
     db.commit()
+    map_plan = study_content.get("geography_map") if isinstance(study_content.get("geography_map"), dict) else {}
+    map_was_queued = bool(map_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
+    if map_was_queued:
+        background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
     return {"study_id": study_id, "status": "draft", "reused": False, "study": study_content,
             "visualizations": study_content["visualizations"],
-            "message": "Estudo gerado e salvo como rascunho privado. Ele ainda precisa passar pela revisão editorial antes de ser publicado na biblioteca compartilhada."}
+            "map_generation": {"status": "queued" if map_was_queued else "not_needed"},
+            "message": "Estudo gerado e salvo como rascunho privado. Quando houver um acontecimento geográfico relevante, o mapa será preparado em segundo plano e ficará pendente de revisão editorial. O estudo textual também precisa passar pela revisão antes da publicação."}
