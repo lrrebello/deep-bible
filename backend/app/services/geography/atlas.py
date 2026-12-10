@@ -32,7 +32,7 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
     if suggested in {"abraham-journey", "exodus", "united-monarchy", "divided-kingdom"}:
         combined = f"{combined} {suggested.replace('-', ' ')}"
 
-    if suggested == "exodus" or any(x in combined for x in ("travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")) or bool(re.search(r"exodo\\s+1[2-5]", label)):
+    if suggested == "exodus" or any(x in combined for x in ("travessia do mar", "mar vermelho", "mar dos juncos", "saida do egito")) or bool(re.search(r"exodo\s+1[2-5]", label)):
         return {
             "key": "exodus",
             "title": "O Êxodo e a travessia do mar",
@@ -42,7 +42,7 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
             "references": ["Êxodo 12–15", "Números 33"],
         }
 
-    if suggested == "abraham-journey" or any(x in combined for x in ("jornada de abraao", "jornadas de abraao", "ur dos caldeus", "harã", "haran", "patriarcas")) or bool(re.search(r"genesis\\s+1[123]", label)):
+    if suggested == "abraham-journey" or any(x in combined for x in ("jornada de abraao", "jornadas de abraao", "ur dos caldeus", "harã", "haran", "patriarcas")) or bool(re.search(r"genesis\s+1[123]", label)):
         return {
             "key": "abraham-journey",
             "title": "As jornadas de Abraão",
