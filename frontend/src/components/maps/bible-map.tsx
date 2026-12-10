@@ -94,6 +94,7 @@ export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
             {point.passage && <span>{point.passage}</span>}
             {point.note && <p>{point.note}</p>}
             <small>{confidence[point.location_confidence]}</small>
+            {point.sources && point.sources.length > 0 && <div className="map-source-list"><strong>Fontes e identificação</strong><ul>{point.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{source.note && <small> — {source.note}</small>}</li>)}</ul></div>}
           </li>
         ))}
       </ol>
