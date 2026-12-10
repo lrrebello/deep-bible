@@ -78,6 +78,11 @@ def demo_study():
 logger = logging.getLogger(__name__)
 
 
+def _map_image_provider_ready(db: Session) -> bool:
+    config = db.execute(text("SELECT active,encrypted_api_key FROM image_provider_configs WHERE id=1")).mappings().first()
+    return bool(config and config["active"] and config["encrypted_api_key"])
+
+
 def _generate_map_after_study(study_id: int, user: dict):
     """Gera o mapa em segundo plano; falha visual não invalida o estudo textual."""
     from app.api.v1.editorial import MapGeneratePayload, generate_study_map
@@ -124,12 +129,14 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             else:
                 content.setdefault("visualizations", saved_visuals)
             map_plan = content.get("geography_map") if isinstance(content.get("geography_map"), dict) else {}
-            map_was_queued = bool(map_plan.get("event")) or bool(select_historical_atlas(existing["passage_label"], content))
-            if map_was_queued:
+            map_is_relevant = bool(map_plan.get("event")) or bool(select_historical_atlas(existing["passage_label"], content))
+            map_provider_ready = _map_image_provider_ready(db) if map_is_relevant else False
+            if map_is_relevant and map_provider_ready:
                 background_tasks.add_task(_generate_map_after_study, existing["id"], dict(user))
+            map_status = "queued" if map_provider_ready else "provider_unavailable" if map_is_relevant else "not_needed"
             return {"study_id": existing["id"], "status": existing["status"], "reused": True, "study": content,
                     "visualizations": content["visualizations"],
-                    "map_generation": {"status": "queued" if map_was_queued else "not_needed"}}
+                    "map_generation": {"status": map_status}}
         raise HTTPException(status_code=409, detail="Já existe uma solicitação equivalente em andamento ou aguardando revisão.")
 
     provider = None
@@ -179,10 +186,12 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
                {"actor": user["id"], "entity": str(study_id), "provider": provider["provider_slug"], "model": provider["model_name"]})
     db.commit()
     map_plan = study_content.get("geography_map") if isinstance(study_content.get("geography_map"), dict) else {}
-    map_was_queued = bool(map_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
-    if map_was_queued:
+    map_is_relevant = bool(map_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
+    map_provider_ready = _map_image_provider_ready(db) if map_is_relevant else False
+    if map_is_relevant and map_provider_ready:
         background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
+    map_status = "queued" if map_provider_ready else "provider_unavailable" if map_is_relevant else "not_needed"
     return {"study_id": study_id, "status": "draft", "reused": False, "study": study_content,
             "visualizations": study_content["visualizations"],
-            "map_generation": {"status": "queued" if map_was_queued else "not_needed"},
+            "map_generation": {"status": map_status},
             "message": "Estudo gerado e salvo como rascunho privado. Quando houver um acontecimento geográfico relevante, o mapa será preparado em segundo plano e ficará pendente de revisão editorial. O estudo textual também precisa passar pela revisão antes da publicação."}
