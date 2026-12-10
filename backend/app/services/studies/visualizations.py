@@ -145,7 +145,7 @@ def build_visualizations(study: dict) -> dict:
         "status": "available" if map_points else ("unverified" if unresolved else "no_places_identified"),
         "title": "Lugares relacionados ao estudo",
         "description": "Os marcadores usam coordenadas de uma base geográfica editorial. Pontos territoriais não são unidos por linhas; fronteiras e áreas de influência exigem camadas históricas específicas.",
-        "route_is_schematic": bool(map_points) and map_plan.get("map_type") in {"itinerary", "migration"},
+        "route_is_schematic": bool(map_points) and not unresolved and map_plan.get("map_type") in {"itinerary", "migration"},
 
         "points": map_points,
         "historical_atlas": historical_atlas,
