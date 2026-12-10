@@ -116,12 +116,20 @@ def build_visualizations(study: dict) -> dict:
             known[_key(alias)] = point
 
     map_points, unresolved = [], []
-    for item in geography_items[:20]:
+    stage_items = map_plan.get("route_stages") if isinstance(map_plan.get("route_stages"), list) else []
+    combined_geography = []
+    for stage in stage_items[:12]:
+        if isinstance(stage, dict) and stage.get("place"):
+            combined_geography.append({"place_name": stage.get("place"), "reference": stage.get("reference"), "note": stage.get("note")})
+    combined_geography.extend(geography_items[:20])
+    seen_point_ids = set()
+    for item in combined_geography:
         name = _clean(item.get("place_name"), 150)
         if not name:
             continue
         point = known.get(_key(name))
-        if point:
+        if point and point.id not in seen_point_ids:
+            seen_point_ids.add(point.id)
             map_points.append({"id": point.id, "name": point.name, "latitude": point.latitude,
                                "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
                                "note": _clean(item.get("note"), 300) or point.note,
