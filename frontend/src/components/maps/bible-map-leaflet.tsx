@@ -57,7 +57,7 @@ const confidence: Record<MapPoint["location_confidence"], string> = {
   symbolic: "Representação simbólica",
 };
 
-export function BibleMap({ routeData }: { routeData: BiblicalRoute }) {
+export function BibleMapLeaflet({ routeData }: { routeData: BiblicalRoute }) {
   const points = routeData.points ?? [];
   if (!points.length) return <p className="notice">Não há coordenadas verificadas para exibir.</p>;
 
