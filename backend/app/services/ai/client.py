@@ -29,6 +29,36 @@ STUDY_RESPONSE_SCHEMA = {
             }
         },
 
+        "interpretive_context": {
+            "type": "object",
+            "properties": {
+                "literary_context": {"type": "string"}, "book_context": {"type": "string"},
+                "speaker_and_audience": {"type": "string"}, "historical_cultural_context": {"type": "string"},
+                "geographical_context": {"type": "string"}, "biblical_canonical_context": {"type": "string"},
+                "theological_context": {"type": "string"}, "original_meaning": {"type": "string"},
+                "interpretive_limits": {"type": "string"}
+            },
+            "required": ["literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits"],
+            "additionalProperties": False
+        },
+        "traditions_and_evidence": {
+            "type": "array", "items": {
+                "type": "object", "properties": {
+                    "tradition_or_claim": {"type": "string"}, "description": {"type": "string"},
+                    "earliest_attestation": {"type": "string"},
+                    "source_type": {"type": "string", "enum": ["biblical_text", "ancient_literary", "historical_record", "archaeological", "liturgical", "oral_or_local_tradition", "modern_scholarship"]},
+                    "evidence": {"type": "string"}, "assessment": {"type": "string"},
+                    "confidence": {"type": "string", "enum": ["well_attested", "plausible", "disputed", "unverified"]},
+                    "references": {"type": "array", "items": {
+                        "type": "object", "properties": {
+                            "source": {"type": "string"}, "locator": {"type": "string"}, "url": {"type": "string"}
+                        }, "required": ["source", "locator", "url"], "additionalProperties": False
+                    }}
+                },
+                "required": ["tradition_or_claim", "description", "earliest_attestation", "source_type", "evidence", "assessment", "confidence", "references"],
+                "additionalProperties": False
+            }
+        },
         "visual_scenes": {
             "type": "array",
             "items": {
@@ -149,7 +179,7 @@ STUDY_RESPONSE_SCHEMA = {
         },
     },
     "required": [
-        "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "visual_scenes",
+        "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "interpretive_context", "traditions_and_evidence", "visual_scenes",
         "text_observations", "historical_context", "structure", "characters",
         "theological_topics", "cross_references", "pastoral_reflections",
         "limitations", "sources_to_verify", "geography",
