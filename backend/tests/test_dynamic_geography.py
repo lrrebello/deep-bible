@@ -170,3 +170,30 @@ def test_samson_region_resolves_sites_but_keeps_eshtaol_disputed_and_no_route():
     assert geography["route_is_schematic"] is False
     assert next(p for p in geography["points"] if p["name"] == "Estaol")["location_confidence"] == "disputed"
     assert next(p for p in geography["points"] if p["name"] == "Zorá")["location_confidence"] == "high"
+
+
+def test_samuel_and_saul_places_are_resolved_with_identification_caveats():
+    study = {
+        "title": "Samuel, a escolha de Saul e o início da monarquia",
+        "passage_label": "1 Samuel 1–11",
+        "geography_map": {
+            "event": "Centros de Samuel e Saul na região de Benjamim",
+            "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Ramá de Benjamim", "reference": "1 Samuel 1:1, 19; 7:17"},
+                {"place": "Mispa de Benjamim", "reference": "1 Samuel 7:5–12; 10:17"},
+                {"place": "Gibeá de Saul", "reference": "1 Samuel 10:26; 11:4"},
+            ],
+        },
+        "geography": [],
+        "structure": [],
+        "theological_topics": [],
+        "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [point["name"] for point in geography["points"]] == [
+        "Ramá de Benjamim", "Mispa de Benjamim", "Gibeá / Gibeá de Saul"
+    ]
+    assert geography["route_is_schematic"] is False
+    assert next(p for p in geography["points"] if p["name"] == "Mispa de Benjamim")["location_confidence"] == "disputed"
+    assert next(p for p in geography["points"] if p["name"].startswith("Gibeá"))["location_confidence"] == "disputed"
