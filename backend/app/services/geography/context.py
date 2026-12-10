@@ -79,7 +79,7 @@ def inherited_geography_context(passage_label: str) -> dict | None:
     ]
     if end >= 2:
         stages.insert(
-            1,
+            2,
             {
                 "place": "Sitim / Abel-Sitim (região)",
                 "modern_equivalent": "Área das propostas Tell el-Hammam / Tell el-Kefrein",
