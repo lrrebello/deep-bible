@@ -2,6 +2,7 @@
 import re
 import unicodedata
 from app.services.geography.catalog import list_routes
+from app.services.geography.atlas import select_historical_atlas
 
 
 def _clean(value, limit=500):
@@ -53,6 +54,7 @@ def build_visualizations(study: dict) -> dict:
                          "sequence_only": True})
 
     geography_items = study.get("geography") or []
+    historical_atlas = select_historical_atlas(study.get("passage_label") or study.get("passage") or "")
     known = {}
     for route in list_routes():
         for point in route.points:
@@ -97,6 +99,7 @@ def build_visualizations(study: dict) -> dict:
         "description": "Os marcadores usam coordenadas de uma base geográfica editorial. Pontos territoriais não são unidos por linhas; fronteiras e áreas de influência exigem camadas históricas específicas.",
         "route_is_schematic": bool(map_points) and all(point["id"] in {"antioch-syria", "seleucia", "salamis", "paphos", "perga", "pisidian-antioch", "iconium", "lystra", "derbe"} for point in map_points),
         "points": map_points,
+        "historical_atlas": historical_atlas,
         "unresolved_places": unresolved,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
                    "Não há, nesta versão, coordenadas geográficas verificadas para os lugares identificados. Por isso, não exibimos pinos nem inventamos uma localização. As informações abaixo são referências textuais, não um mapa preciso.")
