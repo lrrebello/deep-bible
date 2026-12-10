@@ -66,12 +66,12 @@ IDENTIFICATION_BASIS_BY_POINT = {
     "damascus": "academic_consensus", "hamath": "archaeological_identification",
     "ezion-geber": "scholarly_hypothesis", "gaza": "archaeological_identification",
     "tiphsah": "scholarly_hypothesis",
-    "ur-of-chaldeans": "religious_tradition", "haran": "academic_consensus",
+    "ur-of-chaldeans": "academic_consensus", "haran": "academic_consensus",
     "shechem": "archaeological_identification", "bethel": "scholarly_hypothesis",
     "pi-ramesses": "archaeological_identification", "kadesh-barnea": "scholarly_hypothesis",
     "bethlehem": "archaeological_identification", "nazareth": "archaeological_identification",
     "jericho": "archaeological_identification", "capernaum": "archaeological_identification",
-    "canah-galilee": "local_tradition", "bethany": "religious_tradition",
+    "canah-galilee": "local_tradition", "bethany": "ancient_historical_source",
     "nineveh": "archaeological_identification", "mosul": "regional_marker",
     "egypt-delta": "regional_marker", "negev": "regional_marker",
     "joppa": "archaeological_identification", "beersheba": "archaeological_identification",
@@ -101,7 +101,7 @@ IDENTIFICATION_BASIS_BY_POINT = {
     "masada": "archaeological_identification", "herodium": "archaeological_identification",
     "machaerus": "ancient_historical_source",
     "neapolis-macedonia": "archaeological_identification", "philippi": "archaeological_identification",
-    "amphipolis": "archaeological_identification", "apollonia-macedonia": "scholarly_hypothesis",
+    "amphipolis": "archaeological_identification", "apollonia-macedonia": "archaeological_identification",
     "thessalonica": "archaeological_identification", "berea": "academic_consensus",
     "athens": "archaeological_identification", "corinth": "archaeological_identification",
     "cenchreae": "archaeological_identification", "ephesus": "archaeological_identification",
@@ -196,7 +196,7 @@ def _classify_source(source: MapSource) -> MapSource:
             source_type = "modern_reference"
         elif any(token in url for token in ("doi.org", "academic.oup.com", "cambridge.org", "mdpi.com", "jstor.org", "tandfonline.com", "peeters-leuven", "cris.tau.ac.il", "ariel.ac.il", "academia.edu", "bibelwissenschaft.de", "pmc.ncbi.nlm.nih.gov", "iranicaonline.org", "grisda.org")):
             source_type = "academic_research"
-        elif any(token in url for token in ("biblia.com", "classic.biblegateway.com", "library.biblicalarchaeology.org", "jcuenod.github.io/obbd", "biblegateway.com/resources", "loc.gov", "theoldworldatlas.com", "mappingancientathens.org", "silver.kbr.be", "levantineceramics.org")):
+        elif any(token in url for token in ("biblia.com", "classic.biblegateway.com", "library.biblicalarchaeology.org", "jcuenod.github.io/obbd", "biblegateway.com/resources", "loc.gov", "theoldworldatlas.com", "mappingancientathens.org", "silver.kbr.be", "levantineceramics.org", "biblical-archaeology.org")):
             source_type = "modern_reference"
         elif "die-bibel.de" in url:
             source_type = "academic_research"
