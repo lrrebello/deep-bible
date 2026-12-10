@@ -24,6 +24,7 @@ export function DynamicStudyMap({ title, eventDescription, mapPlan }: Props) {
       note: item.note || "",
       visit_order: Number.isInteger(item.visit_order) && item.visit_order > 0 ? item.visit_order : null,
       location_confidence: ["high", "approximate", "disputed", "symbolic"].includes(item.confidence) ? item.confidence : "approximate",
+      identification_basis: item.identification_basis || "not_assessed",
       sources: Array.isArray(item.sources) ? item.sources : [],
     }));
   if (!points.length) return <p className="notice">Não há coordenadas verificadas suficientes para exibir este mapa.</p>;
