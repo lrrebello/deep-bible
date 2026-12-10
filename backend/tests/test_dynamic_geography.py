@@ -337,3 +337,31 @@ def test_coverage_includes_jephthah_david_and_solomon_geography():
     assert {"gilead-region", "jabesh-gilead"}.issubset(set(judges["mapped_places"]))
     assert {"keilah", "gezer", "jabesh-gilead"}.issubset(set(monarchy["mapped_places"]))
     assert "gezer" in divided["mapped_places"]
+
+
+def test_divided_kingdom_and_exile_places_have_sources_and_distinct_context():
+    study = {
+        "title": "Samaria, Dã e o exílio babilônico", "passage_label": "1 Reis 12; 2 Reis 17; 25",
+        "geography_map": {"event": "Centros do reino do Norte e contexto do exílio",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Samaria", "reference": "1 Reis 16:24"},
+                {"place": "Tel Dan", "reference": "1 Reis 12:29"},
+                {"place": "Babilônia", "reference": "2 Reis 25:8–12"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [p["name"] for p in geography["points"]] == [
+        "Samaria (capital do reino do Norte)", "Dã (antiga Laís)", "Babilônia"
+    ]
+    assert all(p["sources"] for p in geography["points"])
+    assert geography["route_is_schematic"] is False
+
+
+def test_exile_coverage_marks_babylon_and_assyrian_context_as_partial():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    divided = next(p for p in periods if p["id"] == "divided-kingdom")
+    exile = next(p for p in periods if p["id"] == "exile")
+    assert {"samaria", "dan"}.issubset(set(divided["mapped_places"]))
+    assert {"babylon", "nineveh", "jerusalem", "samaria"}.issubset(set(exile["mapped_places"]))
+    assert exile["status"] == "partial"
