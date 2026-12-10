@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-type AtlasKey = "united-monarchy" | "divided-kingdom" | "abraham-journey" | "exodus";
+type AtlasKey = "united-monarchy" | "divided-kingdom" | "abraham-journey" | "exodus" | "paul-first-journey";
 type Props = { atlasKey: AtlasKey; modernMap?: ReactNode; eventContext?: any };
 
 const atlases = {
@@ -29,6 +29,14 @@ const atlases = {
     references: "Êxodo 12–15; Números 33",
     note: "As linhas tracejadas indicam possibilidades gerais discutidas na pesquisa e na tradição, não rotas comprovadas. A expressão hebraica Yam Suph é traduzida de diferentes maneiras; propostas incluem áreas ao norte do golfo de Suez e regiões de lagos/águas rasas. Não há consenso sobre o local exato.",
     legend: [["route","Percurso esquemático"],["hypothesis","Alternativas de localização da travessia"]],
+  },
+  "paul-first-journey": {
+    title: "A primeira viagem missionária de Paulo",
+    period: "Atos 13–14 · cronologia aproximada",
+    subtitle: "Percurso missionário a partir de Antioquia da Síria, passando por Chipre e cidades da Ásia Menor.",
+    references: "Atos 13–14",
+    note: "As cidades são identificações geográficas conhecidas, mas a linha é uma conexão didática entre localidades citadas, não a reconstrução de estradas antigas. Distâncias e trajetos marítimos exatos não estão representados em escala.",
+    legend: [["route","Sequência de localidades citadas"],["neighbor","Regiões de referência"]],
   },
   "divided-kingdom": {
     title: "Os reinos de Israel e Judá",
@@ -71,7 +79,19 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
         <text x="690" y="470" className="atlas-region-label">DESERTO</text>
         <text x="300" y="565" className="atlas-region-label">SINAI</text>
         <text x="430" y="80" className="atlas-region-label">FENÍCIA</text>
-        {atlasKey === "abraham-journey" ? <>
+        {atlasKey === "paul-first-journey" ? <>
+          <path d="M600 180 Q530 220 475 275 T365 350 T275 400" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="9 7" strokeLinecap="round"/>
+          <path d="M600 180 Q650 225 615 285 T540 345 T470 390" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="9 7" strokeLinecap="round"/>
+          <text x="590" y="95" className="atlas-region-label">ÁSIA MENOR</text><text x="160" y="240" className="atlas-region-label">CHIPRE</text><text x="510" y="480" className="atlas-region-label">MAR MEDITERRÂNEO</text>
+          <g className="atlas-city"><circle cx="600" cy="180" r="6"/><text x="612" y="176">Antioquia</text></g>
+          <g className="atlas-city"><circle cx="475" cy="275" r="6"/><text x="487" y="271">Selêucia</text></g>
+          <g className="atlas-city"><circle cx="275" cy="400" r="6"/><text x="287" y="396">Salamina</text></g>
+          <g className="atlas-city"><circle cx="220" cy="430" r="6"/><text x="232" y="426">Pafos</text></g>
+          <g className="atlas-city"><circle cx="365" cy="350" r="6"/><text x="377" y="346">Perge</text></g>
+          <g className="atlas-city"><circle cx="470" cy="390" r="6"/><text x="482" y="386">Antioquia da Pisídia</text></g>
+          <g className="atlas-city"><circle cx="540" cy="345" r="5"/><text x="552" y="341">Icônio / Listra</text></g>
+          <text x="260" y="600" className="atlas-small-note">Diagrama de sequência regional · rotas e distâncias não estão em escala</text>
+        </> : atlasKey === "abraham-journey" ? <>
           <path d="M470 130 Q430 180 385 220 T340 310 T390 390 T320 470" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="10 7" strokeLinecap="round"/>
           <path d="M470 130 Q430 180 385 220 T340 310 T390 390 T320 470" fill="none" stroke="#fff4d9" strokeWidth="1.5"/>
           <text x="515" y="95" className="atlas-region-label">MESOPOTÂMIA</text><text x="390" y="285" className="atlas-region-label">SÍRIA</text><text x="260" y="430" className="atlas-region-label">EGITO</text><text x="420" y="470" className="atlas-territory-label">CANAÃ</text>
