@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 type AtlasKey = "united-monarchy" | "divided-kingdom" | "abraham-journey" | "exodus";
-type Props = { atlasKey: AtlasKey; modernMap?: ReactNode };
+type Props = { atlasKey: AtlasKey; modernMap?: ReactNode; eventContext?: any };
 
 const atlases = {
   "united-monarchy": {
@@ -40,7 +40,7 @@ const atlases = {
   },
 } as const;
 
-export function HistoricalAtlas({ atlasKey, modernMap }: Props) {
+export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
   const atlas = atlases[atlasKey];
   return <section className="historical-atlas">
     <header className="historical-atlas-heading">
@@ -128,6 +128,9 @@ export function HistoricalAtlas({ atlasKey, modernMap }: Props) {
     </div>
     <div className="historical-atlas-legend">{atlas.legend.map(([kind,label])=><span key={kind}><i className={"atlas-legend-swatch "+kind}/>{label}</span>)}</div>
     <div className="historical-atlas-notes"><p>{atlas.note}</p><small>Referências bíblicas para orientação: {atlas.references}. O desenho é uma síntese editorial e não uma delimitação cartográfica exata.</small></div>
+    {eventContext?.route_stages?.length > 0 && <div className="historical-atlas-event-stages"><h4>Etapas identificadas no estudo</h4><ol>{eventContext.route_stages.map((stage: any, index: number) => <li key={index}><strong>{stage.place}</strong>{stage.reference && <small>{stage.reference}</small>}{stage.note && <p>{stage.note}</p>}<em>{stage.confidence === "biblical" ? "Referência bíblica" : stage.confidence === "historical" ? "Identificação histórica" : stage.confidence === "traditional" ? "Tradição" : "Localização discutida"}</em></li>)}</ol></div>}
+    {eventContext?.alternative_routes?.length > 0 && <div className="historical-atlas-alternatives"><h4>Outras hipóteses consideradas</h4>{eventContext.alternative_routes.map((item: any, index: number) => <p key={index}><strong>{item.name}:</strong> {item.description} <small>({item.confidence})</small></p>)}</div>}
+    {eventContext?.uncertainty_note && <p className="historical-atlas-ai-note">{eventContext.uncertainty_note}</p>}
     {modernMap && <details className="historical-atlas-modern"><summary>Consultar também a localização geográfica atual</summary>{modernMap}</details>}
   </section>;
 }
