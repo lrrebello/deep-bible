@@ -724,7 +724,10 @@ def test_geography_source_audit_is_explicit_and_deduplicates_shared_places():
     assert audit["total_unique_places"] == (
         audit["places_with_sources"] + audit["places_without_sources"]
     )
-    assert audit["total_unique_places"] == 125
+    from app.services.geography.catalog import list_known_points
+    expected_ids = {point.id for point in list_known_points()}
+    assert audit["total_unique_places"] == len(expected_ids)
+    assert "jerusalem" not in {item["id"] for item in audit["unreferenced_places"]}
     assert audit["places_without_sources"] > 0
     assert 0 < audit["source_coverage_percent"] < 100
     assert all(item["id"] and item["name"] for item in audit["unreferenced_places"])
