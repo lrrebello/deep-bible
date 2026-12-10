@@ -56,3 +56,33 @@ def test_dynamic_map_resolves_nineveh_but_does_not_invent_tarshish():
     assert geography["route_is_schematic"] is False
     assert "Társis" not in names
     assert any(item["name"] == "Társis" for item in geography["unresolved_places"])
+
+
+def test_catalog_resolves_jacob_and_joseph_places_with_uncertainty():
+    study = {
+        "title": "Jacó e José: encontros, deslocamentos e reconciliação",
+        "passage_label": "Gênesis 25–50",
+        "geography_map": {
+            "event": "Contexto geográfico das narrativas de Jacó e José",
+            "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Berseba", "reference": "Gênesis 28:10"},
+                {"place": "Betel", "reference": "Gênesis 28:19"},
+                {"place": "Maanaim", "reference": "Gênesis 32:2"},
+                {"place": "Peniel", "reference": "Gênesis 32:30"},
+                {"place": "Dotã", "reference": "Gênesis 37:17"},
+                {"place": "Egito", "reference": "Gênesis 46–47"},
+            ],
+        },
+        "geography": [],
+        "structure": [],
+        "theological_topics": [],
+        "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [point["name"] for point in geography["points"]]
+    assert names == ["Berseba", "Betel", "Mahanaim", "Peniel / Penuel", "Dotã", "Egito (região de destino)"]
+    assert geography["route_is_schematic"] is False
+    assert next(p for p in geography["points"] if p["name"] == "Mahanaim")["location_confidence"] == "disputed"
+    assert next(p for p in geography["points"] if p["name"] == "Dotã")["location_confidence"] == "high"
+    assert next(p for p in geography["points"] if p["name"].startswith("Egito"))["location_confidence"] == "symbolic"
