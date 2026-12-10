@@ -1,4 +1,4 @@
-from app.schemas.geography import BiblicalRoute, MapPoint
+from app.schemas.geography import BiblicalRoute, MapPoint, MapSource
 
 def _ordered_point(point: MapPoint, order: int) -> MapPoint:
     """Anota a ordem narrativa sem afirmar um traçado físico entre os pontos."""
@@ -159,7 +159,7 @@ def _enrich_point(point: MapPoint) -> MapPoint:
         basis = IDENTIFICATION_BASIS_BY_POINT.get(point.id, "not_assessed")
     existing_urls = {source.url for source in point.sources}
     extra_sources = [
-        source for source in CURATED_MAP_SOURCES.get(point.id, [])
+        MapSource(**source) for source in CURATED_MAP_SOURCES.get(point.id, [])
         if source["url"] not in existing_urls
     ]
     return point.model_copy(update={
