@@ -473,6 +473,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     for item in stages[:12]:
         if isinstance(item,dict) and item.get("place"):
             safe_stages.append({"place":str(item["place"])[:120],"modern_equivalent":str(item.get("modern_equivalent") or "")[:160],"modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
+                                "visit_order":item.get("visit_order") if isinstance(item.get("visit_order"),int) and not isinstance(item.get("visit_order"),bool) and item.get("visit_order") > 0 else None,
                                 "confidence":str(item.get("confidence") or "disputed")[:30],"note":str(item.get("note") or "")[:250]})
     safe_alternatives=[]
     for item in alternatives[:5]:
@@ -494,6 +495,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                        "latitude":point["latitude"],"longitude":point["longitude"],
                                        "confidence":str(point.get("location_confidence") or "approximate")[:30],
                                        "passage":str(point.get("passage") or "")[:100],
+                                       "visit_order":point.get("visit_order") if isinstance(point.get("visit_order"),int) and not isinstance(point.get("visit_order"),bool) and point.get("visit_order") > 0 else None,
                                        "note":str(point.get("note") or "")[:300],
                                        "sources":[{"label":str(source.get("label") or "")[:180],"url":str(source.get("url") or "")[:500],"note":str(source.get("note") or "")[:250]} for source in (point.get("sources") or [])[:5] if isinstance(source,dict) and str(source.get("url") or "").startswith("https://")]})
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
