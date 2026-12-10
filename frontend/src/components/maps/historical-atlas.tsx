@@ -60,7 +60,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
       <div><span className="historical-atlas-kicker">ATLAS BÍBLICO · RECONSTRUÇÃO HISTÓRICA</span><h3>{atlas.title}</h3><p>{atlas.period}</p></div>
       <span className="historical-atlas-reference">{atlas.map_type === "itinerary" || atlas.map_type === "itinerary_with_hypotheses" ? "ESQUEMA" : "NORTE ↑"}</span>
     </header>
-    <p className="historical-atlas-subtitle">{atlas.subtitle}</p>
+    <p className="historical-atlas-subtitle">{eventContext?.event || atlas.subtitle}</p>
     <div className="historical-atlas-frame">
       <svg viewBox="0 0 820 610" role="img" aria-label={atlas.title + ". Mapa esquemático do Levante antigo."}>
         <defs>
