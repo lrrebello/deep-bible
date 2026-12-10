@@ -98,7 +98,12 @@ def generate_study(payload: GenerateStudyRequest, user=Depends(require_permissio
         if existing["status"] == "published" or existing["created_by"] == user["id"]:
             content = existing["content"] or {}
             content.setdefault("passage_label", existing["passage_label"])
-            content.setdefault("visualizations", build_visualizations(content))
+            saved_visuals = content.get("visualizations") or {}
+            saved_geography = saved_visuals.get("geography") or {}
+            if not saved_geography.get("map_plan"):
+                content["visualizations"] = build_visualizations(content)
+            else:
+                content.setdefault("visualizations", saved_visuals)
             return {"study_id": existing["id"], "status": existing["status"], "reused": True, "study": content,
                     "visualizations": content["visualizations"]}
         raise HTTPException(status_code=409, detail="Já existe uma solicitação equivalente em andamento ou aguardando revisão.")
