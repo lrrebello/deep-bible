@@ -7,7 +7,7 @@ def test_dynamic_map_resolves_jesus_childhood_places_from_shared_catalog():
         "passage_label": "Mateus 1–2; Lucas 1–2",
         "geography_map": {
             "event": "Nascimento e infância de Jesus",
-            "map_type": "itinerary",
+            "map_type": "regional_context",
             "route_stages": [
                 {"place": "Belém", "reference": "Lucas 2:4–7"},
                 {"place": "Jerusalém", "reference": "Lucas 2:22–38"},
@@ -53,5 +53,6 @@ def test_dynamic_map_resolves_nineveh_but_does_not_invent_tarshish():
     names = [point["name"] for point in geography["points"]]
     assert "Jope" in names
     assert "Nínive" in names
+    assert geography["route_is_schematic"] is False
     assert "Társis" not in names
     assert any(item["name"] == "Társis" for item in geography["unresolved_places"])
