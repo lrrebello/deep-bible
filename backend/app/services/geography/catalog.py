@@ -52,7 +52,128 @@ UNITED_MONARCHY_CONTEXT = BiblicalRoute(
 )
 
 
+
+# Base editorial para classificar a origem da identificação de cada ponto.
+# A classificação descreve a base da identificação moderna, não a historicidade
+# de todos os episódios bíblicos associados ao lugar.
+IDENTIFICATION_BASIS_BY_POINT = {
+    "antioch-syria": "archaeological_identification", "seleucia": "archaeological_identification",
+    "salamis": "archaeological_identification", "paphos": "archaeological_identification",
+    "perga": "archaeological_identification", "pisidian-antioch": "archaeological_identification",
+    "iconium": "academic_consensus", "lystra": "scholarly_hypothesis", "derbe": "scholarly_hypothesis",
+    "jerusalem": "archaeological_identification", "hebron": "archaeological_identification",
+    "gath": "archaeological_identification", "rabbah": "archaeological_identification",
+    "damascus": "academic_consensus", "hamath": "archaeological_identification",
+    "ezion-geber": "scholarly_hypothesis", "gaza": "archaeological_identification",
+    "tiphsah": "scholarly_hypothesis",
+    "ur-of-chaldeans": "religious_tradition", "haran": "academic_consensus",
+    "shechem": "archaeological_identification", "bethel": "scholarly_hypothesis",
+    "pi-ramesses": "archaeological_identification", "kadesh-barnea": "scholarly_hypothesis",
+    "bethlehem": "archaeological_identification", "nazareth": "archaeological_identification",
+    "jericho": "archaeological_identification", "capernaum": "archaeological_identification",
+    "canah-galilee": "local_tradition", "bethany": "religious_tradition",
+    "nineveh": "archaeological_identification", "mosul": "regional_marker",
+    "egypt-delta": "regional_marker", "negev": "regional_marker",
+    "joppa": "archaeological_identification", "beersheba": "archaeological_identification",
+    "gerar": "scholarly_hypothesis", "mahanaim": "scholarly_hypothesis",
+    "penuel": "scholarly_hypothesis", "dothan": "archaeological_identification",
+    "mount-nebo": "religious_tradition", "plains-of-moab": "regional_marker",
+    "shittim-region": "scholarly_hypothesis", "jordan-jericho": "regional_marker",
+    "hazor": "archaeological_identification", "lachish": "archaeological_identification",
+    "shiloh": "archaeological_identification", "gibeon": "archaeological_identification",
+    "ramah-benjamin": "scholarly_hypothesis", "mizpah-benjamin": "scholarly_hypothesis",
+    "gibeah-saul": "scholarly_hypothesis", "zorah": "archaeological_identification",
+    "eshtaol": "scholarly_hypothesis", "beth-shemesh": "archaeological_identification",
+    "debir": "scholarly_hypothesis", "mount-tabor": "academic_consensus",
+    "taanach": "archaeological_identification", "megiddo": "archaeological_identification",
+    "jezreel": "archaeological_identification", "harod-spring": "scholarly_hypothesis",
+    "en-gedi": "archaeological_identification", "azekah": "archaeological_identification",
+    "socoh-shefelah": "scholarly_hypothesis", "gilead-region": "regional_marker",
+    "jabesh-gilead": "scholarly_hypothesis", "keilah": "scholarly_hypothesis",
+    "gezer": "archaeological_identification", "samaria": "archaeological_identification",
+    "dan": "archaeological_identification", "babylon": "archaeological_identification",
+    "tirzah": "scholarly_hypothesis", "mount-carmel": "regional_marker",
+    "zarephath": "archaeological_identification", "susa": "archaeological_identification",
+    "ecbatana": "archaeological_identification", "mount-gerizim": "archaeological_identification",
+    "daniel-tomb-susa-tradition": "local_tradition",
+    "alexandria-egypt": "archaeological_identification", "ptolemais-acre": "archaeological_identification",
+    "caesarea-maritima": "archaeological_identification", "qumran": "archaeological_identification",
+    "masada": "archaeological_identification", "herodium": "archaeological_identification",
+    "machaerus": "ancient_historical_source",
+    "neapolis-macedonia": "archaeological_identification", "philippi": "archaeological_identification",
+    "amphipolis": "archaeological_identification", "apollonia-macedonia": "scholarly_hypothesis",
+    "thessalonica": "archaeological_identification", "berea": "academic_consensus",
+    "athens": "archaeological_identification", "corinth": "archaeological_identification",
+    "cenchreae": "archaeological_identification", "ephesus": "archaeological_identification",
+    "samothrace": "academic_consensus", "alexandria-troas": "archaeological_identification",
+    "miletus": "archaeological_identification", "assos": "archaeological_identification",
+    "mitylene": "academic_consensus", "chios": "academic_consensus", "samos": "academic_consensus",
+    "cos": "academic_consensus", "rhodes": "academic_consensus", "patara": "archaeological_identification",
+    "tyre": "archaeological_identification", "sidon": "archaeological_identification",
+    "myra": "archaeological_identification", "cnidus": "archaeological_identification",
+    "salmone": "scholarly_hypothesis", "fair-havens": "scholarly_hypothesis",
+    "cauda": "scholarly_hypothesis", "malta": "regional_marker",
+    "syracuse": "archaeological_identification", "rhegium": "archaeological_identification",
+    "puteoli": "archaeological_identification", "appii-forum": "scholarly_hypothesis",
+    "three-taverns": "scholarly_hypothesis", "rome": "archaeological_identification",
+    "smyrna": "archaeological_identification", "pergamon": "archaeological_identification",
+    "thyatira": "archaeological_identification", "sardis": "archaeological_identification",
+    "philadelphia-asia": "archaeological_identification", "laodicea": "archaeological_identification",
+    "patmos": "academic_consensus",
+}
+
+CURATED_MAP_SOURCES = {
+    "jericho": [
+        {"label": "Kennedy, The Bronze Age Destruction of Jericho, Archaeology, and the Book of Joshua (2023)",
+         "url": "https://www.mdpi.com/2077-1444/14/6/796",
+         "note": "Revisa a identificação de Tell es-Sultan com Jericó e distingue essa identificação do debate sobre a data e a relação entre destruição arqueológica e narrativa de Josué.",
+         "source_type": "academic_research", "evidence_role": "supports_location"},
+    ],
+    "kadesh-barnea": [
+        {"label": "Israel Antiquities Authority – Excavations at Kadesh Barnea (Tell el-Qudeirat), 1976–1982",
+         "url": "https://publications.iaa.org.il/iaareports/44/",
+         "note": "Relatório oficial das escavações no sítio identificado como Cades-Barneia; documenta a identificação adotada na publicação, sem eliminar propostas alternativas.",
+         "source_type": "archaeology", "evidence_role": "supports_location"},
+        {"label": "Biblical Archaeology Society – Tell el-Qudeirat (Kadesh Barnea)",
+         "url": "https://biblical-archaeology.org/en/locations/tell-el-qudeirat-kadesh-barnea/",
+         "note": "Resume a proposta de identificação e registra a existência de alternativas como Ein Qadis.",
+         "source_type": "academic_research", "evidence_role": "alternative_hypothesis"},
+    ],
+    "mahanaim": [
+        {"label": "Finkelstein e Ornan – An Israelite Residency at Mahanaim in Transjordan? (Tel Aviv, 2024)",
+         "url": "https://doi.org/10.1080/03344355.2024.2385148",
+         "note": "Artigo acadêmico revisado por pares que argumenta pela identificação de Tall adh-Dhahab al-Gharbi com Mahanaim; a interpretação arqueológica deve permanecer associada ao debate apresentado no estudo.",
+         "source_type": "academic_research", "evidence_role": "supports_location"},
+    ],
+    "penuel": [
+        {"label": "Finkelstein e Ornan – An Israelite Residency at Mahanaim in Transjordan? (Tel Aviv, 2024)",
+         "url": "https://doi.org/10.1080/03344355.2024.2385148",
+         "note": "O artigo discute os dois tells de Tulul adh-Dhahab e a identificação do tell oriental com Penuel; trata-se de proposta acadêmica, não de consenso absoluto.",
+         "source_type": "academic_research", "evidence_role": "alternative_hypothesis"},
+    ],
+}
+
+def _enrich_point(point: MapPoint) -> MapPoint:
+    basis = point.identification_basis
+    if basis == "not_assessed":
+        basis = IDENTIFICATION_BASIS_BY_POINT.get(point.id, "not_assessed")
+    existing_urls = {source.url for source in point.sources}
+    extra_sources = [
+        source for source in CURATED_MAP_SOURCES.get(point.id, [])
+        if source["url"] not in existing_urls
+    ]
+    return point.model_copy(update={
+        "identification_basis": basis,
+        "sources": [*point.sources, *extra_sources],
+    })
+
+
 def list_routes():
+    routes = [PAUL_FIRST_JOURNEY, PAUL_MACEDONIA_ACHAIA_CONTEXT, PAUL_THIRD_JOURNEY, PAUL_VOYAGE_TO_ROME, SEVEN_CHURCHES_REVELATION, PATRIARCHS_FAMILY_CONTEXT, EXODUS_CONTEXT, JUDGES_CONTEXT, EXILE_CONTEXT, JESUS_EARLY_LIFE_CONTEXT, JESUS_MINISTRY_CONTEXT, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT, JOSHUA_ENTRY_CONTEXT]
+    return [
+        route.model_copy(update={"points": [_enrich_point(point) for point in route.points]})
+        for route in routes
+    ]
     return [PAUL_FIRST_JOURNEY, PAUL_MACEDONIA_ACHAIA_CONTEXT, PAUL_THIRD_JOURNEY, PAUL_VOYAGE_TO_ROME, SEVEN_CHURCHES_REVELATION, PATRIARCHS_FAMILY_CONTEXT, EXODUS_CONTEXT, JUDGES_CONTEXT, EXILE_CONTEXT, JESUS_EARLY_LIFE_CONTEXT, JESUS_MINISTRY_CONTEXT, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT, HERODIAN_JUDEA_CONTEXT, JOSHUA_ENTRY_CONTEXT]
 
 
@@ -792,7 +913,7 @@ JOSHUA_ENTRY_CONTEXT = BiblicalRoute(
 )
 
 def list_known_points():
-    """Retorna localidades cadastradas; a confiança de cada ponto deve ser respeitada."""
+    """Retorna localidades com classificação de procedência e fontes complementares."""
     return [point for route in list_routes() for point in route.points] + [
-        point for point in BIBLICAL_PLACES if point.id != "tarshish"
+        _enrich_point(point) for point in BIBLICAL_PLACES if point.id != "tarshish"
     ]
