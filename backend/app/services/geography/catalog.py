@@ -188,7 +188,7 @@ BIBLICAL_PLACES = [
 
 
 def list_known_points():
-    """Retorna localidades com coordenadas aprovadas para uso em mapas de estudos."""
+    """Retorna localidades cadastradas; a confiança de cada ponto deve ser respeitada."""
     return [point for route in list_routes() for point in route.points] + [
         point for point in BIBLICAL_PLACES if point.id != "tarshish"
     ]
