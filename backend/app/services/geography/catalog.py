@@ -48,7 +48,7 @@ UNITED_MONARCHY_CONTEXT = BiblicalRoute(
 
 
 def list_routes():
-    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT]
+    return [PAUL_FIRST_JOURNEY, UNITED_MONARCHY_CONTEXT, PERSIAN_RETURN_CONTEXT, HELLENISTIC_CENTERS_CONTEXT]
 
 
 def get_route(route_id: str):
@@ -292,6 +292,24 @@ PERSIAN_RETURN_CONTEXT = BiblicalRoute(
         next(p for p in BIBLICAL_PLACES if p.id == "mount-gerizim"),
     ],
 )
+
+HELLENISTIC_CENTERS_CONTEXT = BiblicalRoute(
+    id="hellenistic-centers-context",
+    title="Centros do mundo helenístico e do Mediterrâneo oriental",
+    description="Mapa contextual de cidades relevantes no período helenístico e no Novo Testamento. Os pontos não formam uma rota nem representam fronteiras políticas.",
+    period="Período helenístico e transição para o domínio romano — séculos IV a.C. ao século I d.C.",
+    passage_references=["Atos 11:19–26", "Atos 13:1–4", "Atos 18:24", "Atos 21:7", "Atos 27:6"],
+    route_is_schematic=False,
+    points=[
+        next(p for p in BIBLICAL_PLACES if p.id == "alexandria-egypt"),
+        next(p for p in PAUL_FIRST_JOURNEY.points if p.id == "antioch-syria"),
+        next(p for p in PAUL_FIRST_JOURNEY.points if p.id == "seleucia"),
+        next(p for p in BIBLICAL_PLACES if p.id == "ptolemais-acre"),
+        next(p for p in BIBLICAL_PLACES if p.id == "jerusalem"),
+        next(p for p in BIBLICAL_PLACES if p.id == "mount-gerizim"),
+    ],
+)
+
 
 def list_known_points():
     """Retorna localidades cadastradas; a confiança de cada ponto deve ser respeitada."""
