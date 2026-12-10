@@ -492,7 +492,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                        "latitude":point["latitude"],"longitude":point["longitude"],
                                        "confidence":str(point.get("location_confidence") or "approximate")[:30],
                                        "passage":str(point.get("passage") or "")[:100],
-                                       "note":str(point.get("note") or "")[:300]})
+                                       "note":str(point.get("note") or "")[:300],
+                                       "sources":[{"label":str(source.get("label") or "")[:180],"url":str(source.get("url") or "")[:500],"note":str(source.get("note") or "")[:250]} for source in (point.get("sources") or [])[:5] if isinstance(source,dict) and str(source.get("url") or "").startswith("https://")]})
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
