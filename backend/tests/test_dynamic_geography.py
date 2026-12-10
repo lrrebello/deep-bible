@@ -476,3 +476,42 @@ def test_hellenistic_and_early_church_coverage_has_contextual_map_not_a_journey(
     assert expected.issubset(set(early_church["mapped_places"]))
     assert "hellenistic-centers-context" in second_temple["available_maps"]
     assert "hellenistic-centers-context" in early_church["available_maps"]
+
+
+def test_herodian_and_dead_sea_context_preserves_historical_uncertainties():
+    study = {
+        "title": "Judeia herodiana e região do Mar Morto",
+        "passage_label": "Mateus 14; Marcos 6; Atos 10; Atos 23–26",
+        "geography_map": {"event": "Contexto herodiano e romano", "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Cesareia Marítima", "reference": "Atos 10"},
+                {"place": "Qumran", "reference": "Contexto dos Manuscritos do Mar Morto"},
+                {"place": "Massada", "reference": "Contexto da revolta judaica"},
+                {"place": "Herodium", "reference": "Contexto do reinado de Herodes"},
+                {"place": "Machaerus", "reference": "Josefo; Mateus 14; Marcos 6"},
+                {"place": "Jerusalém", "reference": "Evangelhos e Atos"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [p["name"] for p in geography["points"]]
+    assert names == ["Cesareia Marítima", "Qumran (Khirbet Qumran)", "Massada", "Heródio / Herodium", "Maquero / Machaerus", "Jerusalém"]
+    assert geography["route_is_schematic"] is False
+    assert all(point["sources"] for point in geography["points"][:5])
+    qumran = geography["points"][1]
+    assert "debat" in qumran["note"].lower()
+    machaerus = geography["points"][4]
+    assert "Josefo" in machaerus["note"]
+
+
+def test_second_temple_and_early_church_coverage_includes_herodian_sites():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    second_temple = next(p for p in periods if p["id"] == "second-temple")
+    jesus = next(p for p in periods if p["id"] == "jesus-ministry")
+    church = next(p for p in periods if p["id"] == "early-church")
+    expected = {"caesarea-maritima", "qumran", "masada", "herodium", "machaerus"}
+    assert expected.issubset(set(second_temple["mapped_places"]))
+    assert {"herodium", "machaerus"}.issubset(set(jesus["mapped_places"]))
+    assert "caesarea-maritima" in church["mapped_places"]
+    assert "herodian-judea-context" in second_temple["available_maps"]
+    assert "herodian-judea-context" in jesus["available_maps"]
