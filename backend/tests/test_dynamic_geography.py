@@ -773,3 +773,34 @@ def test_map_visualization_exposes_identification_basis_and_source_roles():
                  if point["id"] == "daniel-tomb-susa-tradition")
     assert point["identification_basis"] == "local_tradition"
     assert all(source["evidence_role"] == "documents_tradition" for source in point["sources"])
+
+
+
+def test_catalog_classifies_every_unique_map_location_and_keeps_basis_distinct_from_confidence():
+    from app.services.geography.catalog import list_known_points
+    from app.services.geography.coverage import get_geography_source_audit
+    points = {point.id: point for point in list_known_points()}
+    audit = get_geography_source_audit()
+    assert len(points) == 125
+    assert audit["total_unique_places"] == 125
+    assert audit["identification_basis_counts"].get("not_assessed", 0) == 0
+    assert sum(audit["identification_basis_counts"].values()) == 125
+    assert points["egypt-delta"].identification_basis == "regional_marker"
+    assert points["egypt-delta"].location_confidence == "symbolic"
+    assert points["kadesh-barnea"].identification_basis == "scholarly_hypothesis"
+    assert points["kadesh-barnea"].location_confidence == "disputed"
+    assert points["canah-galilee"].identification_basis == "local_tradition"
+    assert points["mount-nebo"].identification_basis == "religious_tradition"
+
+
+def test_curated_geography_sources_explain_what_they_support():
+    from app.services.geography.catalog import list_known_points
+    points = {point.id: point for point in list_known_points()}
+    for place_id in ("jericho", "kadesh-barnea", "mahanaim", "penuel"):
+        assert points[place_id].sources
+        assert all(source.source_type != "not_classified" for source in points[place_id].sources)
+        assert all(source.evidence_role != "not_assessed" for source in points[place_id].sources)
+    assert any(source.evidence_role == "alternative_hypothesis"
+               for source in points["kadesh-barnea"].sources)
+    assert any(source.evidence_role == "alternative_hypothesis"
+               for source in points["penuel"].sources)
