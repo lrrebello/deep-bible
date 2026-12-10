@@ -460,7 +460,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                       "confidence":str(item.get("confidence") or "disputed")[:30]})
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
-               "references":plan.get("references",[])[:12] if isinstance(plan.get("references"),list) else []}
+               "references":plan.get("references",[])[:12] if isinstance(plan.get("references"),list) else [],
+               "visual_brief":str(plan.get("visual_brief") or "")[:800]}
 
     config=_load_image_config(db)
     if not config or not config["active"] or not config["encrypted_api_key"]:
@@ -481,7 +482,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
       f"Biblical event: {event}. Map type: {map_type}. Study passage: {study['passage_label']}. "
       f"Ordered places: {stage_text or 'No verified ordered route supplied; show only a cautious regional context.'}. "
       f"Alternative hypotheses: {alternative_text or 'None specified.'}. "
-      f"Uncertainty: {safe_plan['uncertainty_note']}. References: {', '.join(map(str,safe_plan['references']))}."
+      f"Uncertainty: {safe_plan['uncertainty_note']}. Art direction: {safe_plan['visual_brief']}. References: {', '.join(map(str,safe_plan['references']))}."
     )
     provider=config["provider_slug"]
     try:
