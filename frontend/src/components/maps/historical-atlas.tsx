@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-type AtlasKey = "united-monarchy" | "divided-kingdom";
+type AtlasKey = "united-monarchy" | "divided-kingdom" | "abraham-journey" | "exodus";
 type Props = { atlasKey: AtlasKey; modernMap?: ReactNode };
 
 const atlases = {
@@ -13,6 +13,22 @@ const atlases = {
     references: "2 Samuel 5–10; 1 Crônicas 18–20; 1 Reis 4:21–24",
     note: "A área central representa de modo esquemático o núcleo do reino. A faixa tracejada indica a esfera de influência descrita em 1 Reis 4, que não deve ser confundida com administração direta e uniforme. Os limites exatos são debatidos.",
     legend: [["core","Núcleo do reino"],["tributary","Reinos tributários / esfera de influência"],["neighbor","Povos e reinos vizinhos"]],
+  },
+  "abraham-journey": {
+    title: "As jornadas de Abraão",
+    period: "Período patriarcal · cronologia e identificações antigas debatidas",
+    subtitle: "Uma visão esquemática do percurso narrado em Gênesis, da Mesopotâmia até Canaã, com a passagem pelo Egito.",
+    references: "Gênesis 11:27–32; 12:1–20; 13:1–18",
+    note: "Ur é tradicionalmente identificada no sul da Mesopotâmia e Harã no norte. O traçado não representa uma estrada comprovada; as etapas e a localização de alguns lugares antigos são aproximadas.",
+    legend: [["route","Percurso narrativo aproximado"],["neighbor","Regiões de referência"]],
+  },
+  "exodus": {
+    title: "O Êxodo e a travessia do mar",
+    period: "Saída do Egito e caminho pelo deserto · localização debatida",
+    subtitle: "O texto descreve a saída do Egito e a travessia das águas; a identificação do corpo d’água e do ponto exato permanece discutida.",
+    references: "Êxodo 12–15; Números 33",
+    note: "As linhas tracejadas indicam possibilidades gerais discutidas na pesquisa e na tradição, não rotas comprovadas. A expressão hebraica Yam Suph é traduzida de diferentes maneiras; propostas incluem áreas ao norte do golfo de Suez e regiões de lagos/águas rasas. Não há consenso sobre o local exato.",
+    legend: [["route","Percurso esquemático"],["hypothesis","Alternativas de localização da travessia"]],
   },
   "divided-kingdom": {
     title: "Os reinos de Israel e Judá",
@@ -55,7 +71,32 @@ export function HistoricalAtlas({ atlasKey, modernMap }: Props) {
         <text x="690" y="470" className="atlas-region-label">DESERTO</text>
         <text x="300" y="565" className="atlas-region-label">SINAI</text>
         <text x="430" y="80" className="atlas-region-label">FENÍCIA</text>
-        {atlasKey === "united-monarchy" ? <>
+        {atlasKey === "abraham-journey" ? <>
+          <path d="M470 130 Q430 180 385 220 T340 310 T390 390 T320 470" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="10 7" strokeLinecap="round"/>
+          <path d="M470 130 Q430 180 385 220 T340 310 T390 390 T320 470" fill="none" stroke="#fff4d9" strokeWidth="1.5"/>
+          <text x="515" y="95" className="atlas-region-label">MESOPOTÂMIA</text><text x="390" y="285" className="atlas-region-label">SÍRIA</text><text x="260" y="430" className="atlas-region-label">EGITO</text><text x="420" y="470" className="atlas-territory-label">CANAÃ</text>
+          <g className="atlas-city"><circle cx="470" cy="130" r="6"/><text x="482" y="126">Ur</text></g>
+          <g className="atlas-city"><circle cx="425" cy="205" r="6"/><text x="437" y="201">Harã</text></g>
+          <g className="atlas-city"><circle cx="370" cy="300" r="6"/><text x="382" y="296">Damasco (região)</text></g>
+          <g className="atlas-city"><circle cx="390" cy="390" r="6"/><text x="402" y="386">Canaã</text></g>
+          <g className="atlas-city"><circle cx="320" cy="470" r="6"/><text x="332" y="466">Egito</text></g>
+          <g className="atlas-city"><circle cx="405" cy="420" r="5"/><text x="417" y="436">Betel / Ai</text></g>
+          <path d="M320 470 Q350 450 390 390" fill="none" stroke="#9b7541" strokeWidth="4" strokeDasharray="6 6"/>
+          <text x="260" y="600" className="atlas-small-note">Diagrama regional · não representa estrada ou distância em escala</text>
+        </> : atlasKey === "exodus" ? <>
+          <path d="M220 130 Q310 145 355 220 T390 340 T450 455" fill="none" stroke="#9b7541" strokeWidth="5" strokeDasharray="10 7" strokeLinecap="round"/>
+          <path d="M350 280 Q410 260 465 300" fill="none" stroke="#a65c3b" strokeWidth="4" strokeDasharray="7 7"/>
+          <path d="M350 280 Q390 330 455 350" fill="none" stroke="#557f91" strokeWidth="4" strokeDasharray="7 7"/>
+          <text x="115" y="90" className="atlas-region-label">DELTA DO NILO</text><text x="500" y="145" className="atlas-region-label">CANAÃ</text><text x="500" y="480" className="atlas-region-label">PENÍNSULA DO SINAI</text>
+          <path d="M335 250 Q365 290 345 345" fill="none" stroke="#729baf" strokeWidth="18" opacity=".55"/>
+          <path d="M335 250 Q365 290 345 345" fill="none" stroke="#e9dfc7" strokeWidth="7"/>
+          <g className="atlas-city"><circle cx="220" cy="130" r="6"/><text x="232" y="126">Região de Gósen</text></g>
+          <g className="atlas-city"><circle cx="355" cy="220" r="6"/><text x="367" y="216">Etapas iniciais</text></g>
+          <g className="atlas-city"><circle cx="350" cy="280" r="7"/><text x="365" y="272">Travessia?</text></g>
+          <g className="atlas-city"><circle cx="450" cy="455" r="6"/><text x="462" y="451">Região do Sinai</text></g>
+          <text x="455" y="295" className="atlas-region-label">HIPÓTESE A</text><text x="455" y="355" className="atlas-region-label">HIPÓTESE B</text>
+          <text x="260" y="600" className="atlas-small-note">Pontos de travessia ilustrativos · nenhuma localização exata é afirmada</text>
+        </> : atlasKey === "united-monarchy" ? <>
           <path d="M300 190 Q365 150 435 180 L465 255 440 325 465 395 430 460 365 450 330 385 315 300Z" fill="#8da58a" stroke="#3f644d" strokeWidth="4"/>
           <path d="M435 175 Q525 145 620 190 L650 260 600 325 520 300 465 255Z" fill="url(#atlas-hatch)" stroke="#9b7541" strokeWidth="3" strokeDasharray="9 7"/>
           <path d="M330 390 Q400 430 465 395 L520 430 490 500 405 520 340 480Z" fill="url(#atlas-dots)" stroke="#9b7541" strokeWidth="2" strokeDasharray="5 6"/>
