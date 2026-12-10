@@ -443,3 +443,36 @@ def test_persian_return_coverage_is_partial_and_does_not_claim_a_route():
     assert "persian-return-context" in returned["available_maps"]
     assert returned["status"] == "partial"
     assert second_temple["status"] == "partial"
+
+
+def test_hellenistic_context_resolves_alexandria_antioch_seleucia_and_ptolemais_without_route():
+    study = {
+        "title": "Cidades do mundo helenístico", "passage_label": "Atos 13; 18; 21; 27",
+        "geography_map": {"event": "Centros helenísticos e do Mediterrâneo oriental", "map_type": "regional_context",
+            "route_stages": [
+                {"place": "Alexandria do Egito", "reference": "Atos 18:24; 27:6"},
+                {"place": "Antioquia da Síria", "reference": "Atos 11:26; 13:1"},
+                {"place": "Selêucia Pieria", "reference": "Atos 13:4"},
+                {"place": "Ptolemaida", "reference": "Atos 21:7"},
+                {"place": "Jerusalém", "reference": "Atos 21:15"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [p["name"] for p in geography["points"]]
+    assert names == ["Alexandria do Egito", "Antioquia da Síria", "Selêucia", "Ptolemaida (Acre / Akko)", "Jerusalém"]
+    assert geography["route_is_schematic"] is False
+    assert all(point["sources"] for point in geography["points"][:4])
+    ptolemais = geography["points"][3]
+    assert "Tell" in ptolemais["note"] or "tell" in ptolemais["note"]
+
+
+def test_hellenistic_and_early_church_coverage_has_contextual_map_not_a_journey():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    second_temple = next(p for p in periods if p["id"] == "second-temple")
+    early_church = next(p for p in periods if p["id"] == "early-church")
+    expected = {"alexandria-egypt", "antioch-syria", "seleucia", "ptolemais-acre"}
+    assert expected.issubset(set(second_temple["mapped_places"]))
+    assert expected.issubset(set(early_church["mapped_places"]))
+    assert "hellenistic-centers-context" in second_temple["available_maps"]
+    assert "hellenistic-centers-context" in early_church["available_maps"]
