@@ -114,6 +114,8 @@ def build_visualizations(study: dict) -> dict:
         "mahanaim": "Mahanaim", "maanaim": "Mahanaim",
         "peniel": "Peniel / Penuel", "penuel": "Peniel / Penuel", "tell edh dhahab": "Peniel / Penuel",
         "dotan": "Dotã", "dothan": "Dotã", "tell dothan": "Dotã",
+        "monte nebo": "Monte Nebo", "mount nebo": "Monte Nebo", "jebel neba": "Monte Nebo", "ras siyagha": "Monte Nebo",
+        "planicies de moabe": "Planícies de Moabe", "plains of moab": "Planícies de Moabe", "moab": "Planícies de Moabe",
         "ezion geber": "Eziom-Geber", "eziom geber": "Eziom-Geber",
         "tifsa": "Tifsa", "tiphsah": "Tifsa", "gaza": "Gaza",
     }
