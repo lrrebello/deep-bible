@@ -130,7 +130,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             else:
                 content.setdefault("visualizations", saved_visuals)
             map_plan = content.get("geography_map") if isinstance(content.get("geography_map"), dict) else {}
-            map_is_relevant = bool(map_plan.get("event")) or bool(select_historical_atlas(existing["passage_label"], content))
+            map_is_relevant = bool(str(map_plan.get("event") or "").strip()) or bool(select_historical_atlas(existing["passage_label"], content))
             map_can_generate = existing["created_by"] == user["id"] or bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
             map_provider_ready = _map_image_provider_ready(db) if map_is_relevant and map_can_generate else False
             if map_is_relevant and map_provider_ready:
