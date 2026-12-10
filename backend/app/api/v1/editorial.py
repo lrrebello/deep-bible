@@ -465,7 +465,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     safe_stages=[]
     for item in stages[:12]:
         if isinstance(item,dict) and item.get("place"):
-            safe_stages.append({"place":str(item["place"])[:120],"reference":str(item.get("reference") or "")[:100],
+            safe_stages.append({"place":str(item["place"])[:120],"modern_equivalent":str(item.get("modern_equivalent") or "")[:160],"modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
                                 "confidence":str(item.get("confidence") or "disputed")[:30],"note":str(item.get("note") or "")[:250]})
     safe_alternatives=[]
     for item in alternatives[:5]:
@@ -482,8 +482,12 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     verified_locations=[]
     for point in verified_points[:20]:
         if isinstance(point,dict) and point.get("name") and point.get("latitude") is not None and point.get("longitude") is not None:
-            verified_locations.append({"name":str(point["name"])[:120],"latitude":point["latitude"],"longitude":point["longitude"],
-                                       "confidence":str(point.get("location_confidence") or "approximate")[:30]})
+            verified_locations.append({"name":str(point["name"])[:120],"modern_name":str(point.get("modern_name") or "")[:160],
+                                       "modern_region":str(point.get("modern_region") or "")[:160],
+                                       "latitude":point["latitude"],"longitude":point["longitude"],
+                                       "confidence":str(point.get("location_confidence") or "approximate")[:30],
+                                       "passage":str(point.get("passage") or "")[:100],
+                                       "note":str(point.get("note") or "")[:300]})
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
@@ -497,9 +501,15 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         suggested=plan.get("suggested_atlas")
         if isinstance(suggested,str) and suggested in {"abraham-journey","exodus","united-monarchy","divided-kingdom","paul-first-journey"}:
             atlas_key=suggested
-    if not atlas_key:
-        raise HTTPException(422,"Ainda não há um modelo cartográfico editorial para este acontecimento. A proposta não foi criada.")
-    safe_plan["atlas_key"]=atlas_key
+    # Mapas dinâmicos usam coordenadas verificadas do catálogo; não exigem atlas
+    # desenhado especificamente para um personagem ou passagem.
+    if not atlas_key and not verified_locations:
+        raise HTTPException(422,"Ainda não há localidades com coordenadas verificadas para este acontecimento. A proposta não foi criada.")
+    if atlas_key:
+        safe_plan["atlas_key"]=atlas_key
+    else:
+        safe_plan["render_mode"]="modern_geographic"
+
     prompt="Mapa vetorial editorial renderizado pela aplicação; sem imagem gerada por IA."
     filename=None
     model_name="Atlas vetorial editorial"
