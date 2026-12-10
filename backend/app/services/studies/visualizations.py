@@ -102,7 +102,7 @@ def build_visualizations(study: dict) -> dict:
         "jerusalem": "Jerusalém", "hebron": "Hebrom", "gate": "Gate", "gath": "Gate",
         "belem": "Belém", "bethlehem": "Belém", "nazare": "Nazaré", "nazareth": "Nazaré",
         "cafarnaum": "Cafarnaum", "capernaum": "Cafarnaum", "jerico": "Jericó", "jericho": "Jericó",
-        "ninive": "Nínive", "nineveh": "Nínive", "mosul": "Região de Mossul",
+        "ninive": "Nínive", "nineveh": "Nínive", "mosul": "Região de Mossul", "egito": "Egito (região de destino)", "delta oriental do nilo": "Egito (região de destino)",
         "jope": "Jope", "joppa": "Jope", "betania": "Betânia", "bethany": "Betânia",
         "cana": "Caná da Galileia", "caná da galileia": "Caná da Galileia",
         "tell el muqayyar": "Ur dos caldeus", "harran": "Harã", "nablus": "Siquém",
@@ -128,12 +128,13 @@ def build_visualizations(study: dict) -> dict:
         if not name:
             continue
         point = known.get(_key(name))
-        if point and point.id not in seen_point_ids:
-            seen_point_ids.add(point.id)
-            map_points.append({"id": point.id, "name": point.name, "latitude": point.latitude,
-                               "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
-                               "note": _clean(item.get("note"), 300) or point.note,
-                               "location_confidence": point.location_confidence})
+        if point:
+            if point.id not in seen_point_ids:
+                seen_point_ids.add(point.id)
+                map_points.append({"id": point.id, "name": point.name, "latitude": point.latitude,
+                                   "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
+                                   "note": _clean(item.get("note"), 300) or point.note,
+                                   "location_confidence": point.location_confidence})
         else:
             unresolved.append({"name": name, "reference": _clean(item.get("reference"), 100),
                                "note": _clean(item.get("note"), 300),
