@@ -75,4 +75,26 @@ fi
 
 echo
 echo "Atualização concluída. .env e imagens locais foram preservados."
-echo "Reinicie backend e frontend."
+echo
+echo "IMPORTANTE: o backend e o frontend são executados manualmente em dois terminais SSH."
+echo "Em cada terminal, pressione Ctrl+C para encerrar a versão antiga e execute o comando correspondente."
+echo
+echo "============================================================"
+echo "TERMINAL 1 - BACKEND (com ambiente virtual .venv)"
+echo "============================================================"
+cat <<'BACKEND_COMMAND'
+cd "$ROOT_DIR/backend"
+source .venv/bin/activate
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+BACKEND_COMMAND
+echo
+echo "============================================================"
+echo "TERMINAL 2 - FRONTEND (acessível pelo host/rede configurados)"
+echo "============================================================"
+cat <<'FRONTEND_COMMAND'
+cd "$ROOT_DIR/frontend"
+npm run dev -- --hostname 0.0.0.0
+FRONTEND_COMMAND
+echo
+echo "Os dois processos permanecem vinculados aos seus terminais SSH."
+echo "Mantenha as sessões abertas para acompanhar os logs e interromper com Ctrl+C."
