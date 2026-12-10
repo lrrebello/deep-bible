@@ -3,6 +3,7 @@ import re
 import unicodedata
 from app.services.geography.catalog import list_routes, list_known_points
 from app.services.geography.atlas import select_historical_atlas
+from app.services.geography.context import inherited_geography_context
 
 
 def _clean(value, limit=500):
@@ -47,6 +48,17 @@ def _safe_map_plan(value) -> dict:
 
 def build_visualizations(study: dict) -> dict:
     map_plan = _safe_map_plan(study.get("geography_map"))
+    inherited_context = inherited_geography_context(study.get("passage_label") or study.get("passage") or "")
+    if inherited_context:
+        if not map_plan.get("event"):
+            map_plan["event"] = inherited_context["event"]
+            map_plan["map_type"] = inherited_context["map_type"]
+            map_plan["uncertainty_note"] = inherited_context["uncertainty_note"]
+            map_plan["visual_brief"] = inherited_context["visual_brief"]
+        existing_stage_keys = {_key(item.get("place")) for item in map_plan.get("route_stages", []) if isinstance(item, dict)}
+        for stage in inherited_context["route_stages"]:
+            if _key(stage["place"]) not in existing_stage_keys:
+                map_plan["route_stages"].append(stage)
     study = {**study, "geography_map": map_plan}
     structure = study.get("structure") or []
     topics = study.get("theological_topics") or []
