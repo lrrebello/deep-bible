@@ -110,7 +110,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     cache_material = {
         "passage_label": payload.passage_label.strip(), "version_code": payload.version_code,
         "version_name": payload.version_name, "passages": [p.model_dump() for p in payload.passages],
-        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.1", "methodology_version": "1.3",
+        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.2", "methodology_version": "1.3",
     }
     cache_key = hashlib.sha256(json.dumps(cache_material, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
