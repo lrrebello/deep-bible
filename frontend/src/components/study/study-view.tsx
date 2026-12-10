@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch, getApiBaseUrl } from "@/lib/api";
-import dynamic from "next/dynamic";
 import { Background, Controls, MiniMap, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { InfographicSummary } from "@/components/study/infographic-summary";
