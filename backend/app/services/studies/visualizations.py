@@ -96,7 +96,7 @@ def build_visualizations(study: dict) -> dict:
         "antioquia": "Antioquia da Síria", "antioquia da siria": "Antioquia da Síria",
         "alexandria": "Alexandria do Egito", "alexandria do egito": "Alexandria do Egito", "alexandria in egypt": "Alexandria do Egito",
         "ptolemais": "Ptolemaida (Acre / Akko)", "ptolemaida": "Ptolemaida (Acre / Akko)", "acre": "Ptolemaida (Acre / Akko)", "akko": "Ptolemaida (Acre / Akko)", "acco": "Ptolemaida (Acre / Akko)",
-        "selêucia": "Selêucia", "seleucia": "Selêucia", "salamina": "Salamina",
+        "selêucia": "Selêucia", "seleucia": "Selêucia", "seleucia pieria": "Selêucia", "selêucia pieria": "Selêucia", "salamina": "Salamina",
         "pafos": "Pafos", "perge": "Perge", "antioquia da pisidia": "Antioquia da Pisídia",
         "iconio": "Icônio", "listra": "Listra", "derbe": "Derbe",
         "raba": "Rabá dos amonitas", "raba dos amonitas": "Rabá dos amonitas",
