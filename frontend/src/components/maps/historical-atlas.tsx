@@ -141,8 +141,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
           <g className="atlas-city"><circle cx="520" cy="330" r="5"/><text x="532" y="334">Amom</text></g>
           <g className="atlas-city"><circle cx="470" cy="465" r="5"/><text x="482" y="469">Edom</text></g>
         </>}
-        <text x="350" y="120" className="atlas-water-label">MAR DA GALILEIA</text>
-        <text x="410" y="385" className="atlas-water-label">MAR MORTO</text>
+        {(atlasKey === "united-monarchy" || atlasKey === "divided-kingdom") && <><text x="350" y="120" className="atlas-water-label">MAR DA GALILEIA</text><text x="410" y="385" className="atlas-water-label">MAR MORTO</text></>}
         <text x="260" y="600" className="atlas-small-note">Representação esquemática · sem fronteiras modernas</text>
       </svg>
     </div>
