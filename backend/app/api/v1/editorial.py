@@ -512,7 +512,7 @@ def list_study_maps(study_id:int,user=Depends(get_current_user),db:Session=Depen
     if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Acesso não autorizado.")
     rows=db.execute(text("""
-      SELECT id,title,event_description,map_type,map_plan,model_name,status,storage_filename,created_at
+      SELECT id,title,event_description,map_type,map_plan,model_name,status,storage_filename,created_at,created_by
       FROM study_maps WHERE study_id=:id AND revision_id=:revision ORDER BY created_at DESC,id DESC
     """),{"id":study_id,"revision":row["revision_id"]}).mappings().all()
     return [{**dict(row),"public_url":f"/api/v1/admin/images/maps/{row['id']}/file"} for row in rows]
