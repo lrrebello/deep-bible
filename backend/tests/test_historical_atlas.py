@@ -26,6 +26,11 @@ def test_structured_ai_plan_can_select_event_atlas():
     assert select_historical_atlas("Êxodo 13", study)["key"] == "exodus"
 
 
+def test_selects_paul_journey_for_acts_13_and_14():
+    assert select_historical_atlas("Atos 13:1–12")["key"] == "paul-first-journey"
+    assert select_historical_atlas("Atos 14:1–28")["key"] == "paul-first-journey"
+
+
 def test_does_not_force_historical_atlas_for_unrelated_passages():
     assert select_historical_atlas("Salmos 23") is None
     assert select_historical_atlas("João 10:1–18") is None
