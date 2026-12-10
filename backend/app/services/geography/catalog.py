@@ -150,7 +150,7 @@ CURATED_MAP_SOURCES = {
          "url": "https://doi.org/10.1080/03344355.2024.2385148",
          "note": "O artigo discute os dois tells de Tulul adh-Dhahab e a identificação do tell oriental com Penuel; trata-se de proposta acadêmica, não de consenso absoluto.",
          "source_type": "academic_research", "evidence_role": "alternative_hypothesis"},
-    ],,
+    ],
     "mount-nebo": [
         {"label": "Department of Antiquities of Jordan – Shrine of the Prophet Moses, Mount Nebo",
          "url": "https://biblical.visitjordan.com/en/BiblicalSite/80",
