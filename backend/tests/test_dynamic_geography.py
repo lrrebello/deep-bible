@@ -744,3 +744,32 @@ def test_period_coverage_distinguishes_catalog_presence_from_source_validation()
         )
         assert "não representa validação histórica" in period["coverage_basis"]
         assert 0 <= period["source_coverage_percent"] <= 100
+
+
+
+def test_geography_identification_basis_separates_tradition_from_proof():
+    from app.services.geography.catalog import list_known_points
+    points = {point.id: point for point in list_known_points()}
+    assert points["mount-nebo"].identification_basis == "religious_tradition"
+    assert points["daniel-tomb-susa-tradition"].identification_basis == "local_tradition"
+    assert points["daniel-tomb-susa-tradition"].location_confidence == "disputed"
+    assert all(source.evidence_role == "documents_tradition"
+               for source in points["daniel-tomb-susa-tradition"].sources)
+    assert points["machaerus"].identification_basis == "ancient_historical_source"
+    assert points["qumran"].identification_basis == "archaeological_identification"
+
+
+def test_map_visualization_exposes_identification_basis_and_source_roles():
+    study = {
+        "title": "Daniel em Susã",
+        "passage_label": "Daniel 8:2",
+        "geography_map": {"event": "Contexto de Susã", "map_type": "regional_context",
+                          "route_stages": [{"place": "Túmulo de Daniel em Susã (tradição local)",
+                                            "reference": "Tradição local"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    point = next(point for point in geography["points"]
+                 if point["id"] == "daniel-tomb-susa-tradition")
+    assert point["identification_basis"] == "local_tradition"
+    assert all(source["evidence_role"] == "documents_tradition" for source in point["sources"])
