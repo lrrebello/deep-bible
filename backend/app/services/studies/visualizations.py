@@ -158,7 +158,8 @@ def build_visualizations(study: dict) -> dict:
                 map_points.append({"id": point.id, "name": point.name, "latitude": point.latitude,
                                    "longitude": point.longitude, "modern_name": getattr(point, "modern_name", None), "modern_region": getattr(point, "modern_region", None), "passage": _clean(item.get("reference"), 100) or point.passage,
                                    "note": _clean(item.get("note"), 300) or point.note,
-                                   "location_confidence": point.location_confidence})
+                                   "location_confidence": point.location_confidence,
+                                   "sources": [source.model_dump() for source in point.sources]})
         else:
             unresolved.append({"name": name, "reference": _clean(item.get("reference"), 100),
                                "note": _clean(item.get("note"), 300),
