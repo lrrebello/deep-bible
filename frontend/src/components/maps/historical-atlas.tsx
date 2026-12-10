@@ -1,0 +1,90 @@
+"use client";
+
+type AtlasKey = "united-monarchy" | "divided-kingdom";
+type Props = { atlasKey: AtlasKey; modernMap?: React.ReactNode };
+
+const atlases = {
+  "united-monarchy": {
+    title: "A monarquia unida",
+    period: "Saul, Davi e Salomão · período da monarquia unida",
+    subtitle: "Do núcleo israelita à expansão política e à esfera de influência atribuída ao reinado de Salomão.",
+    references: "2 Samuel 5–10; 1 Crônicas 18–20; 1 Reis 4:21–24",
+    note: "A área central representa de modo esquemático o núcleo do reino. A faixa tracejada indica a esfera de influência descrita em 1 Reis 4, que não deve ser confundida com administração direta e uniforme. Os limites exatos são debatidos.",
+    legend: [["core","Núcleo do reino"],["tributary","Reinos tributários / esfera de influência"],["neighbor","Povos e reinos vizinhos"]],
+  },
+  "divided-kingdom": {
+    title: "Os reinos de Israel e Judá",
+    period: "Depois da ruptura do reino unido · monarquia dividida",
+    subtitle: "O reino do Norte (Israel) e o reino do Sul (Judá), com capitais e povos vizinhos.",
+    references: "1 Reis 12; 2 Reis 14–17; 2 Crônicas 10–13",
+    note: "A divisão é representada de forma didática, não como levantamento cadastral. As fronteiras variaram ao longo dos séculos e foram alteradas por guerras, alianças e expansão assíria. A posição de algumas localidades e linhas de fronteira é aproximada.",
+    legend: [["north","Reino do Norte — Israel"],["south","Reino do Sul — Judá"],["neighbor","Povos e reinos vizinhos"]],
+  },
+} as const;
+
+export function HistoricalAtlas({ atlasKey, modernMap }: Props) {
+  const atlas = atlases[atlasKey];
+  return <section className="historical-atlas">
+    <header className="historical-atlas-heading">
+      <div><span className="historical-atlas-kicker">ATLAS BÍBLICO · RECONSTRUÇÃO HISTÓRICA</span><h3>{atlas.title}</h3><p>{atlas.period}</p></div>
+      <span className="historical-atlas-reference">NORTE ↑</span>
+    </header>
+    <p className="historical-atlas-subtitle">{atlas.subtitle}</p>
+    <div className="historical-atlas-frame">
+      <svg viewBox="0 0 820 610" role="img" aria-label={atlas.title + ". Mapa esquemático do Levante antigo."}>
+        <defs>
+          <pattern id="atlas-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V9" stroke="#9b7541" strokeWidth="2" opacity=".55"/></pattern>
+          <pattern id="atlas-dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#9b7541" opacity=".7"/></pattern>
+        </defs>
+        <rect width="820" height="610" fill="#e9dfc7"/>
+        <path d="M0 0H820V610H0Z" fill="#e9dfc7"/>
+        <path d="M0 0H270L255 90 270 160 245 230 265 310 235 390 260 470 230 610H0Z" fill="#b9c9c1"/>
+        <path d="M270 0L255 90 270 160 245 230 265 310 235 390 260 470 230 610" fill="none" stroke="#728c82" strokeWidth="3"/>
+        <path d="M315 30 Q350 90 330 145 T345 250 T330 355 T350 465" fill="none" stroke="#9ab6ae" strokeWidth="15" opacity=".7"/>
+        <path d="M510 130 Q490 200 505 265 T490 355" fill="none" stroke="#a2b9ae" strokeWidth="5" opacity=".8"/>
+        <path d="M355 290 Q375 330 365 365 T375 420" fill="none" stroke="#8aa89f" strokeWidth="11" opacity=".8"/>
+        <path d="M355 290 Q375 330 365 365 T375 420" fill="none" stroke="#e9dfc7" strokeWidth="5"/>
+        <path d="M365 430 Q390 455 380 490" fill="none" stroke="#9ab6ae" strokeWidth="8"/>
+        <path d="M330 40 Q430 10 535 65 L620 150 590 250 540 310 500 390 455 470 405 520 340 490 300 410 315 320 295 235 315 145Z" fill="#d7c6a3" stroke="#a58d64" strokeWidth="2"/>
+        <path d="M620 0H820V610H590L610 510 580 420 615 330 590 250 620 150Z" fill="#d9cdb5" opacity=".7"/>
+        <path d="M260 500 Q360 520 470 510 T650 530" fill="none" stroke="#9b8a69" strokeWidth="2" strokeDasharray="5 7"/>
+        <text x="90" y="290" className="atlas-water-label" transform="rotate(-90 90 290)">MAR MEDITERRÂNEO</text>
+        <text x="705" y="110" className="atlas-region-label">ARÃ / SÍRIA</text>
+        <text x="690" y="470" className="atlas-region-label">DESERTO</text>
+        <text x="300" y="565" className="atlas-region-label">SINAI</text>
+        <text x="430" y="80" className="atlas-region-label">FENÍCIA</text>
+        {atlasKey === "united-monarchy" ? <>
+          <path d="M300 190 Q365 150 435 180 L465 255 440 325 465 395 430 460 365 450 330 385 315 300Z" fill="#8da58a" stroke="#3f644d" strokeWidth="4"/>
+          <path d="M435 175 Q525 145 620 190 L650 260 600 325 520 300 465 255Z" fill="url(#atlas-hatch)" stroke="#9b7541" strokeWidth="3" strokeDasharray="9 7"/>
+          <path d="M330 390 Q400 430 465 395 L520 430 490 500 405 520 340 480Z" fill="url(#atlas-dots)" stroke="#9b7541" strokeWidth="2" strokeDasharray="5 6"/>
+          <text x="360" y="255" className="atlas-territory-label">ISRAEL</text><text x="535" y="235" className="atlas-territory-label">ÁREAS DE</text><text x="535" y="255" className="atlas-territory-label">INFLUÊNCIA</text>
+          <g className="atlas-city"><circle cx="390" cy="340" r="6"/><text x="402" y="344">Jerusalém</text></g>
+          <g className="atlas-city"><circle cx="355" cy="390" r="5"/><text x="275" y="408">Hebrom</text></g>
+          <g className="atlas-city"><circle cx="575" cy="205" r="5"/><text x="588" y="209">Damasco</text></g>
+          <g className="atlas-city"><circle cx="500" cy="310" r="5"/><text x="512" y="314">Rabá</text></g>
+          <g className="atlas-city"><circle cx="450" cy="150" r="5"/><text x="462" y="154">Hamate</text></g>
+          <g className="atlas-city"><circle cx="300" cy="320" r="5"/><text x="230" y="325">Gate</text></g>
+        </> : <>
+          <path d="M300 175 Q365 145 430 175 L460 245 435 310 465 360 425 400 365 385 330 320 315 245Z" fill="#789c8a" stroke="#315f4c" strokeWidth="4"/>
+          <path d="M325 385 Q370 390 425 400 L465 440 445 490 390 500 340 470 315 430Z" fill="#c18a65" stroke="#844e35" strokeWidth="4"/>
+          <path d="M280 160 Q315 130 355 135" fill="none" stroke="#9b7541" strokeWidth="2" strokeDasharray="5 6"/>
+          <text x="360" y="245" className="atlas-territory-label">ISRAEL</text><text x="355" y="445" className="atlas-territory-label">JUDÁ</text>
+          <g className="atlas-city"><circle cx="390" cy="340" r="6"/><text x="402" y="344">Jerusalém</text></g>
+          <g className="atlas-city"><circle cx="370" cy="240" r="6"/><text x="382" y="244">Samaria</text></g>
+          <g className="atlas-city"><circle cx="420" cy="185" r="5"/><text x="432" y="189">Jezreel</text></g>
+          <g className="atlas-city"><circle cx="355" cy="430" r="5"/><text x="285" y="448">Hebrom</text></g>
+          <g className="atlas-city"><circle cx="300" cy="315" r="5"/><text x="235" y="309">Filístia</text></g>
+          <g className="atlas-city"><circle cx="575" cy="205" r="5"/><text x="588" y="209">Arã-Damasco</text></g>
+          <g className="atlas-city"><circle cx="520" cy="330" r="5"/><text x="532" y="334">Amom</text></g>
+          <g className="atlas-city"><circle cx="470" cy="465" r="5"/><text x="482" y="469">Edom</text></g>
+        </>}
+        <text x="350" y="120" className="atlas-water-label">MAR DA GALILEIA</text>
+        <text x="410" y="385" className="atlas-water-label">MAR MORTO</text>
+        <text x="260" y="600" className="atlas-small-note">Representação esquemática · sem fronteiras modernas</text>
+      </svg>
+    </div>
+    <div className="historical-atlas-legend">{atlas.legend.map(([kind,label])=><span key={kind}><i className={"atlas-legend-swatch "+kind}/>{label}</span>)}</div>
+    <div className="historical-atlas-notes"><p>{atlas.note}</p><small>Referências bíblicas para orientação: {atlas.references}. O desenho é uma síntese editorial e não uma delimitação cartográfica exata.</small></div>
+    {modernMap && <details className="historical-atlas-modern"><summary>Consultar também a localização geográfica atual</summary>{modernMap}</details>}
+  </section>;
+}
