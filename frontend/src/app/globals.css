@@ -857,3 +857,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .map-image-caption{margin:9px 0 16px;color:var(--muted);font-size:12px;line-height:1.55}
 .published-map-card .panel-heading{margin-bottom:12px}
 .published-map-card .historical-atlas-event-stages,.published-map-card .historical-atlas-alternatives{margin-top:14px}
+
+
+/* Mapas vetoriais: a cartografia não contém rótulos desenhados dentro do SVG.
+   Nomes, regiões e referências são exibidos em texto HTML abaixo do desenho. */
+.historical-atlas-frame svg text { display: none !important; }
+.historical-atlas-frame svg { width: 100%; height: auto; display: block; }
