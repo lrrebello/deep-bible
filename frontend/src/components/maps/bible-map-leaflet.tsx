@@ -119,7 +119,7 @@ export function BibleMapLeaflet({ routeData }: { routeData: BiblicalRoute }) {
       </div>
 
       <p className="map-warning">
-        {routeData.description} As coordenadas são aproximadas quando indicado. {routeData.route_is_schematic ? "A linha tracejada é apenas esquemática e não representa estradas antigas comprovadas." : "Os marcadores não estão conectados por linhas."} Mapa-base: OpenStreetMap.
+        As coordenadas são aproximadas quando indicado. {routeData.route_is_schematic ? "A linha tracejada é apenas esquemática e não representa estradas antigas comprovadas." : "Os marcadores não estão conectados por linhas."} Mapa-base: OpenStreetMap.
       </p>
 
       {hasVisitOrder && <p className="map-warning">A numeração indica a ordem das visitas conforme a sequência narrativa identificada; não representa uma rota física nem o traçado do deslocamento.</p>}
