@@ -30,7 +30,8 @@ def _safe_map_plan(value) -> dict:
         "map_type": _clean(value.get("map_type"), 40),
         "suggested_atlas": suggested_atlas,
         "route_stages": [
-            {"place": _clean(item.get("place"), 120), "reference": _clean(item.get("reference"), 100),
+            {"place": _clean(item.get("place"), 120), "modern_equivalent": _clean(item.get("modern_equivalent"), 160),
+             "modern_region": _clean(item.get("modern_region"), 160), "reference": _clean(item.get("reference"), 100),
              "confidence": _clean(item.get("confidence"), 30), "note": _clean(item.get("note"), 300)}
             for item in stages[:12] if isinstance(item, dict) and item.get("place")
         ],
