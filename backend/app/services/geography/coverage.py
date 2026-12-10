@@ -62,6 +62,15 @@ def get_geography_source_audit():
   "total_unique_places": len(point_index),
   "places_with_sources": len(documented),
   "places_without_sources": len(undocumented),
+  "identification_basis_counts": {
+   basis: sum(1 for point in point_index.values() if point.identification_basis == basis)
+   for basis in sorted({point.identification_basis for point in point_index.values()})
+  },
+  "unassessed_identification_basis": [
+   {"id": point.id, "name": point.name}
+   for point in sorted(point_index.values(), key=lambda item: item.name.casefold())
+   if point.identification_basis == "not_assessed"
+  ],
   "source_coverage_percent": round(100 * len(documented) / len(point_index)) if point_index else 0,
   "unreferenced_places": [
    {"id": point.id, "name": point.name, "location_confidence": point.location_confidence}
