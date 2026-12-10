@@ -525,7 +525,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
           "prompt":prompt,"file":filename,"model":model_name,"user":user["id"]}).scalar_one()
     _audit(db,user["id"],"study.map_generated","study_map",map_id,{"study_id":study_id,"map_type":map_type})
     db.commit()
-    return {"map_id":map_id,"study_id":study_id,"title":title,"status":"pending","model":model_name,"render_mode":"svg"}
+    return {"map_id":map_id,"study_id":study_id,"title":title,"status":"pending","model":model_name,"render_mode":safe_plan.get("render_mode", "historical_atlas" if atlas_key else "modern_geographic")}
 
 
 @image_router.get("/studies/{study_id}/maps")
