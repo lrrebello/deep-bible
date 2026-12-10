@@ -205,9 +205,11 @@ def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
     if not published:
         raise HTTPException(status_code=404,detail="Estudo publicado não encontrado.")
     rows=db.execute(text("""
-        SELECT id,title,event_description,map_type,map_plan,model_name,storage_filename,reviewed_at
-        FROM study_maps WHERE study_id=:id AND status='approved'
-        ORDER BY reviewed_at DESC NULLS LAST,id DESC LIMIT 5
+        SELECT m.id,m.title,m.event_description,m.map_type,m.map_plan,m.model_name,m.storage_filename,m.reviewed_at
+        FROM study_maps m
+        WHERE m.study_id=:id AND m.status='approved'
+          AND m.revision_id=(SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1)
+        ORDER BY m.reviewed_at DESC NULLS LAST,m.id DESC LIMIT 5
     """),{"id":study_id}).mappings().all()
     return [{**dict(row),"public_url":f"/api/v1/library/maps/{row['storage_filename']}"} for row in rows]
 
