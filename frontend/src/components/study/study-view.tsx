@@ -88,7 +88,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const historicalAtlasKey = geography?.historical_atlas?.key as "united-monarchy" | "divided-kingdom" | undefined;
   const routeData: BiblicalRoute | null = geography?.points?.length ? {
     id: result?.study_id ?? "study-geography", title: geography.title ?? "Lugares do estudo", description: geography.description ?? "Pontos com localização editorialmente verificada.",
-    period: geography.period ?? "Localizações aproximadas", passage_references: [], route_is_schematic: true, points: geography.points
+    period: geography.period ?? "Localizações aproximadas", passage_references: [], route_is_schematic: Boolean(geography.route_is_schematic), points: geography.points
   } : null;
 
   async function submitStudyForReview() {
