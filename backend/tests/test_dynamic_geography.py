@@ -207,3 +207,70 @@ def test_geography_coverage_reports_united_monarchy_atlas_as_available():
     judges = next(item for item in periods if item["id"] == "judges")
     assert "united-monarchy" in monarchy["available_maps"]
     assert {"ramah-benjamin", "mizpah-benjamin", "gibeah-saul"}.issubset(set(judges["mapped_places"]))
+
+
+def test_deborah_and_barak_map_preserves_topographic_uncertainty_and_sources():
+    study = {
+        "title": "Débora e Baraque", "passage_label": "Juízes 4–5",
+        "geography_map": {"event": "Contexto regional do ciclo de Débora e Baraque",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Monte Tabor", "reference": "Juízes 4:6"},
+                {"place": "Taanaque", "reference": "Juízes 5:19"},
+                {"place": "Megido", "reference": "Juízes 5:19"},
+                {"place": "Harosete-Hagoim", "reference": "Juízes 4:16"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [p["name"] for p in geography["points"]] == ["Monte Tabor", "Taanaque", "Megido"]
+    assert geography["route_is_schematic"] is False
+    assert all(p["sources"] for p in geography["points"])
+    assert any(p["name"] == "Harosete-Hagoim" for p in geography["unresolved_places"])
+
+
+def test_gideon_map_marks_harod_spring_as_disputed_and_does_not_pin_ophrah():
+    study = {
+        "title": "Gideão e os midianitas", "passage_label": "Juízes 6–8",
+        "geography_map": {"event": "Contexto regional do ciclo de Gideão",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Jezreel", "reference": "Juízes 6:33"},
+                {"place": "Fonte de Harode", "reference": "Juízes 7:1"},
+                {"place": "Ofra", "reference": "Juízes 6:11"},
+                {"place": "Monte More", "reference": "Juízes 7:1"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    assert [p["name"] for p in geography["points"]] == ["Jezreel", "Fonte de Harode"]
+    harod = next(p for p in geography["points"] if p["id"] == "harod-spring")
+    assert harod["location_confidence"] == "disputed" and harod["sources"]
+    assert geography["route_is_schematic"] is False
+    assert {p["name"] for p in geography["unresolved_places"]} == {"Ofra", "Monte More"}
+
+
+def test_david_map_uses_en_gedi_and_azekah_but_no_specific_cave_or_ziklag():
+    study = {
+        "title": "Davi em fuga", "passage_label": "1 Samuel 17–24",
+        "geography_map": {"event": "Contexto geográfico de episódios da vida de Davi",
+            "map_type": "regional_context", "route_stages": [
+                {"place": "Belém", "reference": "1 Samuel 17:12"},
+                {"place": "Azeqa", "reference": "1 Samuel 17:1"},
+                {"place": "En-Gedi", "reference": "1 Samuel 24:1"},
+                {"place": "Caverna de Adulão", "reference": "1 Samuel 22:1"},
+                {"place": "Ziclague", "reference": "1 Samuel 27:6"}]},
+        "geography": [], "structure": [], "theological_topics": [], "characters": [],
+    }
+    geography = build_visualizations(study)["geography"]
+    names = [p["name"] for p in geography["points"]]
+    assert "En-Gedi" in names and "Azeqa" in names
+    assert geography["route_is_schematic"] is False
+    assert any(p["name"] == "Caverna de Adulão" for p in geography["unresolved_places"])
+    assert any(p["name"] == "Ziclague" for p in geography["unresolved_places"])
+    assert all(p["sources"] for p in geography["points"] if p["id"] in {"en-gedi", "azekah"})
+
+
+def test_geography_coverage_includes_deborah_gideon_and_david_sites():
+    from app.services.geography.coverage import get_geography_coverage
+    periods = get_geography_coverage()
+    judges = next(p for p in periods if p["id"] == "judges")
+    monarchy = next(p for p in periods if p["id"] == "united-monarchy")
+    assert {"mount-tabor", "taanach", "megiddo", "jezreel", "harod-spring"}.issubset(set(judges["mapped_places"]))
+    assert {"en-gedi", "azekah"}.issubset(set(monarchy["mapped_places"]))
