@@ -834,3 +834,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .historical-atlas-legend{gap:8px 12px}
  .historical-atlas-legend span{font-size:9px}
 }
+
+.atlas-legend-swatch.route{background:repeating-linear-gradient(135deg,#f3e7c9 0 4px,#9b7541 4px 7px)}
+.atlas-legend-swatch.hypothesis{background:repeating-linear-gradient(135deg,#f3e7c9 0 3px,#a65c3b 3px 5px)}
