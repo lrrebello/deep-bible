@@ -164,7 +164,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     version_id = db.execute(text("SELECT id FROM bible_versions WHERE code=:code"), {"code": payload.version_code}).scalar()
     study_row = db.execute(text("""
         INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,theological_scope,status,visibility,created_by)
-        VALUES (:key,:title,:passage,:version,'1.3' ,'2.3',CAST(:scope AS jsonb),'draft','private',:user)
+        VALUES (:key,:title,:passage,:version,'1.3' ,'2.4',CAST(:scope AS jsonb),'draft','private',:user)
         ON CONFLICT (cache_key) DO NOTHING RETURNING id
     """), {"key": cache_key, "title": str(study_content["title"])[:250], "passage": payload.passage_label,
           "version": version_id, "scope": json.dumps(payload.theological_scope, ensure_ascii=False), "user": user["id"]}).first()
