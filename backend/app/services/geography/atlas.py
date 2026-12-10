@@ -25,7 +25,9 @@ def select_historical_atlas(passage_label: str | None, study: dict | None = None
                  for x in (study.get("geography") or []) if isinstance(x, dict)),
     ]))
     combined = f"{label} {text}"
-    map_plan = study.get("geography_map") or {}
+    map_plan = study.get("geography_map")
+    if not isinstance(map_plan, dict):
+        map_plan = {}
     suggested = map_plan.get("suggested_atlas")
 
     # A indicação estruturada da IA é aceita apenas para chaves do catálogo.
