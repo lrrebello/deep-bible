@@ -149,7 +149,7 @@ def build_visualizations(study: dict) -> dict:
         "dan": "Dã (antiga Laís)", "tel dan": "Dã (antiga Laís)", "laish": "Dã (antiga Laís)", "laís": "Dã (antiga Laís)",
         "babylon": "Babilônia", "babilonia": "Babilônia", "babilônia": "Babilônia", "babel": "Babilônia",
         "tirzah": "Tirza", "tell el farah north": "Tirza", "tell el farah norte": "Tirza",
-        "mount carmel": "Monte Carmelo (região)", "monte carmelo": "Monte Carmelo (região)", "carmel": "Monte Carmelo (região)",
+        "mount carmel": "Monte Carmelo (região)", "monte carmelo": "Monte Carmelo (região)",
         "zarephath": "Sarepta / Zarefate", "zarefate": "Sarepta / Zarefate", "sarepta": "Sarepta / Zarefate", "sarafand": "Sarepta / Zarefate", "tell jezer": "Gezer",
     }
     for alias, canonical in aliases.items():
