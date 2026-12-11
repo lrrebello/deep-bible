@@ -101,7 +101,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "1 Samuel 8–16",
       "1 Samuel 25:1"
     ],
-    "note": "O texto mostra Samuel atuando antes da monarquia, ungindo Saul e depois ungindo Davi enquanto Saul ainda reinava. As datas absolutas são estimativas; a sobreposição narrativa é explícita."
+    "note": "O texto mostra Samuel atuando antes da monarquia, ungindo Saul e depois ungindo Davi enquanto Saul ainda reinava. As datas absolutas são estimativas; a sobreposição narrativa é explícita.",
+    "ranges": [
+      [
+        "1 Samuel",
+        1,
+        25
+      ]
+    ]
   },
   {
     "id": "judge-cycles",
@@ -113,8 +120,23 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "end_year": -1050,
     "date_label": "c. 1200–1050 a.C.; cronologia e sobreposições discutidas",
     "precision": "approximate_disputed",
-    "references": ["Juízes 2–16", "1 Samuel 1–7"],
-    "note": "A faixa representa o período literário e histórico amplo dos ciclos dos juízes. Débora, Gideão, Jefté, Sansão e outros pertencem a episódios e regiões diferentes; não devem ser interpretados como uma sucessão nacional perfeitamente linear."
+    "references": [
+      "Juízes 2–16",
+      "1 Samuel 1–7"
+    ],
+    "note": "A faixa representa o período literário e histórico amplo dos ciclos dos juízes. Débora, Gideão, Jefté, Sansão e outros pertencem a episódios e regiões diferentes; não devem ser interpretados como uma sucessão nacional perfeitamente linear.",
+    "ranges": [
+      [
+        "Juízes",
+        2,
+        16
+      ],
+      [
+        "1 Samuel",
+        1,
+        7
+      ]
+    ]
   },
   {
     "id": "eli",
@@ -126,8 +148,17 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "end_year": -1050,
     "date_label": "Final do período dos juízes; datação aproximada",
     "precision": "approximate_disputed",
-    "references": ["1 Samuel 1–4"],
-    "note": "O texto o apresenta como sacerdote e juiz, mas não fornece datas absolutas para sua vida ou liderança."
+    "references": [
+      "1 Samuel 1–4"
+    ],
+    "note": "O texto o apresenta como sacerdote e juiz, mas não fornece datas absolutas para sua vida ou liderança.",
+    "ranges": [
+      [
+        "1 Samuel",
+        1,
+        4
+      ]
+    ]
   },
   {
     "id": "saul",
@@ -142,7 +173,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "references": [
       "1 Samuel 8–31"
     ],
-    "note": "Cronologia tradicional aproximada. Samuel atua durante a ascensão e o reinado de Saul."
+    "note": "Cronologia tradicional aproximada. Samuel atua durante a ascensão e o reinado de Saul.",
+    "ranges": [
+      [
+        "1 Samuel",
+        8,
+        31
+      ]
+    ]
   },
   {
     "id": "david",
@@ -159,7 +197,24 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Samuel 1–24",
       "1 Crônicas 11–29"
     ],
-    "note": "Davi é ungido por Samuel ainda durante o reinado de Saul; seu reinado começa depois da morte de Saul."
+    "note": "Davi é ungido por Samuel ainda durante o reinado de Saul; seu reinado começa depois da morte de Saul.",
+    "ranges": [
+      [
+        "1 Samuel",
+        16,
+        31
+      ],
+      [
+        "2 Samuel",
+        1,
+        24
+      ],
+      [
+        "1 Crônicas",
+        11,
+        29
+      ]
+    ]
   },
   {
     "id": "solomon",
@@ -175,7 +230,19 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "1 Reis 1–11",
       "2 Crônicas 1–9"
     ],
-    "note": "A sucessão e os anos de reinado são apresentados conforme cronologias históricas aproximadas."
+    "note": "A sucessão e os anos de reinado são apresentados conforme cronologias históricas aproximadas.",
+    "ranges": [
+      [
+        "1 Reis",
+        1,
+        11
+      ],
+      [
+        "2 Crônicas",
+        1,
+        9
+      ]
+    ]
   },
   {
     "id": "nathan",
@@ -192,7 +259,24 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Samuel 12",
       "1 Reis 1"
     ],
-    "note": "A faixa indica o contexto narrativo conhecido, não uma duração exata do ministério."
+    "note": "A faixa indica o contexto narrativo conhecido, não uma duração exata do ministério.",
+    "ranges": [
+      [
+        "2 Samuel",
+        7,
+        7
+      ],
+      [
+        "2 Samuel",
+        12,
+        12
+      ],
+      [
+        "1 Reis",
+        1,
+        1
+      ]
+    ]
   },
   {
     "id": "gad",
@@ -209,7 +293,24 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Samuel 24:11–19",
       "1 Crônicas 21:9–19"
     ],
-    "note": "A Bíblia o associa a episódios do período de Davi, mas não fornece datas de início e fim de seu ministério."
+    "note": "A Bíblia o associa a episódios do período de Davi, mas não fornece datas de início e fim de seu ministério.",
+    "ranges": [
+      [
+        "1 Samuel",
+        22,
+        22
+      ],
+      [
+        "2 Samuel",
+        24,
+        24
+      ],
+      [
+        "1 Crônicas",
+        21,
+        21
+      ]
+    ]
   },
   {
     "id": "ahijah",
@@ -225,7 +326,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "1 Reis 11:29–39",
       "1 Reis 14:1–18"
     ],
-    "note": "Os episódios são situados no contexto de Jeroboão I; a duração completa do ministério não é informada."
+    "note": "Os episódios são situados no contexto de Jeroboão I; a duração completa do ministério não é informada.",
+    "ranges": [
+      [
+        "1 Reis",
+        11,
+        14
+      ]
+    ]
   },
   {
     "id": "jeroboam-ii",
@@ -242,7 +350,24 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Amós 1:1",
       "Oseias 1:1"
     ],
-    "note": "As datas variam conforme a reconstrução das corregências e dos sincronismos entre Israel e Judá."
+    "note": "As datas variam conforme a reconstrução das corregências e dos sincronismos entre Israel e Judá.",
+    "ranges": [
+      [
+        "2 Reis",
+        14,
+        14
+      ],
+      [
+        "Amós",
+        1,
+        1
+      ],
+      [
+        "Oseias",
+        1,
+        1
+      ]
+    ]
   },
   {
     "id": "uzziah",
@@ -261,7 +386,34 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Oseias 1:1",
       "Isaías 1:1"
     ],
-    "note": "Os cabeçalhos de Amós, Oseias e Isaías o usam como referência cronológica; não implicam que todos os textos desses livros tenham sido pronunciados durante todo o reinado."
+    "note": "Os cabeçalhos de Amós, Oseias e Isaías o usam como referência cronológica; não implicam que todos os textos desses livros tenham sido pronunciados durante todo o reinado.",
+    "ranges": [
+      [
+        "2 Reis",
+        15,
+        15
+      ],
+      [
+        "2 Crônicas",
+        26,
+        26
+      ],
+      [
+        "Amós",
+        1,
+        1
+      ],
+      [
+        "Oseias",
+        1,
+        1
+      ],
+      [
+        "Isaías",
+        1,
+        1
+      ]
+    ]
   },
   {
     "id": "amos",
@@ -276,7 +428,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "references": [
       "Amós 1:1"
     ],
-    "note": "O cabeçalho fornece sincronismo com dois reis, mas não datas exatas para cada oráculo."
+    "note": "O cabeçalho fornece sincronismo com dois reis, mas não datas exatas para cada oráculo.",
+    "ranges": [
+      [
+        "Amós",
+        1,
+        9
+      ]
+    ]
   },
   {
     "id": "hosea",
@@ -292,7 +451,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Oseias 1:1",
       "2 Reis 14–17"
     ],
-    "note": "A faixa representa a moldura ampla do livro e não afirma que todos os capítulos foram pronunciados imediatamente antes da queda de Samaria."
+    "note": "A faixa representa a moldura ampla do livro e não afirma que todos os capítulos foram pronunciados imediatamente antes da queda de Samaria.",
+    "ranges": [
+      [
+        "Oseias",
+        1,
+        14
+      ]
+    ]
   },
   {
     "id": "isaiah",
@@ -309,7 +475,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Isaías 6",
       "Isaías 36–39"
     ],
-    "note": "O cabeçalho situa o ministério em vários reinados. A extensão e a organização histórica de diferentes blocos do livro exigem cuidado."
+    "note": "O cabeçalho situa o ministério em vários reinados. A extensão e a organização histórica de diferentes blocos do livro exigem cuidado.",
+    "ranges": [
+      [
+        "Isaías",
+        1,
+        39
+      ]
+    ]
   },
   {
     "id": "micah",
@@ -324,7 +497,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "references": [
       "Miqueias 1:1"
     ],
-    "note": "O cabeçalho fornece os reinados de referência, mas não a duração exata de cada etapa do ministério."
+    "note": "O cabeçalho fornece os reinados de referência, mas não a duração exata de cada etapa do ministério.",
+    "ranges": [
+      [
+        "Miqueias",
+        1,
+        7
+      ]
+    ]
   },
   {
     "id": "hezekiah",
@@ -341,7 +521,24 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Crônicas 29–32",
       "Isaías 36–39"
     ],
-    "note": "As datas dependem da reconstrução das corregências com Acaz e dos sincronismos assírios."
+    "note": "As datas dependem da reconstrução das corregências com Acaz e dos sincronismos assírios.",
+    "ranges": [
+      [
+        "2 Reis",
+        18,
+        20
+      ],
+      [
+        "2 Crônicas",
+        29,
+        32
+      ],
+      [
+        "Isaías",
+        36,
+        39
+      ]
+    ]
   },
   {
     "id": "zephaniah",
@@ -353,8 +550,17 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "end_year": -609,
     "date_label": "Reinado de Josias, c. 640–609 a.C.; intervalo amplo",
     "precision": "approximate_disputed",
-    "references": ["Sofonias 1:1"],
-    "note": "O cabeçalho fornece o reinado de referência, mas não a duração exata do ministério nem a data de cada oráculo."
+    "references": [
+      "Sofonias 1:1"
+    ],
+    "note": "O cabeçalho fornece o reinado de referência, mas não a duração exata do ministério nem a data de cada oráculo.",
+    "ranges": [
+      [
+        "Sofonias",
+        1,
+        3
+      ]
+    ]
   },
   {
     "id": "jeremiah",
@@ -374,7 +580,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Jeremias 37–44",
       "Jeremias 52"
     ],
-    "note": "Jeremias 1:2 situa o chamado no décimo terceiro ano de Josias. O livro acompanha episódios nos reinados de Josias, Jeoaquim, Joaquim e Zedequias, além de acontecimentos depois da queda. A faixa não pretende datar o fim da vida do profeta."
+    "note": "Jeremias 1:2 situa o chamado no décimo terceiro ano de Josias. O livro acompanha episódios nos reinados de Josias, Jeoaquim, Joaquim e Zedequias, além de acontecimentos depois da queda. A faixa não pretende datar o fim da vida do profeta.",
+    "ranges": [
+      [
+        "Jeremias",
+        1,
+        52
+      ]
+    ]
   },
   {
     "id": "josiah",
@@ -392,7 +605,29 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Jeremias 1:1–3",
       "Sofonias 1:1"
     ],
-    "note": "Jeremias situa seu chamado no décimo terceiro ano de Josias; Sofonias também situa seu ministério nesse reinado."
+    "note": "Jeremias situa seu chamado no décimo terceiro ano de Josias; Sofonias também situa seu ministério nesse reinado.",
+    "ranges": [
+      [
+        "2 Reis",
+        22,
+        23
+      ],
+      [
+        "2 Crônicas",
+        34,
+        35
+      ],
+      [
+        "Jeremias",
+        1,
+        1
+      ],
+      [
+        "Sofonias",
+        1,
+        1
+      ]
+    ]
   },
   {
     "id": "jehoiakim",
@@ -411,7 +646,29 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Jeremias 25–26",
       "Jeremias 36"
     ],
-    "note": "Jeremias registra confrontos e mensagens durante seu reinado."
+    "note": "Jeremias registra confrontos e mensagens durante seu reinado.",
+    "ranges": [
+      [
+        "2 Reis",
+        23,
+        24
+      ],
+      [
+        "Jeremias",
+        22,
+        22
+      ],
+      [
+        "Jeremias",
+        25,
+        26
+      ],
+      [
+        "Jeremias",
+        36,
+        36
+      ]
+    ]
   },
   {
     "id": "jehoiachin",
@@ -429,7 +686,24 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Jeremias 24",
       "Jeremias 29:1–2"
     ],
-    "note": "A deportação de Joaquim é um marco cronológico importante para Jeremias e Ezequiel."
+    "note": "A deportação de Joaquim é um marco cronológico importante para Jeremias e Ezequiel.",
+    "ranges": [
+      [
+        "2 Reis",
+        24,
+        24
+      ],
+      [
+        "Jeremias",
+        24,
+        24
+      ],
+      [
+        "Jeremias",
+        29,
+        29
+      ]
+    ]
   },
   {
     "id": "zedekiah",
@@ -450,7 +724,44 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Jeremias 37–39",
       "Jeremias 52"
     ],
-    "note": "Jeremias atuou durante esse reinado; a queda de Jerusalém encerra a monarquia em Judá."
+    "note": "Jeremias atuou durante esse reinado; a queda de Jerusalém encerra a monarquia em Judá.",
+    "ranges": [
+      [
+        "2 Reis",
+        24,
+        25
+      ],
+      [
+        "Jeremias",
+        21,
+        21
+      ],
+      [
+        "Jeremias",
+        27,
+        29
+      ],
+      [
+        "Jeremias",
+        32,
+        32
+      ],
+      [
+        "Jeremias",
+        34,
+        34
+      ],
+      [
+        "Jeremias",
+        37,
+        39
+      ],
+      [
+        "Jeremias",
+        52,
+        52
+      ]
+    ]
   },
   {
     "id": "elijah",
@@ -466,7 +777,19 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "1 Reis 17–22",
       "2 Reis 1–2"
     ],
-    "note": "A cronologia é reconstruída a partir dos reinados e da sequência narrativa; não há datas absolutas para cada episódio."
+    "note": "A cronologia é reconstruída a partir dos reinados e da sequência narrativa; não há datas absolutas para cada episódio.",
+    "ranges": [
+      [
+        "1 Reis",
+        17,
+        22
+      ],
+      [
+        "2 Reis",
+        1,
+        2
+      ]
+    ]
   },
   {
     "id": "elisha",
@@ -481,7 +804,14 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "references": [
       "2 Reis 2–13"
     ],
-    "note": "Seu ciclo atravessa mais de um reinado. A duração exata do ministério não é fornecida."
+    "note": "Seu ciclo atravessa mais de um reinado. A duração exata do ministério não é fornecida.",
+    "ranges": [
+      [
+        "2 Reis",
+        2,
+        13
+      ]
+    ]
   },
   {
     "id": "ezekiel",
@@ -493,8 +823,20 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "end_year": -571,
     "date_label": "c. 593–571 a.C.; datas internas do livro",
     "precision": "approximate",
-    "references": ["Ezequiel 1:1–3","Ezequiel 8:1","Ezequiel 29:17","Ezequiel 40:1"],
-    "note": "O livro fornece datas relativas ao exílio de Joaquim e ao reinado de Nabucodonosor. A faixa resume os marcos datados preservados, não necessariamente o fim da vida do profeta."
+    "references": [
+      "Ezequiel 1:1–3",
+      "Ezequiel 8:1",
+      "Ezequiel 29:17",
+      "Ezequiel 40:1"
+    ],
+    "note": "O livro fornece datas relativas ao exílio de Joaquim e ao reinado de Nabucodonosor. A faixa resume os marcos datados preservados, não necessariamente o fim da vida do profeta.",
+    "ranges": [
+      [
+        "Ezequiel",
+        1,
+        48
+      ]
+    ]
   },
   {
     "id": "huldah",
@@ -510,7 +852,19 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Reis 22:14–20",
       "2 Crônicas 34:22–28"
     ],
-    "note": "O texto registra sua atuação em um episódio específico, não a duração completa de sua vida ou ministério."
+    "note": "O texto registra sua atuação em um episódio específico, não a duração completa de sua vida ou ministério.",
+    "ranges": [
+      [
+        "2 Reis",
+        22,
+        22
+      ],
+      [
+        "2 Crônicas",
+        34,
+        34
+      ]
+    ]
   },
   {
     "id": "assyria",
@@ -526,7 +880,29 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Reis 15–19",
       "2 Reis 17"
     ],
-    "note": "Faixa ampla do império; a relação com cada reino local variou ao longo do período."
+    "note": "Faixa ampla do império; a relação com cada reino local variou ao longo do período.",
+    "ranges": [
+      [
+        "2 Reis",
+        15,
+        19
+      ],
+      [
+        "2 Reis",
+        17,
+        19
+      ],
+      [
+        "Isaías",
+        7,
+        7
+      ],
+      [
+        "Isaías",
+        36,
+        37
+      ]
+    ]
   },
   {
     "id": "babylon",
@@ -545,7 +921,29 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Jeremias 39",
       "Jeremias 52"
     ],
-    "note": "A ascensão babilônica antecede a queda de Jerusalém; as deportações ocorreram em etapas distintas."
+    "note": "A ascensão babilônica antecede a queda de Jerusalém; as deportações ocorreram em etapas distintas.",
+    "ranges": [
+      [
+        "2 Reis",
+        24,
+        25
+      ],
+      [
+        "Jeremias",
+        25,
+        25
+      ],
+      [
+        "Jeremias",
+        39,
+        39
+      ],
+      [
+        "Jeremias",
+        52,
+        52
+      ]
+    ]
   }
 ]
 
@@ -577,5 +975,13 @@ def get_global_timeline(passage_label: str | None = None):
                 if norm(ref[0]) == book and (chapter is None or ref[1] <= chapter <= ref[2]):
                     highlighted.append(event["id"]); break
             if event["id"] in highlighted: break
-    return {"version":"1.3","eras":ERAS,"events":events,"spans":TIMELINE_SPANS,"highlighted_event_ids":highlighted,"passage_label":passage_label,
+    highlighted_spans=[]
+    for span in TIMELINE_SPANS:
+        for book, chapter in books:
+            for ref in span.get("ranges", []):
+                if norm(ref[0]) == book and (chapter is None or ref[1] <= chapter <= ref[2]):
+                    highlighted_spans.append(span["id"])
+                    break
+            if span["id"] in highlighted_spans: break
+    return {"version":"1.3","eras":ERAS,"events":events,"spans":TIMELINE_SPANS,"highlighted_event_ids":highlighted,"highlighted_span_ids":highlighted_spans,"passage_label":passage_label,
     "dating_note":"A cronologia prioriza a sequência dos acontecimentos e seu contexto. Idades e durações são apresentadas com suas referências bíblicas; estimativas de calendário aparecem como possibilidades condicionais, não como datas definitivas. Quando duas reconstruções são relevantes, a linha do tempo explica como cada uma altera a estimativa."}
