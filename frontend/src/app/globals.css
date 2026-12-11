@@ -1016,3 +1016,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-lane-legend i{display:inline-block;width:24px;height:7px;border-radius:999px;background:#748d7b}
 .timeline-lane-legend-dashed{background:repeating-linear-gradient(90deg,#748d7b 0,#748d7b 6px,transparent 6px,transparent 10px)!important}
 @media(max-width:760px){.timeline-lane-legend{margin-left:0}}
+
+.timeline-lane-row.is-current{background:rgba(38,155,136,.055)}
+.timeline-lane-row.is-current .timeline-lane-person strong{color:#238574}
+.timeline-lane-match{width:fit-content;padding:3px 6px;border-radius:999px;background:rgba(38,155,136,.12);color:#238574!important;font-size:8px!important;font-weight:750}
