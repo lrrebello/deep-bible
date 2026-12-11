@@ -285,8 +285,8 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "name": "Oseias",
     "role": "Profeta cujo cabeçalho menciona vários reis de Judá e Jeroboão II, de Israel.",
     "start_year": -750,
-    "end_year": -722,
-    "date_label": "c. 750–722 a.C.; reconstrução aproximada",
+    "end_year": -715,
+    "date_label": "c. 750–715 a.C.; moldura ampla e reconstrução aproximada",
     "precision": "approximate_disputed",
     "references": [
       "Oseias 1:1",
@@ -342,6 +342,19 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Isaías 36–39"
     ],
     "note": "As datas dependem da reconstrução das corregências com Acaz e dos sincronismos assírios."
+  },
+  {
+    "id": "zephaniah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Sofonias",
+    "role": "Profeta cujo cabeçalho situa sua atividade nos dias de Josias.",
+    "start_year": -640,
+    "end_year": -609,
+    "date_label": "Reinado de Josias, c. 640–609 a.C.; intervalo amplo",
+    "precision": "approximate_disputed",
+    "references": ["Sofonias 1:1"],
+    "note": "O cabeçalho fornece o reinado de referência, mas não a duração exata do ministério nem a data de cada oráculo."
   },
   {
     "id": "jeremiah",
@@ -469,6 +482,19 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Reis 2–13"
     ],
     "note": "Seu ciclo atravessa mais de um reinado. A duração exata do ministério não é fornecida."
+  },
+  {
+    "id": "ezekiel",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Ezequiel",
+    "role": "Profeta entre os deportados na Babilônia; suas visões são datadas por anos do exílio.",
+    "start_year": -593,
+    "end_year": -571,
+    "date_label": "c. 593–571 a.C.; datas internas do livro",
+    "precision": "approximate",
+    "references": ["Ezequiel 1:1–3","Ezequiel 8:1","Ezequiel 29:17","Ezequiel 40:1"],
+    "note": "O livro fornece datas relativas ao exílio de Joaquim e ao reinado de Nabucodonosor. A faixa resume os marcos datados preservados, não necessariamente o fim da vida do profeta."
   },
   {
     "id": "huldah",
