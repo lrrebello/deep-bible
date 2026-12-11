@@ -165,4 +165,4 @@ def test_parallel_timeline_spans_have_valid_categories_and_chronological_ranges(
     assert timeline["spans"]
     assert all(item["category"] in allowed for item in timeline["spans"])
     assert all(item["start_year"] < item["end_year"] for item in timeline["spans"])
-    assert {"samuel", "saul", "david", "solomon", "jeremiah"} <= {item["id"] for item in timeline["spans"]}
+    assert {"judge-cycles", "eli", "samuel", "saul", "david", "solomon", "jeremiah", "zephaniah", "ezekiel"} <= {item["id"] for item in timeline["spans"]}
