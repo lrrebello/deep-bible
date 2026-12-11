@@ -45,7 +45,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [globalTimeline, setGlobalTimeline] = useState<any>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
-  const [timelineView, setTimelineView] = useState<"detailed" | "compact">("detailed");
+  const [timelineView, setTimelineView] = useState<"detailed" | "compact">("compact");
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
@@ -128,8 +128,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             {!timelineLoading && !timelineError && globalTimeline && <>
               {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
               <div className="timeline-view-switch" role="group" aria-label="Modo de visualização da linha do tempo">
-                <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Detalhada</button>
-                <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Compacta</button>
+                <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
+                <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Resumida</button>
               </div>
               {timelineView === "compact" ? <>
                 <div className="compact-timeline">
@@ -154,6 +154,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   return <article className="compact-timeline-detail">
                     <div className="compact-timeline-detail-heading"><div><small>ACONTECIMENTO SELECIONADO</small><h4>{selected.title}</h4></div><button type="button" onClick={()=>setSelectedCompactEventId("")} aria-label="Fechar detalhes">×</button></div>
                     <p className="compact-timeline-detail-date">{selected.date_label}</p><p>{selected.description}</p>
+                    {selected.historical_context_note && <p>{selected.historical_context_note}</p>}
+                    {selected.historical_figures?.length>0 && <div className="timeline-historical-figures"><strong>Reis e profetas do período</strong><ul>{selected.historical_figures.map((figure:any,index:number)=><li key={index}><b>{figure.name}</b> — {figure.role} <small>{figure.references}</small></li>)}</ul></div>}
                     {selected.references?.length>0 && <small><strong>Referências bíblicas:</strong> {selected.references.join(" · ")}</small>}
                     {selected.sources?.length>0 && <small><strong>Base cronológica:</strong> {selected.sources.join(" · ")}</small>}
                     {selected.dating_explanation && <p>{selected.dating_explanation}</p>}
@@ -172,6 +174,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                       <div className="global-timeline-event-marker" aria-hidden="true"/>
                       <div className="global-timeline-event-content"><div className="global-timeline-event-meta"><time>{event.date_label}</time>{active && <span>RELACIONADO AO ESTUDO</span>}{event.precision==="disputed" || event.precision==="approximate_disputed" ? <em>DATA DISCUTIDA</em> : event.precision==="undated" ? <em>SEM DATA ABSOLUTA</em> : event.precision==="approximate" ? <em>APROXIMADA</em> : null}</div>
                         <h4>{event.title}</h4><p>{event.description}</p>
+                        {event.historical_context_note && <p>{event.historical_context_note}</p>}
+                        {event.historical_figures?.length>0 && <div className="timeline-historical-figures"><strong>Reis e profetas do período</strong><ul>{event.historical_figures.map((figure:any,index:number)=><li key={index}><b>{figure.name}</b> — {figure.role} <small>{figure.references}</small></li>)}</ul></div>}
                         {event.references?.length>0 && <small><strong>Referências bíblicas:</strong> {event.references.join(" · ")}</small>}
                         {event.sources?.length>0 && <small className="global-timeline-source"><strong>Base cronológica:</strong> {event.sources.join(" · ")}</small>}
                         {(event.chronology_steps?.length>0 || event.dating_explanation) && <details className="global-timeline-event-details">
