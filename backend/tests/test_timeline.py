@@ -40,6 +40,7 @@ def test_public_timeline_api_returns_global_history(client):
     assert payload["version"] == "1.3"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
+    assert any(span["id"] == "samuel" for span in payload["spans"])
 
 
 def test_timeline_highlights_joshua_entry_into_canaan():
