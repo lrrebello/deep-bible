@@ -1010,3 +1010,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-lane-row.other{--timeline-lane-color:#8061b5}
 .timeline-lane-row .timeline-lane-bar{background:var(--timeline-lane-color)}
 .timeline-lane-row .timeline-lane-bar.approximate_disputed{background:repeating-linear-gradient(90deg,var(--timeline-lane-color) 0,var(--timeline-lane-color) 8px,transparent 8px,transparent 12px)}
+
+.timeline-lane-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 10px 170px;color:var(--muted);font-size:9px}
+.timeline-lane-legend span{display:inline-flex;align-items:center;gap:6px}
+.timeline-lane-legend i{display:inline-block;width:24px;height:7px;border-radius:999px;background:#748d7b}
+.timeline-lane-legend-dashed{background:repeating-linear-gradient(90deg,#748d7b 0,#748d7b 6px,transparent 6px,transparent 10px)!important}
+@media(max-width:760px){.timeline-lane-legend{margin-left:0}}
