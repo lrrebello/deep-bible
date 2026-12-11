@@ -60,3 +60,30 @@ def test_exodus_event_explains_relative_chronology_of_moses():
     assert "Moisés em Midiã" in labels
     assert "Jornada de Israel pelo deserto" in labels
     assert any("430 anos" in step["duration"] for step in steps)
+
+
+
+def test_genesis_timeline_is_split_into_narrative_events():
+    timeline = get_global_timeline("Gênesis 1")
+    assert "origens-genesis" in timeline["highlighted_event_ids"]
+    assert "fall" not in timeline["highlighted_event_ids"]
+    genesis_events = {event["id"] for event in timeline["events"]}
+    assert {"fall", "cain-abel", "noah-flood", "babel", "patriarchs", "isaac", "jacob", "joseph-egypt"} <= genesis_events
+
+
+def test_timeline_highlights_jonah_and_his_eighth_century_context():
+    by_jonah = get_global_timeline("Jonas 3")
+    by_kings = get_global_timeline("2 Reis 14:25")
+    assert "jonah-jeroboam-ii" in by_jonah["highlighted_event_ids"]
+    assert "jonah-jeroboam-ii" in by_kings["highlighted_event_ids"]
+    event = next(item for item in EVENTS if item["id"] == "jonah-jeroboam-ii")
+    names = {figure["name"] for figure in event["historical_figures"]}
+    assert {"Jeroboão II", "Jonas, filho de Amitai", "Amós", "Oseias"} <= names
+    assert "não informa" in event["description"]
+
+
+def test_timeline_version_and_chronological_sequence():
+    timeline = get_global_timeline()
+    assert timeline["version"] == "1.1"
+    genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
+    assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel") < genesis_ids.index("patriarchs")
