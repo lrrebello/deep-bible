@@ -167,7 +167,7 @@ def test_parallel_timeline_spans_have_valid_categories_and_chronological_ranges(
     assert timeline["spans"]
     assert all(item["category"] in allowed for item in timeline["spans"])
     assert all(item["start_year"] < item["end_year"] for item in timeline["spans"])
-    assert {"judge-cycles", "eli", "samuel", "saul", "david", "solomon", "jeremiah", "zephaniah", "ezekiel"} <= {item["id"] for item in timeline["spans"]}
+    assert {"judge-cycles", "eli", "samuel", "saul", "david", "solomon", "jeremiah", "zephaniah", "ezekiel", "jonah", "michaiah"} <= {item["id"] for item in timeline["spans"]}
 
 
 
@@ -177,3 +177,13 @@ def test_timeline_highlights_people_and_reigns_from_passage_ranges():
     assert {"samuel", "saul", "david"} <= set(samuel["highlighted_span_ids"])
     assert {"jeremiah", "zedekiah"} <= set(jeremiah["highlighted_span_ids"])
     assert any(item["era_id"] == "reinos" for item in jeremiah["spans"] if item["id"] in jeremiah["highlighted_span_ids"])
+
+
+
+def test_jonah_span_is_a_reign_window_not_a_claim_about_ministry_duration():
+    timeline = get_global_timeline("Jonas 3")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    jonah = spans["jonah"]
+    assert "jonah" not in timeline["highlighted_span_ids"]
+    assert "jonah-jeroboam-ii" in timeline["highlighted_event_ids"]
+    assert "não significa que seu ministério durou todo o reinado" in jonah["note"]
