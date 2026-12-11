@@ -41,6 +41,7 @@ def test_public_timeline_api_returns_global_history(client):
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
+    assert "samuel" in payload["highlighted_span_ids"] or payload["highlighted_span_ids"] == []
 
 
 def test_timeline_highlights_joshua_entry_into_canaan():
@@ -167,3 +168,12 @@ def test_parallel_timeline_spans_have_valid_categories_and_chronological_ranges(
     assert all(item["category"] in allowed for item in timeline["spans"])
     assert all(item["start_year"] < item["end_year"] for item in timeline["spans"])
     assert {"judge-cycles", "eli", "samuel", "saul", "david", "solomon", "jeremiah", "zephaniah", "ezekiel"} <= {item["id"] for item in timeline["spans"]}
+
+
+
+def test_timeline_highlights_people_and_reigns_from_passage_ranges():
+    samuel = get_global_timeline("1 Samuel 16")
+    jeremiah = get_global_timeline("Jeremias 37")
+    assert {"samuel", "saul", "david"} <= set(samuel["highlighted_span_ids"])
+    assert {"jeremiah", "zedekiah"} <= set(jeremiah["highlighted_span_ids"])
+    assert any(item["era_id"] == "reinos" for item in jeremiah["spans"] if item["id"] in jeremiah["highlighted_span_ids"])
