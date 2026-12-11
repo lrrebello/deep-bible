@@ -104,6 +104,32 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "note": "O texto mostra Samuel atuando antes da monarquia, ungindo Saul e depois ungindo Davi enquanto Saul ainda reinava. As datas absolutas são estimativas; a sobreposição narrativa é explícita."
   },
   {
+    "id": "judge-cycles",
+    "era_id": "juizes",
+    "category": "other",
+    "name": "Ciclos dos juízes",
+    "role": "Lideranças regionais sucessivas antes da monarquia; não constituíram um governo central contínuo.",
+    "start_year": -1200,
+    "end_year": -1050,
+    "date_label": "c. 1200–1050 a.C.; cronologia e sobreposições discutidas",
+    "precision": "approximate_disputed",
+    "references": ["Juízes 2–16", "1 Samuel 1–7"],
+    "note": "A faixa representa o período literário e histórico amplo dos ciclos dos juízes. Débora, Gideão, Jefté, Sansão e outros pertencem a episódios e regiões diferentes; não devem ser interpretados como uma sucessão nacional perfeitamente linear."
+  },
+  {
+    "id": "eli",
+    "era_id": "juizes",
+    "category": "other",
+    "name": "Eli",
+    "role": "Sacerdote e juiz de Israel no período final anterior à monarquia.",
+    "start_year": -1100,
+    "end_year": -1050,
+    "date_label": "Final do período dos juízes; datação aproximada",
+    "precision": "approximate_disputed",
+    "references": ["1 Samuel 1–4"],
+    "note": "O texto o apresenta como sacerdote e juiz, mas não fornece datas absolutas para sua vida ou liderança."
+  },
+  {
     "id": "saul",
     "era_id": "juizes",
     "category": "rulers",
