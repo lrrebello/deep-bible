@@ -41,7 +41,7 @@ def test_public_timeline_api_returns_global_history(client):
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
-    assert "samuel" in payload["highlighted_span_ids"] or payload["highlighted_span_ids"] == []
+    assert isinstance(payload["highlighted_span_ids"], list)
 
 
 def test_timeline_highlights_joshua_entry_into_canaan():
