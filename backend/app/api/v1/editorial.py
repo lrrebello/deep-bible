@@ -372,7 +372,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     """),{"study":study_id,"idx":payload.scene_index,"title":str(scene.get("title","Cena"))[:250],"prompt":prompt,"file":filename,"url":url,"model":config["model_name"],"user":user["id"]}).scalar_one()
     _audit(db,user["id"],"study.image_generated","study_image",image_id,{"study_id":study_id,"scene_index":payload.scene_index})
     db.commit()
-    return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":model_name}
+    return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":config["model_name"]}
 
 @image_router.get("/studies/{study_id}")
 def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
