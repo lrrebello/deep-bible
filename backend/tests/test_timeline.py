@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.2"
+    assert payload["version"] == "1.3"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
 
@@ -84,7 +84,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.2"
+    assert timeline["version"] == "1.3"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel") < genesis_ids.index("patriarchs")
 
@@ -135,3 +135,34 @@ def test_hosea_ministry_is_not_mistaken_for_the_fall_of_samaria_itself():
     timeline = get_global_timeline("Oseias 10")
     assert "hosea-northern-kingdom" in timeline["highlighted_event_ids"]
     assert "samaria" not in timeline["highlighted_event_ids"]
+
+
+
+def test_parallel_timeline_layers_include_samuel_across_judges_and_monarchy():
+    timeline = get_global_timeline("1 Samuel 16")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert "judges" in timeline["highlighted_event_ids"] or "saul" in timeline["highlighted_event_ids"]
+    assert spans["samuel"]["era_id"] == "juizes"
+    assert spans["samuel"]["category"] == "prophets"
+    assert spans["samuel"]["start_year"] < spans["saul"]["start_year"]
+    assert spans["samuel"]["end_year"] == spans["saul"]["end_year"]
+    assert "1 Samuel 16:1–13" in spans["samuel"]["references"]
+
+
+def test_jeremiah_parallel_span_crosses_multiple_judah_reigns():
+    timeline = get_global_timeline("Jeremias 37")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    jeremiah = spans["jeremiah"]
+    assert jeremiah["start_year"] < spans["josiah"]["end_year"]
+    assert jeremiah["end_year"] == spans["zedekiah"]["end_year"]
+    assert {"jehoiakim", "jehoiachin", "zedekiah"} <= set(spans)
+    assert "Jeremias 37–44" in jeremiah["references"]
+
+
+def test_parallel_timeline_spans_have_valid_categories_and_chronological_ranges():
+    timeline = get_global_timeline()
+    allowed = {"rulers", "prophets", "empires", "other"}
+    assert timeline["spans"]
+    assert all(item["category"] in allowed for item in timeline["spans"])
+    assert all(item["start_year"] < item["end_year"] for item in timeline["spans"])
+    assert {"samuel", "saul", "david", "solomon", "jeremiah"} <= {item["id"] for item in timeline["spans"]}
