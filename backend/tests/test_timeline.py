@@ -184,6 +184,7 @@ def test_jonah_span_is_a_reign_window_not_a_claim_about_ministry_duration():
     timeline = get_global_timeline("Jonas 3")
     spans = {item["id"]: item for item in timeline["spans"]}
     jonah = spans["jonah"]
-    assert "jonah" not in timeline["highlighted_span_ids"]
+    assert "jonah" in timeline["highlighted_span_ids"]
     assert "jonah-jeroboam-ii" in timeline["highlighted_event_ids"]
+    assert "reconstrução contextual plausível" in jonah["note"]
     assert "não significa que seu ministério durou todo o reinado" in jonah["note"]
