@@ -1001,3 +1001,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .timeline-parallel-heading h4{font-size:14px}
  .timeline-parallel-heading>span{font-size:7px}
 }
+
+.timeline-no-spans{margin:12px 0;padding:12px 14px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:10px;line-height:1.6}
