@@ -170,7 +170,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
               </div>
               {timelineView === "compact" ? <>
-                <div className="compact-timeline">
+                {timelineCategories.events ? <div className="compact-timeline">
                   <div className="compact-timeline-track">
                     {(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
                       const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
