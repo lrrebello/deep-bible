@@ -944,6 +944,58 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
         52
       ]
     ]
+  },
+  {
+    "id": "jonah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Jonas, filho de Amitai",
+    "role": "Profeta mencionado em 2 Reis durante o reinado de Jeroboão II.",
+    "start_year": -793,
+    "end_year": -753,
+    "date_label": "Atuação atestada dentro do reinado de Jeroboão II (c. 793–753 a.C.); duração desconhecida",
+    "precision": "approximate_disputed",
+    "references": [
+      "2 Reis 14:23–29",
+      "2 Reis 14:25",
+      "Jonas 1–4"
+    ],
+    "note": "A barra representa apenas a janela do reinado em que 2 Reis 14:25 situa Jonas. Não significa que seu ministério durou todo o reinado nem que a missão a Nínive ocorreu em uma data específica.",
+    "ranges": [
+      [
+        "2 Reis",
+        14,
+        14
+      ]
+    ]
+  },
+  {
+    "id": "michaiah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Micaías, filho de Inlá",
+    "role": "Profeta que confronta Acabe e anuncia a derrota na campanha contra Ramote-Gileade.",
+    "start_year": -874,
+    "end_year": -853,
+    "date_label": "Episódio situado no reinado de Acabe; duração do ministério desconhecida",
+    "precision": "approximate_disputed",
+    "references": [
+      "1 Reis 22:1–28",
+      "2 Crônicas 18"
+    ],
+    "note": "A faixa indica somente a janela do reinado de Acabe na qual o episódio é narrado; não afirma que o ministério de Micaías durou todo esse período.",
+    "ranges": [
+      [
+        "1 Reis",
+        22,
+        22
+      ],
+      [
+        "2 Crônicas",
+        18,
+        18
+      ]
+    ]
   }
 ]
 
