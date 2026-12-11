@@ -155,6 +155,10 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             break
         except Exception as exc:
             last_error = exc
+            logger.warning(
+                "Falha na geração do estudo com o provedor %s / modelo %s: %s",
+                candidate["provider_slug"], candidate["model_name"], str(exc)[:1200],
+            )
     if provider is None:
         raise HTTPException(status_code=502, detail=f"Nenhum provedor de IA ativo conseguiu concluir a solicitação. Último erro: {str(last_error)[:1200]}") from last_error
 
