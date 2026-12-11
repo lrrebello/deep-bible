@@ -158,6 +158,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
               {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar as faixas paralelas de governantes, profetas e outras figuras.</p>}
               {activeEraSpans.length > 0 && <section className="timeline-parallel-lanes" aria-label="Faixas paralelas de pessoas e governos">
                 <div className="timeline-parallel-heading"><div><h4>Quem estava atuando neste período?</h4><p>{activeTimelineEra?.title ?? "Período selecionado"} · faixas aproximadas de atuação e governo</p></div><span>CAMADAS PARALELAS</span></div>
+                <div className="timeline-lane-legend"><span><i className="timeline-lane-legend-solid"/>Faixa de período aproximado</span><span><i className="timeline-lane-legend-dashed"/>Reconstrução discutida</span></div>
                 <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
                 {activeEraSpans.map((span: any) => <article className={"timeline-lane-row " + span.category} key={span.id}>
                   <div className="timeline-lane-person"><strong>{span.name}</strong><small>{span.role}</small></div>
@@ -228,7 +229,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     </article>;
                   })}</div>
                 </details>;
-              })}</div>}
+              })}</div> : <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para consultar a cronologia completa.</p>}
               <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
             </>}
           </section>}
