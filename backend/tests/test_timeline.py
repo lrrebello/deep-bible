@@ -95,6 +95,7 @@ def test_timeline_connects_kings_chronicles_and_prophets_to_shared_periods():
         "1 Reis 18": "omri-ahab-elijah",
         "Amós 1": "jonah-jeroboam-ii",
         "Oseias 1": "jonah-jeroboam-ii",
+        "Oseias 10": "hosea-northern-kingdom",
         "Isaías 7": "ahaz-isaiah-crisis",
         "2 Crônicas 28": "ahaz-isaiah-crisis",
         "2 Crônicas 18": "omri-ahab-elijah",
@@ -127,3 +128,10 @@ def test_shared_timeline_marks_synchronisms_and_limits():
         by_id["omri-ahab-elijah"], hezekiah, josiah,
         by_id["judah-exile-prophets"], persian
     ))
+
+
+
+def test_hosea_ministry_is_not_mistaken_for_the_fall_of_samaria_itself():
+    timeline = get_global_timeline("Oseias 10")
+    assert "hosea-northern-kingdom" in timeline["highlighted_event_ids"]
+    assert "samaria" not in timeline["highlighted_event_ids"]
