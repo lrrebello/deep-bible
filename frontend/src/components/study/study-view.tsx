@@ -92,11 +92,12 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const mindMap = useMemo(() => buildMindMap(study), [study]);
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
+  const highlightedTimelineSpanIds = new Set<string>(globalTimeline?.highlighted_span_ids ?? []);
   const timelineEvents = globalTimeline?.events ?? [];
   const visibleTimelineEvents = timelineCategories.events ? timelineEvents : [];
   const timelineSpans = globalTimeline?.spans ?? [];
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
-  const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
+  const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id ?? timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id;
   const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
@@ -160,8 +161,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 <div className="timeline-parallel-heading"><div><h4>Quem estava atuando neste período?</h4><p>{activeTimelineEra?.title ?? "Período selecionado"} · faixas aproximadas de atuação e governo</p></div><span>CAMADAS PARALELAS</span></div>
                 <div className="timeline-lane-legend"><span><i className="timeline-lane-legend-solid"/>Faixa de período aproximado</span><span><i className="timeline-lane-legend-dashed"/>Reconstrução discutida</span></div>
                 <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
-                {activeEraSpans.map((span: any) => <article className={"timeline-lane-row " + span.category} key={span.id}>
-                  <div className="timeline-lane-person"><strong>{span.name}</strong><small>{span.role}</small></div>
+                {activeEraSpans.map((span: any) => <article className={"timeline-lane-row " + span.category + (highlightedTimelineSpanIds.has(span.id) ? " is-current" : "")} key={span.id}>
+                  <div className="timeline-lane-person"><strong>{span.name}</strong>{highlightedTimelineSpanIds.has(span.id) && <small className="timeline-lane-match">Relacionado à passagem</small>}<small>{span.role}</small></div>
                   <div className="timeline-lane-track" aria-label={span.name + ": " + span.date_label}>
                     <span className={"timeline-lane-bar " + span.precision} style={{left: ((span.start_year - timelineMinYear) / timelineYearRange * 100) + "%", width: (Math.max(1.8, (span.end_year - span.start_year) / timelineYearRange * 100)) + "%"}} />
                   </div>
