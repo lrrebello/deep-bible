@@ -96,8 +96,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const visibleTimelineEvents = timelineCategories.events ? timelineEvents : [];
   const timelineSpans = globalTimeline?.spans ?? [];
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
-  const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id) && erasWithSpans.has(event.era_id))?.era_id;
-  const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? timelineSpans[0]?.era_id ?? "") : timelineEraFilter;
+  const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
+  const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const activeEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId && timelineCategories[span.category as keyof typeof timelineCategories]).sort((a: any, b: any) => a.start_year - b.start_year);
   const activeEraEvents = timelineEvents.filter((event: any) => event.era_id === activeTimelineEraId && Number.isFinite(event.year));
@@ -153,6 +153,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 </div>
                 <label className="timeline-era-select"><span>Período em foco</span><select value={timelineEraFilter} onChange={(event) => setTimelineEraFilter(event.target.value)}><option value="auto">Automático — relacionado ao estudo</option>{(globalTimeline.eras ?? []).filter((era: any) => erasWithSpans.has(era.id)).map((era: any) => <option key={era.id} value={era.id}>{era.title}</option>)}</select></label>
               </div>
+              {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há faixas de pessoas e governos catalogadas para este período. A linha de acontecimentos continua disponível e essa camada será ampliada gradualmente.</p>}
+              {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar as faixas paralelas de governantes, profetas e outras figuras.</p>}
               {activeEraSpans.length > 0 && <section className="timeline-parallel-lanes" aria-label="Faixas paralelas de pessoas e governos">
                 <div className="timeline-parallel-heading"><div><h4>Quem estava atuando neste período?</h4><p>{activeTimelineEra?.title ?? "Período selecionado"} · faixas aproximadas de atuação e governo</p></div><span>CAMADAS PARALELAS</span></div>
                 <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
