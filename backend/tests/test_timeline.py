@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.1"
+    assert payload["version"] == "1.2"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
 
@@ -87,3 +87,39 @@ def test_timeline_version_and_chronological_sequence():
     assert timeline["version"] == "1.1"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel") < genesis_ids.index("patriarchs")
+
+
+
+def test_timeline_connects_kings_chronicles_and_prophets_to_shared_periods():
+    cases = {
+        "1 Reis 18": "omri-ahab-elijah",
+        "2 Crônicas 18": "omri-ahab-elijah",
+        "2 Reis 19": "hezekiah-isaiah-micah",
+        "Isaías 37": "hezekiah-isaiah-micah",
+        "Miqueias 1": "hezekiah-isaiah-micah",
+        "2 Crônicas 34": "josiah-jeremiah-zephaniah",
+        "Jeremias 1": "josiah-jeremiah-zephaniah",
+        "Sofonias 1": "josiah-jeremiah-zephaniah",
+        "Ezequiel 1": "judah-exile-prophets",
+        "2 Crônicas 36": "judah-exile-prophets",
+        "Ageu 1": "darius-haggai-zechariah",
+        "Esdras 5": "darius-haggai-zechariah",
+        "Zacarias 1": "darius-haggai-zechariah",
+    }
+    for passage, event_id in cases.items():
+        timeline = get_global_timeline(passage)
+        assert event_id in timeline["highlighted_event_ids"], passage
+
+
+def test_shared_timeline_marks_synchronisms_and_limits():
+    by_id = {event["id"]: event for event in EVENTS}
+    hezekiah = by_id["hezekiah-isaiah-micah"]
+    josiah = by_id["josiah-jeremiah-zephaniah"]
+    persian = by_id["darius-haggai-zechariah"]
+    assert "não significa" in hezekiah["description"]
+    assert "décimo terceiro ano" in josiah["historical_context_note"]
+    assert "datas internas explícitas" in persian["historical_context_note"]
+    assert all(event.get("historical_figures") for event in (
+        by_id["omri-ahab-elijah"], hezekiah, josiah,
+        by_id["judah-exile-prophets"], persian
+    ))
