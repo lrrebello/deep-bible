@@ -47,6 +47,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [timelineError, setTimelineError] = useState("");
   const [timelineView, setTimelineView] = useState<"detailed" | "compact">("compact");
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
+  const [timelineEraFilter, setTimelineEraFilter] = useState("auto");
+  const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: false });
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
@@ -91,6 +93,19 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const mindMap = useMemo(() => buildMindMap(study), [study]);
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
   const timelineEvents = globalTimeline?.events ?? [];
+  const visibleTimelineEvents = timelineCategories.events ? timelineEvents : [];
+  const timelineSpans = globalTimeline?.spans ?? [];
+  const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
+  const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id) && erasWithSpans.has(event.era_id))?.era_id;
+  const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? timelineSpans[0]?.era_id ?? "") : timelineEraFilter;
+  const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
+  const activeEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId && timelineCategories[span.category as keyof typeof timelineCategories]);
+  const activeEraEvents = timelineEvents.filter((event: any) => event.era_id === activeTimelineEraId && Number.isFinite(event.year));
+  const timelineYears = [...activeEraSpans.flatMap((span: any) => [span.start_year, span.end_year]), ...activeEraEvents.map((event: any) => event.year)].filter((year: any) => Number.isFinite(year));
+  const timelineMinYear = timelineYears.length ? Math.min(...timelineYears) : 0;
+  const timelineMaxYear = timelineYears.length ? Math.max(...timelineYears) : 1;
+  const timelineYearRange = Math.max(1, timelineMaxYear - timelineMinYear);
+  const formatTimelineYear = (year: number) => year < 0 ? `${Math.abs(year)} a.C.` : `${year} d.C.`;
   const geography = visualizations.geography;
   async function submitStudyForReview() {
     if (!result?.study_id) return;
@@ -127,6 +142,29 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             {timelineError && <p className="notice">{timelineError}</p>}
             {!timelineLoading && !timelineError && globalTimeline && <>
               {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
+              <div className="timeline-layer-controls">
+                <div className="timeline-layer-controls-heading"><strong>Camadas da linha do tempo</strong><small>Escolha quais grupos históricos deseja comparar.</small></div>
+                <div className="timeline-layer-filters">
+                  <label className="timeline-layer-filter rulers"><input type="checkbox" checked={timelineCategories.rulers} onChange={(event) => setTimelineCategories((current) => ({...current, rulers: event.target.checked}))}/><span>Governantes</span></label>
+                  <label className="timeline-layer-filter prophets"><input type="checkbox" checked={timelineCategories.prophets} onChange={(event) => setTimelineCategories((current) => ({...current, prophets: event.target.checked}))}/><span>Profetas e profetisas</span></label>
+                  <label className="timeline-layer-filter events"><input type="checkbox" checked={timelineCategories.events} onChange={(event) => setTimelineCategories((current) => ({...current, events: event.target.checked}))}/><span>Acontecimentos</span></label>
+                  <label className="timeline-layer-filter empires"><input type="checkbox" checked={timelineCategories.empires} onChange={(event) => setTimelineCategories((current) => ({...current, empires: event.target.checked}))}/><span>Impérios e povos</span></label>
+                  <label className="timeline-layer-filter other"><input type="checkbox" checked={timelineCategories.other} onChange={(event) => setTimelineCategories((current) => ({...current, other: event.target.checked}))}/><span>Outras figuras</span></label>
+                </div>
+                <label className="timeline-era-select"><span>Período em foco</span><select value={timelineEraFilter} onChange={(event) => setTimelineEraFilter(event.target.value)}><option value="auto">Automático — relacionado ao estudo</option>{(globalTimeline.eras ?? []).filter((era: any) => erasWithSpans.has(era.id)).map((era: any) => <option key={era.id} value={era.id}>{era.title}</option>)}</select></label>
+              </div>
+              {activeEraSpans.length > 0 && <section className="timeline-parallel-lanes" aria-label="Faixas paralelas de pessoas e governos">
+                <div className="timeline-parallel-heading"><div><h4>Quem estava atuando neste período?</h4><p>{activeTimelineEra?.title ?? "Período selecionado"} · faixas aproximadas de atuação e governo</p></div><span>CAMADAS PARALELAS</span></div>
+                <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
+                {activeEraSpans.map((span: any) => <article className={"timeline-lane-row " + span.category} key={span.id}>
+                  <div className="timeline-lane-person"><strong>{span.name}</strong><small>{span.role}</small></div>
+                  <div className="timeline-lane-track" aria-label={span.name + ": " + span.date_label}>
+                    <span className="timeline-lane-bar" style={{left: ((span.start_year - timelineMinYear) / timelineYearRange * 100) + "%", width: (Math.max(1.8, (span.end_year - span.start_year) / timelineYearRange * 100)) + "%"}} />
+                  </div>
+                  <div className="timeline-lane-details"><span>{span.date_label}</span><details><summary>Referências e contexto</summary><p>{span.note}</p><small>{span.references.join(" · ")}</small></details></div>
+                </article>)}
+                <p className="timeline-lane-caveat">As faixas representam períodos aproximados ou intervalos documentados no texto. Elas não afirmam que todas as pessoas atuaram continuamente durante cada ano indicado.</p>
+              </section>}
               <div className="timeline-view-switch" role="group" aria-label="Modo de visualização da linha do tempo">
                 <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Resumida</button>
                 <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
@@ -135,7 +173,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 <div className="compact-timeline">
                   <div className="compact-timeline-track">
                     {(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
-                      const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
+                      const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
                       if (!events.length) return null;
                       return events.map((event:any,eventIndex:number) => {
                         const active=highlightedTimelineIds.has(event.id);
@@ -147,9 +185,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                       });
                     })}
                   </div>
-                </div>
+                </div> : <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para exibir os marcos bíblicos.</p>}
                 {(() => {
-                  const selected=timelineEvents.find((event:any)=>event.id===selectedCompactEventId);
+                  const selected=visibleTimelineEvents.find((event:any)=>event.id===selectedCompactEventId);
                   if (!selected) return <p className="compact-timeline-hint">Selecione um acontecimento na linha para consultar sua descrição, referências e estimativas.</p>;
                   return <article className="compact-timeline-detail">
                     <div className="compact-timeline-detail-heading"><div><small>ACONTECIMENTO SELECIONADO</small><h4>{selected.title}</h4></div><button type="button" onClick={()=>setSelectedCompactEventId("")} aria-label="Fechar detalhes">×</button></div>
@@ -163,7 +201,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   </article>;
                 })()}
               </> : <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
-                const events=timelineEvents.filter((event:any)=>event.era_id===era.id);
+                const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
                 const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
                 return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
                   <summary><span className="global-timeline-era-number">{String(eraIndex+1).padStart(2,"0")}</span><span className="global-timeline-era-title"><strong>{era.title}</strong><small>{era.period}</small></span><span className="global-timeline-era-count">{events.length} marcos</span></summary>
