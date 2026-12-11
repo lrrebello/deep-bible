@@ -48,7 +48,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [timelineView, setTimelineView] = useState<"detailed" | "compact">("compact");
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   const [timelineEraFilter, setTimelineEraFilter] = useState("auto");
-  const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: false });
+  const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
