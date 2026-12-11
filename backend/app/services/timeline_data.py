@@ -84,6 +84,419 @@ EVENTS: list[dict[str, Any]] = [
 {"id":"vatican-ii","era_id":"contemporanea","order":380,"title":"Concílio Vaticano II","year":1962,"date_label":"1962–1965 d.C.","precision":"well_attested","description":"Concílio que promoveu mudanças importantes na Igreja Católica Romana e em suas relações com o mundo e outras tradições cristãs.","references":[],"ranges":[],"sources":["Christian History Institute, Important Events in Church History."]}
 ]
 
+TIMELINE_SPANS: list[dict[str, Any]] = [
+  {
+    "id": "samuel",
+    "era_id": "juizes",
+    "category": "prophets",
+    "name": "Samuel",
+    "role": "Profeta, juiz e líder de Israel; sua atuação atravessa a transição para a monarquia.",
+    "start_year": -1100,
+    "end_year": -1010,
+    "date_label": "c. 1100–1010 a.C.; período aproximado",
+    "precision": "approximate",
+    "references": [
+      "1 Samuel 3:19–21",
+      "1 Samuel 7:15–17",
+      "1 Samuel 8–16",
+      "1 Samuel 25:1"
+    ],
+    "note": "O texto mostra Samuel atuando antes da monarquia, ungindo Saul e depois ungindo Davi enquanto Saul ainda reinava. As datas absolutas são estimativas; a sobreposição narrativa é explícita."
+  },
+  {
+    "id": "saul",
+    "era_id": "juizes",
+    "category": "rulers",
+    "name": "Saul",
+    "role": "Primeiro rei de Israel.",
+    "start_year": -1050,
+    "end_year": -1010,
+    "date_label": "c. 1050–1010 a.C.; datas aproximadas",
+    "precision": "approximate",
+    "references": [
+      "1 Samuel 8–31"
+    ],
+    "note": "Cronologia tradicional aproximada. Samuel atua durante a ascensão e o reinado de Saul."
+  },
+  {
+    "id": "david",
+    "era_id": "juizes",
+    "category": "rulers",
+    "name": "Davi",
+    "role": "Rei de Judá e depois de todo Israel.",
+    "start_year": -1010,
+    "end_year": -970,
+    "date_label": "c. 1010–970 a.C.; datas aproximadas",
+    "precision": "approximate",
+    "references": [
+      "1 Samuel 16–31",
+      "2 Samuel 1–24",
+      "1 Crônicas 11–29"
+    ],
+    "note": "Davi é ungido por Samuel ainda durante o reinado de Saul; seu reinado começa depois da morte de Saul."
+  },
+  {
+    "id": "solomon",
+    "era_id": "juizes",
+    "category": "rulers",
+    "name": "Salomão",
+    "role": "Rei de Israel; construção do primeiro templo.",
+    "start_year": -970,
+    "end_year": -930,
+    "date_label": "c. 970–930 a.C.; datas aproximadas",
+    "precision": "approximate",
+    "references": [
+      "1 Reis 1–11",
+      "2 Crônicas 1–9"
+    ],
+    "note": "A sucessão e os anos de reinado são apresentados conforme cronologias históricas aproximadas."
+  },
+  {
+    "id": "nathan",
+    "era_id": "juizes",
+    "category": "prophets",
+    "name": "Natã",
+    "role": "Profeta ligado à corte de Davi e à sucessão de Salomão.",
+    "start_year": -1000,
+    "end_year": -970,
+    "date_label": "Durante o reinado de Davi e a transição para Salomão",
+    "precision": "approximate_disputed",
+    "references": [
+      "2 Samuel 7",
+      "2 Samuel 12",
+      "1 Reis 1"
+    ],
+    "note": "A faixa indica o contexto narrativo conhecido, não uma duração exata do ministério."
+  },
+  {
+    "id": "gad",
+    "era_id": "juizes",
+    "category": "prophets",
+    "name": "Gade",
+    "role": "Profeta e vidente associado a Davi.",
+    "start_year": -1000,
+    "end_year": -970,
+    "date_label": "Durante o período de Davi; duração não especificada",
+    "precision": "approximate_disputed",
+    "references": [
+      "1 Samuel 22:5",
+      "2 Samuel 24:11–19",
+      "1 Crônicas 21:9–19"
+    ],
+    "note": "A Bíblia o associa a episódios do período de Davi, mas não fornece datas de início e fim de seu ministério."
+  },
+  {
+    "id": "ahijah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Aías, o silonita",
+    "role": "Profeta nos primeiros anos da divisão do reino.",
+    "start_year": -931,
+    "end_year": -900,
+    "date_label": "Final do século X e início do século IX a.C.; aproximado",
+    "precision": "approximate_disputed",
+    "references": [
+      "1 Reis 11:29–39",
+      "1 Reis 14:1–18"
+    ],
+    "note": "Os episódios são situados no contexto de Jeroboão I; a duração completa do ministério não é informada."
+  },
+  {
+    "id": "jeroboam-ii",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Jeroboão II",
+    "role": "Rei de Israel do Norte.",
+    "start_year": -793,
+    "end_year": -753,
+    "date_label": "c. 793–753 a.C.; corregências e sincronismos discutidos",
+    "precision": "approximate_disputed",
+    "references": [
+      "2 Reis 14:23–29",
+      "Amós 1:1",
+      "Oseias 1:1"
+    ],
+    "note": "As datas variam conforme a reconstrução das corregências e dos sincronismos entre Israel e Judá."
+  },
+  {
+    "id": "uzziah",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Uzias (Azarias)",
+    "role": "Rei de Judá.",
+    "start_year": -792,
+    "end_year": -740,
+    "date_label": "c. 792–740 a.C.; cronologia aproximada",
+    "precision": "approximate_disputed",
+    "references": [
+      "2 Reis 15:1–7",
+      "2 Crônicas 26",
+      "Amós 1:1",
+      "Oseias 1:1",
+      "Isaías 1:1"
+    ],
+    "note": "Os cabeçalhos de Amós, Oseias e Isaías o usam como referência cronológica; não implicam que todos os textos desses livros tenham sido pronunciados durante todo o reinado."
+  },
+  {
+    "id": "amos",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Amós",
+    "role": "Profeta cujo cabeçalho situa sua atividade nos dias de Uzias e Jeroboão II.",
+    "start_year": -760,
+    "end_year": -750,
+    "date_label": "Século VIII a.C.; período aproximado",
+    "precision": "approximate_disputed",
+    "references": [
+      "Amós 1:1"
+    ],
+    "note": "O cabeçalho fornece sincronismo com dois reis, mas não datas exatas para cada oráculo."
+  },
+  {
+    "id": "hosea",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Oseias",
+    "role": "Profeta cujo cabeçalho menciona vários reis de Judá e Jeroboão II, de Israel.",
+    "start_year": -750,
+    "end_year": -722,
+    "date_label": "c. 750–722 a.C.; reconstrução aproximada",
+    "precision": "approximate_disputed",
+    "references": [
+      "Oseias 1:1",
+      "2 Reis 14–17"
+    ],
+    "note": "A faixa representa a moldura ampla do livro e não afirma que todos os capítulos foram pronunciados imediatamente antes da queda de Samaria."
+  },
+  {
+    "id": "isaiah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Isaías",
+    "role": "Profeta cujo cabeçalho menciona Uzias, Jotão, Acaz e Ezequias.",
+    "start_year": -740,
+    "end_year": -680,
+    "date_label": "Final do século VIII e início do século VII a.C.; aproximado",
+    "precision": "approximate_disputed",
+    "references": [
+      "Isaías 1:1",
+      "Isaías 6",
+      "Isaías 36–39"
+    ],
+    "note": "O cabeçalho situa o ministério em vários reinados. A extensão e a organização histórica de diferentes blocos do livro exigem cuidado."
+  },
+  {
+    "id": "micah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Miqueias",
+    "role": "Profeta nos dias de Jotão, Acaz e Ezequias.",
+    "start_year": -735,
+    "end_year": -700,
+    "date_label": "Século VIII a.C.; aproximado",
+    "precision": "approximate_disputed",
+    "references": [
+      "Miqueias 1:1"
+    ],
+    "note": "O cabeçalho fornece os reinados de referência, mas não a duração exata de cada etapa do ministério."
+  },
+  {
+    "id": "hezekiah",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Ezequias",
+    "role": "Rei de Judá; reformas e crise assíria.",
+    "start_year": -715,
+    "end_year": -686,
+    "date_label": "c. 715–686 a.C.; corregências debatidas",
+    "precision": "approximate_disputed",
+    "references": [
+      "2 Reis 18–20",
+      "2 Crônicas 29–32",
+      "Isaías 36–39"
+    ],
+    "note": "As datas dependem da reconstrução das corregências com Acaz e dos sincronismos assírios."
+  },
+  {
+    "id": "jeremiah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Jeremias",
+    "role": "Profeta chamado no reinado de Josias; atravessou os reinados finais de Judá e a queda de Jerusalém.",
+    "start_year": -627,
+    "end_year": -586,
+    "date_label": "A partir de c. 627 a.C. até a queda de Jerusalém em 586/587 a.C.; atividade posterior também narrada",
+    "precision": "approximate_disputed",
+    "references": [
+      "Jeremias 1:1–3",
+      "Jeremias 22",
+      "Jeremias 24",
+      "Jeremias 27–29",
+      "Jeremias 37–44",
+      "Jeremias 52"
+    ],
+    "note": "Jeremias 1:2 situa o chamado no décimo terceiro ano de Josias. O livro acompanha episódios nos reinados de Josias, Jeoaquim, Joaquim e Zedequias, além de acontecimentos depois da queda. A faixa não pretende datar o fim da vida do profeta."
+  },
+  {
+    "id": "josiah",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Josias",
+    "role": "Rei de Judá associado às reformas religiosas.",
+    "start_year": -640,
+    "end_year": -609,
+    "date_label": "c. 640–609 a.C.",
+    "precision": "approximate",
+    "references": [
+      "2 Reis 22–23",
+      "2 Crônicas 34–35",
+      "Jeremias 1:1–3",
+      "Sofonias 1:1"
+    ],
+    "note": "Jeremias situa seu chamado no décimo terceiro ano de Josias; Sofonias também situa seu ministério nesse reinado."
+  },
+  {
+    "id": "jehoiakim",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Jeoaquim",
+    "role": "Rei de Judá durante a pressão babilônica.",
+    "start_year": -609,
+    "end_year": -598,
+    "date_label": "c. 609–598 a.C.",
+    "precision": "approximate",
+    "references": [
+      "2 Reis 23:34–24:7",
+      "2 Crônicas 36:4–8",
+      "Jeremias 22:18–19",
+      "Jeremias 25–26",
+      "Jeremias 36"
+    ],
+    "note": "Jeremias registra confrontos e mensagens durante seu reinado."
+  },
+  {
+    "id": "jehoiachin",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Joaquim (Jeconias)",
+    "role": "Rei de Judá deportado para a Babilônia.",
+    "start_year": -598,
+    "end_year": -597,
+    "date_label": "597 a.C.; reinado breve",
+    "precision": "well_attested",
+    "references": [
+      "2 Reis 24:8–17",
+      "2 Crônicas 36:9–10",
+      "Jeremias 24",
+      "Jeremias 29:1–2"
+    ],
+    "note": "A deportação de Joaquim é um marco cronológico importante para Jeremias e Ezequiel."
+  },
+  {
+    "id": "zedekiah",
+    "era_id": "reinos",
+    "category": "rulers",
+    "name": "Zedequias",
+    "role": "Último rei de Judá antes da queda de Jerusalém.",
+    "start_year": -597,
+    "end_year": -586,
+    "date_label": "597–586/587 a.C.",
+    "precision": "well_attested",
+    "references": [
+      "2 Reis 24:17–25:7",
+      "Jeremias 21",
+      "Jeremias 27–29",
+      "Jeremias 32",
+      "Jeremias 34",
+      "Jeremias 37–39",
+      "Jeremias 52"
+    ],
+    "note": "Jeremias atuou durante esse reinado; a queda de Jerusalém encerra a monarquia em Judá."
+  },
+  {
+    "id": "elijah",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Elias",
+    "role": "Profeta durante os reinados de Acabe e Acazias, em Israel.",
+    "start_year": -875,
+    "end_year": -850,
+    "date_label": "Século IX a.C.; período aproximado",
+    "precision": "approximate_disputed",
+    "references": [
+      "1 Reis 17–22",
+      "2 Reis 1–2"
+    ],
+    "note": "A cronologia é reconstruída a partir dos reinados e da sequência narrativa; não há datas absolutas para cada episódio."
+  },
+  {
+    "id": "elisha",
+    "era_id": "reinos",
+    "category": "prophets",
+    "name": "Eliseu",
+    "role": "Profeta que sucede Elias e atua durante vários reinados de Israel.",
+    "start_year": -850,
+    "end_year": -800,
+    "date_label": "Século IX a.C.; período aproximado",
+    "precision": "approximate_disputed",
+    "references": [
+      "2 Reis 2–13"
+    ],
+    "note": "Seu ciclo atravessa mais de um reinado. A duração exata do ministério não é fornecida."
+  },
+  {
+    "id": "huldah",
+    "era_id": "reinos",
+    "category": "other",
+    "name": "Hulda",
+    "role": "Profetisa consultada durante as reformas de Josias.",
+    "start_year": -640,
+    "end_year": -609,
+    "date_label": "Reinado de Josias; período aproximado",
+    "precision": "approximate",
+    "references": [
+      "2 Reis 22:14–20",
+      "2 Crônicas 34:22–28"
+    ],
+    "note": "O texto registra sua atuação em um episódio específico, não a duração completa de sua vida ou ministério."
+  },
+  {
+    "id": "assyria",
+    "era_id": "reinos",
+    "category": "empires",
+    "name": "Império Neoassírio",
+    "role": "Potência imperial que dominou o Levante e conquistou Samaria.",
+    "start_year": -911,
+    "end_year": -609,
+    "date_label": "c. 911–609 a.C.",
+    "precision": "approximate",
+    "references": [
+      "2 Reis 15–19",
+      "2 Reis 17"
+    ],
+    "note": "Faixa ampla do império; a relação com cada reino local variou ao longo do período."
+  },
+  {
+    "id": "babylon",
+    "era_id": "reinos",
+    "category": "empires",
+    "name": "Império Neobabilônico",
+    "role": "Potência que deportou grupos de Judá e destruiu Jerusalém.",
+    "start_year": -626,
+    "end_year": -539,
+    "date_label": "c. 626–539 a.C.",
+    "precision": "approximate",
+    "references": [
+      "2 Reis 24–25",
+      "2 Crônicas 36",
+      "Jeremias 25",
+      "Jeremias 39",
+      "Jeremias 52"
+    ],
+    "note": "A ascensão babilônica antecede a queda de Jerusalém; as deportações ocorreram em etapas distintas."
+  }
+]
+
 ALIASES = {
 "genesis":["genesis","gn"],"exodo":["exodo","ex"],"levitico":["levitico","lv"],"numeros":["numeros","nm"],"deuteronomio":["deuteronomio","dt"],
 "josue":["josue"],"juizes":["juizes","jz"],"rute":["rute","rt"],"1 samuel":["1 samuel","i samuel","1sm"],"2 samuel":["2 samuel","ii samuel","2sm"],"1 reis":["1 reis","i reis","1rs"],"2 reis":["2 reis","ii reis","2rs"],
@@ -112,5 +525,5 @@ def get_global_timeline(passage_label: str | None = None):
                 if norm(ref[0]) == book and (chapter is None or ref[1] <= chapter <= ref[2]):
                     highlighted.append(event["id"]); break
             if event["id"] in highlighted: break
-    return {"version":"1.2","eras":ERAS,"events":events,"highlighted_event_ids":highlighted,"passage_label":passage_label,
+    return {"version":"1.3","eras":ERAS,"events":events,"spans":TIMELINE_SPANS,"highlighted_event_ids":highlighted,"passage_label":passage_label,
     "dating_note":"A cronologia prioriza a sequência dos acontecimentos e seu contexto. Idades e durações são apresentadas com suas referências bíblicas; estimativas de calendário aparecem como possibilidades condicionais, não como datas definitivas. Quando duas reconstruções são relevantes, a linha do tempo explica como cada uma altera a estimativa."}
