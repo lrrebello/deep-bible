@@ -126,7 +126,25 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", audiences: selectedAudiences, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
       const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Não foi possível gerar o estudo.");
+      if (!response.ok) {
+        const detail = data?.detail;
+        if (detail && typeof detail === "object") {
+          const message = typeof detail.message === "string" ? detail.message : "Não foi possível gerar o estudo.";
+          const reasons = Array.isArray(detail.errors)
+            ? detail.errors.map((item: any) => {
+                const audience = item?.audience_age_group ? `[${item.audience_age_group}]` : "";
+                const reason = typeof item?.detail === "string"
+                  ? item.detail
+                  : typeof item?.detail?.message === "string"
+                    ? item.detail.message
+                    : JSON.stringify(item?.detail ?? item);
+                return `${audience} ${reason}`.trim();
+              }).filter(Boolean)
+            : [];
+          throw new Error([message, ...reasons].join("\\n"));
+        }
+        throw new Error(typeof detail === "string" ? detail : "Não foi possível gerar o estudo.");
+      }
       if (!data.studies?.length) throw new Error("Nenhuma modalidade foi gerada.");
       setGeneratedStudy(data);
       onStudyGenerated?.(data);
