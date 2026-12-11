@@ -162,7 +162,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 {activeEraSpans.map((span: any) => <article className={"timeline-lane-row " + span.category} key={span.id}>
                   <div className="timeline-lane-person"><strong>{span.name}</strong><small>{span.role}</small></div>
                   <div className="timeline-lane-track" aria-label={span.name + ": " + span.date_label}>
-                    <span className="timeline-lane-bar" style={{left: ((span.start_year - timelineMinYear) / timelineYearRange * 100) + "%", width: (Math.max(1.8, (span.end_year - span.start_year) / timelineYearRange * 100)) + "%"}} />
+                    <span className={"timeline-lane-bar " + span.precision} style={{left: ((span.start_year - timelineMinYear) / timelineYearRange * 100) + "%", width: (Math.max(1.8, (span.end_year - span.start_year) / timelineYearRange * 100)) + "%"}} />
                   </div>
                   <div className="timeline-lane-details"><span>{span.date_label}</span><details><summary>Referências e contexto</summary><p>{span.note}</p><small>{span.references.join(" · ")}</small></details></div>
                 </article>)}
