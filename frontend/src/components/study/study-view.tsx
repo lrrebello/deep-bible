@@ -99,9 +99,10 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
   const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
-  const activeEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId && timelineCategories[span.category as keyof typeof timelineCategories]).sort((a: any, b: any) => a.start_year - b.start_year);
+  const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
+  const activeEraSpans = allEraSpans.filter((span: any) => timelineCategories[span.category as keyof typeof timelineCategories]).sort((a: any, b: any) => a.start_year - b.start_year);
   const activeEraEvents = timelineEvents.filter((event: any) => event.era_id === activeTimelineEraId && Number.isFinite(event.year));
-  const timelineYears = [...activeEraSpans.flatMap((span: any) => [span.start_year, span.end_year]), ...activeEraEvents.map((event: any) => event.year)].filter((year: any) => Number.isFinite(year));
+  const timelineYears = [...allEraSpans.flatMap((span: any) => [span.start_year, span.end_year]), ...activeEraEvents.map((event: any) => event.year)].filter((year: any) => Number.isFinite(year));
   const timelineMinYear = timelineYears.length ? Math.min(...timelineYears) : 0;
   const timelineMaxYear = timelineYears.length ? Math.max(...timelineYears) : 1;
   const timelineYearRange = Math.max(1, timelineMaxYear - timelineMinYear);
