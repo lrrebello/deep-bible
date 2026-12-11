@@ -938,3 +938,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .scene-map-meta { align-items: stretch; flex-direction: column; }
   .scene-map-meta .bible-actions { display: flex; flex-wrap: wrap; }
 }
+
+
+/* Contexto de reis e profetas associado aos marcos da linha do tempo. */
+.timeline-historical-figures{margin:10px 0;padding:10px 12px;border-left:3px solid #9aaf9f;border-radius:0 8px 8px 0;background:rgba(143,164,147,.09)}
+.timeline-historical-figures>strong{display:block;margin-bottom:6px;color:var(--ink);font-size:10px}
+.timeline-historical-figures ul{display:grid;gap:5px;margin:0;padding-left:17px}
+.timeline-historical-figures li{color:var(--muted);font-size:10px;line-height:1.55}
+.timeline-historical-figures li b{color:var(--ink)}
+.timeline-historical-figures li small{display:block;color:var(--muted);font-size:9px}
