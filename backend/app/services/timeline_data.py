@@ -960,12 +960,17 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "2 Reis 14:25",
       "Jonas 1–4"
     ],
-    "note": "A barra representa apenas a janela do reinado em que 2 Reis 14:25 situa Jonas. Não significa que seu ministério durou todo o reinado nem que a missão a Nínive ocorreu em uma data específica.",
+    "note": "A barra representa a janela do reinado em que 2 Reis 14:25 situa Jonas. A associação da missão narrada em Jonas 1–4 a esse período é uma reconstrução contextual plausível, não uma data informada pelo próprio livro. Não significa que seu ministério durou todo o reinado.",
     "ranges": [
       [
         "2 Reis",
         14,
         14
+      ],
+      [
+        "Jonas",
+        1,
+        4
       ]
     ]
   },
