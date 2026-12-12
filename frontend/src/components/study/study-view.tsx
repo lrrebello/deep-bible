@@ -99,7 +99,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const visibleTimelineEvents = timelineCategories.events ? timelineEvents : [];
   const timelineSpans = globalTimeline?.spans ?? [];
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
-  const highlightedEraId = timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id ?? timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id;
+  const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
   const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
@@ -111,7 +111,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const timelineMinYear = validTimelineValues.length ? Math.min(...validTimelineValues) : 0;
   const timelineMaxYear = validTimelineValues.length ? Math.max(...validTimelineValues) : 1;
   const timelineYearRange = Math.max(1, timelineMaxYear - timelineMinYear);
-  const formatTimelineYear = (year: number) => activeEraAxisMode === "sequence" ? `Etapa ${Math.max(1,Math.round(year/10))}` : year === 0 ? "Transição entre eras" : year < 0 ? `${Math.abs(year)} a.C.` : `${year} d.C.`;
+  const formatTimelineYear = (year: number) => activeEraAxisMode === "sequence" ? `Etapa ${Math.max(1,Math.round(year/10))}` : activeEraAxisMode === "relative_year" ? `Ano ${Math.round(year)} desde a criação` : year === 0 ? "Transição entre eras" : year < 0 ? `${Math.abs(year)} a.C.` : `${year} d.C.`;
   const cursorYear = timelineCursorYear === null ? timelineMinYear : Math.min(timelineMaxYear, Math.max(timelineMinYear, timelineCursorYear));
   const cursorPosition = ((cursorYear - timelineMinYear) / timelineYearRange) * 100;
   const cursorActiveSpans = activeEraSpans.filter((span:any) => activeEraAxisMode === "sequence" ? span.sequence_start <= cursorYear && span.sequence_end >= cursorYear : span.start_year <= cursorYear && span.end_year >= cursorYear);
@@ -128,7 +128,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     {label:"Profetas — enviados a outros povos",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="foreign")},
     {label:"Profetas — região não classificada",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&!["north","south","both","united","exile","foreign"].includes(item.ministry_region))},
     {label:"Impérios e períodos",items:cursorActiveSpans.filter((item:any)=>item.category==="empires")},
-    {label:"Personagens e lideranças",items:cursorActiveSpans.filter((item:any)=>item.category==="other"||item.category==="leaders")},
+    {label:activeEraAxisMode==="relative_year"?"Personagens vivos nesta cronologia":"Personagens e lideranças",items:cursorActiveSpans.filter((item:any)=>item.category==="other"||item.category==="leaders")},
     {label:"Acontecimentos",items:cursorActiveEvents}
   ].filter((group:any)=>group.items.length>0);
 
@@ -195,8 +195,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     {activeEraEvents.length>0&&<span><i className="event"/>Acontecimentos</span>}
                     {activeEraSpans.some((span:any)=>span.category==="other"||span.category==="leaders")&&<span><i className="other"/>Personagens e lideranças</span>}
                   </div>
-                  <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">{activeEraAxisMode==="sequence"?"Percorrer a sequência narrativa":"Percorrer o tempo"} <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step={activeEraAxisMode==="sequence"?5:1} value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
-                  <div className="timeline-cursor-summary" aria-live="polite"><div className="timeline-cursor-summary-title"><strong>{formatTimelineYear(cursorYear)}</strong><span>{activeEraAxisMode==="sequence"?"Quem aparece nesta etapa?":"Quem estava atuando neste período?"}</span></div>{cursorGroups.length===0?<p>Nenhum personagem ou acontecimento cadastrado para este ponto da linha.</p>:cursorGroups.map((group:any)=><p key={group.label}><strong>{group.label}:</strong> {group.items.map((item:any)=>item.name??item.title).join(", ")}</p>)}</div>
+                  <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">{activeEraAxisMode==="sequence"?"Percorrer a sequência narrativa":activeEraAxisMode==="relative_year"?"Percorrer os anos relativos":"Percorrer o tempo"} <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step={activeEraAxisMode==="sequence"?5:1} value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
+                  <div className="timeline-cursor-summary" aria-live="polite"><div className="timeline-cursor-summary-title"><strong>{formatTimelineYear(cursorYear)}</strong><span>{activeEraAxisMode==="sequence"?"Quem aparece nesta etapa?":activeEraAxisMode==="relative_year"?"Quem estava vivo segundo este cálculo?":"Quem estava atuando neste período?"}</span></div>{cursorGroups.length===0?<p>Nenhum personagem ou acontecimento cadastrado para este ponto da linha.</p>:cursorGroups.map((group:any)=><p key={group.label}><strong>{group.label}:</strong> {group.items.map((item:any)=>item.name??item.title).join(", ")}</p>)}</div>
                   <div className="timeline-graphical-scroll">
                     <div className="timeline-graphical-canvas">
                       <div className="timeline-graphical-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(Math.round(timelineMinYear + timelineYearRange * 0.25))}</span><span>{formatTimelineYear(Math.round(timelineMinYear + timelineYearRange * 0.5))}</span><span>{formatTimelineYear(Math.round(timelineMinYear + timelineYearRange * 0.75))}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
@@ -214,7 +214,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                         {id:"prophets-foreign",label:"Profetas — enviados a outros povos",kind:"span",color:"prophet-foreign",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="foreign")},
                         {id:"prophets-unclassified",label:"Profetas — região não classificada",kind:"span",color:"prophet-unclassified",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&!["north","south","both","united","exile","foreign"].includes(span.ministry_region))},
                         {id:"events",label:"Acontecimentos",kind:"event",color:"event",items:activeEraEvents},
-                        {id:"other",label:"Outras figuras",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.category==="other"||span.category==="leaders")}
+                        {id:"genealogy-antediluvian",label:"Gerações anteriores ao dilúvio",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.genealogical_group==="antediluvian")},
+                        {id:"genealogy-postdiluvian",label:"Gerações posteriores ao dilúvio",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.genealogical_group==="postdiluvian")},
+                        {id:"other",label:"Outras figuras",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>(span.category==="other"||span.category==="leaders")&&!span.genealogical_group)}
                       ].filter((lane:any)=>lane.items.length>0).map((lane:any)=><div className={"timeline-graphical-lane " + lane.color} key={lane.id} role="group" aria-label={lane.label}>
                         <div className="timeline-graphical-line"/>
                         {lane.items.map((item:any,index:number)=>{
@@ -247,7 +249,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                       <p className="timeline-graphical-detail-date">{selected.date_label}</p>
                       {selected.category==="prophets"&&selected.ministry_region&&<p><strong>Área de atuação:</strong> {({north:"Reino do Norte (Israel)",south:"Reino do Sul (Judá)",both:"Israel e Judá",united:"Monarquia unida",exile:"Comunidade no exílio",foreign:"Outros povos"} as Record<string,string>)[selected.ministry_region]}</p>}
                       <p>{selected.note??selected.description}</p>
-                      {selected.references?.length>0&&<p><strong>Referências bíblicas:</strong> {selected.references.join(" · ")}</p>}
+                      {selected.lifespan_years!=null&&<p><strong>Idade total registrada:</strong> {selected.lifespan_years} anos</p>}{selected.chronology_basis&&<p><strong>Como foi calculado:</strong> {selected.chronology_basis}</p>}{selected.references?.length>0&&<p><strong>Referências bíblicas:</strong> {selected.references.join(" · ")}</p>}
                       {selected.sources?.length>0&&<p><strong>Fontes cronológicas:</strong> {selected.sources.join(" · ")}</p>}
                       {selected.historical_context_note&&<p>{selected.historical_context_note}</p>}
                     </article>;
