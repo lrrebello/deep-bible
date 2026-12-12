@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "3.0"
+    assert payload["version"] == "3.1"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "3.0"
+    assert timeline["version"] == "3.1"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -803,3 +803,46 @@ def test_new_testament_composition_events_highlight_each_book():
     assert "nt-revelation" in timeline["highlighted_event_ids"]
     timeline = get_global_timeline("Marcos 1")
     assert "nt-mark" in timeline["highlighted_event_ids"]
+
+
+
+def test_early_church_timeline_covers_apostolic_fathers_persecutions_and_imperial_changes():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "clement-corinth-letter", "pliny-trajan-christians",
+        "ignatius-letters-martyrdom", "polycarp-martyrdom",
+        "justin-martyrdom", "lyons-vienne-persecution",
+        "severan-persecution", "decian-persecution",
+        "valerian-persecution", "great-persecution",
+        "galerius-toleration", "milvian-bridge",
+        "edict-milan", "nicaea", "pachomian-monasticism",
+        "edict-thessalonica", "constantinople", "jerome-vulgate",
+        "sack-of-rome-410", "ephesus", "chalcedon",
+        "hagia-sophia-rebuilt", "constantinople-ii",
+    }
+    assert expected <= set(events)
+    assert all(events[event_id]["record_type"] == "historical_context" for event_id in expected - {"edict-milan", "nicaea", "constantinople", "ephesus", "chalcedon"})
+    assert all(events[event_id]["ranges"] == [] for event_id in expected)
+    assert events["decian-persecution"]["year"] == 250
+    assert events["great-persecution"]["year"] == 303
+    assert events["edict-thessalonica"]["year"] == 380
+    assert events["sack-of-rome-410"]["year"] == 410
+    assert events["hagia-sophia-rebuilt"]["year"] == 537
+    assert events["constantinople-ii"]["year"] == 553
+
+
+def test_early_church_events_are_chronologically_ordered_and_disclose_uncertainty():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["era_id"] == "igreja_antiga"]
+    orders = [event["order"] for event in events]
+    assert len(orders) == len(set(orders))
+    by_id = {event["id"]: event for event in events}
+    assert by_id["clement-corinth-letter"]["order"] < by_id["pliny-trajan-christians"]["order"]
+    assert by_id["great-persecution"]["order"] < by_id["edict-milan"]["order"]
+    assert by_id["edict-milan"]["order"] < by_id["nicaea"]["order"]
+    assert by_id["jerome-vulgate"]["order"] < by_id["sack-of-rome-410"]["order"]
+    assert by_id["sack-of-rome-410"]["order"] < by_id["ephesus"]["order"]
+    assert "discutida" in by_id["ignatius-letters-martyrdom"]["description"]
+    assert "não" in by_id["severan-persecution"]["description"]
+    assert "não" in by_id["edict-thessalonica"]["description"]
