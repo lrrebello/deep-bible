@@ -1318,3 +1318,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .timeline-unified-graph .timeline-unified-lane{padding-left:145px}
  .timeline-unified-graph .timeline-unified-lane>strong{width:137px;font-size:9px}
 }
+
+
+.timeline-unified-graph-rows{display:flex;flex-direction:column;gap:0}
+.timeline-unified-graph-rows>.timeline-unified-lane:first-child{border-top:1px solid var(--line)}
+.timeline-unified-graph-rows>.timeline-unified-lane{order:0}
