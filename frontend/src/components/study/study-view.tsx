@@ -167,14 +167,24 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   <div className="timeline-lane-legend"><span><i className="timeline-lane-legend-solid"/>Período aproximado</span><span><i className="timeline-lane-legend-dashed"/>Reconstrução discutida</span></div>
                   <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
                   {[
-                    {id:"united",title:"Monarquia unida e período dos juízes"},
-                    {id:"north",title:"Reino do Norte — Israel"},
-                    {id:"south",title:"Reino do Sul — Judá"},
-                    {id:"exile",title:"Exílio"},
+                    {id:"united",title:"Monarquia unida — reis e profetas"},
+                    {id:"north",title:"Reino do Norte — reis de Israel"},
+                    {id:"south",title:"Reino do Sul — reis de Judá"},
+                    {id:"prophets-north",title:"Profetas que atuaram no Norte"},
+                    {id:"prophets-south",title:"Profetas que atuaram no Sul"},
+                    {id:"prophets-both",title:"Profetas com atuação nos dois reinos"},
+                    {id:"prophets-exile",title:"Profetas no exílio"},
+                    {id:"prophets-foreign",title:"Profetas enviados a outros povos"},
+                    {id:"exile",title:"Lideranças no período do exílio"},
                     {id:"empire",title:"Impérios e potências"},
                     {id:"other",title:"Outras lideranças e figuras"}
                   ].map((group) => {
-                    const groupSpans = activeEraSpans.filter((span:any) => (span.kingdom ?? (span.category === "empires" ? "empire" : "other")) === group.id);
+                    const groupSpans = activeEraSpans.filter((span:any) => {
+                      if (group.id.startsWith("prophets-")) return span.category === "prophets" && span.ministry_region === group.id.replace("prophets-","");
+                      if (group.id === "north" || group.id === "south" || group.id === "united") return span.category === "rulers" && span.kingdom === group.id;
+                      if (group.id === "exile") return span.category !== "prophets" && span.category !== "rulers" && span.kingdom === "exile";
+                      return (span.kingdom ?? (span.category === "empires" ? "empire" : "other")) === group.id;
+                    });
                     if (!groupSpans.length) return null;
                     return <section className="timeline-lane-group" key={group.id}>
                       <h5>{group.title}</h5>
