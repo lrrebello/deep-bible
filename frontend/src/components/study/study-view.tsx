@@ -168,6 +168,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
                   {[
                     {id:"united",title:"Monarquia unida — reis e profetas"},
+                    {id:"prophets-united",title:"Profetas da monarquia unida"},
                     {id:"north",title:"Reino do Norte — reis de Israel"},
                     {id:"south",title:"Reino do Sul — reis de Judá"},
                     {id:"prophets-north",title:"Profetas que atuaram no Norte"},
