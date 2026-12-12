@@ -348,14 +348,19 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
         raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
     provider=config["provider_slug"]
     if provider=="cloudflare":
-        prompt=("Respectful historical editorial illustration for a Bible study app, ancient Near East setting, "
-          "avoid anachronisms, not a photograph. Absolutely no text, letters, words, captions or maps in the image. "
+        prompt=("Hand-drawn watercolor-and-ink storybook illustration for a richly illustrated Bible study poster. "
+          "Match a warm educational infographic art direction: expressive friendly illustrated characters, clear dark hand-inked outlines, "
+          "vivid but harmonious colors, layered natural scenery, small botanical details, soft watercolor washes and subtle textured paper. "
+          "Polished traditional picture-book drawing, not photorealistic, not 3D, not cinematic concept art. "
+          "Historically respectful ancient Near Eastern setting; avoid anachronisms. Absolutely no text, letters, words, captions, labels or maps. "
           "Scene: "+str(description))[:2000]
     else:
-        prompt=("Crie uma ilustração histórica e respeitosa para um aplicativo de estudo bíblico. "
-          "Não inclua letras, palavras, versículos, legendas, mapas, símbolos denominacionais ou texto na imagem. "
-          "Não apresente como fotografia documental. Evite anacronismos. Composição editorial cinematográfica, "
-          "detalhada e visualmente coerente. Descrição da cena: "+str(description))
+        prompt=("Crie uma ilustração em aquarela e nanquim, desenhada à mão, para um infográfico bíblico educativo. "
+          "Siga uma direção de arte de livro ilustrado: personagens expressivos e acolhedores, contornos escuros bem definidos, "
+          "cores vivas porém harmoniosas, paisagens ricas em pequenos detalhes, plantas e elementos naturais, manchas suaves de aquarela "
+          "e textura discreta de papel. Desenho editorial tradicional, com aparência artesanal; não fotográfico, não 3D e não arte conceitual cinematográfica. "
+          "Respeite o cenário do antigo Oriente Próximo e evite anacronismos. Não inclua letras, palavras, versículos, legendas, rótulos, mapas ou qualquer texto. "
+          "Descrição da cena: "+str(description))
     try:
         image_bytes=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
         extension=_image_extension(image_bytes)
