@@ -109,7 +109,7 @@ def test_timeline_connects_kings_chronicles_and_prophets_to_shared_periods():
         "2 Crônicas 34": "josiah-jeremiah-zephaniah",
         "Jeremias 1": "josiah-jeremiah-zephaniah",
         "Sofonias 1": "josiah-jeremiah-zephaniah",
-        "Ezequiel 1": "judah-exile-prophets",
+        "Ezequiel 1": "ezekiel-first-vision",
         "2 Crônicas 36": "judah-exile-prophets",
         "Ageu 1": "darius-haggai-zechariah",
         "Esdras 5": "darius-haggai-zechariah",
@@ -291,8 +291,9 @@ def test_judah_last_kings_and_exile_are_split_into_distinct_historical_events():
 def test_judah_exile_markers_do_not_duplicate_the_specific_597_and_586_events():
     timeline = get_global_timeline()
     events = {event["id"]: event for event in timeline["events"]}
-    overview = events["judah-exile-prophets"]
+    overview = events["ezekiel-first-vision"]
     assert overview["year"] == -593
+    assert overview["title"] == "Ezequiel inicia suas visões entre os deportados"
     assert ["2 Reis", 24, 25] not in overview["ranges"]
     assert ["2 Crônicas", 36, 36] not in overview["ranges"]
     assert ["Ezequiel", 1, 1] in overview["ranges"]
