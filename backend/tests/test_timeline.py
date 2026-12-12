@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.2"
+    assert payload["version"] == "2.3"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.2"
+    assert timeline["version"] == "2.3"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -299,6 +299,31 @@ def test_judah_exile_markers_do_not_duplicate_the_specific_597_and_586_events():
     assert ["Ezequiel", 1, 1] in overview["ranges"]
     ids = [event["id"] for event in timeline["events"] if event["era_id"] == "reinos"]
     orders = [event["order"] for event in timeline["events"] if event["era_id"] == "reinos"]
+    assert len(ids) == len(set(ids))
+    assert len(orders) == len(set(orders))
+
+
+def test_persian_restoration_period_has_distinct_return_temple_esther_and_nehemiah_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "cyrus", "return", "darius-haggai-zechariah",
+        "second-temple-completed", "esther-persian-court",
+        "ezra-nehemiah", "nehemiah-wall",
+    }
+    assert expected <= set(events)
+    assert events["return"]["ranges"] == [["Esdras", 1, 3], ["2 Crônicas", 36, 36]]
+    assert events["darius-haggai-zechariah"]["ranges"] == [
+        ["Ageu", 1, 2], ["Zacarias", 1, 8], ["Esdras", 5, 5]
+    ]
+    assert events["second-temple-completed"]["ranges"] == [["Esdras", 6, 6]]
+    assert "Assuero" in events["esther-persian-court"]["title"]
+    assert "geralmente identificado com Xerxes I" in events["esther-persian-court"]["description"]
+    assert events["ezra-nehemiah"]["ranges"] == [["Esdras", 7, 10]]
+    assert events["nehemiah-wall"]["ranges"] == [["Neemias", 1, 6]]
+    persian = [event for event in timeline["events"] if event["era_id"] == "persa"]
+    ids = [event["id"] for event in persian]
+    orders = [event["order"] for event in persian]
     assert len(ids) == len(set(ids))
     assert len(orders) == len(set(orders))
 
