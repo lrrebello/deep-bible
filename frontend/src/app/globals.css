@@ -1677,3 +1677,53 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 /* O navegador deve usar controles nativos claros por padrão, independentemente do tema do SO. */
 :root { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+
+
+/* Espaço dedicado à criação de estudos, separado da biblioteca. */
+.study-creation-hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 38px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.study-creation-hero h1 {
+  margin: 9px 0 12px;
+  font: 600 clamp(30px, 4vw, 46px)/1.12 "Playfair Display", serif;
+  letter-spacing: -.025em;
+}
+.study-creation-hero p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.study-creation-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 210px;
+}
+.study-creation-actions > a { justify-content: center; text-align: center; text-decoration: none; }
+.study-creation-selector { position: relative; z-index: 1; margin: 24px 0; }
+.study-creation-intro {
+  position: relative;
+  z-index: 1;
+  margin: 24px 0;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.55);
+}
+.study-creation-intro h2 { margin: 0 0 7px; font: 600 21px "Playfair Display", serif; }
+.study-creation-intro p { margin: 0; max-width: 760px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+:root[data-theme="dark"] .study-creation-intro { background: rgba(255,255,255,.035); }
+@media(max-width:760px) {
+  .study-creation-hero { align-items: stretch; flex-direction: column; padding: 25px 0 18px; gap: 18px; }
+  .study-creation-actions { min-width: 0; }
+  .study-creation-intro { padding: 17px; }
+}
