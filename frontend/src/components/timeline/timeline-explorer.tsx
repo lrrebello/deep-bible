@@ -44,7 +44,7 @@ export function TimelineExplorer() {
       })
       .then((result) => {
         setData(result);
-        setEraId((current) => result.eras?.some((era) => era.id === current) ? current : result.eras?.[0]?.id || "");
+        setEraId((current) => { const desired = current || requested; return result.eras?.some((era) => era.id === desired) ? desired : ""; });
       })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Falha ao carregar a linha do tempo."))
       .finally(() => setLoading(false));
@@ -102,30 +102,32 @@ export function TimelineExplorer() {
       {data && <>
         <section className="panel timeline-public-panel">
           <div className="timeline-public-controls">
-            <label className="timeline-era-select"><span>Período histórico</span><select value={eraId} onChange={(event) => { setEraId(event.target.value); setSelected(null); setCursor(null); }}>{
-              data.eras.map((item) => <option key={item.id} value={item.id}>{item.title} — {item.period}</option>)
-            }</select></label>
+            <label className="timeline-era-select"><span>Período histórico</span><select value={eraId} onChange={(event) => { setEraId(event.target.value); setSelected(null); setCursor(null); }}>
+              <option value="">Todos os períodos — visão geral</option>
+              {data.eras.map((item) => <option key={item.id} value={item.id}>{item.title} — {item.period}</option>)}
+            </select></label>
             <div className="timeline-view-switch" role="group" aria-label="Modo de visualização">
               <button type="button" className={mode === "compact" ? "is-active" : ""} onClick={() => setMode("compact")}>Resumida</button>
               <button type="button" className={mode === "detailed" ? "is-active" : ""} onClick={() => setMode("detailed")}>Completa</button>
               <button type="button" className={mode === "graphical" ? "is-active" : ""} onClick={() => setMode("graphical")}>Gráfica</button>
             </div>
           </div>
+          {!eraId && <div className="timeline-public-overview"><div><h3>Uma visão de toda a cronologia</h3><p>Escolha um período para explorar seus acontecimentos, personagens e sobreposições históricas. A navegação mantém a mesma base cronológica usada dentro dos estudos.</p></div><div className="timeline-public-era-grid">{data.eras.map((item) => { const eventCount = (data.events ?? []).filter((entry) => entry.era_id === item.id).length; const figureCount = (data.spans ?? []).filter((entry) => entry.era_id === item.id).length; return <button type="button" className="timeline-public-era-card" key={item.id} onClick={() => { setEraId(item.id); setSelected(null); setCursor(null); }}><span>{item.period}</span><strong>{item.title}</strong><small>{eventCount} acontecimentos · {figureCount} personagens e períodos</small><p>{item.description}</p><b>Explorar período →</b></button>; })}</div></div>}
           {era && <div className="timeline-current-study"><strong>{era.title}</strong><p>{era.period}</p><small>{era.description}</small></div>}
 
-          {mode === "compact" && <div className="timeline-public-list">
+          {eraId && mode === "compact" && <div className="timeline-public-list">
             {filters.events && sortedEvents.map((item) => <button type="button" className="timeline-public-event" key={item.id} onClick={() => setSelected(item)}>
               <span>{item.date_label || (typeof item.year === "number" ? displayYear(item.year, axisMode) : "Sem data absoluta")}</span><strong>{item.title}</strong><small>{item.description}</small>
             </button>)}
             {sortedEvents.length === 0 && <p className="timeline-no-spans">Não há acontecimentos cadastrados para este período.</p>}
           </div>}
 
-          {mode === "detailed" && <div className="timeline-public-detailed">
+          {eraId && mode === "detailed" && <div className="timeline-public-detailed">
             <div className="timeline-public-column"><h3>Acontecimentos</h3>{sortedEvents.filter(() => filters.events).map((item) => <button type="button" key={item.id} onClick={() => setSelected(item)}><small>{item.date_label || displayYear(item.year ?? 0, axisMode)}</small><strong>{item.title}</strong><span>{item.description}</span></button>)}</div>
             <div className="timeline-public-column"><h3>Personagens e períodos</h3>{spans.filter((item) => item.category === "rulers" ? filters.rulers : item.category === "prophets" ? filters.prophets : item.category === "empires" ? filters.empires : filters.other).map((item) => <button type="button" key={item.id} onClick={() => setSelected(item)}><small>{item.date_label}</small><strong>{item.name}</strong><span>{item.role || item.note}</span></button>)}</div>
           </div>}
 
-          {mode === "graphical" && <>
+          {eraId && mode === "graphical" && <>
             <div className="timeline-public-filters">
               {([["events", "Acontecimentos"], ["rulers", "Reis e governantes"], ["prophets", "Profetas"], ["empires", "Impérios"], ["other", "Outras figuras"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}
             </div>
