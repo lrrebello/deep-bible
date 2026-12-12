@@ -188,3 +188,24 @@ def test_jonah_span_is_a_reign_window_not_a_claim_about_ministry_duration():
     assert "jonah-jeroboam-ii" in timeline["highlighted_event_ids"]
     assert "reconstrução contextual plausível" in jonah["note"]
     assert "não significa que seu ministério durou todo o reinado" in jonah["note"]
+
+
+def test_graphical_timeline_separates_north_south_and_links_ahab_with_elijah():
+    timeline = get_global_timeline("1 Reis 18")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert {"ahab", "elijah"} <= set(spans)
+    assert spans["ahab"]["kingdom"] == "north"
+    assert spans["elijah"]["kingdom"] == "north"
+    assert spans["ahab"]["category"] == "rulers"
+    assert spans["elijah"]["category"] == "prophets"
+    assert "1 Reis 16:29–22:40" in spans["ahab"]["references"]
+
+
+def test_parallel_timeline_identifies_northern_and_southern_figures():
+    timeline = get_global_timeline("Oseias 1")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert spans["jeroboam-ii"]["kingdom"] == "north"
+    assert spans["hosea"]["kingdom"] == "north"
+    assert spans["uzziah"]["kingdom"] == "south"
+    assert spans["isaiah"]["kingdom"] == "south"
+    assert spans["jeremiah"]["kingdom"] == "south"
