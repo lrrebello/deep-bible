@@ -91,6 +91,26 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
       .finally(() => { if (!cancelled) setTimelineLoading(false); });
     return () => { cancelled = true; };
   }, [study?.passage_label]);
+  useEffect(() => {
+    if (!globalTimeline) return;
+    const highlightedIds = new Set<string>(globalTimeline.highlighted_event_ids ?? []);
+    const highlightedSpanIds = new Set<string>(globalTimeline.highlighted_span_ids ?? []);
+    const focusedSpan = (globalTimeline.spans ?? []).find((span: any) => highlightedSpanIds.has(span.id));
+    const highlightedEvents = (globalTimeline.events ?? []).filter((event: any) => highlightedIds.has(event.id));
+    const focusedEvent =
+      highlightedEvents.find((event: any) => event.era_id === focusedSpan?.era_id && Number.isFinite(event.year)) ??
+      highlightedEvents.find((event: any) => Number.isFinite(event.year));
+    if (focusedEvent) {
+      // Ao abrir um estudo, posiciona a linha móvel e seleciona o acontecimento ligado à passagem.
+      setTimelineCursorYear(focusedEvent.year);
+      setSelectedCompactEventId(focusedEvent.id);
+      setSelectedGraphicalItem({ type: "event", id: focusedEvent.id });
+    } else {
+      setTimelineCursorYear(null);
+      setSelectedCompactEventId("");
+      setSelectedGraphicalItem(null);
+    }
+  }, [globalTimeline, study?.passage_label]);
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const mindMap = useMemo(() => buildMindMap(study), [study]);
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
