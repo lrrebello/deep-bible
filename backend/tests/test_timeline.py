@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "3.1"
+    assert payload["version"] == "3.2"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "3.1"
+    assert timeline["version"] == "3.2"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -846,3 +846,22 @@ def test_early_church_events_are_chronologically_ordered_and_disclose_uncertaint
     assert "discutida" in by_id["ignatius-letters-martyrdom"]["description"]
     assert "não" in by_id["severan-persecution"]["description"]
     assert "não" in by_id["edict-thessalonica"]["description"]
+
+
+
+def test_patristic_timeline_includes_eastern_western_and_syrian_figures():
+    timeline = get_global_timeline()
+    spans = {span["id"]: span for span in timeline["spans"]}
+    expected = {
+        "irenaeus-lyons", "clement-alexandria", "tertullian",
+        "cyprian-carthage", "ephrem-syrian", "eusebius-caesarea",
+        "macrina-younger", "basil-caesarea", "gregory-nazianzus",
+        "gregory-nyssa", "ambrose-milan", "jerome",
+        "john-chrysostom", "cyril-alexandria", "leo-great",
+    }
+    assert expected <= set(spans)
+    assert all(spans[item]["era_id"] == "igreja_antiga" for item in expected)
+    assert all(spans[item]["references"] and spans[item]["note"] for item in expected)
+    assert spans["ephrem-syrian"]["start_year"] == 306
+    assert spans["macrina-younger"]["end_year"] == 379
+    assert spans["leo-great"]["end_year"] == 461
