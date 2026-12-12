@@ -1076,7 +1076,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 11:26–14:20", "2 Crônicas 10–13"],
     "note": "Primeiro rei do Reino do Norte após a divisão. A cronologia segue uma reconstrução comum baseada em sincronismos; outras propostas deslocam alguns anos. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 20, 20]]
+    "ranges": [["1 Reis",11,14],["2 Crônicas",10,13]]
   },
   {
     "id": "nadab",
@@ -1091,7 +1091,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 15:25–31"],
     "note": "Filho e sucessor de Jeroboão I; reinado breve, encerrado por Baasa. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 25, 31]]
+    "ranges": [["1 Reis",15,15]]
   },
   {
     "id": "baasha",
@@ -1106,7 +1106,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 15:27–16:7", "2 Crônicas 16:1–6"],
     "note": "Fundou uma nova dinastia. As datas dependem dos sincronismos entre os calendários de Israel e Judá. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 7, 7]]
+    "ranges": [["1 Reis",15,16],["2 Crônicas",16,16]]
   },
   {
     "id": "elah",
@@ -1121,7 +1121,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 16:6–14"],
     "note": "Filho de Baasa; foi assassinado por Zinri. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 6, 14]]
+    "ranges": [["1 Reis",16,16]]
   },
   {
     "id": "zimri",
@@ -1136,7 +1136,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 16:9–20"],
     "note": "O texto informa sete dias de reinado. A barra usa apenas um intervalo anual para permitir a visualização; não representa um ano completo. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 9, 20]]
+    "ranges": [["1 Reis",16,16]]
   },
   {
     "id": "tibni",
@@ -1151,7 +1151,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 16:21–22"],
     "note": "Disputou o trono com Onri. Incluído como pretendente rival, não como sucessor cuja posição e duração sejam aceitas igualmente em todas as reconstruções. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 21, 22]]
+    "ranges": [["1 Reis",16,16]]
   },
   {
     "id": "omri",
@@ -1166,7 +1166,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 16:15–28", "Miqueias 6:16"],
     "note": "A cronologia considera o período de disputa com Tibni e o reinado consolidado de Onri. A duração exata da sobreposição varia conforme a reconstrução. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 15, 28]]
+    "ranges": [["1 Reis",16,16],["Miqueias",6,6]]
   },
   {
     "id": "ahaziah-israel",
@@ -1181,7 +1181,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 22:51–53", "2 Reis 1"],
     "note": "Filho de Acabe; não confundir com Acazias, rei de Judá. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 51, 53]]
+    "ranges": [["1 Reis",22,22],["2 Reis",1,1]]
   },
   {
     "id": "joram-israel",
@@ -1196,7 +1196,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 3:1–3", "8:25–29", "9:14–26"],
     "note": "Também chamado Jeorão. Filho de Acabe e irmão de Acazias; não confundir com Jeorão de Judá. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 1, 3]]
+    "ranges": [["2 Reis",3,3],["2 Reis",8,9]]
   },
   {
     "id": "jehu",
@@ -1211,7 +1211,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 9–10", "2 Reis 15:12"],
     "note": "Sua revolta encerra a dinastia de Onri. Datas aproximadas, com possíveis diferenças de contagem dos anos de reinado. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 9, 10]]
+    "ranges": [["2 Reis",9,10],["2 Reis",15,15]]
   },
   {
     "id": "jehoahaz-israel",
@@ -1226,7 +1226,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 13:1–9"],
     "note": "Filho de Jeú; seu reinado ocorre sob forte pressão arameia. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 1, 9]]
+    "ranges": [["2 Reis",13,13]]
   },
   {
     "id": "jehoash-israel",
@@ -1241,7 +1241,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 13:10–25", "14:8–16", "2 Crônicas 25:17–24"],
     "note": "Também chamado Joás. Não confundir com Joás de Judá. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 10, 25]]
+    "ranges": [["2 Reis",13,14],["2 Crônicas",25,25]]
   },
   {
     "id": "zechariah-israel",
@@ -1256,7 +1256,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:8–12"],
     "note": "Último rei da dinastia de Jeú; o texto informa seis meses de reinado. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 8, 12]]
+    "ranges": [["2 Reis",15,15]]
   },
   {
     "id": "shallum",
@@ -1271,7 +1271,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:13–15"],
     "note": "Assassinou Zacarias e reinou apenas um mês, segundo o texto. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 13, 15]]
+    "ranges": [["2 Reis",15,15]]
   },
   {
     "id": "menahem",
@@ -1286,7 +1286,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:14–22"],
     "note": "Seu período se sobrepõe às reivindicações de Peca em algumas reconstruções cronológicas. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 14, 22]]
+    "ranges": [["2 Reis",15,15]]
   },
   {
     "id": "pekahiah",
@@ -1301,7 +1301,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:22–26"],
     "note": "Filho e sucessor de Menaém; foi assassinado por Peca. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 22, 26]]
+    "ranges": [["2 Reis",15,15]]
   },
   {
     "id": "pekah",
@@ -1316,7 +1316,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:25–31", "Isaías 7:1–9"],
     "note": "As datas de Peca são especialmente debatidas: algumas reconstruções consideram um período rival na Transjordânia e sobreposição com Menaém/Pecaías. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 25, 31]]
+    "ranges": [["2 Reis",15,15],["Isaías",7,7]]
   },
   {
     "id": "hoshea",
@@ -1331,7 +1331,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:30", "17:1–6", "18:9–12"],
     "note": "Último rei do Reino do Norte; Samaria caiu durante seu reinado. Não confundir com o profeta Oseias. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 1, 6]]
+    "ranges": [["2 Reis",15,15],["2 Reis",17,18]]
   },
   {
     "id": "rehoboam",
@@ -1346,7 +1346,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 12:1–24", "14:21–31", "2 Crônicas 10–12"],
     "note": "Filho de Salomão; seu reinado marca a divisão da monarquia. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 1, 24]]
+    "ranges": [["1 Reis",12,12],["1 Reis",14,14],["2 Crônicas",10,12]]
   },
   {
     "id": "abijah",
@@ -1361,7 +1361,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 15:1–8", "2 Crônicas 13"],
     "note": "Também chamado Abião em algumas traduções de 1 Reis. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 1, 8]]
+    "ranges": [["1 Reis",15,15],["2 Crônicas",13,13]]
   },
   {
     "id": "asa",
@@ -1376,7 +1376,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 15:9–24", "2 Crônicas 14–16"],
     "note": "Seu longo reinado atravessa parte dos reinados de Baasa e outros reis do Norte; os sincronismos apresentam dificuldades de cálculo. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 9, 24]]
+    "ranges": [["1 Reis",15,15],["2 Crônicas",14,16]]
   },
   {
     "id": "jehoshaphat",
@@ -1391,7 +1391,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["1 Reis 22:41–50", "2 Crônicas 17–20"],
     "note": "A cronologia costuma considerar uma sobreposição com Asa e relações políticas com Acabe e seus sucessores. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["1 Reis", 41, 50]]
+    "ranges": [["1 Reis",22,22],["2 Crônicas",17,20]]
   },
   {
     "id": "jehoram-judah",
@@ -1406,7 +1406,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 8:16–24", "2 Crônicas 21"],
     "note": "Também chamado Jorão. A cronologia inclui uma possível corregência com Josafá; não confundir com Jorão de Israel. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 16, 24]]
+    "ranges": [["2 Reis",8,8],["2 Crônicas",21,21]]
   },
   {
     "id": "ahaziah-judah",
@@ -1421,7 +1421,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 8:25–29", "9:27–29", "2 Crônicas 22:1–9"],
     "note": "Rei de Judá, ligado por parentesco à casa de Acabe. Não confundir com Acazias de Israel. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 25, 29]]
+    "ranges": [["2 Reis",8,9],["2 Crônicas",22,22]]
   },
   {
     "id": "athaliah",
@@ -1436,7 +1436,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 11", "2 Crônicas 22:10–23:21"],
     "note": "Governante mulher que tomou o poder em Judá. Incluída para representar a sucessão narrada, embora sua legitimidade régia seja avaliada de formas diferentes. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 11, 11]]
+    "ranges": [["2 Reis",11,11],["2 Crônicas",22,23]]
   },
   {
     "id": "joash-judah",
@@ -1451,7 +1451,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 11:21–12:21", "2 Crônicas 24"],
     "note": "Também chamado Jeoás. Reinou após a queda de Atalia; não confundir com Jeoás de Israel. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 21, 21]]
+    "ranges": [["2 Reis",11,12],["2 Crônicas",24,24]]
   },
   {
     "id": "amaziah",
@@ -1466,7 +1466,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 14:1–20", "2 Crônicas 25"],
     "note": "Seu reinado se sobrepõe parcialmente ao início do reinado de Uzias em algumas reconstruções. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 1, 20]]
+    "ranges": [["2 Reis",14,14],["2 Crônicas",25,25]]
   },
   {
     "id": "jotham",
@@ -1481,7 +1481,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 15:32–38", "2 Crônicas 27", "Isaías 1:1"],
     "note": "A data inicial pode refletir corregência enquanto Uzias ainda vivia; os anos oficiais são reconstruídos de maneiras diferentes. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 32, 38]]
+    "ranges": [["2 Reis",15,15],["2 Crônicas",27,27],["Isaías",1,1]]
   },
   {
     "id": "ahaz",
@@ -1496,7 +1496,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 16", "2 Crônicas 28", "Isaías 7–8"],
     "note": "Seu reinado está ligado à crise siro-efraimita e à intervenção assíria. As datas variam conforme a reconstrução das corregências. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 16, 16]]
+    "ranges": [["2 Reis",16,16],["2 Crônicas",28,28],["Isaías",7,8]]
   },
   {
     "id": "manasseh",
@@ -1511,7 +1511,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 21:1–18", "2 Crônicas 33:1–20"],
     "note": "O início pode incluir corregência com Ezequias; a duração é uma das mais longas atribuídas a um rei de Judá. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 1, 18]]
+    "ranges": [["2 Reis",21,21],["2 Crônicas",33,33]]
   },
   {
     "id": "amon",
@@ -1526,7 +1526,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 21:19–26", "2 Crônicas 33:21–25"],
     "note": "Filho e sucessor de Manassés; foi assassinado após dois anos. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 19, 26]]
+    "ranges": [["2 Reis",21,21],["2 Crônicas",33,33]]
   },
   {
     "id": "jehoahaz-judah",
@@ -1541,7 +1541,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 23:30–34", "2 Crônicas 36:1–4"],
     "note": "Reinado de três meses; foi deposto por Faraó Neco. Não confundir com Jeoacaz de Israel. A referência de datas segue uma reconstrução cronológica baseada nos sincronismos bíblicos; outras tabelas acadêmicas deslocam alguns reinados em anos ou ajustam corregências.",
-    "ranges": [["2 Reis", 30, 34]]
+    "ranges": [["2 Reis",23,23],["2 Crônicas",36,36]]
   }
 ]
 
