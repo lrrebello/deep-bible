@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.7"
+    assert timeline["version"] == "1.8"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -263,6 +263,33 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_judges_timeline_covers_the_major_cycles_and_transition_to_samuel():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "judges-transition", "othniel-cycle", "ehud-shamgar", "deborah-barak",
+        "gideon-abimelech", "tola-jair", "jephthah-ammon", "minor-judges",
+        "samson-philistines", "judges-epilogue-dan", "judges-epilogue-gibeah",
+        "ruth-judges-period", "eli-samuel-transition",
+    }
+    assert expected <= set(events)
+    assert "Juízes 4–5" in events["deborah-barak"]["references"]
+    assert "1 Samuel 1–12" in events["eli-samuel-transition"]["references"]
+    assert "Rute 1:1" in events["ruth-judges-period"]["description"]
+    assert "não identifica qual juiz" in events["ruth-judges-period"]["historical_context_note"]
+
+
+def test_judges_timeline_discloses_regional_overlap_and_nonchronological_epilogue():
+    timeline = get_global_timeline()
+    note = timeline["dating_note"]
+    events = {event["id"]: event for event in timeline["events"]}
+    assert "sobreposições regionais" in note
+    assert "não devem ser somados como uma sucessão nacional simples" in note
+    assert "não precisa ter ocorrido depois de Sansão" in events["judges-epilogue-dan"]["description"]
+    assert "Fineias" in events["judges-epilogue-gibeah"]["description"]
+    assert "não é uma datação conclusiva" in note
 
 
 def test_timeline_documents_the_specific_thiele_coregencies_without_extra_ruler_entries():
