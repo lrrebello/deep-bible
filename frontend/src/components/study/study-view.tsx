@@ -30,6 +30,10 @@ const STATUS_LABELS: Record<string, string> = {
   draft: "RASCUNHO PRIVADO", in_review: "AGUARDANDO REVISÃO", changes_requested: "DEVOLVIDO PARA CORREÇÃO",
   published: "ESTUDO PUBLICADO", archived: "ARQUIVADO", generating: "GERANDO ESTUDO",
 };
+function isCompositionTimelineItem(item: any) { return String(item?.id ?? "").startsWith("nt-"); }
+function isHistoricalContextTimelineItem(item: any) { return item?.record_type === "historical_context"; }
+function timelineEventMarkerClass(item: any) { return isCompositionTimelineItem(item) ? "is-composition" : isHistoricalContextTimelineItem(item) ? "is-historical-context" : "is-biblical-event"; }
+
 function statusLabel(status: string | undefined, origin?: string) {
   const label = STATUS_LABELS[status ?? ""] ?? (status ?? "").toUpperCase();
   return origin === "library" ? label : `ESTUDO GERADO · ${label}`;
@@ -294,7 +298,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                       return events.map((event:any,eventIndex:number) => {
                         const active=highlightedTimelineIds.has(event.id);
                         const selected=selectedCompactEventId===event.id;
-                        return <button type="button" key={event.id} title={era.title + " — " + event.title} className={"compact-timeline-point " + (active ? "is-current " : "") + (selected ? "is-selected " : "") + ((eventIndex + eraIndex) % 2 === 0 ? "label-above" : "label-below")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
+                        return <button type="button" key={event.id} title={era.title + " — " + event.title} className={"compact-timeline-point " + timelineEventMarkerClass(event) + " " + (active ? "is-current " : "") + (selected ? "is-selected " : "") + ((eventIndex + eraIndex) % 2 === 0 ? "label-above" : "label-below")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
                           <span className="compact-timeline-event-copy"><span className="compact-timeline-era-label">{era.title}</span><small>{event.date_label}</small><strong>{event.title}</strong></span>
                           <span className="compact-timeline-dot"/>
                         </button>;
