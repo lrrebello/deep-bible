@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.4"
+    assert payload["version"] == "1.5"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,9 +86,11 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.4"
+    assert timeline["version"] == "1.5"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
-    assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel") < genesis_ids.index("patriarchs")
+    patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
+    assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
+    assert patriarch_ids.index("patriarchs") < patriarch_ids.index("isaac") < patriarch_ids.index("jacob") < patriarch_ids.index("joseph-egypt")
 
 
 
@@ -166,7 +168,7 @@ def test_parallel_timeline_spans_have_valid_categories_and_chronological_ranges(
     allowed = {"rulers", "prophets", "empires", "other"}
     assert timeline["spans"]
     assert all(item["category"] in allowed for item in timeline["spans"])
-    assert all(item["start_year"] < item["end_year"] for item in timeline["spans"])
+    assert all((item.get("sequence_start") is not None and item.get("sequence_end") is not None and item["sequence_start"] <= item["sequence_end"]) or (item.get("start_year") is not None and item.get("end_year") is not None and item["start_year"] < item["end_year"]) for item in timeline["spans"])
     assert {"judge-cycles", "eli", "samuel", "saul", "david", "solomon", "jeremiah", "zephaniah", "ezekiel", "jonah", "michaiah"} <= {item["id"] for item in timeline["spans"]}
 
 
@@ -269,3 +271,22 @@ def test_king_chronology_discloses_thiele_framework_and_overlapping_reigns():
     assert "outras cronologias acadêmicas" in note
     assert "corregências" in note
     assert "barras anuais são apenas recursos gráficos" in note
+
+
+
+def test_graphical_timeline_supports_narrative_sequence_without_absolute_dates():
+    timeline = get_global_timeline()
+    eras = {era["id"]: era for era in timeline["eras"]}
+    assert eras["origens"]["axis_mode"] == "sequence"
+    assert eras["egito"]["axis_mode"] == "sequence"
+    assert eras["exodo"]["axis_mode"] == "sequence"
+    for era_id in ("origens", "egito", "exodo"):
+        events = [event for event in timeline["events"] if event["era_id"] == era_id]
+        assert events
+        assert all(event["year"] is None and event.get("sequence_order") is not None for event in events)
+
+
+def test_graphical_timeline_has_figures_across_all_historical_eras():
+    timeline = get_global_timeline()
+    span_eras = {span["era_id"] for span in timeline["spans"]}
+    assert {"origens", "patriarcas", "egito", "exodo", "juizes", "reinos", "persa", "helenistico", "romano", "igreja_antiga", "medieval", "reforma", "moderna", "contemporanea"} <= span_eras
