@@ -8,6 +8,7 @@ def test_geocoder_uses_modern_equivalent_and_persists_cache(tmp_path, monkeypatc
     cache_path = tmp_path / "geography-cache.json"
     monkeypatch.setattr(geocoder, "_CACHE_PATH", cache_path)
     monkeypatch.setattr(geocoder, "_LAST_REQUEST_AT", 0.0)
+    monkeypatch.setenv("BIBLE_GEOCODER_URL", "https://nominatim.openstreetmap.org/search")
     calls = []
 
     payload = [{
