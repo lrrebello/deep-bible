@@ -1123,3 +1123,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-graphical-cursor:before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:#e6a94f}
 .timeline-graphical-cursor span{position:absolute;top:-24px;left:6px;white-space:nowrap;padding:2px 5px;border-radius:4px;background:#e6a94f;color:#211b11;font-size:.68rem;font-weight:700}
 @media(max-width:640px){.timeline-cursor-summary{padding:10px 11px}.timeline-cursor-summary p{font-size:.78rem}.timeline-cursor-control label{font-size:.78rem}}
+
+
+/* Classificação visual dos profetas por campo de atuação */
+.timeline-graphical-legend i.prophet-north{background:#8064b5}
+.timeline-graphical-legend i.prophet-south{background:#b07acb}
+.timeline-graphical-legend i.prophet-both{background:#6f83c7}
+.timeline-graphical-legend i.prophet-united{background:#4f9c9b}
+.timeline-graphical-legend i.prophet-exile{background:#8b789d}
+.timeline-graphical-legend i.prophet-foreign{background:#b58a45}
+.timeline-graphical-lane.prophet-north .timeline-graphical-duration,.timeline-graphical-lane.prophet-north .timeline-graphical-dot{background:#8064b5}
+.timeline-graphical-lane.prophet-south .timeline-graphical-duration,.timeline-graphical-lane.prophet-south .timeline-graphical-dot{background:#b07acb}
+.timeline-graphical-lane.prophet-both .timeline-graphical-duration,.timeline-graphical-lane.prophet-both .timeline-graphical-dot{background:#6f83c7}
+.timeline-graphical-lane.prophet-united .timeline-graphical-duration,.timeline-graphical-lane.prophet-united .timeline-graphical-dot{background:#4f9c9b}
+.timeline-graphical-lane.prophet-exile .timeline-graphical-duration,.timeline-graphical-lane.prophet-exile .timeline-graphical-dot{background:#8b789d}
+.timeline-graphical-lane.prophet-foreign .timeline-graphical-duration,.timeline-graphical-lane.prophet-foreign .timeline-graphical-dot{background:#b58a45}
+.timeline-graphical-lane.prophet-unclassified .timeline-graphical-duration,.timeline-graphical-lane.prophet-unclassified .timeline-graphical-dot{background:#9871b9}
