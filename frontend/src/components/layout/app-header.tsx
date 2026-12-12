@@ -58,6 +58,7 @@ export function AppHeader() {
       </button>
       <nav id="header-nav" className={menuOpen ? "header-nav open" : "header-nav"} aria-label="Navegação principal">
         <Link className={pathname === "/biblioteca" ? "header-link active" : "header-link"} href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
+        <Link className={pathname.startsWith("/linha-do-tempo") ? "header-link active" : "header-link"} href="/linha-do-tempo" onClick={() => setMenuOpen(false)}>Linha do tempo</Link>
         {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
