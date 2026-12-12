@@ -102,7 +102,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
-  const activeEraSpans = allEraSpans.filter((span: any) => timelineCategories[span.category as keyof typeof timelineCategories]).sort((a: any, b: any) => a.start_year - b.start_year);
+  const activeEraSpans = [...allEraSpans].sort((a: any, b: any) => a.start_year - b.start_year);
   const activeEraEvents = timelineEvents.filter((event: any) => event.era_id === activeTimelineEraId && Number.isFinite(event.year));
   const timelineYears = [...allEraSpans.flatMap((span: any) => [span.start_year, span.end_year]), ...activeEraEvents.map((event: any) => event.year)].filter((year: any) => Number.isFinite(year));
   const timelineMinYear = timelineYears.length ? Math.min(...timelineYears) : 0;
@@ -177,7 +177,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                         {id:"prophets",label:"Profetas",kind:"span",color:"prophet",items:activeEraSpans.filter((span:any)=>span.category==="prophets")},
                         {id:"events",label:"Acontecimentos",kind:"event",color:"event",items:activeEraEvents},
                         {id:"other",label:"Outras figuras",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.category==="other"||span.category==="leaders")}
-                      ].filter((lane:any)=>lane.items.length>0 && (lane.id!=="events" || timelineCategories.events)).map((lane:any)=><div className={"timeline-graphical-lane " + lane.color} key={lane.id} role="group" aria-label={lane.label}>
+                      ].filter((lane:any)=>lane.items.length>0).map((lane:any)=><div className={"timeline-graphical-lane " + lane.color} key={lane.id} role="group" aria-label={lane.label}>
                         <div className="timeline-graphical-line"/>
                         {lane.items.map((item:any,index:number)=>{
                           const isEvent=lane.kind==="event";
