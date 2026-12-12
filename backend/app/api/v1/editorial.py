@@ -16,6 +16,7 @@ from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflar
 from app.services.ai.study_prompt import AGE_GUIDANCE
 from app.services.geography.atlas import select_historical_atlas
 from app.services.studies.visualizations import build_visualizations
+from app.services.geography.geocoder import geocode_modern_equivalent
 from app.services.geography.coverage import get_geography_coverage
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
@@ -503,7 +504,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         if isinstance(item,dict) and item.get("place"):
             safe_stages.append({"place":str(item["place"])[:120],"modern_equivalent":str(item.get("modern_equivalent") or "")[:160],"modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
                                 "visit_order":item.get("visit_order") if isinstance(item.get("visit_order"),int) and not isinstance(item.get("visit_order"),bool) and item.get("visit_order") > 0 else None,
-                                "confidence":str(item.get("confidence") or "disputed")[:30],"note":str(item.get("note") or "")[:250]})
+                                "confidence":str(item.get("confidence") or "disputed")[:30],"identification_basis":str(item.get("identification_basis") or "not_assessed")[:40],"note":str(item.get("note") or "")[:250]})
     safe_alternatives=[]
     for item in alternatives[:5]:
         if isinstance(item,dict) and item.get("name"):
@@ -528,8 +529,50 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                        "visit_order":point.get("visit_order") if isinstance(point.get("visit_order"),int) and not isinstance(point.get("visit_order"),bool) and point.get("visit_order") > 0 else None,
                                        "note":str(point.get("note") or "")[:300],
                                        "sources":[{"label":str(source.get("label") or "")[:180],"url":str(source.get("url") or "")[:500],"note":str(source.get("note") or "")[:250],"source_type":str(source.get("source_type") or "not_classified")[:40],"evidence_role":str(source.get("evidence_role") or "not_assessed")[:40]} for source in (point.get("sources") or [])[:5] if isinstance(source,dict) and str(source.get("url") or "").startswith("https://")]})
+    # Primeiro usamos o catálogo editorial verificado. Para localidades ainda não
+    # cadastradas, resolvemos apenas a equivalência moderna informada pela IA.
+    # As coordenadas vêm do geocodificador, nunca do modelo; a identificação bíblica
+    # continua com a confiança declarada e passa por revisão editorial.
+    known_location_ids = {str(item.get("id") or "").casefold() for item in verified_locations}
+    known_names = {str(item.get("name") or "").casefold() for item in verified_locations}
+    for stage in safe_stages[:12]:
+        biblical_name = str(stage.get("place") or "").strip()
+        if not biblical_name or biblical_name.casefold() in known_names:
+            continue
+        modern_equivalent = str(stage.get("modern_equivalent") or "").strip()
+        if not modern_equivalent:
+            continue
+        resolved = geocode_modern_equivalent(modern_equivalent, str(stage.get("modern_region") or ""))
+        if not resolved:
+            continue
+        osm_type = resolved.get("osm_type")
+        osm_id = resolved.get("osm_id")
+        osm_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}" if osm_type and osm_id else "https://www.openstreetmap.org/"
+        ai_confidence = str(stage.get("confidence") or "disputed").casefold()
+        confidence = "disputed" if ai_confidence in {"disputed", "low", "uncertain"} else "approximate"
+        verified_locations.append({
+            "name": biblical_name[:120],
+            "modern_name": modern_equivalent[:160],
+            "modern_region": str(stage.get("modern_region") or resolved.get("display_name") or "")[:160],
+            "latitude": resolved["latitude"],
+            "longitude": resolved["longitude"],
+            "confidence": confidence,
+            "identification_basis": str(stage.get("identification_basis") or "regional_marker")[:40],
+            "passage": str(stage.get("reference") or study["passage_label"])[:100],
+            "visit_order": stage.get("visit_order"),
+            "note": (str(stage.get("note") or "") + " Coordenada moderna localizada por OpenStreetMap; a equivalência histórica e a precisão do marcador permanecem sujeitas à avaliação editorial.")[:300],
+            "sources": [{
+                "label": "OpenStreetMap — geocodificação da equivalência moderna",
+                "url": osm_url,
+                "note": "A fonte localiza a denominação moderna consultada; não comprova, por si só, a identificação histórica do lugar bíblico.",
+                "source_type": "modern_reference",
+                "evidence_role": "supports_location",
+            }],
+        })
+        known_names.add(biblical_name.casefold())
+
     if not verified_locations:
-        raise HTTPException(422,"A passagem foi analisada, mas nenhum dos lugares identificados correspondeu a uma localização do catálogo geográfico. A proposta não foi criada.")
+        raise HTTPException(422,"A passagem foi analisada, mas não foi possível resolver nenhuma localidade no catálogo editorial nem pela equivalência moderna. A proposta não foi criada.")
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
