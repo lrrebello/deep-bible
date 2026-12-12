@@ -201,10 +201,14 @@ STUDY_RESPONSE_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "place_name": {"type": "string"},
+                    "modern_equivalent": {"type": "string"},
+                    "modern_region": {"type": "string"},
                     "reference": {"type": "string"},
                     "note": {"type": "string"},
+                    "confidence": {"type": "string", "enum": ["high", "approximate", "disputed", "symbolic"]},
+                    "identification_basis": {"type": "string", "enum": ["biblical_text", "ancient_historical_source", "archaeological_identification", "religious_tradition", "local_tradition", "academic_consensus", "scholarly_hypothesis", "regional_marker", "not_assessed"]}
                 },
-                "required": ["place_name", "reference", "note"],
+                "required": ["place_name", "modern_equivalent", "modern_region", "reference", "note", "confidence", "identification_basis"],
                 "additionalProperties": False,
             },
         },
