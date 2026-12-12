@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.9"
+    assert payload["version"] == "3.0"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.9"
+    assert timeline["version"] == "3.0"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -740,6 +740,35 @@ def test_late_acts_events_highlight_relevant_bible_ranges():
     assert "paul-rome-house-arrest" in acts28["highlighted_event_ids"]
     mark = get_global_timeline("Marcos 13")
     assert "first-jewish-revolt" in mark["highlighted_event_ids"]
+
+
+def test_early_hellenistic_judea_has_documentary_and_geopolitical_context():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {"zenon-papyri", "tobiad-family-ptolemaic", "raphia-battle"}
+    assert expected <= set(events)
+    assert all(events[event_id]["record_type"] == "historical_context" for event_id in expected)
+    assert all(events[event_id]["ranges"] == [] for event_id in expected)
+    assert events["zenon-papyri"]["year"] == -260
+    assert events["tobiad-family-ptolemaic"]["precision"] == "approximate_disputed"
+    assert events["raphia-battle"]["year"] == -217
+    assert "Celessíria" in events["raphia-battle"]["description"]
+    assert "não significa que a batalha tenha ocorrido na Judeia" in events["raphia-battle"]["historical_context_note"]
+    assert all(events[event_id]["sources"] for event_id in expected)
+    hellenistic = [event for event in timeline["events"] if event["era_id"] == "helenistico"]
+    assert len({event["id"] for event in hellenistic}) == len(hellenistic)
+    assert len({event["order"] for event in hellenistic}) == len(hellenistic)
+    ordered_ids = [event["id"] for event in hellenistic]
+    assert ordered_ids.index("zenon-papyri") < ordered_ids.index("septuagint-torah")
+    assert ordered_ids.index("raphia-battle") < ordered_ids.index("seleucid-control-judea")
+
+
+def test_hellenistic_context_markers_are_not_mistaken_for_biblical_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    for event_id in ("zenon-papyri", "tobiad-family-ptolemaic", "raphia-battle"):
+        assert events[event_id]["record_type"] == "historical_context"
+        assert events[event_id]["ranges"] == []
 
 
 def test_all_27_new_testament_books_have_individual_composition_markers():
