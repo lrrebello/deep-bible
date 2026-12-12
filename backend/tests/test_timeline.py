@@ -271,7 +271,7 @@ def test_judah_last_kings_and_exile_are_split_into_distinct_historical_events():
     expected = {
         "josiah-death-megiddo", "jehoahaz-deposed",
         "carchemish-605", "judah-first-babylonian-subjugation",
-        "jerusalem-597", "judah-exile-prophets",
+        "jerusalem-597", "ezekiel-first-vision",
         "jerusalem-586", "gedaliah-assassination", "jehoiachin-released",
     }
     assert expected <= set(events)
