@@ -1,0 +1,40 @@
+/* Infográfico ilustrado — fundos fixos em aquarela e composição editorial de uma folha. */
+.infographic-illustrated .illustrated-masthead{height:238px;min-height:238px;grid-template-columns:1fr 1.42fr 1fr;gap:12px}
+.infographic-illustrated .illustrated-fields-row{height:128px;min-height:128px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.infographic-illustrated .illustrated-field{position:relative;background-color:#fffdf7;background-blend-mode:normal;display:flex;flex-direction:column;justify-content:flex-start}
+.infographic-illustrated .illustrated-field>small{font-size:10px;letter-spacing:.1em;color:#526b52}
+.infographic-illustrated .illustrated-field h3{font-size:17px;line-height:1.12;margin:2px 0 5px}
+.infographic-illustrated .illustrated-field p{font-size:10px;line-height:1.25;margin:3px 0}
+.infographic-illustrated .illustrated-summary-row{height:116px;min-height:116px;grid-template-columns:2fr 1fr}
+.infographic-illustrated .illustrated-summary{padding:10px 18px}
+.infographic-illustrated .illustrated-summary h3{font-size:20px;margin-bottom:5px}
+.infographic-illustrated .illustrated-summary p{font-size:12px;line-height:1.3}
+.infographic-illustrated .illustrated-characters{padding:8px 12px}
+.infographic-illustrated .illustrated-characters h3{font-size:16px;margin-bottom:4px}
+.infographic-illustrated .illustrated-characters p{font-size:9px;line-height:1.15;margin:2px 0}
+.infographic-illustrated .illustrated-sequence{height:260px;min-height:260px;padding:8px 10px}
+.infographic-illustrated .illustrated-sequence>header{margin-bottom:7px}
+.infographic-illustrated .illustrated-sequence>header h3{font-size:18px;padding:4px 18px}
+.infographic-illustrated .illustrated-scene-grid{height:211px;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.infographic-illustrated .illustrated-step{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:8px 7px 7px 9px;border-radius:10px;background:#fffefa;border:1px solid #d6d0bf}
+.infographic-illustrated .illustrated-step-number{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;margin-bottom:6px;border-radius:50%;background:#315f91;color:white;font:800 13px Arial,sans-serif}
+.infographic-illustrated .illustrated-step .illustrated-reference{font-size:8px}
+.infographic-illustrated .illustrated-step h4{font-size:12px;line-height:1.12;margin:4px 0}
+.infographic-illustrated .illustrated-step p{font-size:9px;line-height:1.2}
+.infographic-illustrated .illustrated-empty-step{grid-column:1/-1;font-size:12px;color:#625b4f}
+.infographic-illustrated .illustrated-lower-grid{height:250px;min-height:250px}
+.infographic-illustrated .illustrated-lower-grid>.illustrated-card{padding:9px 10px}
+.infographic-illustrated .illustrated-lower-grid .illustrated-card>small{font-size:9px}
+.infographic-illustrated .illustrated-lower-grid .illustrated-card h3{font-size:15px;line-height:1.1;margin-bottom:4px}
+.infographic-illustrated .illustrated-lower-grid .illustrated-card p{font-size:9px;line-height:1.2;margin:3px 0}
+.infographic-illustrated .illustrated-topic{padding:3px 0}
+.infographic-illustrated .illustrated-topic>b{font-size:10px}
+@media print{
+ .infographic-illustrated .illustrated-masthead{height:238px!important;min-height:238px!important}
+ .infographic-illustrated .illustrated-fields-row{height:128px!important;min-height:128px!important}
+ .infographic-illustrated .illustrated-summary-row{height:116px!important;min-height:116px!important}
+ .infographic-illustrated .illustrated-sequence{height:260px!important;min-height:260px!important}
+ .infographic-illustrated .illustrated-scene-grid{height:211px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ .infographic-illustrated .illustrated-lower-grid{height:250px!important;min-height:250px!important}
+ .infographic-illustrated .illustrated-field,.infographic-illustrated .illustrated-step{break-inside:avoid!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
