@@ -277,6 +277,7 @@ def test_early_monarchy_timeline_covers_saul_david_and_solomon():
     }
     assert expected <= set(events)
     assert "1 Reis 6:1" in events["solomon-temple"]["historical_context_note"]
+    assert "1 Reis 12" not in events["solomon-apostasy-division"]["references"]
     assert "cálculo" in events["solomon-temple"]["date_label"]
     assert "c. 931/930 a.C." in events["solomon-apostasy-division"]["date_label"]
     assert "não uma data escrita no versículo" in events["solomon-temple"]["historical_context_note"]
@@ -293,7 +294,7 @@ def test_judges_timeline_covers_the_major_cycles_and_transition_to_samuel():
     }
     assert expected <= set(events)
     assert "Juízes 4–5" in events["deborah-barak"]["references"]
-    assert "1 Samuel 1–12" in events["eli-samuel-transition"]["references"]
+    assert "1 Samuel 1–7" in events["eli-samuel-transition"]["references"]
     assert "Rute 1:1" in events["ruth-judges-period"]["description"]
     assert "não identifica qual juiz" in events["ruth-judges-period"]["historical_context_note"]
 
