@@ -197,7 +197,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     map_plan = study_content.get("geography_map") if isinstance(study_content.get("geography_map"), dict) else {}
     visual_geo = (study_content.get("visualizations") or {}).get("geography") or {}
     visual_plan = visual_geo.get("map_plan") if isinstance(visual_geo.get("map_plan"), dict) else {}
-    map_is_relevant = bool(map_plan.get("event") or visual_plan.get("event")) or bool(select_historical_atlas(payload.passage_label, study_content))
+    map_is_relevant = bool(map_plan.get("event") or visual_plan.get("event") or visual_geo.get("points")) or bool(select_historical_atlas(payload.passage_label, study_content))
     if map_is_relevant:
         background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
     map_status = "queued" if map_is_relevant else "not_needed"
