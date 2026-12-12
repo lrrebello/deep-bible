@@ -110,7 +110,7 @@ def test_timeline_connects_kings_chronicles_and_prophets_to_shared_periods():
         "Jeremias 1": "josiah-jeremiah-zephaniah",
         "Sofonias 1": "josiah-jeremiah-zephaniah",
         "Ezequiel 1": "ezekiel-first-vision",
-        "2 Crônicas 36": "judah-exile-prophets",
+        "2 Crônicas 36": "jerusalem-586",
         "Ageu 1": "darius-haggai-zechariah",
         "Esdras 5": "darius-haggai-zechariah",
         "Zacarias 1": "darius-haggai-zechariah",
@@ -130,7 +130,7 @@ def test_shared_timeline_marks_synchronisms_and_limits():
     assert "datas internas explícitas" in persian["historical_context_note"]
     assert all(event.get("historical_figures") for event in (
         by_id["omri-ahab-elijah"], hezekiah, josiah,
-        by_id["judah-exile-prophets"], persian
+        by_id["ezekiel-first-vision"], persian
     ))
 
 
