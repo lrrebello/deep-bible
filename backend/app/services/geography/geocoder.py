@@ -79,10 +79,10 @@ def geocode_modern_equivalent(modern_equivalent: str, modern_region: str = "") -
                 "Accept": "application/json",
             },
         )
+        _LAST_REQUEST_AT = time.monotonic()
         try:
             with urlopen(request, timeout=12) as response:
                 payload = json.loads(response.read().decode("utf-8"))
-            _LAST_REQUEST_AT = time.monotonic()
         except Exception:
             # Falha externa não derruba o estudo. Não cacheia erros temporários.
             return None
