@@ -1586,3 +1586,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 @media print{
  .infographic-illustrated{width:1587px!important;height:1058px!important}
 }
+
+/* Ícones decorativos em aquarela reaproveitados do conjunto fixo do aplicativo. */
+.illustrated-watercolor-icon{display:inline-block;flex:0 0 auto;background-image:url("/illustrations/infographic-backgrounds.webp");background-repeat:no-repeat;background-size:300% 200%;background-color:transparent}
+.watercolor-bible{background-position:0 0}
+.watercolor-quill{background-position:50% 0}
+.watercolor-calendar{background-position:100% 0}
+.watercolor-pin{background-position:0 100%}
+.watercolor-lamp{background-position:50% 100%}
+.watercolor-scroll{background-position:100% 100%}
+.illustrated-data-list .illustrated-watercolor-icon{width:100%;height:88%;min-height:24px}
+.illustrated-ref-icon.illustrated-watercolor-icon{position:absolute;left:3%;bottom:5%;width:18%;height:34%}
+.illustrated-bottom-icon.illustrated-watercolor-icon{position:absolute;right:3%;bottom:3%;width:17%;height:25%}
