@@ -103,17 +103,19 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
-  const activeEraSpans = [...allEraSpans].sort((a: any, b: any) => a.start_year - b.start_year);
-  const activeEraEvents = timelineEvents.filter((event: any) => event.era_id === activeTimelineEraId && Number.isFinite(event.year));
-  const timelineYears = [...allEraSpans.flatMap((span: any) => [span.start_year, span.end_year]), ...activeEraEvents.map((event: any) => event.year)].filter((year: any) => Number.isFinite(year));
-  const timelineMinYear = timelineYears.length ? Math.min(...timelineYears) : 0;
-  const timelineMaxYear = timelineYears.length ? Math.max(...timelineYears) : 1;
+  const activeEraAxisMode = activeTimelineEra?.axis_mode ?? "year";
+  const activeEraSpans = [...allEraSpans].sort((a: any, b: any) => activeEraAxisMode === "sequence" ? (a.sequence_start ?? 0) - (b.sequence_start ?? 0) : a.start_year - b.start_year);
+  const activeEraEvents = timelineEvents.filter((event: any) => event.era_id === activeTimelineEraId && (activeEraAxisMode === "sequence" ? Number.isFinite(event.sequence_order) : Number.isFinite(event.year)));
+  const timelineValues = activeEraAxisMode === "sequence" ? [...allEraSpans.flatMap((span: any) => [span.sequence_start, span.sequence_end]), ...activeEraEvents.map((event: any) => event.sequence_order)] : [...allEraSpans.flatMap((span: any) => [span.start_year, span.end_year]), ...activeEraEvents.map((event: any) => event.year)];
+  const validTimelineValues = timelineValues.filter((value: any) => Number.isFinite(value));
+  const timelineMinYear = validTimelineValues.length ? Math.min(...validTimelineValues) : 0;
+  const timelineMaxYear = validTimelineValues.length ? Math.max(...validTimelineValues) : 1;
   const timelineYearRange = Math.max(1, timelineMaxYear - timelineMinYear);
-  const formatTimelineYear = (year: number) => year < 0 ? `${Math.abs(year)} a.C.` : `${year} d.C.`;
+  const formatTimelineYear = (year: number) => activeEraAxisMode === "sequence" ? `Etapa ${year}` : year < 0 ? `${Math.abs(year)} a.C.` : `${year} d.C.`;
   const cursorYear = timelineCursorYear === null ? timelineMinYear : Math.min(timelineMaxYear, Math.max(timelineMinYear, timelineCursorYear));
   const cursorPosition = ((cursorYear - timelineMinYear) / timelineYearRange) * 100;
-  const cursorActiveSpans = activeEraSpans.filter((span:any) => span.start_year <= cursorYear && span.end_year >= cursorYear);
-  const cursorActiveEvents = activeEraEvents.filter((event:any) => event.year === cursorYear);
+  const cursorActiveSpans = activeEraSpans.filter((span:any) => activeEraAxisMode === "sequence" ? span.sequence_start <= cursorYear && span.sequence_end >= cursorYear : span.start_year <= cursorYear && span.end_year >= cursorYear);
+  const cursorActiveEvents = activeEraEvents.filter((event:any) => (activeEraAxisMode === "sequence" ? event.sequence_order : event.year) === cursorYear);
   const cursorGroups = [
     {label:"Reis de Israel — Reino do Norte",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
     {label:"Reis de Judá — Reino do Sul",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
@@ -178,7 +180,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há marcos catalogados para este período.</p>}
                 {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar a cronologia.</p>}
                 {activeTimelineEraId && <section className="timeline-graphical" aria-label="Linha do tempo histórica em faixas paralelas">
-                  <div className="timeline-graphical-heading"><div><h4>{activeTimelineEra?.title ?? "Período selecionado"}</h4><p>O mesmo eixo cronológico é compartilhado por todas as faixas. Toque em um nome para consultar suas referências.</p></div></div>
+                  <div className="timeline-graphical-heading"><div><h4>{activeTimelineEra?.title ?? "Período selecionado"}</h4><p>{activeEraAxisMode==="sequence"?"A ordem é narrativa e não representa anos, idades ou durações históricas. Toque em um nome para consultar suas referências.":"O mesmo eixo cronológico é compartilhado por todas as faixas. Toque em um nome para consultar suas referências."}</p></div></div>
                   <div className="timeline-graphical-legend" aria-label="Legenda">
                     <span><i className="empire"/>Impérios e períodos</span>
                     <span><i className="north"/>Reis de Israel</span>
@@ -192,7 +194,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     <span><i className="event"/>Acontecimentos</span>
                     <span><i className="other"/>Outras figuras</span>
                   </div>
-                  <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">Percorrer o tempo <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step="1" value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
+                  <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">{activeEraAxisMode==="sequence"?"Percorrer a sequência narrativa":"Percorrer o tempo"} <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step="1" value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
                   <div className="timeline-cursor-summary" aria-live="polite"><div className="timeline-cursor-summary-title"><strong>{formatTimelineYear(cursorYear)}</strong><span>Quem estava atuando neste período?</span></div>{cursorGroups.length===0?<p>Nenhum personagem ou acontecimento cadastrado para este ano específico.</p>:cursorGroups.map((group:any)=><p key={group.label}><strong>{group.label}:</strong> {group.items.map((item:any)=>item.name??item.title).join(", ")}</p>)}</div>
                   <div className="timeline-graphical-scroll">
                     <div className="timeline-graphical-canvas">
@@ -216,8 +218,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                         <div className="timeline-graphical-line"/>
                         {lane.items.map((item:any,index:number)=>{
                           const isEvent=lane.kind==="event";
-                          const startYear=isEvent?item.year:item.start_year;
-                          const endYear=isEvent?item.year:item.end_year;
+                          const startYear=isEvent?(activeEraAxisMode==="sequence"?item.sequence_order:item.year):(activeEraAxisMode==="sequence"?item.sequence_start:item.start_year);
+                          const endYear=isEvent?(activeEraAxisMode==="sequence"?item.sequence_order:item.year):(activeEraAxisMode==="sequence"?item.sequence_end:item.end_year);
                           const position=((startYear+endYear)/2-timelineMinYear)/timelineYearRange*100;
                           const barLeft=(startYear-timelineMinYear)/timelineYearRange*100;
                           const barWidth=isEvent?0:Math.max(0.35,(endYear-startYear)/timelineYearRange*100);
