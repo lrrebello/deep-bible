@@ -178,13 +178,15 @@ export function TimelineExplorer() {
     const range = itemRange(item, scale.mode);
     return typeof range.point === "number" && Math.abs(range.point - value) < Math.max(1, (scale.max - scale.min) / 100);
   });
+  const genealogyCursorSpans = cursorActiveSpans.filter((item) => item.era_id === GENEALOGY_ERA_ID);
+  const otherCursorSpans = cursorActiveSpans.filter((item) => item.era_id !== GENEALOGY_ERA_ID);
   const cursorGroups = [
-    { label: "Reis de Israel — Reino do Norte", items: cursorActiveSpans.filter((item) => item.category === "rulers" && item.kingdom === "north") },
-    { label: "Reis de Judá — Reino do Sul", items: cursorActiveSpans.filter((item) => item.category === "rulers" && item.kingdom === "south") },
-    { label: "Reis — Monarquia unida", items: cursorActiveSpans.filter((item) => item.category === "rulers" && item.kingdom === "united") },
-    ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ label, items: cursorActiveSpans.filter((item) => item.category === "prophets" && item.ministry_region === region) })),
-    { label: "Impérios e períodos", items: cursorActiveSpans.filter((item) => item.category === "empires") },
-    { label: "Personagens e lideranças", items: cursorActiveSpans.filter((item) => item.category === "other" || item.category === "leaders") },
+    { label: "Reis de Israel — Reino do Norte", items: otherCursorSpans.filter((item) => item.category === "rulers" && item.kingdom === "north") },
+    { label: "Reis de Judá — Reino do Sul", items: otherCursorSpans.filter((item) => item.category === "rulers" && item.kingdom === "south") },
+    { label: "Reis — Monarquia unida", items: otherCursorSpans.filter((item) => item.category === "rulers" && item.kingdom === "united") },
+    ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ label, items: otherCursorSpans.filter((item) => item.category === "prophets" && item.ministry_region === region) })),
+    { label: "Impérios e períodos", items: otherCursorSpans.filter((item) => item.category === "empires") },
+    { label: "Personagens e lideranças", items: otherCursorSpans.filter((item) => item.category === "other" || item.category === "leaders") },
     { label: "Acontecimentos", items: cursorActiveEvents },
   ].filter((group) => group.items.length > 0);
 
@@ -254,8 +256,10 @@ export function TimelineExplorer() {
             </div>
             <div className="timeline-cursor-summary" aria-live="polite">
               <div className="timeline-cursor-summary-title"><strong>{activeSegment?.title ?? "Cronologia"}</strong><span>Quem aparece neste ponto da linha?</span></div>
-              {cursorGroups.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : cursorGroups.map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name ?? item.title).join(", ")}</p>)}
-              {activeEraIds.includes(GENEALOGY_ERA_ID) && <small>Na camada genealógica, a posição usa anos relativos calculados a partir do texto massorético de Gênesis 5 e 11; não são datas a.C.</small>}
+              {cursorGroups.length === 0 && genealogyCursorSpans.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : cursorGroups.map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name ?? item.title).join(", ")}</p>)}
+              {genealogyCursorSpans.some((item) => item.genealogical_group === "antediluvian") && <p><strong>Genealogias — antes do dilúvio (anos relativos):</strong> {genealogyCursorSpans.filter((item) => item.genealogical_group === "antediluvian").map((item) => item.name).join(", ")}</p>}
+              {genealogyCursorSpans.some((item) => item.genealogical_group === "postdiluvian") && <p><strong>Genealogias — depois do dilúvio (anos relativos):</strong> {genealogyCursorSpans.filter((item) => item.genealogical_group === "postdiluvian").map((item) => item.name).join(", ")}</p>}
+              {activeEraIds.includes(GENEALOGY_ERA_ID) && <small>As gerações de Gênesis 5 e 11 usam uma escala independente de anos relativos baseada no texto massorético. Elas não são alinhadas numericamente à sequência narrativa de Gênesis 1–11.</small>}
             </div>
             <div className="timeline-unified-graph-scroll"><div className="timeline-unified-graph" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
               <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small></div>)}</div>
