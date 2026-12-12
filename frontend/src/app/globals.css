@@ -1727,3 +1727,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .study-creation-actions { min-width: 0; }
   .study-creation-intro { padding: 17px; }
 }
+
+.account-shell { position: relative; }
+.account-theme { position: absolute; top: 20px; right: 20px; z-index: 2; }
+:root[data-theme="dark"] .account-shell { background: radial-gradient(circle at 15% 15%, rgba(201,174,126,.08), transparent 34%), #171d19; }
+:root[data-theme="dark"] .account-card h1 { color: #eee9df; }
+:root[data-theme="dark"] .account-brand, :root[data-theme="dark"] .account-back { color: #d5c7ad; }
+:root[data-theme="dark"] .account-footnote { color: #b8b0a2; }
+@media(max-width:560px) { .account-theme { top: 12px; right: 12px; } .account-card { margin-top: 42px; } }
