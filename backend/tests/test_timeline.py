@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.6"
+    assert payload["version"] == "1.7"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.6"
+    assert timeline["version"] == "1.7"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -263,6 +263,33 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_timeline_documents_the_specific_thiele_coregencies_without_extra_ruler_entries():
+    timeline = get_global_timeline()
+    spans = {item["id"]: item for item in timeline["spans"]}
+    note = timeline["dating_note"]
+    assert "c. 793–782 a.C." in spans["jehoash-israel"]["note"]
+    assert "c. 793–782 a.C." in spans["jeroboam-ii"]["note"]
+    assert "c. 792–767 a.C." in spans["amaziah"]["note"]
+    assert "c. 792–767 a.C." in spans["uzziah"]["note"]
+    assert "não descrevem diretamente todos esses intervalos como corregências" in note
+    assert "outras cronologias acadêmicas" in note
+
+
+def test_timeline_expands_exodus_and_wilderness_events_without_absolute_years():
+    timeline = get_global_timeline()
+    ids = {event["id"] for event in timeline["events"]}
+    expected = {
+        "moses-return-egypt", "plagues-passover", "red-sea-crossing",
+        "wilderness-provision", "sinai-covenant", "golden-calf",
+        "tabernacle", "spies-kadesh", "balaam-moab", "moses-death",
+    }
+    assert expected <= ids
+    for event in timeline["events"]:
+        if event["id"] in expected - {"moses-return-egypt", "plagues-passover"}:
+            assert event["year"] is None
+            assert event["sequence_order"] is not None
 
 
 def test_king_chronology_discloses_thiele_framework_and_overlapping_reigns():
