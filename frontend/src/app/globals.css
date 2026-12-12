@@ -1207,3 +1207,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .public-home-actions{align-items:stretch;flex-direction:column}
  .public-home-actions a{justify-content:center;text-align:center}
 }
+
+
+.timeline-public-steps{margin:10px 0;padding:10px 12px;border-left:2px solid rgba(183,121,31,.55);background:rgba(183,121,31,.055)}
+.timeline-public-steps>strong{display:block;margin-bottom:6px;color:var(--ink);font-size:10px}
+.timeline-public-steps p{margin:5px 0;color:var(--muted);font-size:10px;line-height:1.55}
+.timeline-public-steps b{color:var(--ink)}
