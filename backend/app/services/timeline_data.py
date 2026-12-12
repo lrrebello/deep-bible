@@ -392,6 +392,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Oseias 1:1"
     ],
     "note": "Na reconstrução de Thiele, Jeroboão II começa a exercer autoridade ainda durante a vida de seu pai, Jeoás, por volta de 793 a.C.; a corregência duraria cerca de 12 anos, até c. 782 a.C., quando começa seu reinado exclusivo. Assim, os 41 anos mencionados em 2 Reis 14:23 incluem a corregência e o reinado exclusivo. É uma solução para os sincronismos de 2 Reis 13:10; 14:23 e 15:8, não uma corregência explicitamente narrada. Outras reconstruções cronológicas divergem.",
+    "sources": ["Edwin R. Thiele, “Coregencies and Overlapping Reigns Among the Hebrew Kings”, Journal of Biblical Literature 93, no. 2 (1974), pp. 174–200; August H. Konkel, commentary on 2 Kings, The Gospel Coalition, appendix “Chronology of Israel and Judah”.", "Kyle H. Heimer and George A. Pierce (eds.), The Ancient Israelite World (Routledge, 2023), chapter “Competing Chronologies, Competing Histories”."],
     "ranges": [
       [
         "2 Reis",
@@ -429,6 +430,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
       "Isaías 1:1"
     ],
     "note": "Na reconstrução de Thiele, Uzias começa como corregente de Amazias por volta de 792 a.C. e assume o reinado exclusivo por volta de 767 a.C.; seu governo exclusivo segue até c. 740 a.C. 2 Reis 15:5 informa que Jotão administrava a casa real e julgava o povo durante a enfermidade de Uzias, outra forma de exercício compartilhado do poder. Os cabeçalhos de Amós, Oseias e Isaías o usam como referência cronológica, mas não implicam que todos os textos desses livros tenham sido pronunciados durante todo o reinado. As datas são uma reconstrução, não uma afirmação explícita de todas as fases da corregência.",
+    "sources": ["Edwin R. Thiele, “Coregencies and Overlapping Reigns Among the Hebrew Kings”, Journal of Biblical Literature 93, no. 2 (1974), pp. 174–200; August H. Konkel, commentary on 2 Kings, The Gospel Coalition, appendix “Chronology of Israel and Judah”.", "Kyle H. Heimer and George A. Pierce (eds.), The Ancient Israelite World (Routledge, 2023), chapter “Competing Chronologies, Competing Histories”."],
     "ranges": [
       [
         "2 Reis",
@@ -1269,6 +1271,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 13:10–25", "14:8–16", "2 Crônicas 25:17–24"],
     "note": "Também chamado Joás. Não confundir com Joás de Judá. Na reconstrução de Thiele, Jeroboão II exerceu corregência com seu pai Jeoás por cerca de 12 anos (c. 793–782 a.C.); o reinado exclusivo de Jeroboão II começa após a morte do pai. Essa leitura harmoniza 2 Reis 13:10 (Jeoás no 37º ano de Joás de Judá) com 2 Reis 14:23 (Jeroboão II no 15º ano de Amazias). A corregência é uma reconstrução dos sincronismos, não uma frase explícita do texto. Outras cronologias propõem ajustes diferentes.",
+    "sources": ["Edwin R. Thiele, “Coregencies and Overlapping Reigns Among the Hebrew Kings”, Journal of Biblical Literature 93, no. 2 (1974), pp. 174–200; August H. Konkel, commentary on 2 Kings, The Gospel Coalition, appendix “Chronology of Israel and Judah”.", "Kyle H. Heimer and George A. Pierce (eds.), The Ancient Israelite World (Routledge, 2023), chapter “Competing Chronologies, Competing Histories”."],
     "ranges": [["2 Reis",13,14],["2 Crônicas",25,25]]
   },
   {
@@ -1494,6 +1497,7 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
     "precision": "approximate_disputed",
     "references": ["2 Reis 14:1–20", "2 Crônicas 25"],
     "note": "Na reconstrução de Thiele, Uzias (Azarias) começa a exercer corregência com seu pai Amazias por volta de 792 a.C., quando tinha 16 anos (2 Crônicas 26:1–3). O reinado exclusivo de Uzias é contado a partir de c. 767 a.C., após a morte de Amazias. Essa proposta procura harmonizar 2 Reis 14:1–2, 17 e 15:1–2 com 2 Crônicas 25:25–26:3. A corregência é uma inferência cronológica, não uma declaração direta de que os dois governaram juntos durante todo esse intervalo; outras reconstruções propõem datas diferentes.",
+    "sources": ["Edwin R. Thiele, “Coregencies and Overlapping Reigns Among the Hebrew Kings”, Journal of Biblical Literature 93, no. 2 (1974), pp. 174–200; August H. Konkel, commentary on 2 Kings, The Gospel Coalition, appendix “Chronology of Israel and Judah”.", "Kyle H. Heimer and George A. Pierce (eds.), The Ancient Israelite World (Routledge, 2023), chapter “Competing Chronologies, Competing Histories”."],
     "ranges": [["2 Reis",14,14],["2 Crônicas",25,25]]
   },
   {
