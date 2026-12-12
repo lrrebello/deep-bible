@@ -164,6 +164,37 @@ STUDY_RESPONSE_SCHEMA = {
         "pastoral_reflections": {"type": "array", "items": {"type": "string"}},
         "limitations": {"type": "array", "items": {"type": "string"}},
         "sources_to_verify": {"type": "array", "items": {"type": "string"}},
+        "geography_map": {
+            "type": "object",
+            "properties": {
+                "event": {"type": "string"},
+                "map_type": {"type": "string", "enum": ["regional_context", "political_context", "itinerary", "migration", "battle", "journey"]},
+                "suggested_atlas": {"type": ["string", "null"], "enum": ["abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey", null]},
+                "route_stages": {"type": "array", "items": {
+                    "type": "object",
+                    "properties": {
+                        "place": {"type": "string"}, "modern_equivalent": {"type": "string"},
+                        "modern_region": {"type": "string"}, "reference": {"type": "string"},
+                        "visit_order": {"type": ["integer", "null"]},
+                        "confidence": {"type": "string"},
+                        "identification_basis": {"type": "string"},
+                        "note": {"type": "string"}
+                    },
+                    "required": ["place", "modern_equivalent", "modern_region", "reference", "visit_order", "confidence", "identification_basis", "note"],
+                    "additionalProperties": false
+                }},
+                "alternative_routes": {"type": "array", "items": {
+                    "type": "object",
+                    "properties": {"name": {"type": "string"}, "description": {"type": "string"}, "confidence": {"type": "string"}},
+                    "required": ["name", "description", "confidence"], "additionalProperties": false
+                }},
+                "uncertainty_note": {"type": "string"},
+                "visual_brief": {"type": "string"},
+                "references": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["event", "map_type", "suggested_atlas", "route_stages", "alternative_routes", "uncertainty_note", "visual_brief", "references"],
+            "additionalProperties": false
+        },
         "geography": {
             "type": "array",
             "items": {
@@ -182,7 +213,7 @@ STUDY_RESPONSE_SCHEMA = {
         "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "interpretive_context", "traditions_and_evidence", "visual_scenes",
         "text_observations", "historical_context", "structure", "characters",
         "theological_topics", "cross_references", "pastoral_reflections",
-        "limitations", "sources_to_verify", "geography",
+        "limitations", "sources_to_verify", "geography", "geography_map",
     ],
     "additionalProperties": False,
 }
