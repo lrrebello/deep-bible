@@ -504,7 +504,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         if isinstance(item,dict) and item.get("place"):
             safe_stages.append({"place":str(item["place"])[:120],"modern_equivalent":str(item.get("modern_equivalent") or "")[:160],"modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
                                 "visit_order":item.get("visit_order") if isinstance(item.get("visit_order"),int) and not isinstance(item.get("visit_order"),bool) and item.get("visit_order") > 0 else None,
-                                "confidence":str(item.get("confidence") or "disputed")[:30],"identification_basis":str(item.get("identification_basis") or "not_assessed")[:40],"note":str(item.get("note") or "")[:250]})
+                                "confidence":str(item.get("confidence") or "disputed")[:30],"identification_basis":str(item.get("identification_basis") or "not_assessed")[:40],"geographic_role":str(item.get("geographic_role") or "narrative_setting")[:40],"note":str(item.get("note") or "")[:250]})
     safe_alternatives=[]
     for item in alternatives[:5]:
         if isinstance(item,dict) and item.get("name"):
@@ -518,6 +518,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                    "modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
                                    "confidence":str(item.get("confidence") or "approximate")[:30],
                                    "identification_basis":str(item.get("identification_basis") or "not_assessed")[:40],
+                                   "geographic_role":str(item.get("geographic_role") or "narrative_setting")[:40],
                                    "note":str(item.get("note") or "")[:220]})
     verified_points=visual_geography.get("points") if isinstance(visual_geography.get("points"),list) else []
     verified_locations=[]
@@ -543,7 +544,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
             "name": stage.get("place"), "modern_equivalent": stage.get("modern_equivalent"),
             "modern_region": stage.get("modern_region"), "reference": stage.get("reference"),
             "confidence": stage.get("confidence"), "identification_basis": stage.get("identification_basis"),
-            "note": stage.get("note"), "visit_order": stage.get("visit_order"),
+            "note": stage.get("note"), "geographic_role": stage.get("geographic_role"), "visit_order": stage.get("visit_order"),
         })
     # geography é a fonte principal: mesmo que o modelo não monte route_stages,
     # os lugares simples identificados no estudo continuam elegíveis para o mapa.
@@ -556,7 +557,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
             continue
         seen_candidates.add(candidate_key)
         modern_equivalent = str(candidate.get("modern_equivalent") or "").strip()
-        if not modern_equivalent:
+        if not modern_equivalent or candidate.get("geographic_role") in {"historical_reference", "symbolic_reference"}:
             continue
         resolved = geocode_modern_equivalent(modern_equivalent, str(candidate.get("modern_region") or ""))
         if not resolved:
@@ -590,7 +591,9 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         known_names.add(candidate_key)
 
     if not verified_locations:
-        raise HTTPException(422,"A passagem foi analisada, mas não foi possível resolver nenhuma localidade no catálogo editorial nem pela equivalência moderna. A proposta não foi criada.")
+        if context_places and all(item.get("geographic_role") in {"historical_reference", "symbolic_reference"} for item in context_places):
+            raise HTTPException(422,"O trecho menciona lugares apenas como referências históricas ou simbólicas, sem cenário geográfico narrativo. Para evitar um mapa enganoso, mantenha essas referências no contexto textual.")
+        raise HTTPException(422,"A passagem foi analisada, mas não foi possível resolver nenhuma localidade narrativa no catálogo editorial nem pela equivalência moderna. A proposta não foi criada.")
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
