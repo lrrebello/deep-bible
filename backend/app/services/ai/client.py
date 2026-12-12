@@ -181,19 +181,19 @@ STUDY_RESPONSE_SCHEMA = {
                         "note": {"type": "string"}
                     },
                     "required": ["place", "modern_equivalent", "modern_region", "reference", "visit_order", "confidence", "identification_basis", "note"],
-                    "additionalProperties": false
+                    "additionalProperties": False
                 }},
                 "alternative_routes": {"type": "array", "items": {
                     "type": "object",
                     "properties": {"name": {"type": "string"}, "description": {"type": "string"}, "confidence": {"type": "string"}},
-                    "required": ["name", "description", "confidence"], "additionalProperties": false
+                    "required": ["name", "description", "confidence"], "additionalProperties": False
                 }},
                 "uncertainty_note": {"type": "string"},
                 "visual_brief": {"type": "string"},
                 "references": {"type": "array", "items": {"type": "string"}}
             },
             "required": ["event", "map_type", "suggested_atlas", "route_stages", "alternative_routes", "uncertainty_note", "visual_brief", "references"],
-            "additionalProperties": false
+            "additionalProperties": False
         },
         "geography": {
             "type": "array",
