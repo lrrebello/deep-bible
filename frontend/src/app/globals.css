@@ -1652,3 +1652,20 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   background: #238f7d;
   box-shadow: 0 0 0 3px rgba(35,143,125,.13);
 }
+
+
+/* Estudos: a linha compacta e a visualização gráfica reutilizam os trilhos da cronologia pública. */
+.study-timeline-unified-compact{position:relative}
+.study-timeline-unified-compact .timeline-unified-event-track{position:relative}
+.timeline-study-compact-cursor{position:absolute;z-index:5;top:0;bottom:0;width:2px;background:#d17c64;pointer-events:none;box-shadow:0 0 0 1px rgba(209,124,100,.08)}
+.timeline-study-compact-cursor:before{content:"";position:absolute;top:126px;left:-4px;width:10px;height:10px;border-radius:50%;background:#d17c64}
+.study-timeline-unified-compact .timeline-unified-event.is-current>i{border-color:#238f7d;background:#238f7d;box-shadow:0 0 0 2px rgba(35,143,125,.18)}
+.study-timeline-unified-compact .timeline-unified-event.is-selected>span{outline:1px solid var(--gold);background:rgba(183,121,31,.12)}
+.study-timeline-unified-graph .timeline-public-bar.is-current{outline:2px solid rgba(35,143,125,.7);outline-offset:1px}
+.study-timeline-unified-graph .timeline-public-bar.is-selected{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
+.study-timeline-unified-graph .timeline-unified-event-marker.is-selected{border-color:var(--gold);background:rgba(183,121,31,.2);z-index:3}
+@media(max-width:760px){
+  .study-timeline-unified-compact .timeline-unified-event{width:125px}
+  .study-timeline-unified-graph .timeline-unified-lane{padding-left:145px}
+  .study-timeline-unified-graph .timeline-unified-lane>strong{width:137px}
+}
