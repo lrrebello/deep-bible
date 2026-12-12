@@ -303,6 +303,41 @@ def test_judah_exile_markers_do_not_duplicate_the_specific_597_and_586_events():
     assert len(orders) == len(set(orders))
 
 
+def test_persian_period_includes_purim_community_reforms_and_external_context():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "darius-decree-temple", "purim-established", "gerizim-sanctuary",
+        "torah-reading-covenant", "nehemiah-reforms", "malachi-ministry",
+        "elephantine-temple-letter",
+    }
+    assert expected <= set(events)
+    assert events["darius-decree-temple"]["ranges"] == [["Esdras", 5, 6]]
+    assert events["purim-established"]["ranges"] == [["Ester", 3, 3], ["Ester", 8, 9]]
+    assert events["purim-established"]["year"] == -474
+    assert events["torah-reading-covenant"]["ranges"] == [["Neemias", 8, 10]]
+    assert events["nehemiah-reforms"]["ranges"] == [["Neemias", 13, 13]]
+    assert events["malachi-ministry"]["precision"] == "approximate_disputed"
+    assert events["gerizim-sanctuary"]["ranges"] == []
+    assert "não um episódio narrado diretamente na Bíblia" in events["gerizim-sanctuary"]["description"]
+    assert events["elephantine-temple-letter"]["year"] == -407
+    assert events["elephantine-temple-letter"]["ranges"] == []
+    assert all(events[event_id]["sources"] for event_id in expected)
+    persian = [event for event in timeline["events"] if event["era_id"] == "persa"]
+    assert len({event["id"] for event in persian}) == len(persian)
+    assert len({event["order"] for event in persian}) == len(persian)
+
+
+def test_persian_events_highlight_biblical_passages_and_disclose_ezra_chronology():
+    assert "purim-established" in get_global_timeline("Ester 9")["highlighted_event_ids"]
+    assert "torah-reading-covenant" in get_global_timeline("Neemias 8")["highlighted_event_ids"]
+    assert "nehemiah-reforms" in get_global_timeline("Neemias 13")["highlighted_event_ids"]
+    assert "malachi-ministry" in get_global_timeline("Malaquias 3")["highlighted_event_ids"]
+    events = {event["id"]: event for event in get_global_timeline()["events"]}
+    assert "398 a.C." in events["ezra-nehemiah"]["description"]
+    assert "458 a.C." in events["ezra-nehemiah"]["description"]
+
+
 def test_persian_restoration_period_has_distinct_return_temple_esther_and_nehemiah_events():
     timeline = get_global_timeline()
     events = {event["id"]: event for event in timeline["events"]}
