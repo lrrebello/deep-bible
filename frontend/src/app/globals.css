@@ -1381,3 +1381,68 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .timeline-events-dialog{background:#202922;border-color:rgba(222,211,190,.22)}
 :root[data-theme="dark"] .timeline-events-list>button{background:#2b362e;border-color:rgba(222,211,190,.2);color:#eee9df}
 :root[data-theme="dark"] .timeline-events-list>button:hover{background:#354439}
+
+
+/* Segundo modelo de infográfico: página editorial ilustrada, sempre em paisagem. */
+.infographic-options{min-width:0}
+.infographic-mode-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.infographic-mode-switch button{padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.infographic-mode-switch button.is-active{border-color:#5b927c;background:#e8f1e8;color:#315b48}
+.infographic-illustrated-wrap{width:100%;overflow-x:auto;padding:2px 0 18px}
+.infographic-illustrated-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;min-width:1100px;max-width:1220px;margin:0 auto 12px}
+.infographic-illustrated-toolbar>div{display:grid;gap:3px}
+.infographic-illustrated-toolbar strong{font:600 16px "Playfair Display",serif;color:var(--ink)}
+.infographic-illustrated-toolbar span{font-size:10px;color:var(--muted)}
+.infographic-illustrated-toolbar button{padding:10px 15px;border:0;border-radius:8px;background:#315b48;color:#fff;font-size:11px;font-weight:750;cursor:pointer}
+.infographic-illustrated{width:1180px;min-height:820px;margin:0 auto;padding:24px;background:#fbf8ef;color:#26372e;border:1px solid #d8d1bd;box-shadow:0 12px 35px rgba(37,49,39,.12);font-family:Georgia,"Times New Roman",serif}
+.illustrated-hero{position:relative;height:220px;display:flex;align-items:flex-end;overflow:hidden;background:linear-gradient(135deg,#d9e8e4,#9fb9a2 55%,#e9d8a9);border-radius:18px}
+.illustrated-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.illustrated-hero-shade{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(18,34,27,.82))}
+.illustrated-hero-title{position:relative;z-index:1;width:100%;padding:22px 30px;color:white;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+.illustrated-hero-title>span{font:800 10px Arial,sans-serif;letter-spacing:.16em}
+.illustrated-hero-title h2{margin:6px 0;font:700 38px Georgia,serif}
+.illustrated-hero-title p{margin:0;font:italic 15px Georgia,serif}
+.illustrated-top-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:14px 0}
+.illustrated-card{min-width:0;padding:14px 16px;border:1.5px solid rgba(63,79,63,.24);border-radius:13px;background:#fffefa;break-inside:avoid}
+.illustrated-card>small{display:block;margin-bottom:6px;font:800 9px Arial,sans-serif;letter-spacing:.1em;color:#527b67}
+.illustrated-card h3{margin:0 0 8px;font:700 19px Georgia,serif;color:#304c3b}
+.illustrated-card p,.illustrated-card li{margin:6px 0;color:#39443b;font:12px/1.55 Arial,sans-serif}
+.illustrated-card ol{margin:0;padding-left:19px}
+.illustrated-blue{background:#f0f6f7;border-color:#a9c8ce}
+.illustrated-green{background:#f1f6eb;border-color:#b9c9a7}
+.illustrated-violet{background:#f5f0f8;border-color:#cbb9d6}
+.illustrated-yellow{background:#fbf5e5;border-color:#e1c98b}
+.illustrated-pink{background:#fbefed;border-color:#dfb8ad}
+.illustrated-summary{margin:12px 0;padding:13px 22px;border:2px solid #d7a0a9;border-radius:15px;background:#fffafa;text-align:center;break-inside:avoid}
+.illustrated-summary h3{margin:0 0 7px;color:#8e4e62;font:800 19px Arial,sans-serif;letter-spacing:.04em}
+.illustrated-summary p{margin:0;color:#343d36;font:13px/1.6 Arial,sans-serif}
+.illustrated-sequence{margin:14px 0;padding:14px;background:#edf3ef;border:1px solid #c5d5c8;border-radius:14px}
+.illustrated-sequence>header{text-align:center;margin-bottom:12px}
+.illustrated-sequence>header span{font:800 9px Arial,sans-serif;letter-spacing:.14em;color:#537b65}
+.illustrated-sequence>header h3{margin:5px 0 0;font:700 21px Georgia,serif;color:#304c3b}
+.illustrated-sequence-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+.illustrated-step{min-width:0;padding:10px;background:#fffefa;border:1px solid #d9d5c8;border-radius:10px;break-inside:avoid}
+.illustrated-step img{display:block;width:100%;height:112px;object-fit:cover;border-radius:7px;margin-bottom:9px}
+.illustrated-step>small{font:800 8px Arial,sans-serif;letter-spacing:.08em;color:#98713a}
+.illustrated-step h4{margin:5px 0 7px;font:700 15px Georgia,serif;color:#354b3c}
+.illustrated-step p{margin:0;color:#424940;font:11px/1.55 Arial,sans-serif;white-space:pre-wrap}
+.illustrated-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.illustrated-footer{display:flex;justify-content:space-between;gap:14px;margin-top:16px;padding-top:10px;border-top:1px solid #d5cfbd;color:#777663;font:800 8px Arial,sans-serif;letter-spacing:.1em}
+@media(max-width:760px){.infographic-mode-switch{flex-wrap:nowrap;overflow-x:auto}.infographic-mode-switch button{white-space:nowrap}.infographic-illustrated-toolbar,.infographic-illustrated{margin-left:0;margin-right:0}}
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ html,body{background:#fff!important}
+ body *{visibility:hidden!important}
+ .infographic-illustrated-wrap,.infographic-illustrated-wrap *{visibility:visible!important}
+ .infographic-illustrated-wrap{position:absolute!important;left:0!important;top:0!important;width:100%!important;overflow:visible!important;padding:0!important;margin:0!important}
+ .infographic-illustrated-toolbar,.infographic-mode-switch{display:none!important}
+ .infographic-illustrated{width:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
+ .illustrated-hero{height:48mm!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .illustrated-card,.illustrated-summary,.illustrated-sequence,.illustrated-step{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .illustrated-card,.illustrated-summary,.illustrated-step{break-inside:avoid-page}
+ .illustrated-sequence{break-inside:auto}
+ .illustrated-sequence-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .illustrated-top-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .illustrated-bottom-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .illustrated-step img{height:30mm}
+}
