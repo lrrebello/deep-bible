@@ -345,6 +345,8 @@ def test_flood_is_marked_at_noahs_six_hundredth_year_in_relative_timeline():
     assert spans["gen-noah"]["id"] in timeline["highlighted_span_ids"]
     assert events["genealogy-flood"]["year"] == 1656
     assert "600 anos" in events["genealogy-flood"]["title"]
+    assert events["genealogy-methuselah-death"]["year"] == events["genealogy-flood"]["year"] == 1656
+    assert "não afirma que Matusalém morreu nas águas" in events["genealogy-methuselah-death"]["description"]
 
 
 
