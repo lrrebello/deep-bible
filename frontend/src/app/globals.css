@@ -1598,3 +1598,30 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .illustrated-data-list .illustrated-watercolor-icon{width:100%;height:88%;min-height:24px}
 .illustrated-ref-icon.illustrated-watercolor-icon{position:absolute;left:3%;bottom:5%;width:18%;height:34%}
 .illustrated-bottom-icon.illustrated-watercolor-icon{position:absolute;right:3%;bottom:3%;width:17%;height:25%}
+
+
+/* Central editorial: queue and editor are separate workspaces. */
+.editorial-queue { margin-bottom: 24px; }
+.editorial-queue-head { align-items: end; }
+.editorial-queue-controls { display: flex; align-items: center; gap: 10px; min-width: min(100%, 520px); }
+.editorial-queue-controls input { flex: 1 1 300px; min-width: 180px; }
+.editorial-queue-controls select { min-height: 43px; padding: 9px 12px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font: inherit; font-size: 12px; }
+.editorial-study-row { grid-template-columns: minmax(0, 1fr) auto; }
+.editorial-study-row .admin-user-meta { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.editorial-study-row .admin-user-meta button,
+.editorial-back-button { min-height: 37px; padding: 8px 13px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #705a38; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.editorial-heading-active { padding-bottom: 18px; }
+.editorial-heading-active p { max-width: 680px; }
+.editorial-back-button { white-space: nowrap; }
+@media (max-width: 760px) {
+  .editorial-queue-head { align-items: stretch; flex-direction: column; }
+  .editorial-queue-controls { min-width: 0; width: 100%; }
+  .editorial-study-row { grid-template-columns: 1fr; }
+  .editorial-study-row .admin-user-meta { justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .editorial-queue-controls { flex-direction: column; align-items: stretch; }
+  .editorial-queue-controls input,
+  .editorial-queue-controls select { width: 100%; max-width: none; }
+  .editorial-back-button { min-height: 40px; }
+}
