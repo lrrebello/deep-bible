@@ -280,7 +280,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                               const value = activeEraAxisMode === "sequence" ? event.sequence_order : event.year;
                               const left = ((value - timelineMinYear) / timelineYearRange) * 100;
                               const selected = selectedGraphicalItem?.type === "event" && selectedGraphicalItem.id === event.id;
-                              return <button type="button" key={event.id} className={`timeline-unified-event-marker ${selected ? "is-selected" : ""}`} style={{ left: left + "%", top: (7 + (index % 3) * 20) + "px" }} title={event.title} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); setTimelineCursorYear(value); }}>{event.title}</button>;
+                              const current = highlightedTimelineIds.has(event.id);
+                              return <button type="button" key={event.id} className={`timeline-unified-event-marker ${current ? "is-current " : ""}${selected ? "is-selected" : ""}`} style={{ left: left + "%", top: (7 + (index % 3) * 20) + "px" }} title={event.title} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); setTimelineCursorYear(value); }}>{event.title}</button>;
                             })}
                           </div>
                         </div>}
