@@ -924,3 +924,52 @@ def test_timeline_version_and_span_identifiers_are_consistent():
     ids = [item["id"] for item in timeline["spans"]]
     assert timeline["version"] == "3.4"
     assert len(ids) == len(set(ids))
+
+
+def test_timeline_adds_major_biblical_and_church_history_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "jesus-birth", "jesus-baptism", "jesus-crucifixion-resurrection",
+        "paul-conversion", "paul-first-journey", "paul-second-journey",
+        "paul-third-journey", "paul-arrest-jerusalem", "didache",
+        "marcion-controversy", "muratorian-fragment", "origen-caesarea",
+        "nicaea-canon-27-context", "carthage-canon", "gregory-great",
+        "islam-emergence", "charlemagne-coronation", "cyril-methodius-mission",
+        "anabaptist-beginnings", "english-reformation", "westminster-assembly",
+        "first-great-awakening", "carey-modern-missions",
+        "british-foreign-bible-society", "world-council-churches",
+        "charismatic-renewal", "lausanne-covenant",
+    }
+    assert expected <= set(events)
+    assert events["jesus-birth"]["precision"] == "approximate_disputed"
+    assert events["jesus-crucifixion-resurrection"]["precision"] == "approximate_disputed"
+    assert events["didache"]["precision"] == "approximate_disputed"
+    assert "não" in events["carthage-canon"]["description"]
+    assert events["lausanne-covenant"]["year"] == 1974
+
+
+def test_new_timeline_events_have_unique_orders_and_chronological_sequence():
+    timeline = get_global_timeline()
+    events = timeline["events"]
+    ids = [event["id"] for event in events]
+    assert len(ids) == len(set(ids))
+    for era_id in {event["era_id"] for event in events}:
+        orders = [event["order"] for event in events if event["era_id"] == era_id]
+        assert len(orders) == len(set(orders))
+    roman = {event["id"]: event for event in events if event["era_id"] == "romano"}
+    assert roman["pompey"]["order"] < roman["jesus-birth"]["order"]
+    assert roman["jesus-birth"]["order"] < roman["jesus-baptism"]["order"]
+    assert roman["jesus-baptism"]["order"] < roman["jesus-crucifixion-resurrection"]["order"]
+    assert roman["jesus-crucifixion-resurrection"]["order"] < roman["paul-conversion"]["order"]
+    assert roman["paul-first-journey"]["order"] < roman["jerusalem-council"]["order"]
+    assert roman["jerusalem-council"]["order"] < roman["paul-second-journey"]["order"]
+    assert roman["paul-second-journey"]["order"] < roman["paul-third-journey"]["order"]
+
+
+def test_new_biblical_events_highlight_the_relevant_passages():
+    assert "jesus-baptism" in get_global_timeline("Mateus 3")["highlighted_event_ids"]
+    assert "jesus-crucifixion-resurrection" in get_global_timeline("João 20")["highlighted_event_ids"]
+    assert "paul-conversion" in get_global_timeline("Atos 9")["highlighted_event_ids"]
+    assert "paul-first-journey" in get_global_timeline("Atos 13")["highlighted_event_ids"]
+    assert "paul-third-journey" in get_global_timeline("Atos 20")["highlighted_event_ids"]
