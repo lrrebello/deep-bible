@@ -1430,17 +1430,17 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .illustrated-footer{display:flex;justify-content:space-between;gap:14px;margin-top:16px;padding-top:10px;border-top:1px solid #d5cfbd;color:#777663;font:800 8px Arial,sans-serif;letter-spacing:.1em}
 @media(max-width:760px){.infographic-mode-switch{flex-wrap:nowrap;overflow-x:auto}.infographic-mode-switch button{white-space:nowrap}.infographic-illustrated-toolbar,.infographic-illustrated{margin-left:0;margin-right:0}}
 @media print{
- @page{size:A4 landscape;margin:7mm}
- html,body{background:#fff!important}
+ @page{size:A3 landscape;margin:0}
+ html,body{width:420mm!important;height:297mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
  body *{visibility:hidden!important}
  .infographic-illustrated-wrap,.infographic-illustrated-wrap *{visibility:visible!important}
- .infographic-illustrated-wrap{position:absolute!important;left:0!important;top:0!important;width:100%!important;overflow:visible!important;padding:0!important;margin:0!important}
+ .infographic-illustrated-wrap{position:fixed!important;inset:0!important;width:420mm!important;height:297mm!important;overflow:hidden!important;padding:0!important;margin:0!important}
  .infographic-illustrated-toolbar,.infographic-mode-switch{display:none!important}
- .infographic-illustrated{width:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
+ .infographic-illustrated{position:absolute!important;left:0!important;top:0!important;width:1180px!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fbf8ef!important;transform:scale(var(--pdf-scale,1));transform-origin:top left;overflow:hidden!important}
  .illustrated-hero{height:48mm!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .illustrated-card,.illustrated-summary,.illustrated-sequence,.illustrated-step{print-color-adjust:exact;-webkit-print-color-adjust:exact}
- .illustrated-card,.illustrated-summary,.illustrated-step{break-inside:avoid-page}
- .illustrated-sequence{break-inside:auto}
+ .illustrated-card,.illustrated-summary,.illustrated-step{break-inside:avoid!important}
+ .illustrated-sequence{break-inside:avoid!important}
  .illustrated-sequence-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  .illustrated-top-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .illustrated-bottom-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
