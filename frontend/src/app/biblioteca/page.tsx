@@ -95,7 +95,7 @@ export default function LibraryPage() {
         {loggedIn ? <Link className="primary-action library-new" href="/">+ Novo estudo</Link> : <Link className="primary-action library-new" href="/login">Entrar para gerar estudos</Link>}
       </section>
 
-      <div className="library-public-shortcuts"><LastStudyCard /><Link href="/linha-do-tempo">Explorar a linha do tempo completa →</Link></div>
+      <div className="library-public-shortcuts">{loggedIn && <LastStudyCard />}<Link href="/linha-do-tempo">Explorar a linha do tempo completa →</Link></div>
 
       {loggedIn && (
         <div className="library-modes" role="tablist" aria-label="Tipo de lista">
