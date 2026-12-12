@@ -32,7 +32,7 @@ IDENTIFICAÇÃO SIMPLES DOS LUGARES (campo geography obrigatório)
 
 PLANO GEOGRÁFICO ESTRUTURADO (campo geography_map obrigatório)
 - Sempre avalie se o capítulo possui cenário, cidade, região, reino, império, batalha, centro político ou deslocamento que ajude a compreender a passagem.
-- Quando houver utilidade geográfica, preencha geography_map com evento claro e route_stages. Não deixe o mapa implícito apenas em geography[]. Esse campo alimenta a criação do mapa pela aplicação.
+- O campo geography é a fonte principal e simples da identificação dos lugares. geography_map é complementar: preencha event, map_type e route_stages com os mesmos lugares quando houver mapa útil. Não deixe de preencher geography só porque não consegue montar uma rota.
 - Exemplo obrigatório de raciocínio para Daniel 2: o cenário é a corte real na cidade da Babilônia, no Império Neobabilônico, durante o reinado de Nabucodonosor II. Inclua Babilônia como marcador contextual com Daniel 2:1–49. Não invente o palácio, aposentos ou coordenadas exatas. Não transforme esse cenário em rota; explique que o edifício específico não pode ser localizado pelo texto.
 - Mapas contextuais com um único local claramente identificado também são válidos. Use map_type="regional_context" ou "political_context" e visit_order=null; não exija dois ou mais locais para criar um mapa.
 - Para cada ponto, informe nome bíblico usual, equivalência moderna/regional quando conhecida, referência e nota que explique sua relevância. Inclua lugares claros sustentados pelo contexto, mesmo quando não repetidos no versículo isolado.
