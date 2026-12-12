@@ -261,3 +261,11 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_king_chronology_discloses_thiele_framework_and_overlapping_reigns():
+    note = get_global_timeline()["dating_note"]
+    assert "Edwin R. Thiele" in note
+    assert "outras cronologias acadêmicas" in note
+    assert "corregências" in note
+    assert "barras anuais são apenas recursos gráficos" in note
