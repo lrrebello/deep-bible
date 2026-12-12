@@ -133,9 +133,15 @@ export function TimelineExplorer() {
             <div className="timeline-cursor-summary" aria-live="polite">
               <div className="timeline-cursor-summary-title"><strong>{displayYear(current, axisMode)}</strong><span>{axisMode === "relative_year" ? "Quem estava vivo segundo este cálculo?" : axisMode === "sequence" ? "Quem aparece nesta etapa?" : "Quem estava atuando neste período?"}</span></div>
               {currentSpans.length === 0 && currentEvents.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : <>
-                {currentSpans.filter((item) => item.category === "rulers").length > 0 && <p><strong>Reis e governantes:</strong> {currentSpans.filter((item) => item.category === "rulers").map((item) => item.name).join(", ")}</p>}
-                {currentSpans.filter((item) => item.category === "prophets").length > 0 && <p><strong>Profetas:</strong> {currentSpans.filter((item) => item.category === "prophets").map((item) => item.name).join(", ")}</p>}
-                {currentSpans.filter((item) => item.category === "other").length > 0 && <p><strong>Personagens:</strong> {currentSpans.filter((item) => item.category === "other").map((item) => item.name).join(", ")}</p>}
+                {[
+                  { label: "Reis de Israel — Reino do Norte", items: currentSpans.filter((item) => item.category === "rulers" && item.kingdom === "north") },
+                  { label: "Reis de Judá — Reino do Sul", items: currentSpans.filter((item) => item.category === "rulers" && item.kingdom === "south") },
+                  { label: "Reis — Monarquia unida", items: currentSpans.filter((item) => item.category === "rulers" && item.kingdom === "united") },
+                  ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ label, items: currentSpans.filter((item) => item.category === "prophets" && item.ministry_region === region) })),
+                  { label: "Profetas — região não classificada", items: currentSpans.filter((item) => item.category === "prophets" && !Object.keys(PROPHET_REGIONS).includes(item.ministry_region ?? "")) },
+                  { label: "Impérios e períodos", items: currentSpans.filter((item) => item.category === "empires") },
+                  { label: "Personagens e lideranças", items: currentSpans.filter((item) => item.category === "other" || item.category === "leaders") },
+                ].filter((group) => group.items.length > 0).map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name).join(", ")}</p>)}
                 {currentEvents.length > 0 && <p><strong>Acontecimentos:</strong> {currentEvents.map((item) => item.title).join(", ")}</p>}
               </>}
             </div>
