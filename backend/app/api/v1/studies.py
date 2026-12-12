@@ -134,7 +134,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             saved_visuals = content.get("visualizations") if isinstance(content.get("visualizations"), dict) else {}
             saved_visual_geo = saved_visuals.get("geography") if isinstance(saved_visuals.get("geography"), dict) else {}
             saved_visual_plan = saved_visual_geo.get("map_plan") if isinstance(saved_visual_geo.get("map_plan"), dict) else {}
-            map_is_relevant = bool(str(map_plan.get("event") or saved_visual_plan.get("event") or "").strip()) or bool(select_historical_atlas(existing["passage_label"], content))
+            map_is_relevant = bool(str(map_plan.get("event") or saved_visual_plan.get("event") or "").strip()) or bool(content.get("geography")) or bool(select_historical_atlas(existing["passage_label"], content))
             map_can_generate = existing["created_by"] == user["id"] or bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
             if map_is_relevant and map_can_generate:
                 background_tasks.add_task(_generate_map_after_study, existing["id"], dict(user))
@@ -197,7 +197,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     map_plan = study_content.get("geography_map") if isinstance(study_content.get("geography_map"), dict) else {}
     visual_geo = (study_content.get("visualizations") or {}).get("geography") or {}
     visual_plan = visual_geo.get("map_plan") if isinstance(visual_geo.get("map_plan"), dict) else {}
-    map_is_relevant = bool(map_plan.get("event") or visual_plan.get("event") or visual_geo.get("points")) or bool(select_historical_atlas(payload.passage_label, study_content))
+    map_is_relevant = bool(map_plan.get("event") or visual_plan.get("event") or visual_geo.get("points") or study_content.get("geography")) or bool(select_historical_atlas(payload.passage_label, study_content))
     if map_is_relevant:
         background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
     map_status = "queued" if map_is_relevant else "not_needed"
