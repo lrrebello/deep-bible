@@ -33,13 +33,6 @@ const REGION_LABELS: Record<string, string> = {
 };
 const GENEALOGY_ERA_ID = "genealogias";
 
-function displayYear(value: number, mode: string) {
-  if (mode === "sequence") return `Etapa ${Math.max(1, Math.round(value / 10))}`;
-  if (mode === "relative_year") return `Ano ${Math.round(value)} desde a criação`;
-  if (value === 0) return "Transição entre eras";
-  return value < 0 ? `${Math.abs(Math.round(value))} a.C.` : `${Math.round(value)} d.C.`;
-}
-
 function itemRange(item: TimelineItem, mode: string) {
   if (mode === "sequence") {
     const point = item.sequence_order;
