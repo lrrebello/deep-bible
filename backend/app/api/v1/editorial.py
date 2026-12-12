@@ -337,30 +337,53 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     scenes=content.get("visual_scenes") or content.get("visualizations",{}).get("visual_scenes") or []
     if payload.scene_index>=len(scenes): raise HTTPException(422,"Cena não encontrada no estudo.")
     scene=scenes[payload.scene_index]
+    title=str(scene.get("title") or "Cena bíblica").strip()
+    reference=str(scene.get("reference") or content.get("passage_label") or "").strip()
     brief=str(scene.get("image_brief") or scene.get("image_prompt") or "").strip()
-    base_description=str(scene.get("description") or scene.get("title") or "Cena bíblica").strip()
-    description=payload.prompt_override or (f"{base_description} Direção de arte: {brief}" if brief else base_description)
+    base_description=str(scene.get("description") or "").strip()
+    if not brief and not base_description and not payload.prompt_override:
+        raise HTTPException(422,"Esta cena não possui descrição visual suficiente. Revise o estudo antes de gerar a imagem.")
     audience_age_group=str(content.get("audience_age_group") or "adult")
-    child_art_guidance=AGE_GUIDANCE.get(audience_age_group, AGE_GUIDANCE["adult"])
-    description=f"{child_art_guidance} Cena: {description}"
+    audience_art_guidance = {
+        "child": "Ilustração infantil acolhedora, formas simples e cores alegres; sem violência gráfica.",
+        "youth": "Ilustração editorial contemporânea para adolescentes, expressiva e não infantilizada; sem violência gráfica.",
+        "adult": "Ilustração editorial histórica para adultos, madura e detalhada, proporções humanas naturais, expressões realistas e composição sóbria; não infantil, sem aparência de livro para crianças."
+    }.get(audience_age_group, "Ilustração editorial histórica madura para adultos, com proporções naturais e composição sóbria.")
+    # A descrição específica da cena vem primeiro para que o modelo priorize o conteúdo bíblico,
+    # em vez de obedecer a uma longa instrução genérica de estilo.
+    scene_description = payload.prompt_override or (
+        f"Passagem: {reference}. Cena: {title}. "
+        f"Acontecimento e composição: {brief or base_description}. "
+        f"Contexto adicional: {base_description if brief and base_description else ''}"
+    )
     config=_load_image_config(db)
     if not config or not config["active"] or not config["encrypted_api_key"]:
         raise HTTPException(503,"O gerador de imagens ainda não foi configurado pelo administrador.")
     provider=config["provider_slug"]
     if provider=="cloudflare":
-        prompt=("Hand-drawn watercolor-and-ink storybook illustration for a richly illustrated Bible study poster. "
-          "Match a warm educational infographic art direction: expressive friendly illustrated characters, clear dark hand-inked outlines, "
-          "vivid but harmonious colors, layered natural scenery, small botanical details, soft watercolor washes and subtle textured paper. "
-          "Polished traditional picture-book drawing, not photorealistic, not 3D, not cinematic concept art. "
-          "Historically respectful ancient Near Eastern setting; avoid anachronisms. Absolutely no text, letters, words, captions, labels or maps. "
-          "Scene: "+str(description))[:2000]
+        prompt=(
+          "Create a historically grounded editorial Bible-study illustration. "
+          "The exact biblical action and visual details described below are the highest priority. "
+          "Depict the named people doing the stated actions; preserve the described setting, objects, clothing, "
+          "spatial relationships and composition. Do not replace the event with a generic biblical scene. "
+          "Mature hand-drawn watercolor and ink illustration, nuanced natural expressions, accurate human proportions, "
+          "rich but restrained colors, fine architectural and environmental detail, subtle paper texture. "
+          "Ancient Near Eastern material culture; no modern objects, no fantasy armor, no invented symbols. "
+          "No text, letters, captions, labels, borders, maps or watermarks. "
+          f"Audience direction: {audience_art_guidance} "
+          f"Specific scene: {scene_description}"
+        )[:2000]
     else:
-        prompt=("Crie uma ilustração em aquarela e nanquim, desenhada à mão, para um infográfico bíblico educativo. "
-          "Siga uma direção de arte de livro ilustrado: personagens expressivos e acolhedores, contornos escuros bem definidos, "
-          "cores vivas porém harmoniosas, paisagens ricas em pequenos detalhes, plantas e elementos naturais, manchas suaves de aquarela "
-          "e textura discreta de papel. Desenho editorial tradicional, com aparência artesanal; não fotográfico, não 3D e não arte conceitual cinematográfica. "
-          "Respeite o cenário do antigo Oriente Próximo e evite anacronismos. Não inclua letras, palavras, versículos, legendas, rótulos, mapas ou qualquer texto. "
-          "Descrição da cena: "+str(description))
+        prompt=(
+          "Crie uma ilustração editorial histórica para estudo bíblico. A ação e os detalhes específicos descritos "
+          "abaixo têm prioridade absoluta: represente as pessoas nomeadas realizando as ações indicadas e preserve "
+          "o cenário, os objetos, as roupas, as relações espaciais e a composição descrita. Não substitua o episódio "
+          "por uma cena bíblica genérica. Aquarela e nanquim desenhados à mão, proporções humanas naturais, "
+          "expressões maduras, arquitetura e ambiente historicamente coerentes, cores ricas porém equilibradas "
+          "e textura sutil de papel. Cultura material do antigo Oriente Próximo; sem objetos modernos, armaduras "
+          "fantasiosas ou símbolos inventados. Sem texto, letras, legendas, rótulos, molduras, mapas ou marcas d'água. "
+          f"Direção para o público: {audience_art_guidance} Cena específica: {scene_description}"
+        )
     try:
         image_bytes=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
         extension=_image_extension(image_bytes)
