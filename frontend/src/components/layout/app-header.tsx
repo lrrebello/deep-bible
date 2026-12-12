@@ -57,13 +57,14 @@ export function AppHeader() {
         {menuOpen ? "Fechar" : "Menu"}
       </button>
       <nav id="header-nav" className={menuOpen ? "header-nav open" : "header-nav"} aria-label="Navegação principal">
-        <Link className={pathname === "/biblioteca" ? "header-link active" : "header-link"} href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
+        <Link className={pathname === "/biblioteca" || pathname.startsWith("/estudo/") ? "header-link active" : "header-link"} href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
+        {user && <Link className={pathname.startsWith("/novo-estudo") ? "header-link active" : "header-link"} href="/novo-estudo" onClick={() => setMenuOpen(false)}>Novo estudo</Link>}
         <Link className={pathname.startsWith("/linha-do-tempo") ? "header-link active" : "header-link"} href="/linha-do-tempo" onClick={() => setMenuOpen(false)}>Linha do tempo</Link>
         {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
         {canAdmin && <Link className={pathname === "/admin" ? "header-link active" : "header-link"} href="/admin" onClick={() => setMenuOpen(false)}>Administração</Link>}
-        {pathname.startsWith("/admin") && <Link className="header-link" href="/" onClick={() => setMenuOpen(false)}>Voltar ao estudo</Link>}
+        {pathname.startsWith("/admin") && <Link className="header-link" href="/" onClick={() => setMenuOpen(false)}>Voltar à biblioteca</Link>}
         {checked && (user
           ? <span className="header-account"><span className="header-user" title={user.email}>{user.display_name}</span><button type="button" className="header-link header-logout" onClick={logout}>Sair</button></span>
           : <Link className="header-cta" href="/login" onClick={() => setMenuOpen(false)}>Entrar / Criar conta</Link>)}
