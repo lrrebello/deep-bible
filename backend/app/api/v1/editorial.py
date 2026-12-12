@@ -536,10 +536,9 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     # cadastradas, resolvemos apenas a equivalência moderna informada pela IA.
     # As coordenadas vêm do geocodificador, nunca do modelo; a identificação bíblica
     # continua com a confiança declarada e passa por revisão editorial.
-    known_location_ids = {str(item.get("id") or "").casefold() for item in verified_locations}
     known_names = {str(item.get("name") or "").casefold() for item in verified_locations}
     geocoding_candidates = []
-    for stage in safe_stages[:12]:
+    for stage in safe_stages[:5]:
         geocoding_candidates.append({
             "name": stage.get("place"), "modern_equivalent": stage.get("modern_equivalent"),
             "modern_region": stage.get("modern_region"), "reference": stage.get("reference"),
@@ -548,7 +547,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         })
     # geography é a fonte principal: mesmo que o modelo não monte route_stages,
     # os lugares simples identificados no estudo continuam elegíveis para o mapa.
-    geocoding_candidates.extend(context_places[:12])
+    geocoding_candidates.extend(context_places[:5])
     seen_candidates = set()
     for candidate in geocoding_candidates:
         biblical_name = str(candidate.get("name") or "").strip()
