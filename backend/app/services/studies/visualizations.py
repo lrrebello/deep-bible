@@ -34,7 +34,7 @@ def _safe_map_plan(value) -> dict:
             {"place": _clean(item.get("place"), 120), "modern_equivalent": _clean(item.get("modern_equivalent"), 160),
              "modern_region": _clean(item.get("modern_region"), 160), "reference": _clean(item.get("reference"), 100),
              "visit_order": item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None,
-             "confidence": _clean(item.get("confidence"), 30), "identification_basis": _clean(item.get("identification_basis"), 40), "note": _clean(item.get("note"), 300)}
+             "confidence": _clean(item.get("confidence"), 30), "identification_basis": _clean(item.get("identification_basis"), 40), "geographic_role": _clean(item.get("geographic_role"), 40), "note": _clean(item.get("note"), 300)}
             for item in stages[:30] if isinstance(item, dict) and item.get("place")
         ],
         "alternative_routes": [
@@ -219,12 +219,18 @@ def build_visualizations(study: dict) -> dict:
             if not (isinstance(explicit_order, int) and not isinstance(explicit_order, bool) and explicit_order > 0):
                 explicit_order = stage_index if map_plan.get("map_type") in {"itinerary", "migration"} else None
             combined_geography.append({"place_name": stage.get("place"), "reference": stage.get("reference"),
-                                       "note": stage.get("note"), "visit_order": explicit_order})
+                                       "note": stage.get("note"), "geographic_role": stage.get("geographic_role"), "visit_order": explicit_order})
     combined_geography.extend(geography_items[:20])
+    contextual_references = []
     seen_point_ids = set()
     for item in combined_geography:
         name = _clean(item.get("place_name"), 150)
         if not name:
+            continue
+        geographic_role = _clean(item.get("geographic_role"), 40)
+        if geographic_role in {"historical_reference", "symbolic_reference"}:
+            contextual_references.append({"name": name, "reference": _clean(item.get("reference"), 100),
+                                          "note": _clean(item.get("note"), 300), "geographic_role": geographic_role})
             continue
         point = known.get(_key(name))
         if point:
@@ -254,6 +260,7 @@ def build_visualizations(study: dict) -> dict:
         "event_map": historical_atlas,
         "map_plan": map_plan,
         "unresolved_places": unresolved,
+        "contextual_references": contextual_references,
         "notice": ("As coordenadas são aproximadas e não representam necessariamente o traçado histórico exato." if map_points else
                    "Não há, nesta versão, coordenadas geográficas verificadas para os lugares identificados. Por isso, não exibimos pinos nem inventamos uma localização. As informações abaixo são referências textuais, não um mapa preciso.")
     }
