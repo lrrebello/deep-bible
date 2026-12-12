@@ -1100,3 +1100,21 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-graphical-detail-date{font-size:.8rem;color:var(--muted,#999)}
 .timeline-graphical-detail p{font-size:.86rem;line-height:1.5}
 @media(max-width:640px){.timeline-graphical-legend{gap:8px 12px}.timeline-graphical-legend span{font-size:.7rem}.timeline-graphical-canvas{min-width:1100px}.timeline-graphical-marker{max-width:120px}.timeline-graphical-name{font-size:.68rem;max-width:116px}.timeline-graphical-lane{height:140px}}
+
+
+/* Cursor temporal sincronizado com todas as faixas */
+.timeline-cursor-control{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0 10px}
+.timeline-cursor-control label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.84rem}
+.timeline-cursor-control label strong{font-variant-numeric:tabular-nums;color:var(--foreground)}
+.timeline-cursor-control input[type=range]{width:100%;accent-color:var(--accent,#398cc5);cursor:ew-resize}
+.timeline-cursor-summary{padding:12px 14px;margin:10px 0 14px;border:1px solid var(--border,#444);border-radius:11px;background:var(--surface,rgba(128,128,128,.07))}
+.timeline-cursor-summary-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:7px}
+.timeline-cursor-summary-title strong{font-size:1rem;font-variant-numeric:tabular-nums}
+.timeline-cursor-summary-title span{font-size:.8rem;color:var(--muted,#999)}
+.timeline-cursor-summary p{margin:5px 0;font-size:.82rem;line-height:1.45}
+.timeline-cursor-summary p strong{font-weight:700}
+.timeline-graphical-canvas{position:relative}
+.timeline-graphical-cursor{position:absolute;z-index:5;top:27px;bottom:0;width:2px;background:#e6a94f;pointer-events:none;box-shadow:0 0 0 1px rgba(230,169,79,.14)}
+.timeline-graphical-cursor:before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:#e6a94f}
+.timeline-graphical-cursor span{position:absolute;top:-24px;left:6px;white-space:nowrap;padding:2px 5px;border-radius:4px;background:#e6a94f;color:#211b11;font-size:.68rem;font-weight:700}
+@media(max-width:640px){.timeline-cursor-summary{padding:10px 11px}.timeline-cursor-summary p{font-size:.78rem}.timeline-cursor-control label{font-size:.78rem}}
