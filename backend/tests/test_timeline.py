@@ -334,3 +334,14 @@ def test_relative_genealogy_timeline_shows_real_contemporaries_not_sequence_gues
     assert spans["gen-noah"]["end_year"] < spans["gen-abraham"]["start_year"]
     assert spans["gen-shem"]["start_year"] < spans["gen-abraham"]["start_year"] < spans["gen-shem"]["end_year"]
     assert spans["gen-eber"]["start_year"] < spans["gen-abraham"]["start_year"] < spans["gen-eber"]["end_year"]
+
+
+
+def test_flood_is_marked_at_noahs_six_hundredth_year_in_relative_timeline():
+    timeline = get_global_timeline("Gênesis 7")
+    events = {item["id"]: item for item in timeline["events"]}
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert "genealogy-flood" in timeline["highlighted_event_ids"]
+    assert spans["gen-noah"]["id"] in timeline["highlighted_span_ids"]
+    assert events["genealogy-flood"]["year"] == 1656
+    assert "600 anos" in events["genealogy-flood"]["title"]
