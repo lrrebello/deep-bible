@@ -5,7 +5,7 @@ import { apiFetch } from "@/lib/api";
 
 type TimelineMode = "compact" | "detailed" | "graphical";
 type TimelineItem = {
-  id: string; era_id: string; order?: number; name?: string; title?: string; description?: string;
+  id: string; era_id: string; order?: number; record_type?: string; name?: string; title?: string; description?: string;
   role?: string; note?: string; references?: string[]; sources?: string[];
   date_label?: string; year?: number | null; sequence_order?: number;
   sequence_start?: number; sequence_end?: number; start_year?: number; end_year?: number;
@@ -33,7 +33,17 @@ const REGION_LABELS: Record<string, string> = {
 };
 const GENEALOGY_ERA_ID = "genealogias";
 function isCompositionItem(item: TimelineItem) { return item.id.startsWith("nt-"); }
-function itemKindLabel(item: TimelineItem) { return isCompositionItem(item) ? "Composição do texto" : "Acontecimento bíblico"; }
+function isHistoricalContextItem(item: TimelineItem) { return item.record_type === "historical_context"; }
+function itemKindLabel(item: TimelineItem) {
+  if (isCompositionItem(item)) return "Composição do texto";
+  if (isHistoricalContextItem(item)) return "Contexto histórico / arqueológico";
+  return "Acontecimento bíblico";
+}
+function itemKindClass(item: TimelineItem) {
+  if (isCompositionItem(item)) return "is-composition";
+  if (isHistoricalContextItem(item)) return "is-historical-context";
+  return "is-biblical-event";
+}
 
 
 
@@ -305,7 +315,7 @@ export function TimelineExplorer() {
 
           {mode === "compact" && <div className="timeline-unified-compact-scroll"><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
             <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
-            <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${isCompositionItem(item) ? "is-composition" : "is-biblical-event"}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><strong>{item.title}</strong></span></button>; })}</div>
+            <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${itemKindClass(item)}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><strong>{item.title}</strong></span></button>; })}</div>
           </div></div>}
 
           {mode === "detailed" && <div className="timeline-unified-detailed">
@@ -355,7 +365,7 @@ export function TimelineExplorer() {
               </button>)}</div>
             </section>
           </div>}
-          {selected && <aside className={`timeline-public-detail ${isCompositionItem(selected) ? "is-composition" : "is-biblical-event"}`}><button type="button" onClick={() => setSelected(null)} aria-label="Fechar detalhe">×</button><small>{selected.date_label || eraById.get(selected.era_id)?.title}</small><em className="timeline-kind-label">{itemKindLabel(selected)}</em><h3>{selected.name || selected.title}</h3>{selected.role && <p>{selected.role}</p>}{selected.description && <p>{selected.description}</p>}{selected.note && <p>{selected.note}</p>}{selected.historical_context_note && <p>{selected.historical_context_note}</p>}{selected.dating_explanation && <p>{selected.dating_explanation}</p>}{selected.chronology_basis && <p>{selected.chronology_basis}</p>}{selected.lifespan_years != null && <p><strong>Duração de vida:</strong> {selected.lifespan_years} anos.</p>}{selected.end_kind === "translation" && <p>O texto descreve uma transladação, não uma morte registrada.</p>}{selected.historical_figures?.length ? <div className="timeline-public-steps"><strong>Personagens relacionados</strong>{selected.historical_figures.map((figure, index) => <p key={index}><b>{figure.name}</b>{figure.role ? ` — ${figure.role}` : ""}{figure.references ? ` · ${figure.references}` : ""}</p>)}</div> : null}{selected.chronology_steps?.length ? <div className="timeline-public-steps"><strong>Etapas e durações textuais</strong>{selected.chronology_steps.map((step, index) => <p key={index}><b>{step.label}</b>{step.duration ? ` — ${step.duration}` : ""}{step.basis ? ` (${step.basis})` : ""}{step.note ? ` ${step.note}` : ""}</p>)}</div> : null}{selected.references?.length ? <p><strong>Referências:</strong> {selected.references.join("; ")}</p> : null}{selected.sources?.length ? <p><strong>Fontes:</strong> {selected.sources.join("; ")}</p> : null}</aside>}
+          {selected && <aside className={`timeline-public-detail ${itemKindClass(selected)}`}><button type="button" onClick={() => setSelected(null)} aria-label="Fechar detalhe">×</button><small>{selected.date_label || eraById.get(selected.era_id)?.title}</small><em className="timeline-kind-label">{itemKindLabel(selected)}</em><h3>{selected.name || selected.title}</h3>{selected.role && <p>{selected.role}</p>}{selected.description && <p>{selected.description}</p>}{selected.note && <p>{selected.note}</p>}{selected.historical_context_note && <p>{selected.historical_context_note}</p>}{selected.dating_explanation && <p>{selected.dating_explanation}</p>}{selected.chronology_basis && <p>{selected.chronology_basis}</p>}{selected.lifespan_years != null && <p><strong>Duração de vida:</strong> {selected.lifespan_years} anos.</p>}{selected.end_kind === "translation" && <p>O texto descreve uma transladação, não uma morte registrada.</p>}{selected.historical_figures?.length ? <div className="timeline-public-steps"><strong>Personagens relacionados</strong>{selected.historical_figures.map((figure, index) => <p key={index}><b>{figure.name}</b>{figure.role ? ` — ${figure.role}` : ""}{figure.references ? ` · ${figure.references}` : ""}</p>)}</div> : null}{selected.chronology_steps?.length ? <div className="timeline-public-steps"><strong>Etapas e durações textuais</strong>{selected.chronology_steps.map((step, index) => <p key={index}><b>{step.label}</b>{step.duration ? ` — ${step.duration}` : ""}{step.basis ? ` (${step.basis})` : ""}{step.note ? ` ${step.note}` : ""}</p>)}</div> : null}{selected.references?.length ? <p><strong>Referências:</strong> {selected.references.join("; ")}</p> : null}{selected.sources?.length ? <p><strong>Fontes:</strong> {selected.sources.join("; ")}</p> : null}</aside>}
         </section>
         {data.dating_note && <p className="source-note">{data.dating_note}</p>}
       </>}
