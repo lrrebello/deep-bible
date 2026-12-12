@@ -1020,3 +1020,27 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-lane-row.is-current{background:rgba(38,155,136,.055)}
 .timeline-lane-row.is-current .timeline-lane-person strong{color:#238574}
 .timeline-lane-match{width:fit-content;padding:3px 6px;border-radius:999px;background:rgba(38,155,136,.12);color:#238574!important;font-size:8px!important;font-weight:750}
+
+
+/* Visão gráfica: terceira opção, separada da linha horizontal e com faixas compactas. */
+.timeline-lane-group{margin-top:12px}
+.timeline-lane-group h5{margin:0 0 3px;padding:5px 8px;border-left:3px solid var(--accent,#438b78);background:rgba(83,123,102,.07);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.02em}
+.timeline-lane-row{grid-template-columns:130px minmax(100px,1fr) 165px;gap:7px 9px;padding:4px 6px}
+.timeline-lane-person{gap:1px}
+.timeline-lane-person strong{font-size:10px;line-height:1.2}
+.timeline-lane-person small{font-size:8px;line-height:1.25}
+.timeline-lane-track{height:8px}
+.timeline-lane-bar{top:1px;bottom:1px}
+.timeline-lane-details>span,.timeline-lane-details details{font-size:8px;line-height:1.25}
+.timeline-lane-axis{margin-left:139px}
+.timeline-lane-legend{margin-left:139px}
+.timeline-lane-group .timeline-lane-row.is-current{outline:1px solid rgba(38,155,136,.18)}
+@media(max-width:760px){
+ .timeline-lane-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:5px}
+ .timeline-lane-person{grid-column:1/-1}
+ .timeline-lane-track{grid-column:1;grid-row:2;height:7px}
+ .timeline-lane-details{grid-column:2;grid-row:2;max-width:128px}
+ .timeline-lane-axis,.timeline-lane-legend{margin-left:0}
+ .timeline-lane-person strong{font-size:10px}
+ .timeline-lane-person small{font-size:8px}
+}
