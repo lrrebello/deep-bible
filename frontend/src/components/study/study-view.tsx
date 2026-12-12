@@ -189,7 +189,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                           const current=isEvent?highlightedTimelineIds.has(item.id):highlightedTimelineSpanIds.has(item.id);
                           const selected=selectedGraphicalItem?.type===(isEvent?"event":"span")&&selectedGraphicalItem?.id===item.id;
                           const label=item.name??item.title;
-                          return <div className={"timeline-graphical-marker-wrap " + (index%2===0?"upper":"lower")} key={item.id} style={{left:position+"%"}}>
+                          return <div className={"timeline-graphical-marker-wrap level-" + (index%4)} key={item.id} style={{left:position+"%"}}>
                             {!isEvent && <span className="timeline-graphical-duration" style={{left:(barLeft-position)+"%",width:barWidth+"%"}}/>}
                             <button type="button" className={"timeline-graphical-marker " + (current?"is-current ":"") + (selected?"is-selected":"")} onClick={()=>setSelectedGraphicalItem(selected?null:{type:isEvent?"event":"span",id:item.id})} aria-pressed={selected} title={label}>
                               <span className="timeline-graphical-dot"/><span className="timeline-graphical-name">{label}</span>
