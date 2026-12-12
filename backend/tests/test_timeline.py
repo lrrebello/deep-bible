@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.4"
+    assert payload["version"] == "2.5"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.4"
+    assert timeline["version"] == "2.5"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -602,3 +602,33 @@ def test_hellenistic_events_are_highlighted_by_relevant_bible_passages():
     assert "antiochus-persecution" in daniel["highlighted_event_ids"]
     john = get_global_timeline("João 10:22")
     assert "temple-rededication" in john["highlighted_event_ids"]
+
+
+def test_hasmonian_transition_events_cover_leadership_to_roman_client_king():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["era_id"] in {"helenistico", "romano"}]
+    by_id = {event["id"]: event for event in events}
+    expected = {
+        "jonathan-high-priest", "simon-assassination", "john-hyrcanus",
+        "aristobulus-i", "alexander-jannaeus", "salome-alexandra",
+        "hasmonean-civil-war", "pompey", "herod-becomes-king",
+    }
+    assert expected <= set(by_id)
+    hellenistic = [event for event in events if event["era_id"] == "helenistico"]
+    orders = [event["order"] for event in hellenistic]
+    assert len(orders) == len(set(orders))
+    assert by_id["jonathan-high-priest"]["year"] == -152
+    assert "1 Macabeus 10:18–21" in by_id["jonathan-high-priest"]["references"]
+    assert by_id["simon-assassination"]["precision"] == "approximate_disputed"
+    assert by_id["john-hyrcanus"]["year"] == -134
+    assert by_id["aristobulus-i"]["year"] == -104
+    assert by_id["alexander-jannaeus"]["year"] == -103
+    assert by_id["salome-alexandra"]["year"] == -76
+    assert by_id["hasmonean-civil-war"]["year"] == -67
+    assert by_id["pompey"]["year"] == -63
+    assert by_id["herod-becomes-king"]["year"] == -37
+
+
+def test_hasmonian_and_herodian_events_are_highlighted_by_relevant_passages():
+    timeline = get_global_timeline("Mateus 2")
+    assert "herod-becomes-king" in timeline["highlighted_event_ids"]
