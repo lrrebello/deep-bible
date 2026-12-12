@@ -45,7 +45,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [globalTimeline, setGlobalTimeline] = useState<any>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
-  const [timelineView, setTimelineView] = useState<"detailed" | "compact">("compact");
+  const [timelineView, setTimelineView] = useState<"detailed" | "compact" | "graphical">("compact");
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   const [timelineEraFilter, setTimelineEraFilter] = useState("auto");
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
@@ -144,36 +144,50 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             {timelineError && <p className="notice">{timelineError}</p>}
             {!timelineLoading && !timelineError && globalTimeline && <>
               {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
-              <div className="timeline-layer-controls">
-                <div className="timeline-layer-controls-heading"><strong>Camadas da linha do tempo</strong><small>Escolha quais grupos históricos deseja comparar.</small></div>
-                <div className="timeline-layer-filters">
-                  <label className="timeline-layer-filter rulers"><input type="checkbox" checked={timelineCategories.rulers} onChange={(event) => setTimelineCategories((current) => ({...current, rulers: event.target.checked}))}/><span>Governantes</span></label>
-                  <label className="timeline-layer-filter prophets"><input type="checkbox" checked={timelineCategories.prophets} onChange={(event) => setTimelineCategories((current) => ({...current, prophets: event.target.checked}))}/><span>Profetas e profetisas</span></label>
-                  <label className="timeline-layer-filter events"><input type="checkbox" checked={timelineCategories.events} onChange={(event) => setTimelineCategories((current) => ({...current, events: event.target.checked}))}/><span>Acontecimentos</span></label>
-                  <label className="timeline-layer-filter empires"><input type="checkbox" checked={timelineCategories.empires} onChange={(event) => setTimelineCategories((current) => ({...current, empires: event.target.checked}))}/><span>Impérios e povos</span></label>
-                  <label className="timeline-layer-filter other"><input type="checkbox" checked={timelineCategories.other} onChange={(event) => setTimelineCategories((current) => ({...current, other: event.target.checked}))}/><span>Outras figuras</span></label>
-                </div>
-                <label className="timeline-era-select"><span>Período em foco</span><select value={timelineEraFilter} onChange={(event) => setTimelineEraFilter(event.target.value)}><option value="auto">Automático — relacionado ao estudo</option>{(globalTimeline.eras ?? []).filter((era: any) => erasWithSpans.has(era.id)).map((era: any) => <option key={era.id} value={era.id}>{era.title}</option>)}</select></label>
-              </div>
-              {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há faixas de pessoas e governos catalogadas para este período. A linha de acontecimentos continua disponível e essa camada será ampliada gradualmente.</p>}
-              {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar as faixas paralelas de governantes, profetas e outras figuras.</p>}
-              {activeEraSpans.length > 0 && <section className="timeline-parallel-lanes" aria-label="Faixas paralelas de pessoas e governos">
-                <div className="timeline-parallel-heading"><div><h4>Quem estava atuando neste período?</h4><p>{activeTimelineEra?.title ?? "Período selecionado"} · faixas aproximadas de atuação e governo</p></div><span>CAMADAS PARALELAS</span></div>
-                <div className="timeline-lane-legend"><span><i className="timeline-lane-legend-solid"/>Faixa de período aproximado</span><span><i className="timeline-lane-legend-dashed"/>Reconstrução discutida</span></div>
-                <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
-                {activeEraSpans.map((span: any) => <article className={"timeline-lane-row " + span.category + (highlightedTimelineSpanIds.has(span.id) ? " is-current" : "")} key={span.id}>
-                  <div className="timeline-lane-person"><strong>{span.name}</strong>{highlightedTimelineSpanIds.has(span.id) && <small className="timeline-lane-match">Relacionado à passagem</small>}<small>{span.role}</small></div>
-                  <div className="timeline-lane-track" aria-label={span.name + ": " + span.date_label}>
-                    <span className={"timeline-lane-bar " + span.precision} style={{left: ((span.start_year - timelineMinYear) / timelineYearRange * 100) + "%", width: (Math.max(1.8, (span.end_year - span.start_year) / timelineYearRange * 100)) + "%"}} />
-                  </div>
-                  <div className="timeline-lane-details"><span>{span.date_label}</span><details><summary>Referências e contexto</summary><p>{span.note}</p><small>{span.references.join(" · ")}</small></details></div>
-                </article>)}
-                <p className="timeline-lane-caveat">As faixas representam períodos aproximados ou intervalos documentados no texto. Elas não afirmam que todas as pessoas atuaram continuamente durante cada ano indicado.</p>
-              </section>}
               <div className="timeline-view-switch" role="group" aria-label="Modo de visualização da linha do tempo">
                 <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Resumida</button>
                 <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
+                <button type="button" className={timelineView === "graphical" ? "is-active" : ""} onClick={() => setTimelineView("graphical")}>Gráfica</button>
               </div>
+              {timelineView === "graphical" && <>
+                <div className="timeline-layer-controls">
+                  <div className="timeline-layer-controls-heading"><strong>Camadas da visão gráfica</strong><small>Filtre os grupos e escolha o período que deseja comparar.</small></div>
+                  <div className="timeline-layer-filters">
+                    <label className="timeline-layer-filter rulers"><input type="checkbox" checked={timelineCategories.rulers} onChange={(event) => setTimelineCategories((current) => ({...current, rulers: event.target.checked}))}/><span>Governantes</span></label>
+                    <label className="timeline-layer-filter prophets"><input type="checkbox" checked={timelineCategories.prophets} onChange={(event) => setTimelineCategories((current) => ({...current, prophets: event.target.checked}))}/><span>Profetas e profetisas</span></label>
+                    <label className="timeline-layer-filter empires"><input type="checkbox" checked={timelineCategories.empires} onChange={(event) => setTimelineCategories((current) => ({...current, empires: event.target.checked}))}/><span>Impérios e povos</span></label>
+                    <label className="timeline-layer-filter other"><input type="checkbox" checked={timelineCategories.other} onChange={(event) => setTimelineCategories((current) => ({...current, other: event.target.checked}))}/><span>Outras figuras</span></label>
+                  </div>
+                  <label className="timeline-era-select"><span>Período em foco</span><select value={timelineEraFilter} onChange={(event) => setTimelineEraFilter(event.target.value)}><option value="auto">Automático — relacionado ao estudo</option>{(globalTimeline.eras ?? []).filter((era: any) => erasWithSpans.has(era.id)).map((era: any) => <option key={era.id} value={era.id}>{era.title}</option>)}</select></label>
+                </div>
+                {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há faixas catalogadas para este período. A cobertura será ampliada gradualmente.</p>}
+                {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar as faixas paralelas.</p>}
+                {activeEraSpans.length > 0 && <section className="timeline-parallel-lanes" aria-label="Faixas paralelas de pessoas e governos">
+                  <div className="timeline-parallel-heading"><div><h4>Governos e ministérios em paralelo</h4><p>{activeTimelineEra?.title ?? "Período selecionado"} · períodos aproximados; selecione cada faixa para ver referências e contexto</p></div><span>VISÃO GRÁFICA</span></div>
+                  <div className="timeline-lane-legend"><span><i className="timeline-lane-legend-solid"/>Período aproximado</span><span><i className="timeline-lane-legend-dashed"/>Reconstrução discutida</span></div>
+                  <div className="timeline-lane-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
+                  {[
+                    {id:"united",title:"Monarquia unida e período dos juízes"},
+                    {id:"north",title:"Reino do Norte — Israel"},
+                    {id:"south",title:"Reino do Sul — Judá"},
+                    {id:"exile",title:"Exílio"},
+                    {id:"empire",title:"Impérios e potências"},
+                    {id:"other",title:"Outras lideranças e figuras"}
+                  ].map((group) => {
+                    const groupSpans = activeEraSpans.filter((span:any) => (span.kingdom ?? (span.category === "empires" ? "empire" : "other")) === group.id);
+                    if (!groupSpans.length) return null;
+                    return <section className="timeline-lane-group" key={group.id}>
+                      <h5>{group.title}</h5>
+                      {groupSpans.map((span: any) => <article className={"timeline-lane-row " + span.category + (highlightedTimelineSpanIds.has(span.id) ? " is-current" : "")} key={span.id}>
+                        <div className="timeline-lane-person"><strong>{span.name}</strong>{highlightedTimelineSpanIds.has(span.id) && <small className="timeline-lane-match">Relacionado à passagem</small>}<small>{span.role}</small></div>
+                        <div className="timeline-lane-track" aria-label={span.name + ": " + span.date_label}><span className={"timeline-lane-bar " + span.precision} style={{left: ((span.start_year - timelineMinYear) / timelineYearRange * 100) + "%", width: (Math.max(1.8, (span.end_year - span.start_year) / timelineYearRange * 100)) + "%"}} /></div>
+                        <div className="timeline-lane-details"><span>{span.date_label}</span><details><summary>Referências e contexto</summary><p>{span.note}</p><small>{span.references.join(" · ")}</small></details></div>
+                      </article>)}
+                    </section>;
+                  })}
+                  <p className="timeline-lane-caveat">As faixas não afirmam que todas as pessoas atuaram continuamente durante cada ano indicado. Profetas ligados a mais de um reino ou cujo contexto não é claro serão identificados conforme as fontes e o texto bíblico.</p>
+                </section>}
+              </>}
               {timelineView === "compact" ? <>
                 {timelineCategories.events ? <div className="compact-timeline">
                   <div className="compact-timeline-track">
@@ -205,7 +219,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     {selected.chronology_steps?.length>0 && <ol>{selected.chronology_steps.map((step:any,index:number)=><li key={index}><strong>{step.label}</strong><span>{step.duration}</span><small><b>Base bíblica:</b> {step.basis}</small><p>{step.note}</p></li>)}</ol>}
                   </article>;
                 })()}
-              </> : timelineCategories.events ? <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+              </> : timelineView === "detailed" && timelineCategories.events ? <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
                 const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
                 const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
                 return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
