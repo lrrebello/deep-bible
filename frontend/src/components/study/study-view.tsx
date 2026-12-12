@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, getApiBaseUrl } from "@/lib/api";
 import { Background, Controls, MiniMap, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -57,6 +57,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
   const [timelineEraFilter, setTimelineEraFilter] = useState("auto");
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
+  const timelineGraphScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
@@ -119,6 +120,17 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
       setSelectedGraphicalItem(null);
     }
   }, [globalTimeline, study?.passage_label]);
+  useEffect(() => {
+    if (timelineView !== "graphical" || !selectedGraphicalItem) return;
+    const container = timelineGraphScrollRef.current;
+    if (!container) return;
+    const marker = container.querySelector<HTMLElement>(".timeline-unified-event-marker.is-selected, .timeline-public-bar.is-selected");
+    if (!marker) return;
+    const containerRect = container.getBoundingClientRect();
+    const markerRect = marker.getBoundingClientRect();
+    const targetLeft = markerRect.left - containerRect.left + container.scrollLeft + markerRect.width / 2 - container.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, [timelineView, selectedGraphicalItem, timelineEraFilter, globalTimeline]);
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const mindMap = useMemo(() => buildMindMap(study), [study]);
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
@@ -163,7 +175,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const compactCursorPosition = compactCursorEvent ? studyTimelinePositionOf(compactCursorEvent) : null;
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
   const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
-  const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? "") : timelineEraFilter;
+  const selectedEventEraId = selectedGraphicalItem?.type === "event" ? timelineEvents.find((event: any) => event.id === selectedGraphicalItem.id)?.era_id : null;
+  const activeTimelineEraId = timelineEraFilter === "auto" ? (selectedEventEraId ?? highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
   const activeEraAxisMode = activeTimelineEra?.axis_mode ?? "year";
@@ -269,7 +282,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   </div>
                   <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">{activeEraAxisMode==="sequence"?"Percorrer a sequência narrativa":activeEraAxisMode==="relative_year"?"Percorrer os anos relativos":"Percorrer o tempo"} <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step={activeEraAxisMode==="sequence"?5:1} value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
                   <div className="timeline-cursor-summary" aria-live="polite"><div className="timeline-cursor-summary-title"><strong>{formatTimelineYear(cursorYear)}</strong><span>{activeEraAxisMode==="sequence"?"Quem aparece nesta etapa?":activeEraAxisMode==="relative_year"?"Quem estava vivo segundo este cálculo?":"Quem estava atuando neste período?"}</span></div>{cursorGroups.length===0?<p>Nenhum personagem ou acontecimento cadastrado para este ponto da linha.</p>:cursorGroups.map((group:any)=><p key={group.label}><strong>{group.label}:</strong> {group.items.map((item:any)=>item.name??item.title).join(", ")}</p>)}</div>
-                  <div className="timeline-unified-graph-scroll">
+                  <div className="timeline-unified-graph-scroll" ref={timelineGraphScrollRef}>
                     <div className="timeline-unified-graph study-timeline-unified-graph" style={{ minWidth: "1050px" }}>
                       <div className="timeline-unified-graph-rows">
                         {timelineCategories.events && activeEraEvents.length > 0 && <div className="timeline-unified-lane timeline-event-index-lane">
