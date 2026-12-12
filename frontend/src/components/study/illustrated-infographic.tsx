@@ -20,6 +20,9 @@ function first(...values: unknown[]): string {
   return "";
 }
 function Icon({ name, className = "" }: { name: string; className?: string }) {
+  if (["bible", "quill", "calendar", "pin", "scroll", "lamp"].includes(name)) {
+    return <span className={`illustrated-watercolor-icon watercolor-${name} ${className}`} aria-hidden="true" />;
+  }
   return <svg className={className} viewBox="0 0 100 100" aria-hidden="true"><use href={`/illustrations/infographic-icons.svg#${name}`} /></svg>;
 }
 
