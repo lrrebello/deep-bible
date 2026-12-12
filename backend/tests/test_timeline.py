@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.3"
+    assert payload["version"] == "1.4"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.3"
+    assert timeline["version"] == "1.4"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel") < genesis_ids.index("patriarchs")
 
@@ -223,3 +223,41 @@ def test_prophets_are_grouped_by_ministry_region_not_origin_or_kingdom_affiliati
     assert spans["ezekiel"]["ministry_region"] == "exile"
     assert spans["elijah"]["ministry_region"] == "north"
     assert spans["jeremiah"]["ministry_region"] == "south"
+
+
+def test_timeline_contains_the_complete_biblical_lineages_of_israel_and_judah():
+    timeline = get_global_timeline()
+    rulers = {item["id"]: item for item in timeline["spans"] if item["category"] == "rulers"}
+    expected = {
+        # Monarquia unida
+        "saul", "david", "solomon",
+        # Reino do Norte
+        "jeroboam-i", "nadab", "baasha", "elah", "zimri", "tibni", "omri",
+        "ahab", "ahaziah-israel", "joram-israel", "jehu", "jehoahaz-israel",
+        "jehoash-israel", "jeroboam-ii", "zechariah-israel", "shallum",
+        "menahem", "pekahiah", "pekah", "hoshea",
+        # Reino do Sul
+        "rehoboam", "abijah", "asa", "jehoshaphat", "jehoram-judah",
+        "ahaziah-judah", "athaliah", "joash-judah", "amaziah", "uzziah",
+        "jotham", "ahaz", "hezekiah", "manasseh", "amon", "josiah",
+        "jehoahaz-judah", "jehoiakim", "jehoiachin", "zedekiah",
+    }
+    assert expected <= set(rulers)
+    assert len([item for item in rulers.values() if item["kingdom"] == "north"]) == 19
+    assert len([item for item in rulers.values() if item["kingdom"] == "south"]) == 20
+    assert len([item for item in rulers.values() if item["kingdom"] == "united"]) == 3
+    assert rulers["tibni"]["precision"] == "approximate_disputed"
+    assert "pretendente rival" in rulers["tibni"]["note"]
+    assert "sete dias" in rulers["zimri"]["note"]
+    assert "três meses" in rulers["jehoahaz-judah"]["note"]
+
+
+def test_kings_are_highlighted_by_their_specific_biblical_chapters():
+    first_kings = get_global_timeline("1 Reis 15")
+    second_kings = get_global_timeline("2 Reis 15")
+    first_ids = set(first_kings["highlighted_span_ids"])
+    second_ids = set(second_kings["highlighted_span_ids"])
+    assert {"nadab", "baasha", "asa", "abijah"} <= first_ids
+    assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
+    assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
+    assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
