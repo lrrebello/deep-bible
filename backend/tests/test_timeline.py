@@ -905,3 +905,15 @@ def test_new_biblical_figures_highlight_their_own_passages():
     assert "esther" in get_global_timeline("Ester 4")["highlighted_span_ids"]
     assert "james-jerusalem" in get_global_timeline("Atos 15")["highlighted_span_ids"]
     assert "timothy" in get_global_timeline("1 Timóteo 1")["highlighted_span_ids"]
+
+
+def test_missing_minor_prophets_are_present_with_dating_uncertainty_disclosed():
+    spans = {item["id"]: item for item in get_global_timeline()["spans"]}
+    expected = {"nahum", "habakkuk", "obadiah", "joel", "haggai", "zechariah-postexilic", "malachi"}
+    assert expected <= set(spans)
+    assert spans["obadiah"]["precision"] == "approximate_disputed"
+    assert "há propostas" in spans["obadiah"]["note"]
+    assert spans["joel"]["precision"] == "approximate_disputed"
+    assert "pré-exílicas e pós-exílicas" in spans["joel"]["note"]
+    assert spans["nahum"]["start_year"] < spans["nahum"]["end_year"]
+    assert spans["habakkuk"]["ranges"] == [["Habacuque", 1, 3]]
