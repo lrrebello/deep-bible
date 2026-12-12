@@ -1582,3 +1582,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .illustrated-reference-top{height:19%!important}.illustrated-reference-middle{height:23%!important}.illustrated-ref-steps{height:29%!important}.illustrated-reference-bottom{height:21%!important}.illustrated-ref-footer{height:2%!important}
  .illustrated-ref-panel,.illustrated-ref-hero,.illustrated-ref-steps,.illustrated-reference-bottom{break-inside:avoid!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+@media print{
+ .infographic-illustrated{width:1587px!important;height:1058px!important}
+}
