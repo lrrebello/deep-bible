@@ -243,7 +243,7 @@ def test_timeline_contains_the_complete_biblical_lineages_of_israel_and_judah():
         "jehoahaz-judah", "jehoiakim", "jehoiachin", "zedekiah",
     }
     assert expected <= set(rulers)
-    assert len([item for item in rulers.values() if item["kingdom"] == "north"]) == 19
+    assert len([item for item in rulers.values() if item["kingdom"] == "north"]) == 20  # 19 reis e Tibni, pretendente rival
     assert len([item for item in rulers.values() if item["kingdom"] == "south"]) == 20
     assert len([item for item in rulers.values() if item["kingdom"] == "united"]) == 3
     assert rulers["tibni"]["precision"] == "approximate_disputed"
