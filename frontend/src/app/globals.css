@@ -1063,6 +1063,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-graphical-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888}
 .timeline-graphical-legend i.empire{background:#b58a45}
 .timeline-graphical-legend i.north{background:#398cc5}
+.timeline-graphical-legend i.united{background:#5b9eaa}
 .timeline-graphical-legend i.south{background:#299878}
 .timeline-graphical-legend i.prophet{background:#9871b9}
 .timeline-graphical-legend i.event{background:#d17c64}
