@@ -5,7 +5,7 @@ import { apiFetch } from "@/lib/api";
 
 type TimelineMode = "compact" | "detailed" | "graphical";
 type TimelineItem = {
-  id: string; era_id: string; name?: string; title?: string; description?: string;
+  id: string; era_id: string; order?: number; name?: string; title?: string; description?: string;
   role?: string; note?: string; references?: string[]; sources?: string[];
   date_label?: string; year?: number | null; sequence_order?: number;
   sequence_start?: number; sequence_end?: number; start_year?: number; end_year?: number;
@@ -72,7 +72,15 @@ export function TimelineExplorer() {
         if (!response.ok) throw new Error("Não foi possível carregar a cronologia.");
         return response.json();
       })
-      .then((result) => setData(result))
+      .then((result) => {
+        setData(result);
+        const requested = new URLSearchParams(window.location.search).get("periodo");
+        if (requested) {
+          const requestedEra = requested === GENEALOGY_ERA_ID ? "origens" : requested;
+          const eraIndex = result.eras.filter((era: TimelineEra) => era.id !== GENEALOGY_ERA_ID).findIndex((era: TimelineEra) => era.id === requestedEra);
+          if (eraIndex >= 0) setCursor(eraIndex * 1000 + 500);
+        }
+      })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Falha ao carregar a linha do tempo."))
       .finally(() => setLoading(false));
   }, []);
@@ -132,7 +140,16 @@ export function TimelineExplorer() {
     const range = itemRange(item, scale.mode);
     const from = isEvent ? range.point : range.start;
     const to = isEvent ? range.point : range.end;
-    if (typeof from !== "number" || typeof to !== "number") return { left: segment.left, width: 0, center: segment.left };
+    if (typeof from !== "number" || typeof to !== "number") {
+      if (isEvent && data) {
+        const eraEvents = data.events.filter((entry) => entry.era_id === item.era_id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const eventIndex = eraEvents.findIndex((entry) => entry.id === item.id);
+        const local = (eventIndex + 1) / (eraEvents.length + 1);
+        const left = segment.left + local * segment.width;
+        return { left, width: 0, center: left };
+      }
+      return { left: segment.left, width: 0, center: segment.left };
+    }
     const span = Math.max(1, scale.max - scale.min);
     const localLeft = Math.max(0, Math.min(1, (from - scale.min) / span));
     const localRight = Math.max(localLeft, Math.min(1, (to - scale.min) / span));
@@ -152,7 +169,6 @@ export function TimelineExplorer() {
   const activeSegment = segments[selectedEraForCursor];
   const localCursor = Math.max(0, Math.min(1, (cursor - selectedEraForCursor * 1000) / 1000));
   const activeEraIds = activeSegment?.eraIds ?? [];
-  const cursorScales = activeEraIds.map((id) => ({ id, scale: scaleByEra.get(id) })).filter((item) => item.scale);
   const cursorActiveSpans = allSpans.filter((item) => {
     if (!activeEraIds.includes(item.era_id)) return false;
     const scale = scaleByEra.get(item.era_id);
