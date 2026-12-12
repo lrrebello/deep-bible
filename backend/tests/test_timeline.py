@@ -875,3 +875,33 @@ def test_jonah_mission_is_explicitly_named_as_the_event_on_the_timeline():
     assert event["year"] == -780
     assert "não informa o nome do rei contemporâneo nem a data da missão" in event["description"]
     assert "Jonas 1–4" in event["references"]
+
+
+def test_exile_return_and_apostolic_timeline_fills_missing_biblical_figures():
+    timeline = get_global_timeline()
+    spans = {item["id"]: item for item in timeline["spans"]}
+    expected = {
+        "daniel", "hananiah-mishael-azariah", "haggai",
+        "zechariah-postexilic", "malachi", "esther", "mordecai",
+        "xerxes-i", "artaxerxes-i", "jonathan-maccabeus",
+        "simon-maccabeus", "john-hyrcanus", "james-jerusalem",
+        "john-apostle", "stephen", "barnabas", "timothy", "luke-evangelist",
+    }
+    assert expected <= set(spans)
+    assert spans["daniel"]["era_id"] == "reinos"
+    assert spans["daniel"]["category"] == "prophets"
+    assert spans["daniel"]["ranges"] == [["Daniel", 1, 12]]
+    assert spans["haggai"]["ranges"] == [["Ageu", 1, 2]]
+    assert spans["zechariah-postexilic"]["ranges"] == [["Zacarias", 1, 8]]
+    assert spans["malachi"]["precision"] == "approximate_disputed"
+    assert spans["john-apostle"]["precision"] == "approximate_disputed"
+    assert "não nomeiam seu autor" in spans["luke-evangelist"]["note"]
+
+
+def test_new_biblical_figures_highlight_their_own_passages():
+    assert "daniel" in get_global_timeline("Daniel 6")["highlighted_span_ids"]
+    assert "hananiah-mishael-azariah" in get_global_timeline("Daniel 3")["highlighted_span_ids"]
+    assert "haggai" in get_global_timeline("Ageu 1")["highlighted_span_ids"]
+    assert "esther" in get_global_timeline("Ester 4")["highlighted_span_ids"]
+    assert "james-jerusalem" in get_global_timeline("Atos 15")["highlighted_span_ids"]
+    assert "timothy" in get_global_timeline("1 Timóteo 1")["highlighted_span_ids"]
