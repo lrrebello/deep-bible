@@ -494,9 +494,10 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         map_type=str(atlas.get("map_type") or map_type)
     stages=plan.get("route_stages") if isinstance(plan.get("route_stages"),list) else []
     alternatives=plan.get("alternative_routes") if isinstance(plan.get("alternative_routes"),list) else []
-    event=str(plan.get("event") or "").strip()
-    if not event:
-        raise HTTPException(422,"A IA não identificou um acontecimento geográfico suficientemente definido para propor um mapa.")
+    # O evento pode ser inferido do título/referência do estudo quando a IA
+    # identificou lugares em geography, mas não preencheu a descrição do mapa.
+    # A existência de coordenadas resolvidas será validada mais abaixo.
+    event=str(plan.get("event") or content.get("title") or study["passage_label"] or "Contexto geográfico da passagem").strip()
     safe_stages=[]
     for item in stages[:30]:
         if isinstance(item,dict) and item.get("place"):
@@ -527,6 +528,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                                        "visit_order":point.get("visit_order") if isinstance(point.get("visit_order"),int) and not isinstance(point.get("visit_order"),bool) and point.get("visit_order") > 0 else None,
                                        "note":str(point.get("note") or "")[:300],
                                        "sources":[{"label":str(source.get("label") or "")[:180],"url":str(source.get("url") or "")[:500],"note":str(source.get("note") or "")[:250],"source_type":str(source.get("source_type") or "not_classified")[:40],"evidence_role":str(source.get("evidence_role") or "not_assessed")[:40]} for source in (point.get("sources") or [])[:5] if isinstance(source,dict) and str(source.get("url") or "").startswith("https://")]})
+    if not verified_locations:
+        raise HTTPException(422,"A passagem foi analisada, mas nenhum dos lugares identificados correspondeu a uma localização do catálogo geográfico. A proposta não foi criada.")
     safe_plan={"event":event[:240],"map_type":map_type,"route_stages":safe_stages,
                "alternative_routes":safe_alternatives,"context_places":context_places,"verified_locations":verified_locations,
                "uncertainty_note":str(plan.get("uncertainty_note") or "")[:500],
