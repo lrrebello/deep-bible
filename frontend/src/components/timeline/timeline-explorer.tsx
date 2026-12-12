@@ -257,6 +257,14 @@ export function TimelineExplorer() {
   });
 
   function selectEraItem(item: TimelineItem) {
+    const segment = segmentByEraId.get(item.era_id);
+    if (segment && segments.length) {
+      const isEvent = allEvents.some((entry) => entry.id === item.id);
+      const position = positionOf(item, isEvent);
+      const totalSteps = Math.max(1, segments.length * 1000 - 1);
+      const nextCursor = Math.round(Math.max(0, Math.min(100, position.center)) / 100 * totalSteps);
+      setCursor(nextCursor);
+    }
     setSelected(item);
   }
 
@@ -338,7 +346,7 @@ export function TimelineExplorer() {
           {eventsSegment && <div className="timeline-events-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventsSegmentId(null); }}>
             <section className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-events-title">
               <header><div><small>{eventsSegment.period}</small><h3 id="timeline-events-title">Acontecimentos — {eventsSegment.title}</h3><p>{eventsForSegment.length} registros nesta etapa da cronologia.</p></div><button type="button" onClick={() => setEventsSegmentId(null)} aria-label="Fechar lista">×</button></header>
-              <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} onClick={() => { setSelected(item); setEventsSegmentId(null); }}>
+              <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} onClick={() => { selectEraItem(item); setEventsSegmentId(null); }}>
                 <small>{item.date_label}</small><strong>{item.title}</strong><span>{item.description}</span><em>{(item.references ?? []).join(" · ")}</em>
               </button>)}</div>
             </section>
