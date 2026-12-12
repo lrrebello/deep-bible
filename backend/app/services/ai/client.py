@@ -169,7 +169,7 @@ STUDY_RESPONSE_SCHEMA = {
             "properties": {
                 "event": {"type": "string"},
                 "map_type": {"type": "string", "enum": ["regional_context", "political_context", "itinerary", "migration", "battle", "journey"]},
-                "suggested_atlas": {"type": ["string", "null"], "enum": ["abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey", null]},
+                "suggested_atlas": {"type": ["string", "null"], "enum": ["abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey", None]},
                 "route_stages": {"type": "array", "items": {
                     "type": "object",
                     "properties": {
