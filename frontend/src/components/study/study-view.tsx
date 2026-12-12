@@ -295,17 +295,21 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                           {id:"other",label:"Outras figuras e lideranças",color:"other",items:activeEraSpans.filter((item:any)=>(item.category==="other"||item.category==="leaders")&&!item.genealogical_group)}
                         ].filter((lane:any)=>lane.items.length>0).map((lane:any)=>{
                           const rows:number[]=[];
-                          const items=lane.items.map((item:any)=>{
-                            const start=activeEraAxisMode==="sequence"?item.sequence_start:item.start_year;
-                            const end=activeEraAxisMode==="sequence"?item.sequence_end:item.end_year;
+                          const positioned=lane.items.map((item:any)=>{
+                            const rawStart=activeEraAxisMode==="sequence"?item.sequence_start:item.start_year;
+                            const rawEnd=activeEraAxisMode==="sequence"?item.sequence_end:item.end_year;
+                            const start=Number.isFinite(rawStart)?rawStart:timelineMinYear;
+                            const end=Number.isFinite(rawEnd)?rawEnd:start;
                             const left=((start-timelineMinYear)/timelineYearRange)*100;
                             const right=((end-timelineMinYear)/timelineYearRange)*100;
-                            const width=Math.max(0.7,right-left);
+                            return {item,left,width:Math.max(0.7,right-left)};
+                          }).sort((a:any,b:any)=>a.left-b.left);
+                          const items=positioned.map(({item,left,width}:any)=>{
                             let row=rows.findIndex((rowEnd)=>rowEnd<=left);
                             if(row<0)row=rows.length;
                             rows[row]=left+Math.max(width,2.8)+0.6;
                             return {item,left,width,row};
-                          }).sort((a:any,b:any)=>a.left-b.left);
+                          });
                           return <div className="timeline-unified-lane" key={lane.id}>
                             <strong>{lane.label}</strong>
                             <div className="timeline-unified-track" style={{height:`${Math.max(1,rows.length)*36+12}px`}}>
