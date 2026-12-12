@@ -246,6 +246,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 <div className="timeline-graph-controls">
                   <label className="timeline-era-select"><span>Período em foco</span><select value={timelineEraFilter} onChange={(event) => {setTimelineEraFilter(event.target.value); setSelectedGraphicalItem(null);}}><option value="auto">Automático — relacionado ao estudo</option>{(globalTimeline.eras ?? []).filter((era: any) => erasWithSpans.has(era.id)).map((era: any) => <option key={era.id} value={era.id}>{era.title}</option>)}</select></label>
                 </div>
+                <div className="timeline-public-filters study-timeline-filters">
+                  {([["events","Acontecimentos"],["rulers","Reis e governantes"],["prophets","Profetas"],["empires","Impérios"],["other","Outras figuras"]] as const).map(([key,label])=><label key={key}><input type="checkbox" checked={timelineCategories[key]} onChange={(event)=>setTimelineCategories((current)=>({...current,[key]:event.target.checked}))}/>{label}</label>)}
+                </div>
                 {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há marcos catalogados para este período.</p>}
                 {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar a cronologia.</p>}
                 {activeTimelineEraId && <section className="timeline-graphical" aria-label="Linha do tempo histórica em faixas paralelas">
@@ -269,7 +272,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   <div className="timeline-unified-graph-scroll">
                     <div className="timeline-unified-graph study-timeline-unified-graph" style={{ minWidth: "1050px" }}>
                       <div className="timeline-unified-graph-rows">
-                        {activeEraEvents.length > 0 && <div className="timeline-unified-lane timeline-event-index-lane">
+                        {timelineCategories.events && activeEraEvents.length > 0 && <div className="timeline-unified-lane timeline-event-index-lane">
                           <strong>Acontecimentos</strong>
                           <div className="timeline-unified-track timeline-unified-events">
                             <div className="timeline-unified-track-cursor" style={{ left: cursorPosition + "%" }}/>
@@ -282,18 +285,18 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                           </div>
                         </div>}
                         {[
-                          {id:"empires",label:"Impérios e períodos",color:"empire",items:activeEraSpans.filter((item:any)=>item.category==="empires")},
-                          {id:"united",label:"Monarquia unida",color:"united",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
-                          {id:"north",label:"Reis — Reino do Norte",color:"north",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
-                          {id:"south",label:"Reis — Reino do Sul",color:"south",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
-                          {id:"prophets-north",label:"Profetas — Reino do Norte",color:"prophet-north",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="north")},
-                          {id:"prophets-south",label:"Profetas — Reino do Sul",color:"prophet-south",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="south")},
-                          {id:"prophets-both",label:"Profetas — Israel e Judá",color:"prophet-both",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="both")},
-                          {id:"prophets-united",label:"Profetas — monarquia unida",color:"prophet-united",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="united")},
-                          {id:"prophets-exile",label:"Profetas — exílio",color:"prophet-exile",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="exile")},
-                          {id:"prophets-foreign",label:"Profetas — outros povos",color:"prophet-foreign",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="foreign")},
-                          {id:"other",label:"Outras figuras e lideranças",color:"other",items:activeEraSpans.filter((item:any)=>(item.category==="other"||item.category==="leaders")&&!item.genealogical_group)}
-                        ].filter((lane:any)=>lane.items.length>0).map((lane:any)=>{
+                          {id:"empires",label:"Impérios e períodos",color:"empire",filter:"empires",items:activeEraSpans.filter((item:any)=>item.category==="empires")},
+                          {id:"united",label:"Monarquia unida",color:"united",filter:"rulers",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
+                          {id:"north",label:"Reis — Reino do Norte",color:"north",filter:"rulers",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
+                          {id:"south",label:"Reis — Reino do Sul",color:"south",filter:"rulers",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
+                          {id:"prophets-north",label:"Profetas — Reino do Norte",color:"prophet-north",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="north")},
+                          {id:"prophets-south",label:"Profetas — Reino do Sul",color:"prophet-south",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="south")},
+                          {id:"prophets-both",label:"Profetas — Israel e Judá",color:"prophet-both",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="both")},
+                          {id:"prophets-united",label:"Profetas — monarquia unida",color:"prophet-united",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="united")},
+                          {id:"prophets-exile",label:"Profetas — exílio",color:"prophet-exile",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="exile")},
+                          {id:"prophets-foreign",label:"Profetas — outros povos",color:"prophet-foreign",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="foreign")},
+                          {id:"other",label:"Outras figuras e lideranças",color:"other",filter:"other",items:activeEraSpans.filter((item:any)=>(item.category==="other"||item.category==="leaders")&&!item.genealogical_group)}
+                        ].filter((lane:any)=>lane.items.length>0&&timelineCategories[lane.filter as keyof typeof timelineCategories]).map((lane:any)=>{
                           const rows:number[]=[];
                           const positioned=lane.items.map((item:any)=>{
                             const rawStart=activeEraAxisMode==="sequence"?item.sequence_start:item.start_year;
