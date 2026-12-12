@@ -1291,3 +1291,30 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .timeline-global-cursor>label{align-items:flex-start;flex-direction:column;gap:3px}
  .timeline-global-cursor input{min-height:28px}
 }
+
+
+/* Leitura ampliada da cronologia unificada */
+.timeline-graph-focus-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 4px;color:var(--muted);font-size:11px}
+.timeline-graph-focus-tools strong{color:var(--ink)}
+.timeline-graph-focus-tools button{padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:rgba(128,128,128,.06);color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.timeline-unified-graph .timeline-unified-era-band>button{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;padding:8px 11px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);background:rgba(128,128,128,.045);color:var(--ink);text-align:left;overflow:hidden;cursor:pointer}
+.timeline-unified-graph .timeline-unified-era-band>button:hover,.timeline-unified-graph .timeline-unified-era-band>button[aria-expanded=true]{background:rgba(183,121,31,.13);outline:1px solid var(--gold);outline-offset:-1px}
+.timeline-unified-graph .timeline-unified-era-band>button strong{font:600 13px "Playfair Display",serif;line-height:1.25}
+.timeline-unified-graph .timeline-unified-era-band>button small{font-size:10px;color:var(--muted);line-height:1.25}
+.timeline-unified-graph .timeline-unified-era-band>button em{font-size:9px;color:#98733b;font-style:normal}
+.timeline-unified-graph .timeline-unified-lane{min-height:58px}
+.timeline-unified-graph .timeline-unified-lane>strong{font-size:10px}
+.timeline-unified-graph .timeline-unified-track{height:52px}
+.timeline-unified-graph .timeline-unified-track .timeline-public-bar{top:11px;height:30px;min-width:34px;padding:5px 7px;font-size:10px;overflow:visible;text-overflow:clip}
+.timeline-unified-graph .timeline-unified-track.timeline-unified-events{height:76px}
+.timeline-unified-graph.is-focused .timeline-unified-lane{min-height:64px}
+.timeline-unified-graph.is-focused .timeline-unified-track{height:58px}
+.timeline-unified-graph.is-focused .timeline-unified-track .timeline-public-bar{top:12px;height:34px;font-size:11px}
+@media(max-width:760px){
+ .timeline-graph-focus-tools{align-items:flex-start;flex-direction:column}
+ .timeline-unified-graph .timeline-unified-era-band>button{padding:6px}
+ .timeline-unified-graph .timeline-unified-era-band>button strong{font-size:11px}
+ .timeline-unified-graph .timeline-unified-era-band>button small{font-size:9px}
+ .timeline-unified-graph .timeline-unified-lane{padding-left:145px}
+ .timeline-unified-graph .timeline-unified-lane>strong{width:137px;font-size:9px}
+}
