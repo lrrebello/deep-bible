@@ -969,7 +969,7 @@ def test_new_timeline_events_have_unique_orders_and_chronological_sequence():
 
 def test_new_biblical_events_highlight_the_relevant_passages():
     assert "jesus-baptism" in get_global_timeline("Mateus 3")["highlighted_event_ids"]
-    assert "jesus-crucifixion-resurrection" in get_global_timeline("João 20")["highlighted_event_ids"]
+    assert "jesus-crucifixion-resurrection" in get_global_timeline("Lucas 24")["highlighted_event_ids"]
     assert "paul-conversion" in get_global_timeline("Atos 9")["highlighted_event_ids"]
     assert "paul-first-journey" in get_global_timeline("Atos 13")["highlighted_event_ids"]
     assert "paul-third-journey" in get_global_timeline("Atos 20")["highlighted_event_ids"]
