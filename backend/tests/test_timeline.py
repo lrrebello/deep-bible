@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.5"
+    assert payload["version"] == "1.6"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.5"
+    assert timeline["version"] == "1.6"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -290,3 +290,47 @@ def test_graphical_timeline_has_figures_across_all_historical_eras():
     timeline = get_global_timeline()
     span_eras = {span["era_id"] for span in timeline["spans"]}
     assert {"origens", "patriarcas", "egito", "exodo", "juizes", "reinos", "persa", "helenistico", "romano", "igreja_antiga", "medieval", "reforma", "moderna", "contemporanea"} <= span_eras
+
+
+
+def test_genesis_genealogies_calculate_lifespans_and_overlapping_generations():
+    timeline = get_global_timeline("Gênesis 5")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert "genealogy-chronology" in timeline["highlighted_event_ids"]
+    assert {f"gen-{name}" for name in ("adam","seth","enos","kenan","mahalalel","jared","enoch","methuselah","lamech","noah")} <= set(spans)
+    assert spans["gen-adam"]["start_year"] == 0
+    assert spans["gen-seth"]["start_year"] == 130
+    assert spans["gen-noah"]["start_year"] == 1056
+    assert spans["gen-noah"]["end_year"] == 2006
+    assert spans["gen-methuselah"]["end_year"] == 1656
+    assert spans["gen-lamech"]["end_year"] == 1651
+    assert spans["gen-enoch"]["end_kind"] == "translation"
+    assert spans["gen-enoch"]["lifespan_years"] == 365
+
+
+def test_genesis_11_genealogy_places_shem_and_abraham_with_textual_caveats():
+    timeline = get_global_timeline("Gênesis 11")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert "genealogy-chronology" in timeline["highlighted_event_ids"]
+    assert spans["gen-shem"]["start_year"] == 1558
+    assert spans["gen-arpachshad"]["start_year"] == 1658
+    assert spans["gen-terah"]["start_year"] == 1878
+    assert spans["gen-terah"]["end_year"] == 2083
+    assert spans["gen-abraham"]["start_year"] == 2008
+    assert spans["gen-abraham"]["end_year"] == 2183
+    assert "Atos 7:4" in spans["gen-abraham"]["references"][0]
+    assert "Leitura alternativa" in spans["gen-abraham"]["note"]
+
+
+def test_relative_genealogy_timeline_shows_real_contemporaries_not_sequence_guesses():
+    timeline = get_global_timeline("Gênesis 5")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    # Matusalém e Noé estão vivos no ano relativo 1600; Adão já morreu.
+    active_1600 = {item["id"] for item in spans.values() if item["era_id"] == "genealogias" and item["start_year"] <= 1600 <= item["end_year"]}
+    assert {"gen-methuselah","gen-noah","gen-shem"} <= active_1600
+    assert "gen-adam" not in active_1600
+    # Na harmonização com Atos 7:4, Noé morre antes do nascimento de Abraão;
+    # Sem e Éber, porém, são contemporâneos de Abraão.
+    assert spans["gen-noah"]["end_year"] < spans["gen-abraham"]["start_year"]
+    assert spans["gen-shem"]["start_year"] < spans["gen-abraham"]["start_year"] < spans["gen-shem"]["end_year"]
+    assert spans["gen-eber"]["start_year"] < spans["gen-abraham"]["start_year"] < spans["gen-eber"]["end_year"]
