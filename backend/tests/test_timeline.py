@@ -345,3 +345,14 @@ def test_flood_is_marked_at_noahs_six_hundredth_year_in_relative_timeline():
     assert spans["gen-noah"]["id"] in timeline["highlighted_span_ids"]
     assert events["genealogy-flood"]["year"] == 1656
     assert "600 anos" in events["genealogy-flood"]["title"]
+
+
+
+def test_genealogy_method_discloses_textual_basis_and_assumptions():
+    timeline = get_global_timeline()
+    note = timeline["dating_note"]
+    era = next(item for item in timeline["eras"] if item["id"] == "genealogias")
+    assert "texto massorético" in note
+    assert "genealogias telescopadas" in note
+    assert "Septuaginta" in note
+    assert "anos relativos" in era["description"]
