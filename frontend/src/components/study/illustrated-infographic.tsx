@@ -159,7 +159,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
 
         <section className="illustrated-sequence">
           <header><span>ACOMPANHE O TEXTO</span><h3>PASSO A PASSO · SEQUÊNCIA DA PASSAGEM</h3></header>
-          <div className="illustrated-scene-grid">
+          <div className="illustrated-scene-grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))` }}>
             {steps.map((item: any, i: number) => (
               <article className="illustrated-scene illustrated-step" key={i}>
                 <div className="illustrated-step-number">{i + 1}</div>
