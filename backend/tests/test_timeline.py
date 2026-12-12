@@ -273,7 +273,8 @@ def test_timeline_documents_the_specific_thiele_coregencies_without_extra_ruler_
     assert "c. 793–782 a.C." in spans["jeroboam-ii"]["note"]
     assert "c. 792–767 a.C." in spans["amaziah"]["note"]
     assert "c. 792–767 a.C." in spans["uzziah"]["note"]
-    assert "não descrevem diretamente todos esses intervalos como corregências" in note
+    assert "não chama esse caso de corregência formal" in note
+    assert "sobreposição de Jeoás e Jeroboão II" in note
     assert "outras cronologias acadêmicas" in note
 
 
