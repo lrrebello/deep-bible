@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.3"
+    assert payload["version"] == "2.4"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -570,3 +570,35 @@ def test_genealogy_method_discloses_textual_basis_and_assumptions():
     assert "genealogias telescopadas" in note
     assert "Septuaginta" in note
     assert "anos relativos" in era["description"]
+
+
+def test_hellenistic_timeline_distinguishes_political_transitions_and_jewish_events():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["era_id"] == "helenistico"]
+    by_id = {event["id"]: event for event in events}
+    expected = {
+        "alexander", "alexander-levant", "diadochi", "ptolemaic-control",
+        "septuagint-torah", "seleucid-control-judea", "antiochus-persecution",
+        "maccabees", "temple-rededication", "hasmonean-independence",
+    }
+    assert expected <= set(by_id)
+    orders = [event["order"] for event in events]
+    assert len(orders) == len(set(orders))
+    assert len(by_id) == len(events)
+    assert by_id["septuagint-torah"]["year"] == -250
+    assert "Pentateuco" in by_id["septuagint-torah"]["description"]
+    assert "não" in by_id["septuagint-torah"]["description"]
+    assert by_id["antiochus-persecution"]["precision"] == "approximate_disputed"
+    assert "deuterocanônicos" in by_id["antiochus-persecution"]["description"]
+    assert by_id["temple-rededication"]["year"] == -164
+    assert "165/164" in by_id["temple-rededication"]["date_label"]
+    assert by_id["hasmonean-independence"]["year"] == -142
+    assert "1 Macabeus 13:41–42" in by_id["hasmonean-independence"]["references"]
+
+
+def test_hellenistic_events_are_highlighted_by_relevant_bible_passages():
+    daniel = get_global_timeline("Daniel 11")
+    assert "seleucid-control-judea" in daniel["highlighted_event_ids"]
+    assert "antiochus-persecution" in daniel["highlighted_event_ids"]
+    john = get_global_timeline("João 10:22")
+    assert "temple-rededication" in john["highlighted_event_ids"]
