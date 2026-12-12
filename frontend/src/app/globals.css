@@ -1044,3 +1044,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .timeline-lane-person strong{font-size:10px}
  .timeline-lane-person small{font-size:8px}
 }
+
+
+/* Identificação da região de atuação dos profetas na cronologia gráfica. */
+.timeline-lane-group h5{display:flex;align-items:center;gap:6px}
+.timeline-lane-group h5::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent,#438b78)}
+.timeline-lane-group:has(.timeline-lane-row.prophets) h5::before{background:#9b76c8}
