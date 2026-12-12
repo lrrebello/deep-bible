@@ -1324,3 +1324,39 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-unified-graph-rows{display:flex;flex-direction:column;gap:0}
 .timeline-unified-graph-rows>.timeline-unified-lane:first-child{border-top:1px solid var(--line)}
 .timeline-unified-graph-rows>.timeline-unified-lane{order:0}
+
+
+/* Índice de acontecimentos por período: substitui marcadores sobrepostos */
+.timeline-event-index-lane{min-height:86px!important}
+.timeline-event-period-index{position:relative;display:flex;align-items:stretch;min-height:72px;width:100%;background:repeating-linear-gradient(90deg,rgba(128,128,128,.07) 0,rgba(128,128,128,.07) 1px,transparent 1px,transparent 10%)}
+.timeline-event-period-index>button{position:absolute;top:8px;bottom:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:rgba(128,128,128,.07);color:var(--ink);text-align:center;cursor:pointer;overflow:hidden}
+.timeline-event-period-index>button:not(:disabled):hover{border-color:var(--gold);background:rgba(183,121,31,.14)}
+.timeline-event-period-index>button:disabled{opacity:.42;cursor:default}
+.timeline-event-period-index>button b{font-size:10px;line-height:1.25}
+.timeline-event-period-index>button span{font-size:9px;color:var(--muted);line-height:1.25}
+.timeline-events-overlay{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:24px;background:rgba(12,18,15,.62);backdrop-filter:blur(3px)}
+.timeline-events-dialog{width:min(760px,100%);max-height:min(82vh,900px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.32);overflow:hidden}
+.timeline-events-dialog>header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.timeline-events-dialog>header small{color:var(--muted);font-size:10px}
+.timeline-events-dialog>header h3{margin:5px 0;font:600 22px "Playfair Display",serif}
+.timeline-events-dialog>header p{margin:0;color:var(--muted);font-size:11px}
+.timeline-events-dialog>header>button{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
+.timeline-events-list{display:grid;gap:8px;padding:14px 18px 20px;overflow-y:auto}
+.timeline-events-list>button{display:grid;gap:5px;padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:rgba(128,128,128,.045);color:var(--ink);text-align:left;cursor:pointer}
+.timeline-events-list>button:hover{border-color:var(--gold);background:rgba(183,121,31,.08)}
+.timeline-events-list>button small{color:#b18a52;font-size:9px}
+.timeline-events-list>button strong{font:600 15px "Playfair Display",serif}
+.timeline-events-list>button span{font-size:11px;line-height:1.55;color:var(--muted)}
+.timeline-events-list>button em{font-size:9px;line-height:1.45;color:var(--muted);font-style:normal}
+@media(max-width:760px){
+ .timeline-event-index-lane{padding-left:145px!important}
+ .timeline-event-index-lane>strong{width:137px!important}
+ .timeline-event-period-index>button{padding:5px 4px}
+ .timeline-event-period-index>button b{font-size:9px}
+ .timeline-event-period-index>button span{font-size:8px}
+ .timeline-events-overlay{align-items:end;padding:0}
+ .timeline-events-dialog{width:100%;max-height:88vh;border-radius:16px 16px 0 0}
+ .timeline-events-dialog>header{padding:17px}
+ .timeline-events-dialog>header h3{font-size:19px}
+ .timeline-events-list{padding:12px 14px 22px}
+}
