@@ -48,6 +48,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [timelineView, setTimelineView] = useState<"detailed" | "compact" | "graphical">("compact");
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   const [selectedGraphicalItem, setSelectedGraphicalItem] = useState<{type:"span"|"event";id:string}|null>(null);
+  const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
   const [timelineEraFilter, setTimelineEraFilter] = useState("auto");
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
   useEffect(() => {
@@ -109,6 +110,20 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const timelineMaxYear = timelineYears.length ? Math.max(...timelineYears) : 1;
   const timelineYearRange = Math.max(1, timelineMaxYear - timelineMinYear);
   const formatTimelineYear = (year: number) => year < 0 ? `${Math.abs(year)} a.C.` : `${year} d.C.`;
+  const cursorYear = timelineCursorYear === null ? timelineMinYear : Math.min(timelineMaxYear, Math.max(timelineMinYear, timelineCursorYear));
+  const cursorPosition = ((cursorYear - timelineMinYear) / timelineYearRange) * 100;
+  const cursorActiveSpans = activeEraSpans.filter((span:any) => span.start_year <= cursorYear && span.end_year >= cursorYear);
+  const cursorActiveEvents = activeEraEvents.filter((event:any) => event.year === cursorYear);
+  const cursorGroups = [
+    {label:"Reino do Norte",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
+    {label:"Reino do Sul",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
+    {label:"Monarquia unida",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
+    {label:"Profetas",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets")},
+    {label:"Impérios e períodos",items:cursorActiveSpans.filter((item:any)=>item.category==="empires")},
+    {label:"Outras figuras",items:cursorActiveSpans.filter((item:any)=>item.category==="other"||item.category==="leaders")},
+    {label:"Acontecimentos",items:cursorActiveEvents}
+  ].filter((group:any)=>group.items.length>0);
+
   const geography = visualizations.geography;
   async function submitStudyForReview() {
     if (!result?.study_id) return;
@@ -166,9 +181,12 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     <span><i className="event"/>Acontecimentos</span>
                     <span><i className="other"/>Outras figuras</span>
                   </div>
+                  <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">Percorrer o tempo <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step="1" value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
+                  <div className="timeline-cursor-summary" aria-live="polite"><div className="timeline-cursor-summary-title"><strong>{formatTimelineYear(cursorYear)}</strong><span>Quem estava atuando neste período?</span></div>{cursorGroups.length===0?<p>Nenhum personagem ou acontecimento cadastrado para este ano específico.</p>:cursorGroups.map((group:any)=><p key={group.label}><strong>{group.label}:</strong> {group.items.map((item:any)=>item.name??item.title).join(", ")}</p>)}</div>
                   <div className="timeline-graphical-scroll">
                     <div className="timeline-graphical-canvas">
                       <div className="timeline-graphical-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(timelineMinYear + timelineYearRange * 0.25)}</span><span>{formatTimelineYear(timelineMinYear + timelineYearRange * 0.5)}</span><span>{formatTimelineYear(timelineMinYear + timelineYearRange * 0.75)}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
+                      <div className="timeline-graphical-cursor" style={{left:cursorPosition+"%"}} aria-hidden="true"><span>{formatTimelineYear(cursorYear)}</span></div>
                       {[
                         {id:"empires",label:"Impérios e períodos",kind:"span",color:"empire",items:activeEraSpans.filter((span:any)=>span.category==="empires")},
                         {id:"united",label:"Monarquia unida",kind:"span",color:"united",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="united")},
