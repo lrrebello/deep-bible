@@ -514,7 +514,10 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     geography_items=content.get("geography") if isinstance(content.get("geography"),list) else []
     for item in geography_items[:20]:
         if isinstance(item,dict) and item.get("place_name"):
-            context_places.append({"name":str(item["place_name"])[:120],"reference":str(item.get("reference") or "")[:100],
+            context_places.append({"name":str(item["place_name"])[:120],"modern_equivalent":str(item.get("modern_equivalent") or "")[:160],
+                                   "modern_region":str(item.get("modern_region") or "")[:160],"reference":str(item.get("reference") or "")[:100],
+                                   "confidence":str(item.get("confidence") or "approximate")[:30],
+                                   "identification_basis":str(item.get("identification_basis") or "not_assessed")[:40],
                                    "note":str(item.get("note") or "")[:220]})
     verified_points=visual_geography.get("points") if isinstance(visual_geography.get("points"),list) else []
     verified_locations=[]
@@ -535,32 +538,46 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     # continua com a confiança declarada e passa por revisão editorial.
     known_location_ids = {str(item.get("id") or "").casefold() for item in verified_locations}
     known_names = {str(item.get("name") or "").casefold() for item in verified_locations}
+    geocoding_candidates = []
     for stage in safe_stages[:12]:
-        biblical_name = str(stage.get("place") or "").strip()
-        if not biblical_name or biblical_name.casefold() in known_names:
+        geocoding_candidates.append({
+            "name": stage.get("place"), "modern_equivalent": stage.get("modern_equivalent"),
+            "modern_region": stage.get("modern_region"), "reference": stage.get("reference"),
+            "confidence": stage.get("confidence"), "identification_basis": stage.get("identification_basis"),
+            "note": stage.get("note"), "visit_order": stage.get("visit_order"),
+        })
+    # geography é a fonte principal: mesmo que o modelo não monte route_stages,
+    # os lugares simples identificados no estudo continuam elegíveis para o mapa.
+    geocoding_candidates.extend(context_places[:12])
+    seen_candidates = set()
+    for candidate in geocoding_candidates:
+        biblical_name = str(candidate.get("name") or "").strip()
+        candidate_key = biblical_name.casefold()
+        if not biblical_name or candidate_key in known_names or candidate_key in seen_candidates:
             continue
-        modern_equivalent = str(stage.get("modern_equivalent") or "").strip()
+        seen_candidates.add(candidate_key)
+        modern_equivalent = str(candidate.get("modern_equivalent") or "").strip()
         if not modern_equivalent:
             continue
-        resolved = geocode_modern_equivalent(modern_equivalent, str(stage.get("modern_region") or ""))
+        resolved = geocode_modern_equivalent(modern_equivalent, str(candidate.get("modern_region") or ""))
         if not resolved:
             continue
         osm_type = resolved.get("osm_type")
         osm_id = resolved.get("osm_id")
         osm_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}" if osm_type and osm_id else "https://www.openstreetmap.org/"
-        ai_confidence = str(stage.get("confidence") or "disputed").casefold()
+        ai_confidence = str(candidate.get("confidence") or "approximate").casefold()
         confidence = "disputed" if ai_confidence in {"disputed", "low", "uncertain"} else "approximate"
         verified_locations.append({
             "name": biblical_name[:120],
             "modern_name": modern_equivalent[:160],
-            "modern_region": str(stage.get("modern_region") or resolved.get("display_name") or "")[:160],
+            "modern_region": str(candidate.get("modern_region") or resolved.get("display_name") or "")[:160],
             "latitude": resolved["latitude"],
             "longitude": resolved["longitude"],
             "confidence": confidence,
-            "identification_basis": str(stage.get("identification_basis") or "regional_marker")[:40],
-            "passage": str(stage.get("reference") or study["passage_label"])[:100],
-            "visit_order": stage.get("visit_order"),
-            "note": (str(stage.get("note") or "") + " Coordenada moderna localizada por OpenStreetMap; a equivalência histórica e a precisão do marcador permanecem sujeitas à avaliação editorial.")[:300],
+            "identification_basis": str(candidate.get("identification_basis") or "regional_marker")[:40],
+            "passage": str(candidate.get("reference") or study["passage_label"])[:100],
+            "visit_order": candidate.get("visit_order"),
+            "note": (str(candidate.get("note") or "") + " Coordenada moderna localizada por OpenStreetMap; a equivalência histórica e a precisão do marcador permanecem sujeitas à avaliação editorial.")[:300],
             "sources": [{
                 "label": "OpenStreetMap — geocodificação da equivalência moderna",
                 "url": osm_url,
@@ -569,7 +586,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
                 "evidence_role": "supports_location",
             }],
         })
-        known_names.add(biblical_name.casefold())
+        known_names.add(candidate_key)
 
     if not verified_locations:
         raise HTTPException(422,"A passagem foi analisada, mas não foi possível resolver nenhuma localidade no catálogo editorial nem pela equivalência moderna. A proposta não foi criada.")
