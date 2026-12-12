@@ -1669,3 +1669,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .study-timeline-unified-graph .timeline-unified-lane{padding-left:145px}
   .study-timeline-unified-graph .timeline-unified-lane>strong{width:137px}
 }
+
+.study-timeline-unified-graph .timeline-unified-event-marker.is-current{border-color:#238f7d;background:rgba(35,143,125,.16);font-weight:800}
+.study-timeline-unified-graph .timeline-unified-event-marker.is-selected{outline:2px solid var(--gold);outline-offset:1px}
