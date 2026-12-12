@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.5"
+    assert payload["version"] == "2.6"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.5"
+    assert timeline["version"] == "2.6"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -632,3 +632,37 @@ def test_hasmonian_transition_events_cover_leadership_to_roman_client_king():
 def test_hasmonian_and_herodian_events_are_highlighted_by_relevant_passages():
     timeline = get_global_timeline("Mateus 2")
     assert "herod-becomes-king" in timeline["highlighted_event_ids"]
+
+
+def test_roman_judea_events_trace_herod_to_agrippa_i():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["era_id"] == "romano"]
+    by_id = {event["id"]: event for event in events}
+    expected = {
+        "herod-temple-expansion", "herod-death-partition",
+        "archelaus-deposed-quirinius", "antipas-tiberias",
+        "john-baptist-execution", "pilate-prefecture",
+        "agrippa-first-rule", "jesus",
+    }
+    assert expected <= set(by_id)
+    orders = [event["order"] for event in events]
+    assert len(orders) == len(set(orders))
+    assert by_id["herod-temple-expansion"]["year"] == -20
+    assert by_id["herod-death-partition"]["year"] == -4
+    assert by_id["archelaus-deposed-quirinius"]["year"] == 6
+    assert "posterior" in by_id["archelaus-deposed-quirinius"]["description"]
+    assert by_id["antipas-tiberias"]["year"] == 20
+    assert by_id["john-baptist-execution"]["precision"] == "approximate_disputed"
+    assert by_id["pilate-prefecture"]["year"] == 26
+    assert "praefectus" in by_id["pilate-prefecture"]["description"]
+    assert by_id["agrippa-first-rule"]["year"] == 41
+    assert "Atos 12:1–23" in by_id["agrippa-first-rule"]["references"]
+
+
+def test_roman_judea_events_highlight_gospel_and_acts_passages():
+    luke = get_global_timeline("Lucas 3:1")
+    assert "herod-death-partition" in luke["highlighted_event_ids"]
+    assert "antipas-tiberias" in luke["highlighted_event_ids"]
+    assert "pilate-prefecture" in luke["highlighted_event_ids"]
+    acts = get_global_timeline("Atos 12")
+    assert "agrippa-first-rule" in acts["highlighted_event_ids"]
