@@ -335,10 +335,10 @@ export function TimelineExplorer() {
             <div className="timeline-unified-graph-scroll"><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
               <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} aria-expanded={focusedEraId === segment.id} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
               <div className="timeline-unified-graph-rows">
-              {filters.events && <div className="timeline-unified-lane timeline-event-index-lane"><strong>Acontecimentos</strong><div className="timeline-event-period-index">{graphSegments.map((segment) => {
+              {filters.events && <div className="timeline-unified-lane timeline-event-index-lane"><strong>Registros</strong><div className="timeline-event-period-index">{graphSegments.map((segment) => {
                 const count = eventCountByEra.get(segment.id) ?? 0;
                 return <button type="button" key={segment.id} disabled={!count} onClick={() => setEventsSegmentId(segment.id)} style={{ left: segment.left + "%", width: segment.width + "%" }}>
-                  <b>{count} {count === 1 ? "acontecimento" : "acontecimentos"}</b><span>{count ? "Abrir lista do período" : "Sem eventos cadastrados"}</span>
+                  <b>{count} {count === 1 ? "registro" : "registros"}</b><span>{count ? "Abrir lista do período" : "Sem eventos cadastrados"}</span>
                 </button>;
               })}</div></div>}
               {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track" style={{ height: `${Math.max(1, lane.rowCount) * 36 + 12}px` }} onClick={moveCursorFromTrackClick} role="presentation"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map(({ item, position, row }) => <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${position.left}%`, width: `${position.width}%`, top: `${row * 36 + 6}px` }} onClick={() => selectEraItem(item)}>{item.name}</button>)}</div></div>)}
@@ -349,7 +349,7 @@ export function TimelineExplorer() {
 
           {eventsSegment && <div className="timeline-events-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventsSegmentId(null); }}>
             <section className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-events-title">
-              <header><div><small>{eventsSegment.period}</small><h3 id="timeline-events-title">Acontecimentos — {eventsSegment.title}</h3><p>{eventsForSegment.length} registros nesta etapa da cronologia.</p></div><button type="button" onClick={() => setEventsSegmentId(null)} aria-label="Fechar lista">×</button></header>
+              <header><div><small>{eventsSegment.period}</small><h3 id="timeline-events-title">Registros cronológicos — {eventsSegment.title}</h3><p>{eventsForSegment.length} registros nesta etapa, incluindo acontecimentos e composição de escritos.</p></div><button type="button" onClick={() => setEventsSegmentId(null)} aria-label="Fechar lista">×</button></header>
               <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} onClick={() => { selectEraItem(item); setEventsSegmentId(null); }}>
                 <small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong><span>{item.description}</span><em>{(item.references ?? []).join(" · ")}</em>
               </button>)}</div>
