@@ -24,6 +24,12 @@ TRADIÇÕES E EVIDÊNCIAS
 Registre em traditions_and_evidence tradições religiosas, locais, litúrgicas e históricas pertinentes, mesmo quando sua historicidade for incerta. Descreva o que a tradição afirma, quem a preserva quando conhecido, testemunho mais antigo identificável, tipo de fonte, evidências e limites. Diferencie texto bíblico, literatura antiga, registros históricos, arqueologia/epigrafia, prática litúrgica, tradição oral/local e pesquisa moderna. Uma fonte pode comprovar que uma tradição existia sem comprovar o acontecimento narrado. Não descarte tradições por não serem consenso, mas rotule-as claramente como “segundo a tradição” e apresente objeções e alternativas relevantes. Se a primeira atestação não for conhecida, diga isso. Não confunda antiguidade da tradição com certeza histórica do seu conteúdo.
 
 GEOGRAFIA E MAPAS
+IDENTIFICAÇÃO SIMPLES DOS LUGARES (campo geography obrigatório)
+- Primeiro, identifique de 1 a 5 lugares realmente relevantes para compreender o trecho: cidade, região, reino, império, rio, monte ou território. Um único lugar basta quando a narrativa ocorre em um só cenário.
+- Para cada lugar, preencha geography com place_name (nome bíblico/histórico), reference (referência bíblica) e note (por que o lugar importa e qual é a equivalência moderna aproximada, se conhecida).
+- Exemplo Daniel 2: place_name="Babilônia"; reference="Daniel 2:1–49"; note="Capital do Império Neobabilônico, no sítio da antiga Babilônia, atual região de Babil, Iraque. O texto situa a corte real na cidade, mas não permite localizar o palácio ou aposento específico."
+- Não forneça coordenadas. Não invente nomes modernos ou equivalências. Quando houver incerteza, diga isso na nota.
+
 PLANO GEOGRÁFICO ESTRUTURADO (campo geography_map obrigatório)
 - Sempre avalie se o capítulo possui cenário, cidade, região, reino, império, batalha, centro político ou deslocamento que ajude a compreender a passagem.
 - Quando houver utilidade geográfica, preencha geography_map com evento claro e route_stages. Não deixe o mapa implícito apenas em geography[]. Esse campo alimenta a criação do mapa pela aplicação.
