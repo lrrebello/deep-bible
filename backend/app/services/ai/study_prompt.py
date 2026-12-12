@@ -37,9 +37,22 @@ OUTRAS SEÇÕES
 - theological_topics: exponha leituras relevantes, argumentos e limites sem fabricar controvérsias.
 - cross_references: explique a relação interpretativa concreta e respeite o contexto da passagem relacionada.
 - pastoral_reflections: derive aplicações do sentido original; evite moralismo genérico.
-- visual_scenes: proponha de 2 a 6 cenas/elementos realmente sustentados pela passagem. Não acrescente palavras, letras, versículos ou legendas dentro das imagens.
+- visual_scenes: proponha de 5 a 7 cenas/elementos realmente sustentados pela passagem quando a extensão permitir; para trechos curtos, use menos sem inventar cenas. Cada cena deve representar um momento, quadro, personagem, ambiente ou símbolo distinto, com referência bíblica específica e image_brief visualmente descritivo. Essas cenas alimentarão quadros ilustrados individuais no PDF. Não acrescente palavras, letras, versículos ou legendas dentro das imagens.
 - timeline: represente sequência literária e contexto; não invente datas absolutas nem precisão cronológica sem base.
 - geography: inclua lugares explicitamente citados e outros indispensáveis ao contexto, justificando sua relevância.
+
+DENSIDADE EDITORIAL DO ESTUDO E DO INFOGRÁFICO
+O estudo alimenta uma página ilustrada em paisagem. Forneça conteúdo específico suficiente para que os quadros não fiquem vazios, sem repetir o resumo em todas as seções:
+- structure: normalmente 3 a 6 unidades literárias claras, com referências e explicação do papel de cada unidade; não reduza capítulos extensos a “introdução, desenvolvimento e conclusão” quando o próprio texto permite divisões mais úteis.
+- characters: inclua todos os participantes centrais e grupos relevantes, com função e importância no episódio, sem inventar personagens.
+- text_observations: normalmente 4 a 7 observações concretas sobre palavras, repetições, contrastes, fórmulas, progressão, diálogos e detalhes do texto; cada uma deve explicar por que importa e trazer referências.
+- historical_context: normalmente 2 a 5 notas pertinentes quando houver material histórico-cultural, identificando o grau de certeza.
+- theological_topics: normalmente 4 a 6 temas relevantes quando a passagem comportar; em cada tema, explique as interpretações relevantes e seus argumentos, sem criar controvérsias artificiais.
+- cross_references: normalmente 4 a 7 conexões canônicas relevantes, explicando a relação real com a passagem, sem acumular referências apenas por associação de palavras.
+- pastoral_reflections: normalmente 4 a 6 aplicações/perguntas que nasçam do sentido original do texto, não frases motivacionais genéricas.
+- traditions_and_evidence: inclua somente tradições relevantes e documentáveis; explique a diferença entre testemunho da tradição e comprovação histórica.
+- visual_scenes: priorize de 5 a 7 cenas distintas e visualmente ricas, cada uma com referência própria, para que o infográfico possa apresentar uma sequência ilustrada em vários quadros.
+Essas quantidades são metas editoriais proporcionais, não preenchimento mecânico. Se a passagem não sustentar algum item, use menos e explique a limitação quando necessário. Evite repetir literalmente summary, literary_context e original_meaning em vários campos.
 
 Não preencha seções com conteúdo artificial. Use arrays vazios quando não houver material relevante. Em todas as seções, priorize fidelidade ao texto, clareza, contextualização e honestidade sobre o que se sabe e o que permanece incerto.
 """
