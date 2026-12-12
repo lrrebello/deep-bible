@@ -39,7 +39,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
     const id = firstText(study?.id, study?.study_id);
     const fileName = ("Biblia em Profundidade - " + passage + " - " + title + (id ? " - ID-" + id : "")).replaceAll("/", "-");
     const scale = Math.min(1540 / page.offsetWidth, 1070 / page.scrollHeight, 1);
-    page.style.setProperty("--pdf-scale", String(Math.max(scale, 0.25)));
+    page.style.setProperty("--pdf-scale", String(Math.max(scale, 0.05)));
     document.title = fileName;
     const restore = () => { document.title = oldTitle; page.style.removeProperty("--pdf-scale"); window.removeEventListener("afterprint", restore); };
     window.addEventListener("afterprint", restore);
