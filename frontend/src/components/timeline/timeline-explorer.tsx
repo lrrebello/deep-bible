@@ -315,13 +315,13 @@ export function TimelineExplorer() {
 
           {mode === "compact" && <div className="timeline-unified-compact-scroll"><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
             <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
-            <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${itemKindClass(item)}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><strong>{item.title}</strong></span></button>; })}</div>
+            <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${itemKindClass(item)}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong></span></button>; })}</div>
           </div></div>}
 
           {mode === "detailed" && <div className="timeline-unified-detailed">
             {segments.map((segment) => <section key={segment.id} className="timeline-unified-period">
               <header><span>{String(segment.index + 1).padStart(2, "0")}</span><div><h3>{segment.title}</h3><small>{segment.period}</small><p>{segment.description}</p></div></header>
-              {segment.eraIds.flatMap((id) => allEvents.filter((item) => item.era_id === id)).map((item) => <article key={item.id} className={`timeline-unified-detail-event ${isCompositionItem(item) ? "is-composition" : "is-biblical-event"}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}<p><strong>Referências:</strong> {(item.references ?? []).join(" · ")}</p></article>)}
+              {segment.eraIds.flatMap((id) => allEvents.filter((item) => item.era_id === id)).map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}<p><strong>Referências:</strong> {(item.references ?? []).join(" · ")}</p></article>)}
             </section>)}
           </div>}
 
@@ -360,7 +360,7 @@ export function TimelineExplorer() {
           {eventsSegment && <div className="timeline-events-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventsSegmentId(null); }}>
             <section className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-events-title">
               <header><div><small>{eventsSegment.period}</small><h3 id="timeline-events-title">Registros cronológicos — {eventsSegment.title}</h3><p>{eventsForSegment.length} registros nesta etapa, incluindo acontecimentos e composição de escritos.</p></div><button type="button" onClick={() => setEventsSegmentId(null)} aria-label="Fechar lista">×</button></header>
-              <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} onClick={() => { selectEraItem(item); setEventsSegmentId(null); }}>
+              <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} className={itemKindClass(item)} onClick={() => { selectEraItem(item); setEventsSegmentId(null); }}>
                 <small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong><span>{item.description}</span><em>{(item.references ?? []).join(" · ")}</em>
               </button>)}</div>
             </section>
