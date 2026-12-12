@@ -269,7 +269,7 @@ export function TimelineExplorer() {
             <div className="timeline-global-cursor">
               <label htmlFor="public-timeline-slider">{focusedSegment ? "Percorrer este período" : "Percorrer toda a cronologia"} <strong>{activeSegment?.title ?? ""}</strong></label>
               <input id="public-timeline-slider" type="range" min={focusedSegment ? focusedSegment.index * 1000 : 0} max={focusedSegment ? focusedSegment.index * 1000 + 999 : Math.max(1, segments.length * 1000 - 1)} step={1} value={cursor} onChange={(event) => setCursor(Number(event.target.value))}/>
-              <div className="timeline-global-cursor-position"><span>Início da cronologia</span><span>{activeSegment?.period ?? ""}</span><span>Atualidade</span></div>
+              <div className="timeline-global-cursor-position"><span>{focusedSegment ? "Início do período" : "Início da cronologia"}</span><span>{activeSegment?.period ?? ""}</span><span>{focusedSegment ? "Fim do período" : "Atualidade"}</span></div>
             </div>
             <div className="timeline-cursor-summary" aria-live="polite">
               <div className="timeline-cursor-summary-title"><strong>{activeSegment?.title ?? "Cronologia"}</strong><span>Quem aparece neste ponto da linha?</span></div>
