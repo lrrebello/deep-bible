@@ -60,7 +60,7 @@ export default function Home() {
       {studySet.length > 1 && <nav className="study-set-switch" aria-label="Modalidades do estudo" style={{display:"flex",gap:8,flexWrap:"wrap",margin:"18px 0"}}>
         {studySet.map((item) => <button key={item.study_id} type="button" className={result?.study_id===item.study_id ? "primary-action" : "secondary-action"} onClick={() => setResult(item)}>{item.study?.audience_label || item.study?.audience_age_group}</button>)}
       </nav>}
-      {!result && accessState === "authenticated" ? <section className="panel" style={{ marginTop: "2rem" }}><div className="panel-heading"><div><h3>Seu estudo aparecerá aqui</h3><p>Selecione uma passagem, carregue o texto bíblico e solicite a geração. As visualizações serão construídas a partir do estudo real.</p></div></div></section> : result ? <StudyView key={result.study_id} result={result} onStatusChange={(status) => setResult((current) => current ? { ...current, status } : current)} />}
+      {!result && accessState === "authenticated" ? <section className="panel" style={{ marginTop: "2rem" }}><div className="panel-heading"><div><h3>Seu estudo aparecerá aqui</h3><p>Selecione uma passagem, carregue o texto bíblico e solicite a geração. As visualizações serão construídas a partir do estudo real.</p></div></div></section> : result ? <StudyView key={result.study_id} result={result} onStatusChange={(status) => setResult((current) => current ? { ...current, status } : current)} /> : null}
       <footer><span>✦ Bíblia em Profundidade</span><span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span></footer>
     </main>
   );
