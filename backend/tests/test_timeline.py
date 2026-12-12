@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.7"
+    assert payload["version"] == "2.8"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.7"
+    assert timeline["version"] == "2.8"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -705,3 +705,37 @@ def test_late_acts_events_highlight_relevant_bible_ranges():
     assert "paul-rome-house-arrest" in acts28["highlighted_event_ids"]
     mark = get_global_timeline("Marcos 13")
     assert "first-jewish-revolt" in mark["highlighted_event_ids"]
+
+
+def test_all_27_new_testament_books_have_individual_composition_markers():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["id"].startswith("nt-") and event["id"] != "nt-composition-overview"]
+    by_id = {event["id"]: event for event in events}
+    expected = {
+        "nt-matthew", "nt-mark", "nt-luke", "nt-john", "nt-acts",
+        "nt-romans", "nt-1cor", "nt-2cor", "nt-galatians", "nt-ephesians",
+        "nt-philippians", "nt-colossians", "nt-1thess", "nt-2thess",
+        "nt-1timothy", "nt-2timothy", "nt-titus", "nt-philemon",
+        "nt-hebrews", "nt-james", "nt-1peter", "nt-2peter", "nt-1john",
+        "nt-2john", "nt-3john", "nt-jude", "nt-revelation",
+    }
+    assert set(by_id) == expected
+    assert len(events) == 27
+    assert all(event["ranges"] and event["references"] and event["sources"] for event in events)
+    assert by_id["nt-1thess"]["year"] == 50
+    assert by_id["nt-mark"]["year"] == 68
+    assert by_id["nt-matthew"]["year"] == 85
+    assert by_id["nt-acts"]["year"] == 85
+    assert by_id["nt-revelation"]["year"] == 95
+    assert by_id["nt-2peter"]["year"] == 110
+    assert "autoria" in by_id["nt-2peter"]["description"]
+    assert "autoria paulina" in by_id["nt-1timothy"]["description"]
+
+
+def test_new_testament_composition_events_highlight_each_book():
+    timeline = get_global_timeline("Romanos 8")
+    assert "nt-romans" in timeline["highlighted_event_ids"]
+    timeline = get_global_timeline("Apocalipse 1")
+    assert "nt-revelation" in timeline["highlighted_event_ids"]
+    timeline = get_global_timeline("Marcos 1")
+    assert "nt-mark" in timeline["highlighted_event_ids"]
