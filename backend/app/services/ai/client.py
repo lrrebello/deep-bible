@@ -178,9 +178,10 @@ STUDY_RESPONSE_SCHEMA = {
                         "visit_order": {"type": ["integer", "null"]},
                         "confidence": {"type": "string"},
                         "identification_basis": {"type": "string"},
+                        "geographic_role": {"type":"string","enum":["narrative_setting","journey_stop","origin","destination","political_region","historical_reference","symbolic_reference"]},
                         "note": {"type": "string"}
                     },
-                    "required": ["place", "modern_equivalent", "modern_region", "reference", "visit_order", "confidence", "identification_basis", "note"],
+                    "required": ["place", "modern_equivalent", "modern_region", "reference", "visit_order", "confidence", "identification_basis", "geographic_role", "note"],
                     "additionalProperties": False
                 }},
                 "alternative_routes": {"type": "array", "items": {
@@ -206,9 +207,10 @@ STUDY_RESPONSE_SCHEMA = {
                     "reference": {"type": "string"},
                     "note": {"type": "string"},
                     "confidence": {"type": "string", "enum": ["high", "approximate", "disputed", "symbolic"]},
-                    "identification_basis": {"type": "string", "enum": ["biblical_text", "ancient_historical_source", "archaeological_identification", "religious_tradition", "local_tradition", "academic_consensus", "scholarly_hypothesis", "regional_marker", "not_assessed"]}
+                    "identification_basis": {"type": "string", "enum": ["biblical_text", "ancient_historical_source", "archaeological_identification", "religious_tradition", "local_tradition", "academic_consensus", "scholarly_hypothesis", "regional_marker", "not_assessed"]},
+                    "geographic_role": {"type":"string","enum":["narrative_setting","journey_stop","origin","destination","political_region","historical_reference","symbolic_reference"]}
                 },
-                "required": ["place_name", "modern_equivalent", "modern_region", "reference", "note", "confidence", "identification_basis"],
+                "required": ["place_name", "modern_equivalent", "modern_region", "reference", "note", "confidence", "identification_basis", "geographic_role"],
                 "additionalProperties": False,
             },
         },
