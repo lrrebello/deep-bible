@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import type { CSSProperties } from "react";
-import "./illustrated-infographic.css";
 
 type Props = { study: any; sceneImages: Record<number, { url: string; title: string }> };
 
