@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { getApiBaseUrl, saveSession } from "@/lib/api";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 type AuthMode = "login" | "register";
 
@@ -31,7 +32,7 @@ export default function LoginPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Não foi possível concluir o acesso.");
       saveSession(data.access_token, data.user);
-      window.location.href = "/";
+      window.location.href = "/biblioteca";
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao conectar com o servidor.");
     } finally {
@@ -41,6 +42,7 @@ export default function LoginPage() {
 
   return (
     <main className="account-shell">
+      <div className="account-theme"><ThemeToggle /></div>
       <section className="account-card">
         <Link className="account-brand" href="/">✦ Bíblia em Profundidade</Link>
         <div className="eyebrow">SUA ÁREA DE ESTUDO</div>
@@ -58,7 +60,7 @@ export default function LoginPage() {
           <button className="account-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : mode === "login" ? "Entrar na minha conta" : "Criar minha conta"}</button>
         </form>
         <p className="account-footnote">Novas contas recebem apenas o papel básico de usuário. As permissões administrativas são atribuídas separadamente.</p>
-        <Link className="account-back" href="/">Voltar ao estudo demonstrativo</Link>
+        <Link className="account-back" href="/">Voltar à biblioteca</Link>
       </section>
     </main>
   );
