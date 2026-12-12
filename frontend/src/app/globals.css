@@ -1262,6 +1262,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-unified-detail-event.is-historical-context,.timeline-events-list>button.is-historical-context{border-left-color:#78879a;background:rgba(120,135,154,.09)}
 .timeline-unified-detail-event.is-historical-context .timeline-kind-label,.timeline-events-list>button.is-historical-context .timeline-kind-label,.timeline-public-detail.is-historical-context .timeline-kind-label{background:rgba(120,135,154,.16);color:#68798e}
 .timeline-unified-detail-event.is-biblical-event,.timeline-events-list>button.is-biblical-event{border-left-color:rgba(183,121,31,.55)}
+.timeline-unified-event.is-historical-context>i{border-color:#78879a}
+.timeline-unified-event.is-historical-context>span{border-left-color:#78879a}
+.timeline-unified-event.is-historical-context .timeline-kind-label{background:rgba(120,135,154,.16);color:#68798e}
 .timeline-unified-event.is-composition>i{border-color:#6686b5}
 .timeline-unified-event.is-composition>span{border-left-color:#6686b5}
 .timeline-unified-event.is-composition .timeline-kind-label{background:rgba(90,130,190,.16);color:#5477a7}
