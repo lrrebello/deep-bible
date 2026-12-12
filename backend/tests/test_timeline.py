@@ -973,3 +973,30 @@ def test_new_biblical_events_highlight_the_relevant_passages():
     assert "paul-conversion" in get_global_timeline("Atos 9")["highlighted_event_ids"]
     assert "paul-first-journey" in get_global_timeline("Atos 13")["highlighted_event_ids"]
     assert "paul-third-journey" in get_global_timeline("Atos 20")["highlighted_event_ids"]
+
+
+def test_daniel_narratives_are_individual_timeline_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "daniel-nebuchadnezzar-dream", "daniel-fall-babylon",
+        "daniel-lions-den", "daniel-final-visions",
+    }
+    assert expected <= set(events)
+    assert events["daniel-nebuchadnezzar-dream"]["year"] == -603
+    assert events["daniel-fall-babylon"]["year"] == -539
+    assert events["daniel-lions-den"]["precision"] == "approximate_disputed"
+    assert events["daniel-final-visions"]["ranges"] == [["Daniel", 10, 12]]
+    assert "daniel-nebuchadnezzar-dream" in get_global_timeline("Daniel 2")["highlighted_event_ids"]
+    assert "daniel-fall-babylon" in get_global_timeline("Daniel 5")["highlighted_event_ids"]
+    assert "daniel-lions-den" in get_global_timeline("Daniel 6")["highlighted_event_ids"]
+
+
+def test_timeline_36_has_unique_event_ids_and_orders():
+    timeline = get_global_timeline()
+    assert timeline["version"] == "3.6"
+    ids = [event["id"] for event in timeline["events"]]
+    assert len(ids) == len(set(ids))
+    for era_id in {event["era_id"] for event in timeline["events"]}:
+        orders = [event["order"] for event in timeline["events"] if event["era_id"] == era_id]
+        assert len(orders) == len(set(orders))
