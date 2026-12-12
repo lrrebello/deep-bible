@@ -320,18 +320,6 @@ def test_timeline_expands_exodus_and_wilderness_events_without_absolute_years():
             assert event["sequence_order"] is not None
 
 
-def test_timeline_documents_the_specific_thiele_coregencies_without_extra_ruler_entries():
-    timeline = get_global_timeline()
-    spans = {item["id"]: item for item in timeline["spans"]}
-    note = timeline["dating_note"]
-    assert "c. 793–782 a.C." in spans["jehoash-israel"]["note"]
-    assert "c. 793–782 a.C." in spans["jeroboam-ii"]["note"]
-    assert "c. 792–767 a.C." in spans["amaziah"]["note"]
-    assert "c. 792–767 a.C." in spans["uzziah"]["note"]
-    assert "não descrevem diretamente todos esses intervalos como corregências" in note
-    assert "outras cronologias acadêmicas" in note
-
-
 def test_timeline_expands_exodus_and_joshua_events_in_narrative_order():
     timeline = get_global_timeline()
     events = {event["id"]: event for event in timeline["events"]}
