@@ -244,7 +244,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     </article>;
                   })}</div>
                 </details>;
-              })}</div> : <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para consultar a cronologia completa.</p>}
+              })}</div> : timelineView === "detailed" && !timelineCategories.events ? <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para consultar a cronologia completa.</p> : null}
               <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
             </>}
           </section>}
