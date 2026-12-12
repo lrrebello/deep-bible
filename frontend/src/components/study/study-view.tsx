@@ -115,10 +115,16 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const cursorActiveSpans = activeEraSpans.filter((span:any) => span.start_year <= cursorYear && span.end_year >= cursorYear);
   const cursorActiveEvents = activeEraEvents.filter((event:any) => event.year === cursorYear);
   const cursorGroups = [
-    {label:"Reino do Norte",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
-    {label:"Reino do Sul",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
-    {label:"Monarquia unida",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
-    {label:"Profetas",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets")},
+    {label:"Reis de Israel — Reino do Norte",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
+    {label:"Reis de Judá — Reino do Sul",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
+    {label:"Reis — Monarquia unida",items:cursorActiveSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
+    {label:"Profetas — Reino do Norte",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="north")},
+    {label:"Profetas — Reino do Sul",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="south")},
+    {label:"Profetas — atuação nos dois reinos",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="both")},
+    {label:"Profetas — monarquia unida",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="united")},
+    {label:"Profetas — exílio",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="exile")},
+    {label:"Profetas — enviados a outros povos",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="foreign")},
+    {label:"Profetas — região não classificada",items:cursorActiveSpans.filter((item:any)=>item.category==="prophets"&&!["north","south","both","united","exile","foreign"].includes(item.ministry_region))},
     {label:"Impérios e períodos",items:cursorActiveSpans.filter((item:any)=>item.category==="empires")},
     {label:"Outras figuras",items:cursorActiveSpans.filter((item:any)=>item.category==="other"||item.category==="leaders")},
     {label:"Acontecimentos",items:cursorActiveEvents}
@@ -177,7 +183,12 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     <span><i className="empire"/>Impérios e períodos</span>
                     <span><i className="north"/>Reis de Israel</span>
                     <span><i className="south"/>Reis de Judá</span>
-                    <span><i className="prophet"/>Profetas</span>
+                    <span><i className="prophet-north"/>Profetas — Norte</span>
+                    <span><i className="prophet-south"/>Profetas — Sul</span>
+                    <span><i className="prophet-both"/>Profetas — ambos</span>
+                    <span><i className="prophet-united"/>Profetas — monarquia unida</span>
+                    <span><i className="prophet-exile"/>Profetas — exílio</span>
+                    <span><i className="prophet-foreign"/>Profetas — outros povos</span>
                     <span><i className="event"/>Acontecimentos</span>
                     <span><i className="other"/>Outras figuras</span>
                   </div>
@@ -192,7 +203,13 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                         {id:"united",label:"Monarquia unida",kind:"span",color:"united",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="united")},
                         {id:"north",label:"Reino do Norte",kind:"span",color:"north",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="north")},
                         {id:"south",label:"Reino do Sul",kind:"span",color:"south",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="south")},
-                        {id:"prophets",label:"Profetas",kind:"span",color:"prophet",items:activeEraSpans.filter((span:any)=>span.category==="prophets")},
+                        {id:"prophets-north",label:"Profetas — Reino do Norte",kind:"span",color:"prophet-north",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="north")},
+                        {id:"prophets-south",label:"Profetas — Reino do Sul",kind:"span",color:"prophet-south",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="south")},
+                        {id:"prophets-both",label:"Profetas — atuação nos dois reinos",kind:"span",color:"prophet-both",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="both")},
+                        {id:"prophets-united",label:"Profetas — monarquia unida",kind:"span",color:"prophet-united",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="united")},
+                        {id:"prophets-exile",label:"Profetas — exílio",kind:"span",color:"prophet-exile",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="exile")},
+                        {id:"prophets-foreign",label:"Profetas — enviados a outros povos",kind:"span",color:"prophet-foreign",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="foreign")},
+                        {id:"prophets-unclassified",label:"Profetas — região não classificada",kind:"span",color:"prophet-unclassified",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&!["north","south","both","united","exile","foreign"].includes(span.ministry_region))},
                         {id:"events",label:"Acontecimentos",kind:"event",color:"event",items:activeEraEvents},
                         {id:"other",label:"Outras figuras",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.category==="other"||span.category==="leaders")}
                       ].filter((lane:any)=>lane.items.length>0).map((lane:any)=><div className={"timeline-graphical-lane " + lane.color} key={lane.id} role="group" aria-label={lane.label}>
@@ -225,6 +242,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     return <article className="timeline-graphical-detail">
                       <div className="timeline-graphical-detail-heading"><div><small>{selectedEvent?"ACONTECIMENTO":"PERSONAGEM OU PERÍODO"}</small><h5>{selected.name??selected.title}</h5></div><button type="button" onClick={()=>setSelectedGraphicalItem(null)} aria-label="Fechar detalhes">×</button></div>
                       <p className="timeline-graphical-detail-date">{selected.date_label}</p>
+                      {selected.category==="prophets"&&selected.ministry_region&&<p><strong>Área de atuação:</strong> {{north:"Reino do Norte (Israel)",south:"Reino do Sul (Judá)",both:"Israel e Judá",united:"Monarquia unida",exile:"Comunidade no exílio",foreign:"Outros povos"} as Record<string,string>}[selected.ministry_region]}</p>}
                       <p>{selected.note??selected.description}</p>
                       {selected.references?.length>0&&<p><strong>Referências bíblicas:</strong> {selected.references.join(" · ")}</p>}
                       {selected.sources?.length>0&&<p><strong>Fontes cronológicas:</strong> {selected.sources.join(" · ")}</p>}
