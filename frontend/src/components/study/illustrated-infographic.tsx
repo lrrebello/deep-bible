@@ -4,44 +4,53 @@ import { useRef } from "react";
 
 type Props = { study: any; sceneImages: Record<number, { url: string; title: string }> };
 
-function text(value: unknown): string {
+function str(value: unknown): string {
   if (typeof value === "string") return value.trim();
   if (typeof value === "number") return String(value);
   return "";
 }
-function list(value: unknown): any[] {
+function arr(value: unknown): any[] {
   return Array.isArray(value) ? value : [];
 }
-function firstText(...values: unknown[]): string {
+function first(...values: unknown[]): string {
   for (const value of values) {
-    const result = text(value);
-    if (result) return result;
+    const found = str(value);
+    if (found) return found;
   }
   return "";
 }
 
 export function IllustratedInfographic({ study, sceneImages }: Props) {
   const context = study?.interpretive_context ?? {};
-  const structure = list(study?.structure);
-  const topics = list(study?.theological_topics);
-  const characters = list(study?.characters);
-  const verses = list(study?.key_verses ?? study?.verses_to_highlight);
-  const reflections = list(study?.reflection_questions ?? study?.questions_for_reflection);
+  const structure = arr(study?.structure);
+  const scenes = arr(study?.visual_scenes);
+  const topics = arr(study?.theological_topics);
+  const characters = arr(study?.characters);
+  const observations = arr(study?.text_observations);
+  const history = arr(study?.historical_context);
+  const crossRefs = arr(study?.cross_references);
+  const reflections = arr(study?.pastoral_reflections);
+  const traditions = arr(study?.traditions_and_evidence);
   const images = Object.entries(sceneImages).sort(([a], [b]) => Number(a) - Number(b));
   const hero = images[0]?.[1];
   const pageRef = useRef<HTMLElement | null>(null);
+
   function exportPdf() {
     const page = pageRef.current;
     if (!page) return;
     const oldTitle = document.title;
-    const passage = text(study?.passage_label) || "Estudo";
-    const title = firstText(study?.title, "Infografico");
-    const id = firstText(study?.id, study?.study_id);
+    const passage = str(study?.passage_label) || "Estudo";
+    const title = first(study?.title, "Infografico");
+    const id = first(study?.id, study?.study_id);
     const fileName = ("Biblia em Profundidade - " + passage + " - " + title + (id ? " - ID-" + id : "")).replaceAll("/", "-");
     const scale = Math.min(1540 / page.offsetWidth, 1070 / page.scrollHeight, 1);
     page.style.setProperty("--pdf-scale", String(Math.max(scale, 0.05)));
     document.title = fileName;
-    const restore = () => { document.title = oldTitle; page.style.removeProperty("--pdf-scale"); window.removeEventListener("afterprint", restore); };
+    const restore = () => {
+      document.title = oldTitle;
+      page.style.removeProperty("--pdf-scale");
+      window.removeEventListener("afterprint", restore);
+    };
     window.addEventListener("afterprint", restore);
     window.print();
   }
@@ -49,83 +58,110 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   return (
     <section className="infographic-illustrated-wrap" aria-label="Infográfico ilustrado para PDF">
       <div className="infographic-illustrated-toolbar">
-        <div><strong>Infográfico ilustrado</strong><span>Formato paisagem · preparado para impressão e PDF</span></div>
+        <div><strong>Infográfico ilustrado</strong><span>Modelo editorial · uma folha horizontal</span></div>
         <button type="button" onClick={exportPdf}>Exportar / salvar em PDF</button>
       </div>
       <article ref={pageRef} className="infographic-illustrated">
-        <header className="illustrated-hero">
-          {hero && <img src={hero.url} alt={hero.title || "Ilustração principal do estudo"} />}
-          <div className="illustrated-hero-shade" />
-          <div className="illustrated-hero-title">
-            <span>BÍBLIA EM PROFUNDIDADE · {text(study?.passage_label)}</span>
-            <h2>{firstText(study?.title, "Estudo bíblico")}</h2>
-            {study?.subtitle && <p>{text(study.subtitle)}</p>}
-          </div>
-        </header>
-
-        <div className="illustrated-top-grid">
+        <div className="illustrated-masthead">
           <section className="illustrated-card illustrated-blue">
             <small>ONDE ESTAMOS?</small>
             <h3>Contexto da passagem</h3>
-            <p>{firstText(context.literary_context, context.book_context, study?.historical_context, study?.summary)}</p>
-            {context.speaker_and_audience && <p><b>Autor, interlocutores e público:</b> {text(context.speaker_and_audience)}</p>}
-            {context.historical_cultural_context && <p><b>Cenário histórico e cultural:</b> {text(context.historical_cultural_context)}</p>}
+            <p>{first(context.literary_context, context.book_context, study?.summary)}</p>
+            {context.speaker_and_audience && <p><b>Autor e público:</b> {str(context.speaker_and_audience)}</p>}
+            {context.historical_cultural_context && <p><b>Cenário:</b> {str(context.historical_cultural_context)}</p>}
           </section>
+          <header className="illustrated-hero">
+            {hero && <img src={hero.url} alt={hero.title || "Ilustração principal"} />}
+            <div className="illustrated-hero-shade" />
+            <div className="illustrated-hero-title">
+              <span>BÍBLIA EM PROFUNDIDADE · {str(study?.passage_label)}</span>
+              <h2>{first(study?.title, "Estudo bíblico")}</h2>
+              <p>{first(study?.subtitle, "Leitura bíblica contextualizada")}</p>
+              <b>{str(study?.passage_label)}</b>
+            </div>
+          </header>
           <section className="illustrated-card illustrated-green">
             <small>PROPÓSITO DO CAPÍTULO</small>
             <h3>Ideia central</h3>
-            <p>{firstText(study?.central_message, study?.visual_purpose, study?.summary)}</p>
-            {context.original_meaning && <p><b>Sentido no contexto original:</b> {text(context.original_meaning)}</p>}
-          </section>
-          <section className="illustrated-card illustrated-violet">
-            <small>PERSONAGENS E GRUPOS</small>
-            <h3>Quem participa?</h3>
-            {characters.length ? characters.slice(0, 6).map((item: any, i: number) => <p key={i}><b>{firstText(item.name, item.character, item.title, `Personagem ${i + 1}`)}</b> — {firstText(item.description, item.role, item.significance)}</p>) : <p>{firstText(context.speaker_and_audience, "Os participantes e seus papéis são apresentados ao longo da leitura contextual.")}</p>}
+            <p>{first(study?.visual_purpose, context.original_meaning, study?.summary)}</p>
+            {context.original_meaning && <p><b>Sentido original:</b> {str(context.original_meaning)}</p>}
+            {context.theological_context && <p><b>Ênfase teológica:</b> {str(context.theological_context)}</p>}
           </section>
         </div>
 
-        <section className="illustrated-summary">
-          <h3>RESUMO DO CAPÍTULO</h3>
-          <p>{firstText(study?.summary, study?.central_message)}</p>
-        </section>
+        <div className="illustrated-summary-row">
+          <section className="illustrated-summary">
+            <h3>RESUMO DO CAPÍTULO</h3>
+            <p>{first(study?.summary, study?.visual_purpose)}</p>
+          </section>
+          <section className="illustrated-card illustrated-violet illustrated-characters">
+            <small>PERSONAGENS E GRUPOS</small>
+            <h3>Quem participa?</h3>
+            {characters.slice(0, 5).map((item: any, i: number) => (
+              <p key={i}><b>{first(item.name, `Participante ${i + 1}`)}</b> — {first(item.role, item.notes)}</p>
+            ))}
+            {!characters.length && <p>{first(context.speaker_and_audience, "Os participantes são identificados na leitura do texto.")}</p>}
+          </section>
+        </div>
 
         <section className="illustrated-sequence">
-          <header><span>LEITURA PASSO A PASSO</span><h3>Como o texto se desenvolve</h3></header>
-          <div className="illustrated-sequence-grid">
-            {structure.map((item: any, i: number) => {
-              const image = images[i + 1]?.[1];
-              return <article className="illustrated-step" key={i}>
-                {image && <img src={image.url} alt={image.title || text(item.title)} />}
-                <small>ETAPA {i + 1}{item.reference ? ` · ${text(item.reference)}` : ""}</small>
-                <h4>{firstText(item.title, `Parte ${i + 1}`)}</h4>
-                <p>{firstText(item.explanation, item.description, item.summary)}</p>
+          <header><span>ACOMPANHE O TEXTO</span><h3>OS MOMENTOS PRINCIPAIS</h3></header>
+          <div className="illustrated-scene-grid">
+            {scenes.slice(0, 7).map((item: any, i: number) => {
+              const image = images[i]?.[1];
+              return <article className="illustrated-scene" key={i}>
+                <div className="illustrated-scene-art">
+                  {image ? <img src={image.url} alt={image.title || str(item.title)} /> : <div className="illustrated-scene-placeholder"><span>{i + 1}</span><small>Ilustração aguardando aprovação</small></div>}
+                </div>
+                <small className="illustrated-reference">{first(item.reference, str(study?.passage_label))}</small>
+                <h4>{first(item.title, `Momento ${i + 1}`)}</h4>
+                <p>{first(item.description)}</p>
               </article>;
             })}
-            {!structure.length && <p>As divisões literárias desta passagem serão apresentadas conforme o desenvolvimento do texto.</p>}
+            {!scenes.length && structure.slice(0, 7).map((item: any, i: number) => (
+              <article className="illustrated-scene illustrated-text-scene" key={i}>
+                <div className="illustrated-scene-art"><div className="illustrated-scene-placeholder"><span>{i + 1}</span></div></div>
+                <small className="illustrated-reference">{str(item.reference)}</small>
+                <h4>{str(item.title)}</h4><p>{str(item.explanation)}</p>
+              </article>
+            ))}
           </div>
         </section>
 
-        {topics.length > 0 && <section className="illustrated-bottom-grid">
-          <div className="illustrated-card illustrated-yellow">
-            <small>TEMAS PRINCIPAIS</small><h3>Conceitos que merecem atenção</h3>
-            {topics.slice(0, 8).map((item: any, i: number) => <p key={i}><b>{firstText(item.topic, item.title, `Tema ${i + 1}`)}</b>{firstText(item.description, item.explanation) ? ` — ${firstText(item.description, item.explanation)}` : ""}</p>)}
-          </div>
-          <div className="illustrated-card illustrated-green">
-            <small>APROFUNDAMENTO</small><h3>Contexto e interpretação</h3>
-            {context.biblical_canonical_context && <p><b>Relações bíblicas:</b> {text(context.biblical_canonical_context)}</p>}
-            {context.theological_context && <p><b>Contexto teológico:</b> {text(context.theological_context)}</p>}
-            {context.interpretive_limits && <p><b>Limites e questões em aberto:</b> {text(context.interpretive_limits)}</p>}
-          </div>
-        </section>}
+        <div className="illustrated-lower-grid">
+          <section className="illustrated-card illustrated-yellow">
+            <small>TEMAS PRINCIPAIS</small><h3>O que merece atenção</h3>
+            {topics.slice(0, 5).map((item: any, i: number) => (
+              <div className="illustrated-topic" key={i}><b>{str(item.topic)}</b>
+                {arr(item.interpretations).slice(0, 2).map((interpretation: any, j: number) => <p key={j}>{first(interpretation.position)}{interpretation.explanation ? ` — ${str(interpretation.explanation)}` : ""}</p>)}
+              </div>
+            ))}
+          </section>
+          <section className="illustrated-card illustrated-green">
+            <small>OBSERVAÇÕES DO TEXTO</small><h3>Detalhes importantes</h3>
+            {observations.slice(0, 5).map((item: any, i: number) => <p key={i}><b>{str(item.title)}</b> — {str(item.content)} {arr(item.references).length ? <i>({arr(item.references).join(", ")})</i> : null}</p>)}
+            {!observations.length && structure.slice(0, 4).map((item: any, i: number) => <p key={i}><b>{str(item.title)}</b> — {str(item.explanation)}</p>)}
+          </section>
+          <section className="illustrated-card illustrated-blue">
+            <small>VERSÍCULOS E CONEXÕES</small><h3>A Bíblia interpreta a Bíblia</h3>
+            {crossRefs.slice(0, 6).map((item: any, i: number) => <p key={i}><b>{str(item.reference)}</b> — {str(item.relationship)}</p>)}
+            {history.slice(0, 2).map((item: any, i: number) => <p key={`h${i}`}><b>{str(item.title)}</b> — {str(item.content)}</p>)}
+          </section>
+          <section className="illustrated-card illustrated-pink">
+            <small>LIÇÕES E REFLEXÃO</small><h3>O que levamos do texto?</h3>
+            {reflections.slice(0, 6).map((item: any, i: number) => <p key={i}>✓ {str(item)}</p>)}
+            {traditions.slice(0, 2).map((item: any, i: number) => <p key={`t${i}`}><b>Tradição:</b> {str(item.tradition_or_claim)} — {str(item.assessment)}</p>)}
+          </section>
+        </div>
 
-        {(verses.length > 0 || reflections.length > 0) && <section className="illustrated-bottom-grid">
-          {verses.length > 0 && <div className="illustrated-card illustrated-blue"><small>VERSÍCULOS-CHAVE</small><h3>Textos para guardar</h3>{verses.slice(0, 6).map((item: any, i: number) => <p key={i}><b>{firstText(item.reference, item.ref, item.verse)}</b> {firstText(item.text, item.content, item.explanation)}</p>)}</div>}
-          {reflections.length > 0 && <div className="illustrated-card illustrated-pink"><small>PARA REFLETIR</small><h3>Perguntas para estudo</h3><ol>{reflections.slice(0, 8).map((item: any, i: number) => <li key={i}>{firstText(item.question, item.text, item.prompt, item)}</li>)}</ol></div>}
+        {structure.length > 0 && <section className="illustrated-structure-strip">
+          <b>ESTRUTURA LITERÁRIA:</b>
+          {structure.slice(0, 5).map((item: any, i: number) => <span key={i}>{str(item.title)} <small>{str(item.reference)}</small></span>)}
         </section>}
-
         <footer className="illustrated-footer">
-          <span>{text(study?.passage_label)} · Estudo contextualizado</span>
-          <span>BÍBLIA EM PROFUNDIDADE</span>
+          <span>{str(study?.passage_label)} · Estudo contextualizado</span>
+          <span>{first(context.interpretive_limits, "As interpretações devem respeitar o contexto literário e histórico.")}</span>
+          <b>BÍBLIA EM PROFUNDIDADE</b>
         </footer>
       </article>
     </section>
