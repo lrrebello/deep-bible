@@ -103,8 +103,8 @@ def test_timeline_connects_kings_chronicles_and_prophets_to_shared_periods():
         "Isaías 7": "ahaz-isaiah-crisis",
         "2 Crônicas 28": "ahaz-isaiah-crisis",
         "2 Crônicas 18": "ahab-death-ramoth",
-        "2 Reis 19": "hezekiah-isaiah-micah",
-        "Isaías 37": "hezekiah-isaiah-micah",
+        "2 Reis 19": "sennacherib-701",
+        "Isaías 37": "sennacherib-701",
         "Miqueias 1": "hezekiah-isaiah-micah",
         "2 Crônicas 34": "josiah-jeremiah-zephaniah",
         "Jeremias 1": "josiah-jeremiah-zephaniah",
@@ -263,6 +263,28 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_assyrian_pressure_and_babylonian_transition_are_separate_timeline_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "menahem-assyrian-tribute", "tiglath-pileser-annexations",
+        "samaria", "hezekiah-isaiah-micah", "sennacherib-701",
+        "josiah-jeremiah-zephaniah", "carchemish-605",
+        "jerusalem-597", "jerusalem-586",
+    }
+    assert expected <= set(events)
+    assert "a data exata e a relação" in events["menahem-assyrian-tribute"]["description"]
+    assert "734–732 a.C." in events["tiglath-pileser-annexations"]["date_label"]
+    assert "701 a.C." in events["sennacherib-701"]["date_label"]
+    assert "relevos de Laquis" in events["sennacherib-701"]["historical_context_note"]
+    assert "605 a.C." in events["carchemish-605"]["date_label"]
+    assert "não se deve harmonizar a diferença" in events["carchemish-605"]["historical_context_note"]
+    assert events["hezekiah-isaiah-micah"]["ranges"] == [
+        ["2 Reis", 18, 18], ["2 Reis", 20, 20], ["2 Crônicas", 29, 31],
+        ["Isaías", 1, 1], ["Miqueias", 1, 1], ["Oseias", 1, 1],
+    ]
 
 
 def test_divided_monarchy_adds_distinct_events_from_rehoboam_to_athaliah():
