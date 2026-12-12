@@ -1625,3 +1625,30 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .editorial-queue-controls select { width: 100%; max-width: none; }
   .editorial-back-button { min-height: 40px; }
 }
+
+
+/* Marcadores da linha resumida dos estudos: mesma linguagem visual da cronologia pública. */
+.compact-timeline-dot {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: none;
+}
+.compact-timeline-point.is-historical-context .compact-timeline-dot {
+  border-color: #78879a;
+}
+.compact-timeline-point.is-composition .compact-timeline-dot {
+  border-color: #6686b5;
+}
+.compact-timeline-point.is-biblical-event .compact-timeline-dot {
+  border-color: var(--gold);
+}
+.compact-timeline-point.is-current .compact-timeline-dot {
+  width: 11px;
+  height: 11px;
+  border-color: #238f7d;
+  background: #238f7d;
+  box-shadow: 0 0 0 3px rgba(35,143,125,.13);
+}
