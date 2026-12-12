@@ -242,7 +242,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     return <article className="timeline-graphical-detail">
                       <div className="timeline-graphical-detail-heading"><div><small>{selectedEvent?"ACONTECIMENTO":"PERSONAGEM OU PERÍODO"}</small><h5>{selected.name??selected.title}</h5></div><button type="button" onClick={()=>setSelectedGraphicalItem(null)} aria-label="Fechar detalhes">×</button></div>
                       <p className="timeline-graphical-detail-date">{selected.date_label}</p>
-                      {selected.category==="prophets"&&selected.ministry_region&&<p><strong>Área de atuação:</strong> {{north:"Reino do Norte (Israel)",south:"Reino do Sul (Judá)",both:"Israel e Judá",united:"Monarquia unida",exile:"Comunidade no exílio",foreign:"Outros povos"} as Record<string,string>}[selected.ministry_region]}</p>}
+                      {selected.category==="prophets"&&selected.ministry_region&&<p><strong>Área de atuação:</strong> {({north:"Reino do Norte (Israel)",south:"Reino do Sul (Judá)",both:"Israel e Judá",united:"Monarquia unida",exile:"Comunidade no exílio",foreign:"Outros povos"} as Record<string,string>)[selected.ministry_region]}</p>}
                       <p>{selected.note??selected.description}</p>
                       {selected.references?.length>0&&<p><strong>Referências bíblicas:</strong> {selected.references.join(" · ")}</p>}
                       {selected.sources?.length>0&&<p><strong>Fontes cronológicas:</strong> {selected.sources.join(" · ")}</p>}
