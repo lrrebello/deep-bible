@@ -44,7 +44,7 @@ export function TimelineExplorer() {
       })
       .then((result) => {
         setData(result);
-        setEraId((current) => current || result.eras?.[0]?.id || "");
+        setEraId((current) => result.eras?.some((era) => era.id === current) ? current : result.eras?.[0]?.id || "");
       })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Falha ao carregar a linha do tempo."))
       .finally(() => setLoading(false));
