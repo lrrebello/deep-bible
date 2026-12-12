@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "1.7"
+    assert payload["version"] == "2.0"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.9"
+    assert timeline["version"] == "2.0"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -263,6 +263,39 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_divided_monarchy_adds_distinct_events_from_rehoboam_to_athaliah():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "kingdom-split", "shishak-campaign", "omri-samaria", "elijah-carmel",
+        "naboth-vineyard", "ahab-death-ramoth", "moab-revolt-mesha",
+        "jehu-coup", "athaliah-joash",
+    }
+    assert expected <= set(events)
+    assert events["kingdom-split"]["ranges"] == [["1 Reis", 12, 12], ["2 Crônicas", 10, 11]]
+    assert "Karnak" in events["shishak-campaign"]["historical_context_note"]
+    assert "não descreve a rota" in events["shishak-campaign"]["historical_context_note"]
+    assert "Estela de Mesa" in events["omri-samaria"]["sources"][0] or any("Estela de Mesa" in source for source in events["omri-samaria"]["sources"])
+    assert "não coincidem em todos os detalhes" in events["moab-revolt-mesha"]["description"]
+    assert "1 Reis 22:1–40" in events["ahab-death-ramoth"]["references"]
+    assert "2 Reis 9–10" in events["jehu-coup"]["references"]
+    assert "2 Crônicas 22:10–23:21" in events["athaliah-joash"]["references"]
+
+
+def test_divided_monarchy_event_markers_have_unique_order_and_precise_passage_ranges():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["era_id"] == "reinos"]
+    ids = [event["id"] for event in events]
+    assert len(ids) == len(set(ids))
+    # The split marker no longer blankets every later chapter and duplicates all later events.
+    split = next(event for event in events if event["id"] == "kingdom-split")
+    assert split["ranges"] == [["1 Reis", 12, 12], ["2 Crônicas", 10, 11]]
+    for event_id in ("shishak-campaign", "omri-samaria", "elijah-carmel", "naboth-vineyard", "ahab-death-ramoth", "moab-revolt-mesha", "jehu-coup", "athaliah-joash"):
+        event = next(item for item in events if item["id"] == event_id)
+        assert event["references"]
+        assert event["ranges"]
 
 
 def test_early_monarchy_timeline_covers_saul_david_and_solomon():
