@@ -295,6 +295,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                           {id:"prophets-united",label:"Profetas — monarquia unida",color:"prophet-united",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="united")},
                           {id:"prophets-exile",label:"Profetas — exílio",color:"prophet-exile",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="exile")},
                           {id:"prophets-foreign",label:"Profetas — outros povos",color:"prophet-foreign",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="foreign")},
+                          {id:"prophets-unclassified",label:"Profetas — região não classificada",color:"prophet-unclassified",filter:"prophets",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&!["north","south","both","united","exile","foreign"].includes(item.ministry_region))},
+                          {id:"antediluvian",label:"Gerações anteriores ao dilúvio",color:"other",filter:"other",items:activeEraSpans.filter((item:any)=>item.genealogical_group==="antediluvian")},
+                          {id:"postdiluvian",label:"Gerações posteriores ao dilúvio",color:"other",filter:"other",items:activeEraSpans.filter((item:any)=>item.genealogical_group==="postdiluvian")},
                           {id:"other",label:"Outras figuras e lideranças",color:"other",filter:"other",items:activeEraSpans.filter((item:any)=>(item.category==="other"||item.category==="leaders")&&!item.genealogical_group)}
                         ].filter((lane:any)=>lane.items.length>0&&timelineCategories[lane.filter as keyof typeof timelineCategories]).map((lane:any)=>{
                           const rows:number[]=[];
