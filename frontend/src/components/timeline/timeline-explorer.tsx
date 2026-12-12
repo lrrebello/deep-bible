@@ -216,9 +216,23 @@ export function TimelineExplorer() {
     };
   };
   const graphLanes = lanes
-    .map((lane) => ({ ...lane, items: lane.items.filter((item) => graphEraIds.includes(item.era_id)) }))
+    .map((lane) => {
+      const rowEnds: number[] = [];
+      const items = lane.items.filter((item) => graphEraIds.includes(item.era_id))
+        .map((item) => ({ item, position: graphPositionOf(item) }))
+        .sort((a, b) => a.position.left - b.position.left)
+        .map(({ item, position }) => {
+          const start = position.left;
+          const end = position.left + Math.max(position.width, 2.8);
+          let row = rowEnds.findIndex((rowEnd) => rowEnd <= start);
+          if (row < 0) row = rowEnds.length;
+          rowEnds[row] = end + 0.6;
+          return { item, position, row };
+        });
+      return { ...lane, items, rowCount: rowEnds.length };
+    })
     .filter((lane) => lane.items.length > 0)
-    .sort((a, b) => Math.min(...a.items.map((item) => positionOf(item).left)) - Math.min(...b.items.map((item) => positionOf(item).left)));
+    .sort((a, b) => Math.min(...a.items.map((entry) => entry.position.left)) - Math.min(...b.items.map((entry) => entry.position.left)));
   const allAxisSegments = graphSegments.map((segment) => {
     const ids = segment.eraIds;
     const labels = ids.map((id) => eraById.get(id)).filter(Boolean).map((era) => era!.axis_mode === "relative_year" ? "Anos relativos" : era!.axis_mode === "sequence" ? "Sequência narrativa" : "Anos históricos");
@@ -283,9 +297,9 @@ export function TimelineExplorer() {
               <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} aria-expanded={focusedEraId === segment.id} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
               <div className="timeline-unified-graph-rows">
               {filters.events && <div className="timeline-unified-lane"><strong>Acontecimentos</strong><div className="timeline-unified-track timeline-unified-events"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{allEvents.filter((item) => graphEraIds.includes(item.era_id)).filter((item) => { const era = eraById.get(item.era_id); const axis = era?.axis_mode ?? "year"; const range = itemRange(item, axis); return typeof range.point === "number"; }).map((item, index) => { const pos = graphPositionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event-marker level-${index % 3}`} style={{ left: `${pos.center}%` }} onClick={() => selectEraItem(item)} title={item.title}>{item.title}</button>; })}</div></div>}
-              {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map((item) => { const pos = graphPositionOf(item); return <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${pos.left}%`, width: `${pos.width}%` }} onClick={() => selectEraItem(item)}>{item.name}</button>; })}</div></div>)}
+              {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track" style={{ height: `${Math.max(1, lane.rowCount) * 36 + 12}px` }}><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map(({ item, position, row }) => <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${position.left}%`, width: `${position.width}%`, top: `${row * 36 + 6}px` }} onClick={() => selectEraItem(item)}>{item.name}</button>)}</div></div>)}
               </div>
-              {filters.events && <div className="timeline-unified-lane"><strong>Acontecimentos</strong><div className="timeline-unified-track timeline-unified-events"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{allEvents.filter((item) => graphEraIds.includes(item.era_id)).filter((item) => { const era = eraById.get(item.era_id); const axis = era?.axis_mode ?? "year"; const range = itemRange(item, axis); return typeof range.point === "number"; }).map((item, index) => { const pos = graphPositionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event-marker level-${index % 3}`} style={{ left: `${pos.center}%` }} onClick={() => selectEraItem(item)} title={item.title}>{item.title}</button>; })}</div></div>}
+
             </div></div>
           </>}
 
