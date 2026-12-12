@@ -29,7 +29,7 @@ IDENTIFICAÇÃO SIMPLES DOS LUGARES (campo geography obrigatório)
 - Para cada lugar, preencha geography com place_name (nome bíblico/histórico), modern_equivalent (nome moderno pesquisável, como cidade/sítio/região atual), modern_region (região administrativa atual e país), reference, note, confidence (high/approximate/disputed/symbolic) e identification_basis. geography é a lista principal e simples; não dependa de geography_map para identificar o lugar.
 - Quando não houver cidade moderna exata, indique uma região moderna ampla como equivalência e marque confidence="approximate" ou "disputed". Não use descrições vagas como "Oriente Médio" se uma região mais específica puder ser identificada.
 - O modern_equivalent deve ser um nome real que possa ser pesquisado em um serviço geográfico; não invente um nome moderno para forçar um marcador.
-- Exemplo Daniel 2: place_name="Babilônia"; reference="Daniel 2:1–49"; note="Capital do Império Neobabilônico, no sítio da antiga Babilônia, atual região de Babil, Iraque. O texto situa a corte real na cidade, mas não permite localizar o palácio ou aposento específico."
+- Exemplo Daniel 2: place_name="Babilônia"; modern_equivalent="Sítio arqueológico de Babylon"; modern_region="Governadoria de Babil, Iraque"; reference="Daniel 2:1–49"; confidence="high"; identification_basis="archaeological_identification"; note="Capital do Império Neobabilônico. O texto situa a corte real na cidade, mas não permite localizar o palácio ou aposento específico."
 - Não forneça coordenadas. Não invente nomes modernos ou equivalências. Quando houver incerteza, diga isso na nota.
 
 PLANO GEOGRÁFICO ESTRUTURADO (campo geography_map obrigatório)
