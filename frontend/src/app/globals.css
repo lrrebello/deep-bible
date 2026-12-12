@@ -1360,3 +1360,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .timeline-events-dialog>header h3{font-size:19px}
  .timeline-events-list{padding:12px 14px 22px}
 }
+
+
+/* Painel de acontecimentos opaco para manter legibilidade sobre o gráfico. */
+.timeline-events-dialog{background:#f8f5ee;border-color:rgba(91,77,57,.24)}
+.timeline-events-list>button{background:#fffdf8;border-color:rgba(91,77,57,.22)}
+.timeline-events-list>button:hover{background:#f1e9d9}
+:root[data-theme="dark"] .timeline-events-dialog{background:#202922;border-color:rgba(222,211,190,.22)}
+:root[data-theme="dark"] .timeline-events-list>button{background:#2b362e;border-color:rgba(222,211,190,.2);color:#eee9df}
+:root[data-theme="dark"] .timeline-events-list>button:hover{background:#354439}
