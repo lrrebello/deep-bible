@@ -917,3 +917,10 @@ def test_missing_minor_prophets_are_present_with_dating_uncertainty_disclosed():
     assert "pré-exílicas e pós-exílicas" in spans["joel"]["note"]
     assert spans["nahum"]["start_year"] < spans["nahum"]["end_year"]
     assert spans["habakkuk"]["ranges"] == [["Habacuque", 1, 3]]
+
+
+def test_timeline_version_and_span_identifiers_are_consistent():
+    timeline = get_global_timeline()
+    ids = [item["id"] for item in timeline["spans"]]
+    assert timeline["version"] == "3.4"
+    assert len(ids) == len(set(ids))
