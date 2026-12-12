@@ -100,7 +100,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const timelineSpans = globalTimeline?.spans ?? [];
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
   const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
-  const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? "") : timelineEraFilter;
+  const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? "") : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
   const activeEraAxisMode = activeTimelineEra?.axis_mode ?? "year";
@@ -163,7 +163,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
           {activeTab === "infographic" && <InfographicSummary study={study} visualizations={visualizations} sceneImages={sceneImages} />}
 
           {activeTab === "timeline" && <section className="panel global-history-timeline">
-            <div className="panel-heading"><div><h3>Linha do tempo bíblica e história da Igreja</h3><p>Uma cronologia compartilhada por todos os estudos. O período relacionado à passagem atual aparece destacado.</p></div><span className="panel-hint">CRONOLOGIA GLOBAL</span></div>
+            <div className="panel-heading"><div><h3>Linha do tempo bíblica e história da Igreja</h3><p>Uma cronologia compartilhada por todos os estudos. O período relacionado à passagem atual aparece destacado.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">CRONOLOGIA GLOBAL</span></div>
             {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
             {timelineError && <p className="notice">{timelineError}</p>}
             {!timelineLoading && !timelineError && globalTimeline && <>
