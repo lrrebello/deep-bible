@@ -3,6 +3,7 @@ import { apiFetch, getApiBaseUrl } from "@/lib/api";
 import { Background, Controls, MiniMap, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { InfographicSummary } from "@/components/study/infographic-summary";
+import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
@@ -37,6 +38,7 @@ function statusLabel(status: string | undefined, origin?: string) {
 /** Exibe um estudo completo (abas, mapa mental, infográfico, linha do tempo, geografia, teologia). */
 export function StudyView({ result, onStatusChange }: { result: StudyResult; onStatusChange?: (status: string) => void }) {
   const [activeTab, setActiveTab] = useState<Tab>("map");
+  const [infographicMode, setInfographicMode] = useState<"current" | "illustrated">("current");
   const [workflowBusy, setWorkflowBusy] = useState(false);
   const [workflowMessage, setWorkflowMessage] = useState("");
   const study = result?.study;
@@ -180,7 +182,13 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
 
           {activeTab === "map" && <section className="panel"><div className="panel-heading"><div><h3>Mapa mental interativo</h3><p>Os tópicos foram organizados a partir da estrutura, dos temas e dos personagens do estudo.</p></div><span className="panel-hint">INTERATIVO</span></div>{mindMap.nodes.length > 1 ? <div className="flow-wrap"><ReactFlow nodes={mindMap.nodes} edges={mindMap.edges} fitView fitViewOptions={{ padding: 0.22, minZoom: 0.25, maxZoom: 1.25 }} minZoom={0.2} maxZoom={1.8} nodesDraggable panOnDrag zoomOnPinch zoomOnDoubleClick><Background color="#a8a29e" gap={22} /><MiniMap /><Controls /></ReactFlow></div> : <p className="notice">O estudo não trouxe divisões suficientes para montar um mapa mental. Consulte as observações e a estrutura textual abaixo.</p>}</section>}
 
-          {activeTab === "infographic" && <InfographicSummary study={study} visualizations={visualizations} sceneImages={sceneImages} />}
+          {activeTab === "infographic" && <section className="infographic-options">
+            <div className="infographic-mode-switch" role="group" aria-label="Modelo de infográfico">
+              <button type="button" className={infographicMode === "current" ? "is-active" : ""} onClick={() => setInfographicMode("current")}>Infográfico atual</button>
+              <button type="button" className={infographicMode === "illustrated" ? "is-active" : ""} onClick={() => setInfographicMode("illustrated")}>Ilustrado · PDF paisagem</button>
+            </div>
+            {infographicMode === "current" ? <InfographicSummary study={study} visualizations={visualizations} sceneImages={sceneImages} /> : <IllustratedInfographic study={study} sceneImages={sceneImages} />}
+          </section>}
 
           {activeTab === "timeline" && <section className="panel global-history-timeline">
             <div className="panel-heading"><div><h3>Linha do tempo bíblica e história da Igreja</h3><p>Uma cronologia compartilhada por todos os estudos. O período relacionado à passagem atual aparece destacado.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">CRONOLOGIA GLOBAL</span></div>
