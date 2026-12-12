@@ -191,6 +191,9 @@ export function TimelineExplorer() {
     { label: "Acontecimentos", items: cursorActiveEvents },
   ].filter((group) => group.items.length > 0);
 
+  // Personagens já apresentados na camada genealógica ou nos acontecimentos
+  // primevos não devem reaparecer como uma segunda barra em "Outras figuras".
+  const primevalDuplicates = new Set(["adam-eve", "cain-abel-figures", "seth", "enoch", "noah", "noahs-sons"]);
   const lanes = [
     { id: "empires", label: "Impérios e períodos", color: "empire", items: allSpans.filter((item) => item.category === "empires"), filter: "empires" as const },
     { id: "united", label: "Monarquia unida", color: "united", items: allSpans.filter((item) => item.category === "rulers" && item.kingdom === "united"), filter: "rulers" as const },
@@ -200,7 +203,7 @@ export function TimelineExplorer() {
     { id: "prophets-other", label: "Profetas — região não classificada", color: "prophet-unclassified", items: allSpans.filter((item) => item.category === "prophets" && !Object.keys(PROPHET_REGIONS).includes(item.ministry_region ?? "")), filter: "prophets" as const },
     { id: "antediluvian", label: "Gerações anteriores ao dilúvio", color: "other", items: allSpans.filter((item) => item.genealogical_group === "antediluvian"), filter: "other" as const },
     { id: "postdiluvian", label: "Gerações posteriores ao dilúvio", color: "other", items: allSpans.filter((item) => item.genealogical_group === "postdiluvian"), filter: "other" as const },
-    { id: "other", label: "Outras figuras e lideranças", color: "other", items: allSpans.filter((item) => (item.category === "other" || item.category === "leaders") && !item.genealogical_group), filter: "other" as const },
+    { id: "other", label: "Outras figuras e lideranças", color: "other", items: allSpans.filter((item) => (item.category === "other" || item.category === "leaders") && !item.genealogical_group && !primevalDuplicates.has(item.id)), filter: "other" as const },
   ].filter((lane) => lane.items.length > 0 && filters[lane.filter]);
 
   const focusedSegment = focusedEraId ? segments.find((segment) => segment.id === focusedEraId) ?? null : null;
@@ -243,6 +246,16 @@ export function TimelineExplorer() {
     setSelected(item);
   }
 
+  function moveCursorFromTrackClick(event: React.MouseEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !segments.length) return;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const nextCursor = focusedSegment
+      ? focusedSegment.index * 1000 + Math.round(ratio * 999)
+      : Math.round(ratio * Math.max(1, segments.length * 1000 - 1));
+    setCursor(nextCursor);
+  }
+
   return (
     <section className="timeline-explorer">
       <section className="timeline-public-hero">
@@ -278,7 +291,7 @@ export function TimelineExplorer() {
 
           {mode === "graphical" && <>
             <div className="timeline-public-filters">
-              {([["events", "Acontecimentos"], ["rulers", "Reis e governantes"], ["prophets", "Profetas"], ["empires", "Impérios"], ["other", "Outras figuras"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}
+              {([["events", "Marcos bíblicos"], ["rulers", "Reis e governantes"], ["prophets", "Profetas"], ["empires", "Impérios"], ["other", "Outras figuras"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}
             </div>
             <div className="timeline-global-cursor">
               <label htmlFor="public-timeline-slider">{focusedSegment ? "Percorrer este período" : "Percorrer toda a cronologia"} <strong>{activeSegment?.title ?? ""}</strong></label>
@@ -296,8 +309,8 @@ export function TimelineExplorer() {
             <div className="timeline-unified-graph-scroll"><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
               <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} aria-expanded={focusedEraId === segment.id} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
               <div className="timeline-unified-graph-rows">
-              {filters.events && <div className="timeline-unified-lane"><strong>Acontecimentos</strong><div className="timeline-unified-track timeline-unified-events"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{allEvents.filter((item) => graphEraIds.includes(item.era_id)).filter((item) => { const era = eraById.get(item.era_id); const axis = era?.axis_mode ?? "year"; const range = itemRange(item, axis); return typeof range.point === "number"; }).map((item, index) => { const pos = graphPositionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event-marker level-${index % 3}`} style={{ left: `${pos.center}%` }} onClick={() => selectEraItem(item)} title={item.title}>{item.title}</button>; })}</div></div>}
-              {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track" style={{ height: `${Math.max(1, lane.rowCount) * 36 + 12}px` }}><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map(({ item, position, row }) => <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${position.left}%`, width: `${position.width}%`, top: `${row * 36 + 6}px` }} onClick={() => selectEraItem(item)}>{item.name}</button>)}</div></div>)}
+              {filters.events && <div className="timeline-unified-lane"><strong>Acontecimentos</strong><div className="timeline-unified-track timeline-unified-events" onClick={moveCursorFromTrackClick} role="presentation"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{allEvents.filter((item) => graphEraIds.includes(item.era_id)).filter((item) => { const era = eraById.get(item.era_id); const axis = era?.axis_mode ?? "year"; const range = itemRange(item, axis); return typeof range.point === "number"; }).map((item, index) => { const pos = graphPositionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event-marker level-${index % 3}`} style={{ left: `${pos.center}%` }} onClick={() => selectEraItem(item)} title={item.title}>{item.title}</button>; })}</div></div>}
+              {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track" style={{ height: `${Math.max(1, lane.rowCount) * 36 + 12}px` }} onClick={moveCursorFromTrackClick} role="presentation"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map(({ item, position, row }) => <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${position.left}%`, width: `${position.width}%`, top: `${row * 36 + 6}px` }} onClick={() => selectEraItem(item)}>{item.name}</button>)}</div></div>)}
               </div>
 
             </div></div>
