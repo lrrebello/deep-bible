@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "1.8"
+    assert timeline["version"] == "1.9"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -263,6 +263,23 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_early_monarchy_timeline_covers_saul_david_and_solomon():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "saul-first-king", "saul-rejected-david-anointed", "david-goliath",
+        "saul-pursues-david", "saul-death-gilboa", "david-kingdom-united",
+        "david-jerusalem-ark", "davidic-covenant", "david-family-crisis",
+        "david-final-years", "solomon-temple", "solomon-later-reign",
+        "solomon-apostasy-division",
+    }
+    assert expected <= set(events)
+    assert "1 Reis 6:1" in events["solomon-temple"]["historical_context_note"]
+    assert "cálculo" in events["solomon-temple"]["date_label"]
+    assert "c. 931/930 a.C." in events["solomon-apostasy-division"]["date_label"]
+    assert "não uma data escrita no versículo" in events["solomon-temple"]["historical_context_note"]
 
 
 def test_judges_timeline_covers_the_major_cycles_and_transition_to_samuel():
