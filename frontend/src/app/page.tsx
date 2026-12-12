@@ -48,7 +48,7 @@ export default function Home() {
     <main className="app-shell">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <AppHeader />
-      {!result && <div className="home-shortcuts"><LastStudyCard /><Link className="home-library-link" href="/biblioteca"><span>BIBLIOTECA</span><strong>Ver estudos publicados</strong><small>Abra um estudo pronto, sem precisar escolher o texto.</small></Link><Link className="home-library-link" href="/linha-do-tempo"><span>CRONOLOGIA</span><strong>Linha do tempo completa</strong><small>Explore os períodos bíblicos e a história da Igreja.</small></Link></div>}
+      {!result && <div className="home-shortcuts">{accessState === "authenticated" && <LastStudyCard />}<Link className="home-library-link" href="/biblioteca"><span>BIBLIOTECA</span><strong>Ver estudos publicados</strong><small>Abra um estudo pronto, sem precisar escolher o texto.</small></Link><Link className="home-library-link" href="/linha-do-tempo"><span>CRONOLOGIA</span><strong>Linha do tempo completa</strong><small>Explore os períodos bíblicos e a história da Igreja.</small></Link></div>}
       {result && <PassageSummaryBar reference={study?.passage_label ?? "Passagem selecionada"} translation={study?.translation} expanded={selectorOpen} onToggle={() => setSelectorOpen((open) => !open)} />}
       {accessState === "authenticated" && <div className={selectorCollapsed ? "selector-wrap collapsed" : "selector-wrap"} hidden={selectorCollapsed}>
         <PassageSelector onStudyGenerated={acceptStudy} />
