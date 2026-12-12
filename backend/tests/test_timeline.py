@@ -209,3 +209,17 @@ def test_parallel_timeline_identifies_northern_and_southern_figures():
     assert spans["uzziah"]["kingdom"] == "south"
     assert spans["isaiah"]["kingdom"] == "south"
     assert spans["jeremiah"]["kingdom"] == "south"
+
+
+def test_prophets_are_grouped_by_ministry_region_not_origin_or_kingdom_affiliation():
+    timeline = get_global_timeline("Amós 1")
+    spans = {item["id"]: item for item in timeline["spans"]}
+    assert spans["amos"]["kingdom"] == "north"
+    assert spans["amos"]["ministry_region"] == "north"
+    assert spans["amos"]["ministry_region"] != "south"
+    assert spans["isaiah"]["ministry_region"] == "south"
+    assert spans["micah"]["ministry_region"] == "both"
+    assert spans["jonah"]["ministry_region"] == "foreign"
+    assert spans["ezekiel"]["ministry_region"] == "exile"
+    assert spans["elijah"]["ministry_region"] == "north"
+    assert spans["jeremiah"]["ministry_region"] == "south"
