@@ -565,6 +565,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         osm_id = resolved.get("osm_id")
         osm_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}" if osm_type and osm_id else "https://www.openstreetmap.org/"
         ai_confidence = str(candidate.get("confidence") or "approximate").casefold()
+        if ai_confidence == "symbolic":
+            continue
         confidence = "disputed" if ai_confidence in {"disputed", "low", "uncertain"} else "approximate"
         verified_locations.append({
             "name": biblical_name[:120],
