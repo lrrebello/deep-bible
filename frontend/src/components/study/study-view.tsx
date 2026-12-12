@@ -205,7 +205,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     {selected.chronology_steps?.length>0 && <ol>{selected.chronology_steps.map((step:any,index:number)=><li key={index}><strong>{step.label}</strong><span>{step.duration}</span><small><b>Base bíblica:</b> {step.basis}</small><p>{step.note}</p></li>)}</ol>}
                   </article>;
                 })()}
-              </> : <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+              </> : timelineCategories.events ? <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
                 const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
                 const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
                 return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
