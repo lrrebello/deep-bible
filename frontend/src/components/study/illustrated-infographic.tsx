@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 type Props = { study: any; sceneImages: Record<number, { url: string; title: string }> };
 
 function text(value: unknown): string {
@@ -27,14 +29,30 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const reflections = list(study?.reflection_questions ?? study?.questions_for_reflection);
   const images = Object.entries(sceneImages).sort(([a], [b]) => Number(a) - Number(b));
   const hero = images[0]?.[1];
+  const pageRef = useRef<HTMLElement | null>(null);
+  function exportPdf() {
+    const page = pageRef.current;
+    if (!page) return;
+    const oldTitle = document.title;
+    const passage = text(study?.passage_label) || "Estudo";
+    const title = firstText(study?.title, "Infografico");
+    const id = firstText(study?.id, study?.study_id);
+    const fileName = ("Biblia em Profundidade - " + passage + " - " + title + (id ? " - ID-" + id : "")).replaceAll("/", "-");
+    const scale = Math.min(1540 / page.offsetWidth, 1070 / page.scrollHeight, 1);
+    page.style.setProperty("--pdf-scale", String(Math.max(scale, 0.25)));
+    document.title = fileName;
+    const restore = () => { document.title = oldTitle; page.style.removeProperty("--pdf-scale"); window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    window.print();
+  }
 
   return (
     <section className="infographic-illustrated-wrap" aria-label="Infográfico ilustrado para PDF">
       <div className="infographic-illustrated-toolbar">
         <div><strong>Infográfico ilustrado</strong><span>Formato paisagem · preparado para impressão e PDF</span></div>
-        <button type="button" onClick={() => window.print()}>Exportar / salvar em PDF</button>
+        <button type="button" onClick={exportPdf}>Exportar / salvar em PDF</button>
       </div>
-      <article className="infographic-illustrated">
+      <article ref={pageRef} className="infographic-illustrated">
         <header className="illustrated-hero">
           {hero && <img src={hero.url} alt={hero.title || "Ilustração principal do estudo"} />}
           <div className="illustrated-hero-shade" />
