@@ -96,13 +96,13 @@ def test_timeline_version_and_chronological_sequence():
 
 def test_timeline_connects_kings_chronicles_and_prophets_to_shared_periods():
     cases = {
-        "1 Reis 18": "omri-ahab-elijah",
+        "1 Reis 18": "elijah-carmel",
         "Amós 1": "jonah-jeroboam-ii",
         "Oseias 1": "jonah-jeroboam-ii",
         "Oseias 10": "hosea-northern-kingdom",
         "Isaías 7": "ahaz-isaiah-crisis",
         "2 Crônicas 28": "ahaz-isaiah-crisis",
-        "2 Crônicas 18": "omri-ahab-elijah",
+        "2 Crônicas 18": "ahab-death-ramoth",
         "2 Reis 19": "hezekiah-isaiah-micah",
         "Isaías 37": "hezekiah-isaiah-micah",
         "Miqueias 1": "hezekiah-isaiah-micah",
