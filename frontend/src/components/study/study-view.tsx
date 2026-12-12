@@ -104,11 +104,13 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     const focusedSpan = (globalTimeline.spans ?? []).find((span: any) => highlightedSpanIds.has(span.id));
     const highlightedEvents = (globalTimeline.events ?? []).filter((event: any) => highlightedIds.has(event.id));
     const focusedEvent =
-      highlightedEvents.find((event: any) => event.era_id === focusedSpan?.era_id && Number.isFinite(event.year)) ??
-      highlightedEvents.find((event: any) => Number.isFinite(event.year));
+      highlightedEvents.find((event: any) => event.era_id === focusedSpan?.era_id && (Number.isFinite(event.year) || Number.isFinite(event.sequence_order))) ??
+      highlightedEvents.find((event: any) => Number.isFinite(event.year) || Number.isFinite(event.sequence_order));
     if (focusedEvent) {
-      // Ao abrir um estudo, posiciona a linha móvel e seleciona o acontecimento ligado à passagem.
-      setTimelineCursorYear(focusedEvent.year);
+      // O cursor respeita o eixo próprio da era: ano histórico, sequência narrativa ou ano relativo.
+      const era = (globalTimeline.eras ?? []).find((item: any) => item.id === focusedEvent.era_id);
+      const eventPosition = era?.axis_mode === "sequence" ? focusedEvent.sequence_order : focusedEvent.year;
+      if (Number.isFinite(eventPosition)) setTimelineCursorYear(eventPosition);
       setSelectedCompactEventId(focusedEvent.id);
       setSelectedGraphicalItem({ type: "event", id: focusedEvent.id });
     } else {
@@ -124,6 +126,41 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const timelineEvents = globalTimeline?.events ?? [];
   const visibleTimelineEvents = timelineCategories.events ? timelineEvents : [];
   const timelineSpans = globalTimeline?.spans ?? [];
+  // Mesma escala segmentada da cronologia pública: cada era conserva sua própria base histórica.
+  const studyTimelineSegments = (globalTimeline?.eras ?? []).filter((era: any) => era.id !== "genealogias").map((era: any, index: number, rows: any[]) => ({
+    id: era.id,
+    title: era.id === "origens" && (globalTimeline?.eras ?? []).some((item: any) => item.id === "genealogias") ? "Mundo primevo e genealogias" : era.title,
+    period: era.id === "origens" && (globalTimeline?.eras ?? []).some((item: any) => item.id === "genealogias") ? "Gênesis 1–11" : era.period,
+    eraIds: era.id === "origens" && (globalTimeline?.eras ?? []).some((item: any) => item.id === "genealogias") ? ["origens", "genealogias"] : [era.id],
+    index,
+    left: index / Math.max(1, rows.length) * 100,
+    width: 100 / Math.max(1, rows.length),
+  }));
+  const studyTimelineScaleByEra = new Map<string, { min: number; max: number; mode: string }>();
+  (globalTimeline?.eras ?? []).forEach((era: any) => {
+    const axis = era.axis_mode ?? "year";
+    const items = [...timelineSpans.filter((item: any) => item.era_id === era.id), ...timelineEvents.filter((item: any) => item.era_id === era.id)];
+    const values = items.flatMap((item: any) => axis === "sequence"
+      ? [item.sequence_start, item.sequence_end, item.sequence_order]
+      : [item.start_year, item.end_year, item.year]).filter((value: any) => typeof value === "number" && Number.isFinite(value));
+    studyTimelineScaleByEra.set(era.id, { min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 1, mode: axis });
+  });
+  const studyTimelinePositionOf = (item: any) => {
+    const segment = studyTimelineSegments.find((row: any) => row.eraIds.includes(item.era_id));
+    const scale = studyTimelineScaleByEra.get(item.era_id);
+    if (!segment || !scale) return 0;
+    const value = scale.mode === "sequence" ? item.sequence_order : item.year;
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      const siblings = timelineEvents.filter((row: any) => row.era_id === item.era_id).sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0));
+      const index = siblings.findIndex((row: any) => row.id === item.id);
+      return segment.left + ((index + 1) / (siblings.length + 1)) * segment.width;
+    }
+    const local = (value - scale.min) / Math.max(1, scale.max - scale.min);
+    return segment.left + Math.max(0, Math.min(1, local)) * segment.width;
+  };
+  const studyCompactEvents = [...timelineEvents].sort((a: any, b: any) => studyTimelinePositionOf(a) - studyTimelinePositionOf(b));
+  const compactCursorEvent = studyCompactEvents.find((item: any) => item.id === selectedCompactEventId) ?? studyCompactEvents.find((item: any) => highlightedTimelineIds.has(item.id));
+  const compactCursorPosition = compactCursorEvent ? studyTimelinePositionOf(compactCursorEvent) : null;
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
   const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
   const activeTimelineEraId = timelineEraFilter === "auto" ? (highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? "") : timelineEraFilter;
@@ -229,46 +266,59 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   </div>
                   <div className="timeline-cursor-control"><label htmlFor="timeline-period-slider">{activeEraAxisMode==="sequence"?"Percorrer a sequência narrativa":activeEraAxisMode==="relative_year"?"Percorrer os anos relativos":"Percorrer o tempo"} <strong>{formatTimelineYear(cursorYear)}</strong></label><input id="timeline-period-slider" type="range" min={timelineMinYear} max={timelineMaxYear} step={activeEraAxisMode==="sequence"?5:1} value={cursorYear} onChange={(event)=>setTimelineCursorYear(Number(event.target.value))}/></div>
                   <div className="timeline-cursor-summary" aria-live="polite"><div className="timeline-cursor-summary-title"><strong>{formatTimelineYear(cursorYear)}</strong><span>{activeEraAxisMode==="sequence"?"Quem aparece nesta etapa?":activeEraAxisMode==="relative_year"?"Quem estava vivo segundo este cálculo?":"Quem estava atuando neste período?"}</span></div>{cursorGroups.length===0?<p>Nenhum personagem ou acontecimento cadastrado para este ponto da linha.</p>:cursorGroups.map((group:any)=><p key={group.label}><strong>{group.label}:</strong> {group.items.map((item:any)=>item.name??item.title).join(", ")}</p>)}</div>
-                  <div className="timeline-graphical-scroll">
-                    <div className="timeline-graphical-canvas">
-                      <div className="timeline-graphical-axis"><span>{formatTimelineYear(timelineMinYear)}</span><span>{formatTimelineYear(Math.round(timelineMinYear + timelineYearRange * 0.25))}</span><span>{formatTimelineYear(Math.round(timelineMinYear + timelineYearRange * 0.5))}</span><span>{formatTimelineYear(Math.round(timelineMinYear + timelineYearRange * 0.75))}</span><span>{formatTimelineYear(timelineMaxYear)}</span></div>
-                      <div className="timeline-graphical-cursor" style={{left:cursorPosition+"%"}} aria-hidden="true"><span>{formatTimelineYear(cursorYear)}</span></div>
-                      {[
-                        {id:"empires",label:"Impérios e períodos",kind:"span",color:"empire",items:activeEraSpans.filter((span:any)=>span.category==="empires")},
-                        {id:"united",label:"Monarquia unida",kind:"span",color:"united",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="united")},
-                        {id:"north",label:"Reino do Norte",kind:"span",color:"north",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="north")},
-                        {id:"south",label:"Reino do Sul",kind:"span",color:"south",items:activeEraSpans.filter((span:any)=>span.category==="rulers"&&span.kingdom==="south")},
-                        {id:"prophets-north",label:"Profetas — Reino do Norte",kind:"span",color:"prophet-north",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="north")},
-                        {id:"prophets-south",label:"Profetas — Reino do Sul",kind:"span",color:"prophet-south",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="south")},
-                        {id:"prophets-both",label:"Profetas — atuação nos dois reinos",kind:"span",color:"prophet-both",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="both")},
-                        {id:"prophets-united",label:"Profetas — monarquia unida",kind:"span",color:"prophet-united",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="united")},
-                        {id:"prophets-exile",label:"Profetas — exílio",kind:"span",color:"prophet-exile",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="exile")},
-                        {id:"prophets-foreign",label:"Profetas — enviados a outros povos",kind:"span",color:"prophet-foreign",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&span.ministry_region==="foreign")},
-                        {id:"prophets-unclassified",label:"Profetas — região não classificada",kind:"span",color:"prophet-unclassified",items:activeEraSpans.filter((span:any)=>span.category==="prophets"&&!["north","south","both","united","exile","foreign"].includes(span.ministry_region))},
-                        {id:"events",label:"Acontecimentos",kind:"event",color:"event",items:activeEraEvents},
-                        {id:"genealogy-antediluvian",label:"Gerações anteriores ao dilúvio",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.genealogical_group==="antediluvian")},
-                        {id:"genealogy-postdiluvian",label:"Gerações posteriores ao dilúvio",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>span.genealogical_group==="postdiluvian")},
-                        {id:"other",label:"Outras figuras",kind:"span",color:"other",items:activeEraSpans.filter((span:any)=>(span.category==="other"||span.category==="leaders")&&!span.genealogical_group)}
-                      ].filter((lane:any)=>lane.items.length>0).map((lane:any)=><div className={"timeline-graphical-lane " + lane.color} key={lane.id} role="group" aria-label={lane.label}>
-                        <div className="timeline-graphical-line"/>
-                        {lane.items.map((item:any,index:number)=>{
-                          const isEvent=lane.kind==="event";
-                          const startYear=isEvent?(activeEraAxisMode==="sequence"?item.sequence_order:item.year):(activeEraAxisMode==="sequence"?item.sequence_start:item.start_year);
-                          const endYear=isEvent?(activeEraAxisMode==="sequence"?item.sequence_order:item.year):(activeEraAxisMode==="sequence"?item.sequence_end:item.end_year);
-                          const position=((startYear+endYear)/2-timelineMinYear)/timelineYearRange*100;
-                          const barLeft=(startYear-timelineMinYear)/timelineYearRange*100;
-                          const barWidth=isEvent?0:Math.max(0.35,(endYear-startYear)/timelineYearRange*100);
-                          const current=isEvent?highlightedTimelineIds.has(item.id):highlightedTimelineSpanIds.has(item.id);
-                          const selected=selectedGraphicalItem?.type===(isEvent?"event":"span")&&selectedGraphicalItem?.id===item.id;
-                          const label=item.name??item.title;
-                          return <div className={"timeline-graphical-marker-wrap level-" + (index%4)} key={item.id} style={{left:position+"%"}}>
-                            {!isEvent && <span className="timeline-graphical-duration" style={{left:(barLeft-position)+"%",width:barWidth+"%"}}/>}
-                            <button type="button" className={"timeline-graphical-marker " + (current?"is-current ":"") + (selected?"is-selected":"")} onClick={()=>setSelectedGraphicalItem(selected?null:{type:isEvent?"event":"span",id:item.id})} aria-pressed={selected} title={label}>
-                              <span className="timeline-graphical-dot"/><span className="timeline-graphical-name">{label}</span>
-                            </button>
+                  <div className="timeline-unified-graph-scroll">
+                    <div className="timeline-unified-graph study-timeline-unified-graph" style={{ minWidth: "1050px" }}>
+                      <div className="timeline-unified-graph-rows">
+                        {activeEraEvents.length > 0 && <div className="timeline-unified-lane timeline-event-index-lane">
+                          <strong>Acontecimentos</strong>
+                          <div className="timeline-unified-track timeline-unified-events">
+                            <div className="timeline-unified-track-cursor" style={{ left: cursorPosition + "%" }}/>
+                            {activeEraEvents.map((event: any, index: number) => {
+                              const value = activeEraAxisMode === "sequence" ? event.sequence_order : event.year;
+                              const left = ((value - timelineMinYear) / timelineYearRange) * 100;
+                              const selected = selectedGraphicalItem?.type === "event" && selectedGraphicalItem.id === event.id;
+                              return <button type="button" key={event.id} className={`timeline-unified-event-marker ${selected ? "is-selected" : ""}`} style={{ left: left + "%", top: (7 + (index % 3) * 20) + "px" }} title={event.title} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); setTimelineCursorYear(value); }}>{event.title}</button>;
+                            })}
+                          </div>
+                        </div>}
+                        {[
+                          {id:"empires",label:"Impérios e períodos",color:"empire",items:activeEraSpans.filter((item:any)=>item.category==="empires")},
+                          {id:"united",label:"Monarquia unida",color:"united",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
+                          {id:"north",label:"Reis — Reino do Norte",color:"north",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="north")},
+                          {id:"south",label:"Reis — Reino do Sul",color:"south",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="south")},
+                          {id:"prophets-north",label:"Profetas — Reino do Norte",color:"prophet-north",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="north")},
+                          {id:"prophets-south",label:"Profetas — Reino do Sul",color:"prophet-south",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="south")},
+                          {id:"prophets-both",label:"Profetas — Israel e Judá",color:"prophet-both",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="both")},
+                          {id:"prophets-united",label:"Profetas — monarquia unida",color:"prophet-united",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="united")},
+                          {id:"prophets-exile",label:"Profetas — exílio",color:"prophet-exile",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="exile")},
+                          {id:"prophets-foreign",label:"Profetas — outros povos",color:"prophet-foreign",items:activeEraSpans.filter((item:any)=>item.category==="prophets"&&item.ministry_region==="foreign")},
+                          {id:"other",label:"Outras figuras e lideranças",color:"other",items:activeEraSpans.filter((item:any)=>(item.category==="other"||item.category==="leaders")&&!item.genealogical_group)}
+                        ].filter((lane:any)=>lane.items.length>0).map((lane:any)=>{
+                          const rows:number[]=[];
+                          const items=lane.items.map((item:any)=>{
+                            const start=activeEraAxisMode==="sequence"?item.sequence_start:item.start_year;
+                            const end=activeEraAxisMode==="sequence"?item.sequence_end:item.end_year;
+                            const left=((start-timelineMinYear)/timelineYearRange)*100;
+                            const right=((end-timelineMinYear)/timelineYearRange)*100;
+                            const width=Math.max(0.7,right-left);
+                            let row=rows.findIndex((rowEnd)=>rowEnd<=left);
+                            if(row<0)row=rows.length;
+                            rows[row]=left+Math.max(width,2.8)+0.6;
+                            return {item,left,width,row};
+                          }).sort((a:any,b:any)=>a.left-b.left);
+                          return <div className="timeline-unified-lane" key={lane.id}>
+                            <strong>{lane.label}</strong>
+                            <div className="timeline-unified-track" style={{height:`${Math.max(1,rows.length)*36+12}px`}}>
+                              <div className="timeline-unified-track-cursor" style={{left:cursorPosition+"%"}}/>
+                              {items.map(({item,left,width,row}:any)=>{
+                                const selected=selectedGraphicalItem?.type==="span"&&selectedGraphicalItem.id===item.id;
+                                const current=highlightedTimelineSpanIds.has(item.id);
+                                return <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color} ${current?"is-current ":""}${selected?"is-selected":""}`} style={{left:left+"%",width:width+"%",top:(row*36+6)+"px"}} onClick={()=>{setSelectedGraphicalItem(selected?null:{type:"span",id:item.id});setTimelineCursorYear((activeEraAxisMode==="sequence"?item.sequence_start:item.start_year));}}>{item.name}</button>;
+                              })}
+                            </div>
                           </div>;
                         })}
-                      </div>)}
+                      </div>
                     </div>
                   </div>
                   {(() => {
@@ -290,20 +340,21 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                 </section>}
               </>}
               {timelineView === "compact" ? <>
-                {timelineCategories.events ? <div className="compact-timeline">
-                  <div className="compact-timeline-track">
-                    {(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
-                      const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
-                      if (!events.length) return null;
-                      return events.map((event:any,eventIndex:number) => {
-                        const active=highlightedTimelineIds.has(event.id);
-                        const selected=selectedCompactEventId===event.id;
-                        return <button type="button" key={event.id} title={era.title + " — " + event.title} className={"compact-timeline-point " + timelineEventMarkerClass(event) + " " + (active ? "is-current " : "") + (selected ? "is-selected " : "") + ((eventIndex + eraIndex) % 2 === 0 ? "label-above" : "label-below")} onClick={()=>setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
-                          <span className="compact-timeline-event-copy"><span className="compact-timeline-era-label">{era.title}</span><small>{event.date_label}</small><strong>{event.title}</strong></span>
-                          <span className="compact-timeline-dot"/>
+                {timelineCategories.events ? <div className="timeline-unified-compact-scroll">
+                  <div className="timeline-unified-compact study-timeline-unified-compact" style={{ minWidth: `${Math.max(studyTimelineSegments.length * 190, 1100)}px` }}>
+                    <div className="timeline-unified-era-band">{studyTimelineSegments.map((segment: any) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
+                    <div className="timeline-unified-event-track">
+                      <div className="timeline-unified-main-line"/>
+                      {compactCursorPosition !== null && <div className="timeline-study-compact-cursor" style={{ left: `${compactCursorPosition}%` }} aria-label="Posição histórica do acontecimento relacionado ao estudo"/>}
+                      {studyCompactEvents.map((event: any, index: number) => {
+                        const era = (globalTimeline.eras ?? []).find((item: any) => item.id === event.era_id);
+                        const active = highlightedTimelineIds.has(event.id);
+                        const selected = selectedCompactEventId === event.id;
+                        return <button type="button" key={event.id} title={(era?.title ?? "") + " — " + event.title} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${timelineEventMarkerClass(event)} ${active ? "is-current" : ""} ${selected ? "is-selected" : ""}`} style={{ left: `${studyTimelinePositionOf(event)}%` }} onClick={() => setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
+                          <i/><span><small>{event.date_label}</small><strong>{event.title}</strong></span>
                         </button>;
-                      });
-                    })}
+                      })}
+                    </div>
                   </div>
                 </div> : <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para exibir os marcos bíblicos.</p>}
                 {(() => {
