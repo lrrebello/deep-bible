@@ -1259,6 +1259,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-kind-label{display:inline-flex;width:max-content;max-width:100%;margin:2px 0;padding:3px 7px;border-radius:999px;font-size:8px;font-style:normal;font-weight:700;letter-spacing:.02em;text-transform:uppercase;background:rgba(183,121,31,.12);color:#9a6b22}
 .timeline-unified-detail-event.is-composition,.timeline-events-list>button.is-composition{border-left-color:#6686b5;background:rgba(90,130,190,.09)}
 .timeline-unified-detail-event.is-composition .timeline-kind-label,.timeline-events-list>button.is-composition .timeline-kind-label,.timeline-public-detail.is-composition .timeline-kind-label{background:rgba(90,130,190,.16);color:#5477a7}
+.timeline-unified-detail-event.is-historical-context,.timeline-events-list>button.is-historical-context{border-left-color:#78879a;background:rgba(120,135,154,.09)}
+.timeline-unified-detail-event.is-historical-context .timeline-kind-label,.timeline-events-list>button.is-historical-context .timeline-kind-label,.timeline-public-detail.is-historical-context .timeline-kind-label{background:rgba(120,135,154,.16);color:#68798e}
 .timeline-unified-detail-event.is-biblical-event,.timeline-events-list>button.is-biblical-event{border-left-color:rgba(183,121,31,.55)}
 .timeline-unified-event.is-composition>i{border-color:#6686b5}
 .timeline-unified-event.is-composition>span{border-left-color:#6686b5}
