@@ -55,9 +55,10 @@ export function TimelineExplorer() {
   const events = useMemo(() => (data?.events ?? []).filter((item) => item.era_id === eraId), [data, eraId]);
   const spans = useMemo(() => (data?.spans ?? []).filter((item) => item.era_id === eraId), [data, eraId]);
   const sortedEvents = [...events].sort((a, b) => axisMode === "sequence" ? (a.sequence_order ?? 0) - (b.sequence_order ?? 0) : (a.year ?? 0) - (b.year ?? 0));
+  const graphEvents = events.filter((item) => axisMode === "sequence" ? Number.isFinite(item.sequence_order) : Number.isFinite(item.year));
   const values = axisMode === "sequence"
-    ? [...spans.flatMap((item) => [item.sequence_start, item.sequence_end]), ...events.map((item) => item.sequence_order)]
-    : [...spans.flatMap((item) => [item.start_year, item.end_year]), ...events.map((item) => item.year)];
+    ? [...spans.flatMap((item) => [item.sequence_start, item.sequence_end]), ...graphEvents.map((item) => item.sequence_order)]
+    : [...spans.flatMap((item) => [item.start_year, item.end_year]), ...graphEvents.map((item) => item.year)];
   const validValues = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   const min = validValues.length ? Math.min(...validValues) : 0;
   const max = validValues.length ? Math.max(...validValues) : 1;
@@ -66,7 +67,7 @@ export function TimelineExplorer() {
   const currentSpans = spans.filter((item) => axisMode === "sequence"
     ? (item.sequence_start ?? Infinity) <= current && (item.sequence_end ?? -Infinity) >= current
     : (item.start_year ?? Infinity) <= current && (item.end_year ?? -Infinity) >= current);
-  const currentEvents = events.filter((item) => (axisMode === "sequence" ? item.sequence_order : item.year) === current);
+  const currentEvents = graphEvents.filter((item) => (axisMode === "sequence" ? item.sequence_order : item.year) === current);
 
   const lanes = [
     { id: "empire", label: "Impérios e períodos", color: "empire", items: spans.filter((item) => item.category === "empires") },
@@ -151,7 +152,7 @@ export function TimelineExplorer() {
               <div className="timeline-public-axis"><span>{displayYear(min, axisMode)}</span><span>{displayYear(min + range * .25, axisMode)}</span><span>{displayYear(min + range * .5, axisMode)}</span><span>{displayYear(min + range * .75, axisMode)}</span><span>{displayYear(max, axisMode)}</span></div>
               <div className="timeline-graphical-cursor" style={{ left: `${((current - min) / range) * 100}%` }} />
               {lanes.map((lane) => <div className="timeline-public-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-public-track">{lane.items.map((item) => { const pos = itemPosition(item); return <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${pos.left}%`, width: `${pos.width}%` }} onClick={() => setSelected(item)}>{item.name}</button>; })}</div></div>)}
-              {filters.events && <div className="timeline-public-lane"><strong>Acontecimentos</strong><div className="timeline-public-track timeline-public-event-track">{sortedEvents.map((item) => { const pos = itemPosition(item); return <button type="button" key={item.id} title={item.title} className="timeline-public-event-dot" style={{ left: `${pos.left}%` }} onClick={() => setSelected(item)}>{item.title}</button>; })}</div></div>}
+              {filters.events && <div className="timeline-public-lane"><strong>Acontecimentos</strong><div className="timeline-public-track timeline-public-event-track">{graphEvents.map((item) => { const pos = itemPosition(item); return <button type="button" key={item.id} title={item.title} className="timeline-public-event-dot" style={{ left: `${pos.left}%` }} onClick={() => setSelected(item)}>{item.title}</button>; })}</div></div>}
             </div></div>
           </>}
 
