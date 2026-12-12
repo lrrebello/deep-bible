@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import type { CSSProperties } from "react";
+import "./illustrated-infographic.css";
 
 type Props = { study: any; sceneImages: Record<number, { url: string; title: string }> };
 
@@ -19,7 +21,7 @@ function first(...values: unknown[]): string {
   }
   return "";
 }
-function panelArt(position: string): React.CSSProperties {
+function panelArt(position: string): CSSProperties {
   return {
     backgroundImage: 'linear-gradient(rgba(255,253,247,.78),rgba(255,253,247,.88)), url("/illustrations/infographic-backgrounds.webp")',
     backgroundSize: "100% 100%, 300% 200%",
