@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.6"
+    assert payload["version"] == "2.7"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.6"
+    assert timeline["version"] == "2.7"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -666,3 +666,42 @@ def test_roman_judea_events_highlight_gospel_and_acts_passages():
     assert "pilate-prefecture" in luke["highlighted_event_ids"]
     acts = get_global_timeline("Atos 12")
     assert "agrippa-first-rule" in acts["highlighted_event_ids"]
+
+
+def test_late_acts_and_roman_persecution_events_are_distinct():
+    timeline = get_global_timeline()
+    events = [event for event in timeline["events"] if event["era_id"] == "romano"]
+    by_id = {event["id"]: event for event in events}
+    expected = {
+        "agrippa-ii-territories", "paul-caesarea-felix",
+        "paul-hearing-festus-agrippa", "paul-voyage-malta",
+        "paul-rome-house-arrest", "james-brother-jesus-execution",
+        "rome-fire-neronian-persecution", "first-jewish-revolt",
+        "temple-70",
+    }
+    assert expected <= set(by_id)
+    orders = [event["order"] for event in events]
+    assert len(orders) == len(set(orders))
+    assert by_id["agrippa-ii-territories"]["year"] == 53
+    assert by_id["paul-caesarea-felix"]["precision"] == "approximate_disputed"
+    assert by_id["paul-hearing-festus-agrippa"]["year"] == 59
+    assert by_id["paul-voyage-malta"]["year"] == 60
+    assert by_id["paul-rome-house-arrest"]["year"] == 61
+    assert "não narra" in by_id["paul-rome-house-arrest"]["description"]
+    assert by_id["james-brother-jesus-execution"]["year"] == 62
+    assert "não confundir" in by_id["james-brother-jesus-execution"]["description"]
+    assert by_id["rome-fire-neronian-persecution"]["year"] == 64
+    assert "em Roma" in by_id["rome-fire-neronian-persecution"]["description"]
+    assert by_id["first-jewish-revolt"]["year"] == 66
+    assert "70 d.C." in by_id["first-jewish-revolt"]["description"]
+
+
+def test_late_acts_events_highlight_relevant_bible_ranges():
+    acts = get_global_timeline("Atos 26")
+    assert "paul-hearing-festus-agrippa" in acts["highlighted_event_ids"]
+    acts27 = get_global_timeline("Atos 27")
+    assert "paul-voyage-malta" in acts27["highlighted_event_ids"]
+    acts28 = get_global_timeline("Atos 28")
+    assert "paul-rome-house-arrest" in acts28["highlighted_event_ids"]
+    mark = get_global_timeline("Marcos 13")
+    assert "first-jewish-revolt" in mark["highlighted_event_ids"]
