@@ -295,7 +295,7 @@ def test_judges_timeline_covers_the_major_cycles_and_transition_to_samuel():
     assert expected <= set(events)
     assert "Juízes 4–5" in events["deborah-barak"]["references"]
     assert "1 Samuel 1–7" in events["eli-samuel-transition"]["references"]
-    assert "Rute 1:1" in events["ruth-judges-period"]["description"]
+    assert "Rute 1–4" in events["ruth-judges-period"]["references"]
     assert "não identifica qual juiz" in events["ruth-judges-period"]["historical_context_note"]
 
 
