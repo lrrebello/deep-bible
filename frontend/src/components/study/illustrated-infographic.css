@@ -32,8 +32,8 @@
 .infographic-illustrated .illustrated-topic>b{font-size:10px}
 @media print{
  .infographic-illustrated .illustrated-masthead{height:220px!important;min-height:220px!important}
- .infographic-illustrated .illustrated-fields-row{height:110px!important;min-height:110px!important}
- .infographic-illustrated .illustrated-summary-row{height:116px!important;min-height:116px!important}
+ .infographic-illustrated .illustrated-fields-row{height:116px!important;min-height:116px!important}
+ .infographic-illustrated .illustrated-summary-row{height:110px!important;min-height:110px!important}
  .infographic-illustrated .illustrated-sequence{height:235px!important;min-height:235px!important}
  .infographic-illustrated .illustrated-scene-grid{height:186px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
  .infographic-illustrated .illustrated-lower-grid{height:210px!important;min-height:210px!important}
