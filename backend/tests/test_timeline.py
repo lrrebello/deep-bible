@@ -288,7 +288,9 @@ def test_divided_monarchy_event_markers_have_unique_order_and_precise_passage_ra
     timeline = get_global_timeline()
     events = [event for event in timeline["events"] if event["era_id"] == "reinos"]
     ids = [event["id"] for event in events]
+    orders = [event["order"] for event in events]
     assert len(ids) == len(set(ids))
+    assert len(orders) == len(set(orders))
     # The split marker no longer blankets every later chapter and duplicates all later events.
     split = next(event for event in events if event["id"] == "kingdom-split")
     assert split["ranges"] == [["1 Reis", 12, 12], ["2 Crônicas", 10, 11]]
