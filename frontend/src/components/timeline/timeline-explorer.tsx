@@ -90,7 +90,7 @@ export function TimelineExplorer() {
   }
 
   return (
-    <main className="app-shell">
+    <section className="timeline-explorer">
       <section className="timeline-public-hero">
         <div className="eyebrow">CRONOLOGIA COMPARTILHADA</div>
         <h1>Linha do tempo bíblica e história da Igreja</h1>
@@ -152,6 +152,6 @@ export function TimelineExplorer() {
         {data.dating_note && <p className="source-note">{data.dating_note}</p>}
       </>}
       <footer><span>✦ Bíblia em Profundidade</span><span>A cronologia distingue dados textuais, reconstruções e hipóteses históricas.</span></footer>
-    </main>
+    </section>
   );
 }
