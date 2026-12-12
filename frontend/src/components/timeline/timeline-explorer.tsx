@@ -4,9 +4,20 @@ import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 type TimelineMode = "compact" | "detailed" | "graphical";
-type TimelineItem = { id: string; name?: string; title?: string; description?: string; role?: string; note?: string; references?: string[]; sources?: string[]; dating_explanation?: string; historical_figures?: { name: string; role?: string; references?: string }[]; chronology_steps?: { label: string; duration?: string; basis?: string; note?: string }[]; date_label?: string; year?: number | null; sequence_order?: number; sequence_start?: number; sequence_end?: number; start_year?: number; end_year?: number; category?: string; kingdom?: string; ministry_region?: string; genealogical_group?: string; precision?: string; era_id?: string; lifespan_years?: number; chronology_basis?: string; end_kind?: string };
+type TimelineItem = {
+  id: string; era_id: string; name?: string; title?: string; description?: string;
+  role?: string; note?: string; references?: string[]; sources?: string[];
+  date_label?: string; year?: number | null; sequence_order?: number;
+  sequence_start?: number; sequence_end?: number; start_year?: number; end_year?: number;
+  category?: string; kingdom?: string; ministry_region?: string; genealogical_group?: string;
+  precision?: string; lifespan_years?: number; chronology_basis?: string; end_kind?: string;
+  historical_figures?: { name: string; role?: string; references?: string }[];
+  chronology_steps?: { label: string; duration?: string; basis?: string; note?: string }[];
+  dating_explanation?: string; historical_context_note?: string;
+};
 type TimelineEra = { id: string; title: string; period: string; description?: string; axis_mode?: "year" | "sequence" | "relative_year" };
 type TimelineData = { eras: TimelineEra[]; events: TimelineItem[]; spans: TimelineItem[]; dating_note?: string; version?: string };
+type Segment = { id: string; title: string; period: string; description?: string; eraIds: string[]; index: number; left: number; width: number };
 
 const PROPHET_REGIONS: Record<string, string> = {
   north: "Profetas — Reino do Norte",
@@ -16,6 +27,11 @@ const PROPHET_REGIONS: Record<string, string> = {
   exile: "Profetas — exílio",
   foreign: "Profetas — outros povos",
 };
+const REGION_LABELS: Record<string, string> = {
+  north: "Reino do Norte (Israel)", south: "Reino do Sul (Judá)", both: "Israel e Judá",
+  united: "Monarquia unida", exile: "Comunidade no exílio", foreign: "Outros povos",
+};
+const GENEALOGY_ERA_ID = "genealogias";
 
 function displayYear(value: number, mode: string) {
   if (mode === "sequence") return `Etapa ${Math.max(1, Math.round(value / 10))}`;
@@ -24,70 +40,165 @@ function displayYear(value: number, mode: string) {
   return value < 0 ? `${Math.abs(Math.round(value))} a.C.` : `${Math.round(value)} d.C.`;
 }
 
+function itemRange(item: TimelineItem, mode: string) {
+  if (mode === "sequence") {
+    const point = item.sequence_order;
+    return {
+      start: typeof item.sequence_start === "number" ? item.sequence_start : point,
+      end: typeof item.sequence_end === "number" ? item.sequence_end : point,
+      point,
+    };
+  }
+  const point = item.year;
+  return {
+    start: typeof item.start_year === "number" ? item.start_year : point,
+    end: typeof item.end_year === "number" ? item.end_year : point,
+    point,
+  };
+}
+
 export function TimelineExplorer() {
   const [data, setData] = useState<TimelineData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [eraId, setEraId] = useState("");
   const [mode, setMode] = useState<TimelineMode>("compact");
   const [selected, setSelected] = useState<TimelineItem | null>(null);
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [cursor, setCursor] = useState(0);
   const [filters, setFilters] = useState({ events: true, rulers: true, prophets: true, empires: true, other: true });
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("periodo");
-    if (requested) setEraId(requested);
     apiFetch("/api/v1/timeline")
       .then(async (response) => {
         if (!response.ok) throw new Error("Não foi possível carregar a cronologia.");
         return response.json();
       })
-      .then((result) => {
-        setData(result);
-        setEraId((current) => { const desired = current || requested; return result.eras?.some((era) => era.id === desired) ? desired : ""; });
-      })
+      .then((result) => setData(result))
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Falha ao carregar a linha do tempo."))
       .finally(() => setLoading(false));
   }, []);
 
-  const era = data?.eras?.find((item) => item.id === eraId);
-  const axisMode = era?.axis_mode ?? "year";
-  const events = useMemo(() => (data?.events ?? []).filter((item) => item.era_id === eraId), [data, eraId]);
-  const spans = useMemo(() => (data?.spans ?? []).filter((item) => item.era_id === eraId), [data, eraId]);
-  const sortedEvents = [...events].sort((a, b) => axisMode === "sequence" ? (a.sequence_order ?? 0) - (b.sequence_order ?? 0) : (a.year ?? 0) - (b.year ?? 0));
-  const graphEvents = events.filter((item) => axisMode === "sequence" ? Number.isFinite(item.sequence_order) : Number.isFinite(item.year));
-  const values = axisMode === "sequence"
-    ? [...spans.flatMap((item) => [item.sequence_start, item.sequence_end]), ...graphEvents.map((item) => item.sequence_order)]
-    : [...spans.flatMap((item) => [item.start_year, item.end_year]), ...graphEvents.map((item) => item.year)];
-  const validValues = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-  const min = validValues.length ? Math.min(...validValues) : 0;
-  const max = validValues.length ? Math.max(...validValues) : 1;
-  const range = Math.max(1, max - min);
-  const current = cursor === null ? min : Math.max(min, Math.min(max, cursor));
-  const currentSpans = spans.filter((item) => axisMode === "sequence"
-    ? (item.sequence_start ?? Infinity) <= current && (item.sequence_end ?? -Infinity) >= current
-    : (item.start_year ?? Infinity) <= current && (item.end_year ?? -Infinity) >= current);
-  const currentEvents = graphEvents.filter((item) => (axisMode === "sequence" ? item.sequence_order : item.year) === current);
+  // Gênesis 5 e 11 é uma camada de cálculo relativo sobre o mesmo bloco primevo,
+  // não um período posterior aos acontecimentos de Gênesis 1–11.
+  const segments = useMemo<Segment[]>(() => {
+    if (!data) return [];
+    const sourceEras = data.eras.filter((era) => era.id !== GENEALOGY_ERA_ID);
+    const grouped = sourceEras.map((era) => ({
+      era,
+      eraIds: era.id === "origens" && data.eras.some((item) => item.id === GENEALOGY_ERA_ID)
+        ? ["origens", GENEALOGY_ERA_ID] : [era.id],
+    }));
+    const count = grouped.length || 1;
+    return grouped.map(({ era, eraIds }, index) => ({
+      id: era.id,
+      title: era.id === "origens" && eraIds.includes(GENEALOGY_ERA_ID) ? "Mundo primevo e genealogias" : era.title,
+      period: era.id === "origens" && eraIds.includes(GENEALOGY_ERA_ID) ? "Gênesis 1–11" : era.period,
+      description: era.description,
+      eraIds,
+      index,
+      left: index / count * 100,
+      width: 100 / count,
+    }));
+  }, [data]);
+
+  const eraById = useMemo(() => new Map((data?.eras ?? []).map((era) => [era.id, era])), [data]);
+  const segmentByEraId = useMemo(() => {
+    const map = new Map<string, Segment>();
+    segments.forEach((segment) => segment.eraIds.forEach((id) => map.set(id, segment)));
+    return map;
+  }, [segments]);
+
+  const scaleByEra = useMemo(() => {
+    const map = new Map<string, { min: number; max: number; mode: string }>();
+    if (!data) return map;
+    for (const era of data.eras) {
+      const axis = era.axis_mode ?? "year";
+      const items = [
+        ...(data.spans ?? []).filter((item) => item.era_id === era.id),
+        ...(data.events ?? []).filter((item) => item.era_id === era.id),
+      ];
+      const values = items.flatMap((item) => {
+        const range = itemRange(item, axis);
+        return [range.start, range.end, range.point].filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+      });
+      map.set(era.id, { min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 1, mode: axis });
+    }
+    return map;
+  }, [data]);
+
+  const positionOf = (item: TimelineItem, isEvent = false) => {
+    const segment = segmentByEraId.get(item.era_id);
+    const scale = scaleByEra.get(item.era_id);
+    if (!segment || !scale) return { left: 0, width: 0, center: 0 };
+    const range = itemRange(item, scale.mode);
+    const from = isEvent ? range.point : range.start;
+    const to = isEvent ? range.point : range.end;
+    if (typeof from !== "number" || typeof to !== "number") return { left: segment.left, width: 0, center: segment.left };
+    const span = Math.max(1, scale.max - scale.min);
+    const localLeft = Math.max(0, Math.min(1, (from - scale.min) / span));
+    const localRight = Math.max(localLeft, Math.min(1, (to - scale.min) / span));
+    const left = segment.left + localLeft * segment.width;
+    const width = Math.max(0.12, (localRight - localLeft) * segment.width);
+    return { left, width, center: left + width / 2 };
+  };
+
+  const allSpans = data?.spans ?? [];
+  const allEvents = data?.events ?? [];
+  const sortedEvents = useMemo(() => [...allEvents].sort((a, b) => {
+    const pa = positionOf(a, true).center;
+    const pb = positionOf(b, true).center;
+    return pa - pb;
+  }), [data, segments, scaleByEra]);
+  const selectedEraForCursor = segments.length ? Math.min(segments.length - 1, Math.floor(cursor / 1000)) : 0;
+  const activeSegment = segments[selectedEraForCursor];
+  const localCursor = Math.max(0, Math.min(1, (cursor - selectedEraForCursor * 1000) / 1000));
+  const activeEraIds = activeSegment?.eraIds ?? [];
+  const cursorScales = activeEraIds.map((id) => ({ id, scale: scaleByEra.get(id) })).filter((item) => item.scale);
+  const cursorActiveSpans = allSpans.filter((item) => {
+    if (!activeEraIds.includes(item.era_id)) return false;
+    const scale = scaleByEra.get(item.era_id);
+    if (!scale) return false;
+    const value = scale.min + localCursor * Math.max(1, scale.max - scale.min);
+    const range = itemRange(item, scale.mode);
+    return typeof range.start === "number" && typeof range.end === "number" && range.start <= value && range.end >= value;
+  });
+  const cursorActiveEvents = allEvents.filter((item) => {
+    if (!activeEraIds.includes(item.era_id)) return false;
+    const scale = scaleByEra.get(item.era_id);
+    if (!scale) return false;
+    const value = scale.min + localCursor * Math.max(1, scale.max - scale.min);
+    const range = itemRange(item, scale.mode);
+    return typeof range.point === "number" && Math.abs(range.point - value) < Math.max(1, (scale.max - scale.min) / 100);
+  });
+  const cursorGroups = [
+    { label: "Reis de Israel — Reino do Norte", items: cursorActiveSpans.filter((item) => item.category === "rulers" && item.kingdom === "north") },
+    { label: "Reis de Judá — Reino do Sul", items: cursorActiveSpans.filter((item) => item.category === "rulers" && item.kingdom === "south") },
+    { label: "Reis — Monarquia unida", items: cursorActiveSpans.filter((item) => item.category === "rulers" && item.kingdom === "united") },
+    ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ label, items: cursorActiveSpans.filter((item) => item.category === "prophets" && item.ministry_region === region) })),
+    { label: "Impérios e períodos", items: cursorActiveSpans.filter((item) => item.category === "empires") },
+    { label: "Personagens e lideranças", items: cursorActiveSpans.filter((item) => item.category === "other" || item.category === "leaders") },
+    { label: "Acontecimentos", items: cursorActiveEvents },
+  ].filter((group) => group.items.length > 0);
 
   const lanes = [
-    { id: "empire", label: "Impérios e períodos", color: "empire", items: spans.filter((item) => item.category === "empires") },
-    { id: "united", label: "Monarquia unida", color: "united", items: spans.filter((item) => item.category === "rulers" && item.kingdom === "united") },
-    { id: "north", label: "Reis — Reino do Norte", color: "north", items: spans.filter((item) => item.category === "rulers" && item.kingdom === "north") },
-    { id: "south", label: "Reis — Reino do Sul", color: "south", items: spans.filter((item) => item.category === "rulers" && item.kingdom === "south") },
-    ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ id: `prophets-${region}`, label, color: `prophet-${region}`, items: spans.filter((item) => item.category === "prophets" && item.ministry_region === region) })),
-    { id: "prophets-other", label: "Profetas — região não classificada", color: "prophet-unclassified", items: spans.filter((item) => item.category === "prophets" && !Object.keys(PROPHET_REGIONS).includes(item.ministry_region ?? "")) },
-    { id: "antediluvian", label: "Gerações anteriores ao dilúvio", color: "other", items: spans.filter((item) => item.genealogical_group === "antediluvian") },
-    { id: "postdiluvian", label: "Gerações posteriores ao dilúvio", color: "other", items: spans.filter((item) => item.genealogical_group === "postdiluvian") },
-    { id: "other", label: "Outras figuras e lideranças", color: "other", items: spans.filter((item) => (item.category === "other" || item.category === "leaders") && !item.genealogical_group) },
-  ].filter((lane) => lane.items.length > 0 && (lane.id.startsWith("prophets") ? filters.prophets : lane.id === "empire" ? filters.empires : ["north", "south", "united"].includes(lane.id) ? filters.rulers : filters.other));
+    { id: "empires", label: "Impérios e períodos", color: "empire", items: allSpans.filter((item) => item.category === "empires"), filter: "empires" as const },
+    { id: "united", label: "Monarquia unida", color: "united", items: allSpans.filter((item) => item.category === "rulers" && item.kingdom === "united"), filter: "rulers" as const },
+    { id: "north", label: "Reis — Reino do Norte", color: "north", items: allSpans.filter((item) => item.category === "rulers" && item.kingdom === "north"), filter: "rulers" as const },
+    { id: "south", label: "Reis — Reino do Sul", color: "south", items: allSpans.filter((item) => item.category === "rulers" && item.kingdom === "south"), filter: "rulers" as const },
+    ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ id: `prophets-${region}`, label, color: `prophet-${region}`, items: allSpans.filter((item) => item.category === "prophets" && item.ministry_region === region), filter: "prophets" as const })),
+    { id: "prophets-other", label: "Profetas — região não classificada", color: "prophet-unclassified", items: allSpans.filter((item) => item.category === "prophets" && !Object.keys(PROPHET_REGIONS).includes(item.ministry_region ?? "")), filter: "prophets" as const },
+    { id: "antediluvian", label: "Gerações anteriores ao dilúvio", color: "other", items: allSpans.filter((item) => item.genealogical_group === "antediluvian"), filter: "other" as const },
+    { id: "postdiluvian", label: "Gerações posteriores ao dilúvio", color: "other", items: allSpans.filter((item) => item.genealogical_group === "postdiluvian"), filter: "other" as const },
+    { id: "other", label: "Outras figuras e lideranças", color: "other", items: allSpans.filter((item) => (item.category === "other" || item.category === "leaders") && !item.genealogical_group), filter: "other" as const },
+  ].filter((lane) => lane.items.length > 0 && filters[lane.filter]);
 
-  function itemPosition(item: TimelineItem) {
-    const start = axisMode === "sequence" ? item.sequence_start : item.start_year;
-    const end = axisMode === "sequence" ? item.sequence_end : item.end_year;
-    const point = axisMode === "sequence" ? item.sequence_order : item.year;
-    const from = typeof start === "number" ? start : typeof point === "number" ? point : min;
-    const to = typeof end === "number" ? end : from;
-    return { left: ((from - min) / range) * 100, width: Math.max(0.7, ((to - from) / range) * 100) };
+  const allAxisSegments = segments.map((segment) => {
+    const ids = segment.eraIds;
+    const labels = ids.map((id) => eraById.get(id)).filter(Boolean).map((era) => era!.axis_mode === "relative_year" ? "Anos relativos" : era!.axis_mode === "sequence" ? "Sequência narrativa" : "Anos históricos");
+    return { ...segment, labels: [...new Set(labels)] };
+  });
+
+  function selectEraItem(item: TimelineItem) {
+    setSelected(item);
   }
 
   return (
@@ -95,7 +206,7 @@ export function TimelineExplorer() {
       <section className="timeline-public-hero">
         <div className="eyebrow">CRONOLOGIA COMPARTILHADA</div>
         <h1>Linha do tempo bíblica e história da Igreja</h1>
-        <p>Explore a sequência das narrativas bíblicas, os períodos históricos, os reis, os profetas e personagens que viveram na mesma época. As datas aproximadas e as hipóteses são identificadas como tais.</p>
+        <p>Uma única linha contínua atravessa todos os períodos. As faixas mostram acontecimentos, governantes, profetas, impérios e gerações. Como os primeiros relatos não possuem uma datação absoluta consensual, cada bloco conserva sua escala própria, sem transformar sequência narrativa ou anos relativos em datas históricas.</p>
       </section>
 
       {loading && <p className="loading">Carregando cronologia histórica…</p>}
@@ -103,64 +214,53 @@ export function TimelineExplorer() {
       {data && <>
         <section className="panel timeline-public-panel">
           <div className="timeline-public-controls">
-            <label className="timeline-era-select"><span>Período histórico</span><select value={eraId} onChange={(event) => { setEraId(event.target.value); setSelected(null); setCursor(null); }}>
-              <option value="">Todos os períodos — visão geral</option>
-              {data.eras.map((item) => <option key={item.id} value={item.id}>{item.title} — {item.period}</option>)}
-            </select></label>
             <div className="timeline-view-switch" role="group" aria-label="Modo de visualização">
               <button type="button" className={mode === "compact" ? "is-active" : ""} onClick={() => setMode("compact")}>Resumida</button>
               <button type="button" className={mode === "detailed" ? "is-active" : ""} onClick={() => setMode("detailed")}>Completa</button>
               <button type="button" className={mode === "graphical" ? "is-active" : ""} onClick={() => setMode("graphical")}>Gráfica</button>
             </div>
+            <div className="timeline-global-scale-note">Escala contínua por blocos cronológicos: cada bloco preserva a escala interna adequada às suas fontes.</div>
           </div>
-          {!eraId && <div className="timeline-public-overview"><div><h3>Uma visão de toda a cronologia</h3><p>Escolha um período para explorar seus acontecimentos, personagens e sobreposições históricas. A navegação mantém a mesma base cronológica usada dentro dos estudos.</p></div><div className="timeline-public-era-grid">{data.eras.map((item) => { const eventCount = (data.events ?? []).filter((entry) => entry.era_id === item.id).length; const figureCount = (data.spans ?? []).filter((entry) => entry.era_id === item.id).length; return <button type="button" className="timeline-public-era-card" key={item.id} onClick={() => { setEraId(item.id); setSelected(null); setCursor(null); }}><span>{item.period}</span><strong>{item.title}</strong><small>{eventCount} acontecimentos · {figureCount} personagens e períodos</small><p>{item.description}</p><b>Explorar período →</b></button>; })}</div></div>}
-          {era && <div className="timeline-current-study"><strong>{era.title}</strong><p>{era.period}</p><small>{era.description}</small></div>}
 
-          {eraId && mode === "compact" && <div className="timeline-public-list">
-            {filters.events && sortedEvents.map((item) => <button type="button" className="timeline-public-event" key={item.id} onClick={() => setSelected(item)}>
-              <span>{item.date_label || (typeof item.year === "number" ? displayYear(item.year, axisMode) : "Sem data absoluta")}</span><strong>{item.title}</strong><small>{item.description}</small>
-            </button>)}
-            {sortedEvents.length === 0 && <p className="timeline-no-spans">Não há acontecimentos cadastrados para este período.</p>}
+          {mode === "compact" && <div className="timeline-unified-compact-scroll"><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
+            <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
+            <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><strong>{item.title}</strong></span></button>; })}</div>
+          </div></div>}
+
+          {mode === "detailed" && <div className="timeline-unified-detailed">
+            {segments.map((segment) => <section key={segment.id} className="timeline-unified-period">
+              <header><span>{String(segment.index + 1).padStart(2, "0")}</span><div><h3>{segment.title}</h3><small>{segment.period}</small><p>{segment.description}</p></div></header>
+              {segment.eraIds.flatMap((id) => allEvents.filter((item) => item.era_id === id)).map((item) => <article key={item.id} className="timeline-unified-detail-event"><small>{item.date_label}</small><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}<p><strong>Referências:</strong> {(item.references ?? []).join(" · ")}</p></article>)}
+            </section>)}
           </div>}
 
-          {eraId && mode === "detailed" && <div className="timeline-public-detailed">
-            <div className="timeline-public-column"><h3>Acontecimentos</h3>{sortedEvents.filter(() => filters.events).map((item) => <button type="button" key={item.id} onClick={() => setSelected(item)}><small>{item.date_label || displayYear(item.year ?? 0, axisMode)}</small><strong>{item.title}</strong><span>{item.description}</span></button>)}</div>
-            <div className="timeline-public-column"><h3>Personagens e períodos</h3>{spans.filter((item) => item.category === "rulers" ? filters.rulers : item.category === "prophets" ? filters.prophets : item.category === "empires" ? filters.empires : filters.other).map((item) => <button type="button" key={item.id} onClick={() => setSelected(item)}><small>{item.date_label}</small><strong>{item.name}</strong><span>{item.role || item.note}</span></button>)}</div>
-          </div>}
-
-          {eraId && mode === "graphical" && <>
+          {mode === "graphical" && <>
             <div className="timeline-public-filters">
               {([["events", "Acontecimentos"], ["rulers", "Reis e governantes"], ["prophets", "Profetas"], ["empires", "Impérios"], ["other", "Outras figuras"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}
             </div>
-            <div className="timeline-cursor-control"><label htmlFor="public-timeline-slider">{axisMode === "sequence" ? "Percorrer a sequência narrativa" : axisMode === "relative_year" ? "Percorrer os anos relativos" : "Percorrer o tempo"} <strong>{displayYear(current, axisMode)}</strong></label><input id="public-timeline-slider" type="range" min={min} max={max} step={axisMode === "sequence" ? 5 : 1} value={current} onChange={(event) => setCursor(Number(event.target.value))} /></div>
-            <div className="timeline-cursor-summary" aria-live="polite">
-              <div className="timeline-cursor-summary-title"><strong>{displayYear(current, axisMode)}</strong><span>{axisMode === "relative_year" ? "Quem estava vivo segundo este cálculo?" : axisMode === "sequence" ? "Quem aparece nesta etapa?" : "Quem estava atuando neste período?"}</span></div>
-              {currentSpans.length === 0 && currentEvents.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : <>
-                {[
-                  { label: "Reis de Israel — Reino do Norte", items: currentSpans.filter((item) => item.category === "rulers" && item.kingdom === "north") },
-                  { label: "Reis de Judá — Reino do Sul", items: currentSpans.filter((item) => item.category === "rulers" && item.kingdom === "south") },
-                  { label: "Reis — Monarquia unida", items: currentSpans.filter((item) => item.category === "rulers" && item.kingdom === "united") },
-                  ...Object.entries(PROPHET_REGIONS).map(([region, label]) => ({ label, items: currentSpans.filter((item) => item.category === "prophets" && item.ministry_region === region) })),
-                  { label: "Profetas — região não classificada", items: currentSpans.filter((item) => item.category === "prophets" && !Object.keys(PROPHET_REGIONS).includes(item.ministry_region ?? "")) },
-                  { label: "Impérios e períodos", items: currentSpans.filter((item) => item.category === "empires") },
-                  { label: "Personagens e lideranças", items: currentSpans.filter((item) => item.category === "other" || item.category === "leaders") },
-                ].filter((group) => group.items.length > 0).map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name).join(", ")}</p>)}
-                {currentEvents.length > 0 && <p><strong>Acontecimentos:</strong> {currentEvents.map((item) => item.title).join(", ")}</p>}
-              </>}
+            <div className="timeline-global-cursor">
+              <label htmlFor="public-timeline-slider">Percorrer toda a cronologia <strong>{activeSegment?.title ?? ""}</strong></label>
+              <input id="public-timeline-slider" type="range" min={0} max={Math.max(1, segments.length * 1000 - 1)} step={1} value={cursor} onChange={(event) => setCursor(Number(event.target.value))}/>
+              <div className="timeline-global-cursor-position"><span>Início da cronologia</span><span>{activeSegment?.period ?? ""}</span><span>Atualidade</span></div>
             </div>
-            <div className="timeline-public-graph-scroll"><div className="timeline-public-graph" style={{ minWidth: axisMode === "sequence" ? 760 : 900 }}>
-              <div className="timeline-public-axis"><span>{displayYear(min, axisMode)}</span><span>{displayYear(min + range * .25, axisMode)}</span><span>{displayYear(min + range * .5, axisMode)}</span><span>{displayYear(min + range * .75, axisMode)}</span><span>{displayYear(max, axisMode)}</span></div>
-              <div className="timeline-graphical-cursor" style={{ left: `${((current - min) / range) * 100}%` }} />
-              {lanes.map((lane) => <div className="timeline-public-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-public-track">{lane.items.map((item) => { const pos = itemPosition(item); return <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${pos.left}%`, width: `${pos.width}%` }} onClick={() => setSelected(item)}>{item.name}</button>; })}</div></div>)}
-              {filters.events && <div className="timeline-public-lane"><strong>Acontecimentos</strong><div className="timeline-public-track timeline-public-event-track">{graphEvents.map((item) => { const pos = itemPosition(item); return <button type="button" key={item.id} title={item.title} className="timeline-public-event-dot" style={{ left: `${pos.left}%` }} onClick={() => setSelected(item)}>{item.title}</button>; })}</div></div>}
+            <div className="timeline-cursor-summary" aria-live="polite">
+              <div className="timeline-cursor-summary-title"><strong>{activeSegment?.title ?? "Cronologia"}</strong><span>Quem aparece neste ponto da linha?</span></div>
+              {cursorGroups.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : cursorGroups.map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name ?? item.title).join(", ")}</p>)}
+              {activeEraIds.includes(GENEALOGY_ERA_ID) && <small>Na camada genealógica, a posição usa anos relativos calculados a partir do texto massorético de Gênesis 5 e 11; não são datas a.C.</small>}
+            </div>
+            <div className="timeline-unified-graph-scroll"><div className="timeline-unified-graph" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
+              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small></div>)}</div>
+              <div className="timeline-unified-cursor-line" style={{ left: `${cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>
+              {lanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track">{lane.items.map((item) => { const pos = positionOf(item); return <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${pos.left}%`, width: `${pos.width}%` }} onClick={() => selectEraItem(item)}>{item.name}</button>; })}</div></div>)}
+              {filters.events && <div className="timeline-unified-lane"><strong>Acontecimentos</strong><div className="timeline-unified-track timeline-unified-events">{allEvents.filter((item) => { const era = eraById.get(item.era_id); const axis = era?.axis_mode ?? "year"; const range = itemRange(item, axis); return typeof range.point === "number"; }).map((item, index) => { const pos = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event-marker level-${index % 3}`} style={{ left: `${pos.center}%` }} onClick={() => selectEraItem(item)} title={item.title}>{item.title}</button>; })}</div></div>}
             </div></div>
           </>}
 
-          {selected && <aside className="timeline-public-detail"><button type="button" onClick={() => setSelected(null)} aria-label="Fechar detalhe">×</button><small>{selected.date_label || (selected.year != null ? displayYear(selected.year, axisMode) : era?.title)}</small><h3>{selected.name || selected.title}</h3>{selected.role && <p>{selected.role}</p>}{selected.description && <p>{selected.description}</p>}{selected.note && <p>{selected.note}</p>}{selected.dating_explanation && <p>{selected.dating_explanation}</p>}{selected.chronology_basis && <p>{selected.chronology_basis}</p>}{selected.chronology_steps?.length ? <div className="timeline-public-steps"><strong>Etapas e durações textuais</strong>{selected.chronology_steps.map((step, index) => <p key={index}><b>{step.label}</b>{step.duration ? ` — ${step.duration}` : ""}{step.basis ? ` (${step.basis})` : ""}{step.note ? ` ${step.note}` : ""}</p>)}</div> : null}{selected.historical_figures?.length ? <div className="timeline-public-steps"><strong>Personagens relacionados</strong>{selected.historical_figures.map((figure, index) => <p key={index}><b>{figure.name}</b>{figure.role ? ` — ${figure.role}` : ""}{figure.references ? ` · ${figure.references}` : ""}</p>)}</div> : null}{selected.lifespan_years != null && <p><strong>Idade ao morrer:</strong> {selected.lifespan_years} anos.</p>}{selected.end_kind === "translation" && <p>O texto descreve uma transladação, não uma morte registrada.</p>}{selected.references?.length ? <p><strong>Referências:</strong> {selected.references.join("; ")}</p> : null}{selected.sources?.length ? <p><strong>Fontes:</strong> {selected.sources.join("; ")}</p> : null}</aside>}
+          {selected && <aside className="timeline-public-detail"><button type="button" onClick={() => setSelected(null)} aria-label="Fechar detalhe">×</button><small>{selected.date_label || eraById.get(selected.era_id)?.title}</small><h3>{selected.name || selected.title}</h3>{selected.role && <p>{selected.role}</p>}{selected.description && <p>{selected.description}</p>}{selected.note && <p>{selected.note}</p>}{selected.historical_context_note && <p>{selected.historical_context_note}</p>}{selected.dating_explanation && <p>{selected.dating_explanation}</p>}{selected.chronology_basis && <p>{selected.chronology_basis}</p>}{selected.lifespan_years != null && <p><strong>Duração de vida:</strong> {selected.lifespan_years} anos.</p>}{selected.end_kind === "translation" && <p>O texto descreve uma transladação, não uma morte registrada.</p>}{selected.historical_figures?.length ? <div className="timeline-public-steps"><strong>Personagens relacionados</strong>{selected.historical_figures.map((figure, index) => <p key={index}><b>{figure.name}</b>{figure.role ? ` — ${figure.role}` : ""}{figure.references ? ` · ${figure.references}` : ""}</p>)}</div> : null}{selected.chronology_steps?.length ? <div className="timeline-public-steps"><strong>Etapas e durações textuais</strong>{selected.chronology_steps.map((step, index) => <p key={index}><b>{step.label}</b>{step.duration ? ` — ${step.duration}` : ""}{step.basis ? ` (${step.basis})` : ""}{step.note ? ` ${step.note}` : ""}</p>)}</div> : null}{selected.references?.length ? <p><strong>Referências:</strong> {selected.references.join("; ")}</p> : null}{selected.sources?.length ? <p><strong>Fontes:</strong> {selected.sources.join("; ")}</p> : null}</aside>}
         </section>
         {data.dating_note && <p className="source-note">{data.dating_note}</p>}
       </>}
-      <footer><span>✦ Bíblia em Profundidade</span><span>A cronologia distingue dados textuais, reconstruções e hipóteses históricas.</span></footer>
+      <footer><span>✦ Bíblia em Profundidade</span><span>Os blocos mantêm escalas internas próprias; a posição geral indica sequência, não equivalência de duração entre períodos.</span></footer>
     </section>
   );
 }
