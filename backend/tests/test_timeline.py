@@ -292,6 +292,37 @@ def test_timeline_expands_exodus_and_wilderness_events_without_absolute_years():
             assert event["sequence_order"] is not None
 
 
+def test_timeline_documents_the_specific_thiele_coregencies_without_extra_ruler_entries():
+    timeline = get_global_timeline()
+    spans = {item["id"]: item for item in timeline["spans"]}
+    note = timeline["dating_note"]
+    assert "c. 793–782 a.C." in spans["jehoash-israel"]["note"]
+    assert "c. 793–782 a.C." in spans["jeroboam-ii"]["note"]
+    assert "c. 792–767 a.C." in spans["amaziah"]["note"]
+    assert "c. 792–767 a.C." in spans["uzziah"]["note"]
+    assert "não descrevem diretamente todos esses intervalos como corregências" in note
+    assert "outras cronologias acadêmicas" in note
+
+
+def test_timeline_expands_exodus_and_joshua_events_in_narrative_order():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "moses-return-egypt", "plagues-passover", "red-sea-crossing",
+        "wilderness-provision", "sinai-covenant", "golden-calf",
+        "tabernacle", "spies-kadesh", "balaam-moab", "moses-death",
+        "jericho-crossing", "jericho-fall", "joshua-southern-campaign",
+        "joshua-northern-campaign", "tribal-allotments", "joshua-covenant-renewal",
+    }
+    assert expected <= set(events)
+    assert events["moses-death"]["sequence_order"] < events["joshua-entry-canaan"]["sequence_order"]
+    assert events["joshua-entry-canaan"]["sequence_order"] < events["jericho-crossing"]["sequence_order"]
+    assert events["jericho-crossing"]["sequence_order"] < events["joshua-covenant-renewal"]["sequence_order"]
+    for event_id in expected:
+        assert events[event_id]["year"] is None
+        assert events[event_id]["sequence_order"] is not None
+
+
 def test_king_chronology_discloses_thiele_framework_and_overlapping_reigns():
     note = get_global_timeline()["dating_note"]
     assert "Edwin R. Thiele" in note
