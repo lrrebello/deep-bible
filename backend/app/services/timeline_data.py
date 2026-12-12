@@ -895,8 +895,9 @@ TIMELINE_SPANS: list[dict[str, Any]] = [
   {
     "id": "huldah",
     "era_id": "reinos",
-    "category": "other",
+    "category": "prophets",
     "kingdom": "south",
+    "ministry_region": "south",
     "name": "Hulda",
     "role": "Profetisa consultada durante as reformas de Josias.",
     "start_year": -640,
