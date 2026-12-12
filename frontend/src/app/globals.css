@@ -1672,3 +1672,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 .study-timeline-unified-graph .timeline-unified-event-marker.is-current{border-color:#238f7d;background:rgba(35,143,125,.16);font-weight:800}
 .study-timeline-unified-graph .timeline-unified-event-marker.is-selected{outline:2px solid var(--gold);outline-offset:1px}
+
+
+/* O navegador deve usar controles nativos claros por padrão, independentemente do tema do SO. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
