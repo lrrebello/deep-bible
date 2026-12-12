@@ -92,10 +92,10 @@ export default function LibraryPage() {
           <h1>Estudos publicados</h1>
           <p>Estudos já revisados pela equipe editorial. Abra qualquer um sem precisar escolher o texto. A aprovação editorial indica qualidade e cuidado, não que uma interpretação seja verdade absoluta.</p>
         </div>
-        <Link className="primary-action library-new" href="/">+ Novo estudo</Link>
+        {loggedIn ? <Link className="primary-action library-new" href="/">+ Novo estudo</Link> : <Link className="primary-action library-new" href="/login">Entrar para gerar estudos</Link>}
       </section>
 
-      <LastStudyCard />
+      <div className="library-public-shortcuts"><LastStudyCard /><Link href="/linha-do-tempo">Explorar a linha do tempo completa →</Link></div>
 
       {loggedIn && (
         <div className="library-modes" role="tablist" aria-label="Tipo de lista">
