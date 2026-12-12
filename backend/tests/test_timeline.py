@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "2.1"
+    assert payload["version"] == "2.2"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "2.1"
+    assert timeline["version"] == "2.2"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -263,6 +263,43 @@ def test_kings_are_highlighted_by_their_specific_biblical_chapters():
     assert {"zechariah-israel", "shallum", "menahem", "pekahiah", "pekah"} <= second_ids
     assert "ahaziah-israel" in set(get_global_timeline("1 Reis 22")["highlighted_span_ids"])
     assert "ahaziah-judah" in set(get_global_timeline("2 Reis 8")["highlighted_span_ids"])
+
+
+def test_judah_last_kings_and_exile_are_split_into_distinct_historical_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    expected = {
+        "josiah-death-megiddo", "jehoahaz-deposed",
+        "carchemish-605", "judah-first-babylonian-subjugation",
+        "jerusalem-597", "judah-exile-prophets",
+        "jerusalem-586", "gedaliah-assassination", "jehoiachin-released",
+    }
+    assert expected <= set(events)
+    assert "Megido" in events["josiah-death-megiddo"]["title"]
+    assert "Neco II" in events["jehoahaz-deposed"]["description"]
+    assert "605/604 a.C." in events["judah-first-babylonian-subjugation"]["date_label"]
+    assert "não devem ser confundidas" in events["judah-first-babylonian-subjugation"]["historical_context_note"]
+    assert events["jerusalem-597"]["ranges"] == [["2 Reis", 24, 24], ["Ezequiel", 1, 1]]
+    assert events["jerusalem-586"]["ranges"] == [
+        ["2 Reis", 25, 25], ["2 Crônicas", 36, 36],
+        ["Lamentações", 1, 5], ["Jeremias", 39, 39], ["Jeremias", 52, 52],
+    ]
+    assert "582/581 a.C." in events["gedaliah-assassination"]["historical_context_note"]
+    assert "não significa que Judá já tivesse recuperado sua independência" in events["jehoiachin-released"]["historical_context_note"]
+
+
+def test_judah_exile_markers_do_not_duplicate_the_specific_597_and_586_events():
+    timeline = get_global_timeline()
+    events = {event["id"]: event for event in timeline["events"]}
+    overview = events["judah-exile-prophets"]
+    assert overview["year"] == -593
+    assert ["2 Reis", 24, 25] not in overview["ranges"]
+    assert ["2 Crônicas", 36, 36] not in overview["ranges"]
+    assert ["Ezequiel", 1, 1] in overview["ranges"]
+    ids = [event["id"] for event in timeline["events"] if event["era_id"] == "reinos"]
+    orders = [event["order"] for event in timeline["events"] if event["era_id"] == "reinos"]
+    assert len(ids) == len(set(ids))
+    assert len(orders) == len(set(orders))
 
 
 def test_assyrian_pressure_and_babylonian_transition_are_separate_timeline_events():
