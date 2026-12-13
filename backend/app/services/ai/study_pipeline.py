@@ -217,15 +217,33 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
             "method_focus": plan.get("method_focus", []),
             "deemphasize": plan.get("deemphasize", [])
         }
-        raw = chat_completion(
-            base_url, api_key, model,
-            [{"role": "system", "content": UNIT_SYSTEM + "\n\n" + AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])}, {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
-            timeout=150, response_schema=UNIT_SCHEMA, max_completion_tokens=4500
-        )
-        analysis = _parse(raw, ", ".join(item["reference"] for item in group), UNIT_SCHEMA)
-        exegetical = analysis.get("exegetical_analysis") or {}
-        if not exegetical.get("central_question") or not exegetical.get("main_thesis") or not exegetical.get("development"):
-            raise RuntimeError(f"Uma etapa ({group[0]['reference']}) veio sem pergunta, tese ou desenvolvimento exegético essencial.")
+        messages = [
+            {"role": "system", "content": UNIT_SYSTEM + "\n\n" + AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])},
+            {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+        ]
+        analysis = None
+        last_validation_error = None
+        for attempt in range(2):
+            raw = chat_completion(
+                base_url, api_key, model, messages,
+                timeout=150, response_schema=UNIT_SCHEMA, max_completion_tokens=4500
+            )
+            try:
+                candidate = _parse(raw, ", ".join(item["reference"] for item in group), UNIT_SCHEMA)
+                exegetical = candidate.get("exegetical_analysis") or {}
+                if not exegetical.get("central_question") or not exegetical.get("main_thesis") or not exegetical.get("development"):
+                    raise RuntimeError("faltou pergunta central, tese ou desenvolvimento exegético.")
+                analysis = candidate
+                break
+            except RuntimeError as exc:
+                last_validation_error = exc
+                if attempt == 0:
+                    messages = messages + [
+                        {"role": "assistant", "content": raw},
+                        {"role": "user", "content": "Corrija somente a resposta anterior. O problema identificado foi: " + str(exc) + ". Retorne novamente o objeto JSON completo desta mesma unidade, preservando a análise e preenchendo os campos essenciais ausentes. Não avance para outro capítulo."},
+                    ]
+        if analysis is None:
+            raise RuntimeError(f"A análise de {group[0]['reference']} falhou mesmo após uma tentativa de correção: {last_validation_error}")
         analyses.append(analysis)
         summaries.append({
             "references": [item["reference"] for item in group],
@@ -285,7 +303,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "summary": (synthesis or {}).get("summary") or plan.get("summary") or plan.get("primary_focus") or "",
         "visual_purpose": "",
         "historical_interpretations": _merge(analyses, "historical_interpretations", 8),
-        "interpretive_context": (synthesis or {}).get("interpretive_context") or plan.get("interpretive_context") or {},
+        "interpretive_context": (synthesis or {}).get("interpretive_context") if any(str(v).strip() for v in ((synthesis or {}).get("interpretive_context") or {}).values()) else (plan.get("interpretive_context") or {}),
         "exegetical_analysis": (synthesis or {}).get("exegetical_analysis") or {
             "central_question": plan.get("central_question") or "",
             "main_thesis": plan.get("main_thesis") or "",
