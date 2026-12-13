@@ -476,6 +476,52 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
     }
 
 
+def _compact_editorial_input(ai_input: dict, stage: str) -> dict:
+    """Monta contexto mínimo por etapa para respeitar o limite TPM do provedor."""
+    base = {
+        "passage": ai_input.get("passage", ""),
+        "title": ai_input.get("title", ""),
+        "summary": ai_input.get("summary", "")[:520],
+        "central_question": ai_input.get("central_question", "")[:260],
+        "main_thesis": ai_input.get("main_thesis", "")[:520],
+    }
+    if stage == "theology":
+        base.update({
+            "biblical_text": ai_input.get("biblical_text", "")[:6500],
+            "development": ai_input.get("development", [])[:5],
+            "alternative_readings": ai_input.get("alternative_readings", [])[:3],
+            "interpretive_context": {k: str(v)[:260] for k, v in (ai_input.get("interpretive_context") or {}).items()},
+            "historical_context": ai_input.get("historical_context", [])[:3],
+            "cross_references": ai_input.get("cross_references", [])[:5],
+            "existing_theological_topics": [
+                {"topic": x.get("topic", "")} for x in ai_input.get("theological_topics", [])[:5] if isinstance(x, dict)
+            ],
+            "existing_authors_to_avoid": [
+                {"author": x.get("author", ""), "work": x.get("work", "")}
+                for x in ai_input.get("historical_interpretations", [])[:4] if isinstance(x, dict)
+            ],
+            "theological_scope": ai_input.get("theological_scope", {}),
+        })
+    elif stage == "visual_scenes":
+        base.update({
+            "biblical_text": ai_input.get("biblical_text", "")[:7000],
+            "development": ai_input.get("development", [])[:6],
+            "structure": ai_input.get("structure", [])[:6],
+            "interpretive_context": {k: str(v)[:220] for k, v in (ai_input.get("interpretive_context") or {}).items()},
+            "characters": ai_input.get("characters", [])[:8],
+            "geography": ai_input.get("geography", [])[:6],
+        })
+    else:
+        base.update({
+            "structure": ai_input.get("structure", [])[:6],
+            "development": ai_input.get("development", [])[:5],
+            "interpretive_context": {k: str(v)[:220] for k, v in (ai_input.get("interpretive_context") or {}).items()},
+            "characters": ai_input.get("characters", [])[:6],
+            "historical_context": ai_input.get("historical_context", [])[:4],
+        })
+    return base
+
+
 def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_tokens: int):
     providers=db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC,updated_at DESC")).mappings().all()
     if not providers:
@@ -703,6 +749,7 @@ def generate_study_theology(study_id: int, user=Depends(get_current_user), db: S
     selected_text=_load_editorial_bible_text(db,study_id)
     if selected_text:
         ai_input["biblical_text"]=selected_text
+    ai_input=_compact_editorial_input(ai_input,"theology")
     theology_system=THEOLOGY_SYSTEM + """
 PADRÃO MÍNIMO DE CONTEÚDO — NÃO DEVOLVA APENAS TÍTULOS:
 1. theological_topics: selecione no máximo 5 temas realmente centrais. Cada tema precisa ter pelo menos uma interpretação. Em cada interpretação, position identifica a perspectiva (por exemplo, leitura histórico-literária, tradição reformada, arminiana/wesleyana ou patrística, somente quando pertinente) e explanation desenvolve o argumento em 2 a 4 frases, com ligação explícita ao texto e suas referências. Não escreva apenas o nome do tema nem repita o título.
@@ -713,7 +760,7 @@ PADRÃO MÍNIMO DE CONTEÚDO — NÃO DEVOLVA APENAS TÍTULOS:
 Não use strings vazias para completar estruturas. Não crie itens cujo conteúdo não possa ser explicado. Priorize profundidade e precisão em vez de quantidade. Use o texto bíblico selecionado fornecido na entrada e não invente citações ou localizadores.
 """
     messages=[{"role":"system","content":theology_system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,3200)
+    parsed,provider=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,2400)
     topics=parsed.get("theological_topics") if isinstance(parsed.get("theological_topics"),list) else []
     topics=[item for item in topics if isinstance(item,dict) and str(item.get("topic") or "").strip()
             and isinstance(item.get("interpretations"),list)
@@ -764,7 +811,7 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
 @router.post("/studies/{study_id}/infographics/summary/generate")
 def generate_summary_infographic(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
-    ai_input=_editorial_ai_input(content,study["passage_label"])
+    ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":SUMMARY_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
     parsed,provider=_run_editorial_ai(db,messages,SUMMARY_INFOGRAPHIC_SCHEMA,1100)
     if not parsed.get("summary") or not parsed.get("structure"):
@@ -779,7 +826,7 @@ def generate_summary_infographic(study_id: int, user=Depends(get_current_user), 
 @router.post("/studies/{study_id}/infographics/illustrated/generate")
 def generate_illustrated_infographic(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
-    ai_input=_editorial_ai_input(content,study["passage_label"])
+    ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":ILLUSTRATED_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
     parsed,provider=_run_editorial_ai(db,messages,ILLUSTRATED_INFOGRAPHIC_SCHEMA,2400)
     if not parsed.get("summary") or not parsed.get("steps"):
@@ -800,6 +847,7 @@ def generate_study_visual_scenes(study_id: int, user=Depends(get_current_user), 
     selected_text=_load_editorial_bible_text(db,study_id)
     if selected_text:
         ai_input["biblical_text"]=selected_text
+    ai_input=_compact_editorial_input(ai_input,"visual_scenes")
     visual_system=VISUAL_SCENES_SYSTEM + """
 REGRAS DE QUALIDADE OBRIGATÓRIAS:
 - Use o texto bíblico selecionado e a análise exegética para escolher cenas concretas.
