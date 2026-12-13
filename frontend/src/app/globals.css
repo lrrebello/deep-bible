@@ -1979,3 +1979,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
     -webkit-print-color-adjust: exact !important;
   }
 }
+
+/* Impede que alturas percentuais herdadas da versão anterior encolham as linhas na impressão. */
+@media print {
+  .infographic-illustrated {
+    align-content: stretch !important;
+    align-items: stretch !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+  }
+  .infographic-illustrated > .illustrated-reference-top,
+  .infographic-illustrated > .illustrated-reference-middle,
+  .infographic-illustrated > .illustrated-ref-steps,
+  .infographic-illustrated > .illustrated-reference-bottom,
+  .infographic-illustrated > .illustrated-ref-footer {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+  }
+}
