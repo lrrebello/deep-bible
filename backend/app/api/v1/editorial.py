@@ -44,7 +44,7 @@ THEOLOGY_SCHEMA = {
 THEOLOGY_SYSTEM = """Você é pesquisador bíblico e historiador da interpretação. Analise o estudo fornecido e gere a área teológica completa, sem reescrever a exegese.
 Preencha o contexto interpretativo e histórico quando estiver ausente ou superficial; desenvolva temas teológicos realmente presentes no texto e divergências relevantes entre tradições cristãs, sem caricaturas.
 Em historical_interpretations, apresente sínteses atribuídas somente a autores e obras que você reconhece com segurança. Não invente citações, páginas, capítulos ou localizadores. verification_status deve ser needs_verification; deixe locator vazio quando não souber e explique em research_note o que a equipe precisa conferir. Não afirme que uma fonte foi consultada. Prefira poucos comentários pertinentes a uma lista artificial.
-Diferencie texto bíblico, inferência, tradição posterior e reconstrução histórica. Não transforme hipóteses em fatos. Se não houver interpretação histórica realmente pertinente, use array vazio.
+Diferencie texto bíblico, inferência, tradição posterior e reconstrução histórica. Não transforme hipóteses em fatos. Para traditions_and_evidence, use source_type somente entre biblical_text, ancient_literary, historical_record, archaeological, liturgical, oral_or_local_tradition e modern_scholarship; confidence somente well_attested, plausible, disputed ou unverified. Para historical_context.confidence use estabelecido, provável ou discutido. Evite repetir autores e obras já presentes na entrada. Se não houver interpretação histórica realmente pertinente, use array vazio.
 Retorne somente JSON válido conforme o esquema."""
 SUMMARY_INFOGRAPHIC_SCHEMA = {
     "type": "object",
@@ -421,6 +421,11 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
         "theological_topics":[item for item in (content.get("theological_topics") or [])[:6] if isinstance(item,dict)],
         "cross_references":[item for item in (content.get("cross_references") or [])[:8] if isinstance(item,dict)],
         "pastoral_reflections":[str(item)[:250] for item in (content.get("pastoral_reflections") or [])[:4]],
+        "traditions_and_evidence":[item for item in (content.get("traditions_and_evidence") or [])[:4] if isinstance(item,dict)],
+        "historical_interpretations":[item for item in (content.get("historical_interpretations") or [])[:4] if isinstance(item,dict)],
+        "original_language_notes":[item for item in (content.get("original_language_notes") or [])[:3] if isinstance(item,dict)],
+        "limitations":[str(item)[:250] for item in (content.get("limitations") or [])[:5]],
+        "theological_scope":(content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
         "audience_age_group":content.get("audience_age_group","adult"),
     }
 
