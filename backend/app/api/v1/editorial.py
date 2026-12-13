@@ -502,6 +502,28 @@ def _editorial_field_missing(value):
     return False
 
 
+def _editorial_schema_value_missing(value, schema):
+    kind=schema.get("type")
+    if kind=="string":
+        return not isinstance(value,str) or not value.strip()
+    if kind=="object":
+        if not isinstance(value,dict):
+            return True
+        return any(_editorial_schema_value_missing(value.get(key),schema.get("properties",{}).get(key,{}))
+                   for key in schema.get("required",[]))
+    if kind=="array":
+        if not isinstance(value,list) or not value:
+            return True
+        item_schema=schema.get("items",{})
+        if item_schema.get("type")=="object":
+            required=item_schema.get("required",[])
+            return any(not isinstance(item,dict) or any(
+                _editorial_schema_value_missing(item.get(key),item_schema.get("properties",{}).get(key,{}))
+                for key in required) for item in value)
+        return False
+    return value is None
+
+
 @router.post("/studies/{study_id}/complete-missing")
 def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
     """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
@@ -513,7 +535,7 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             continue
         current=content.get(key)
         if key=="interpretive_context" and isinstance(current,dict):
-            absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="exegetical_analysis" and isinstance(current,dict):
@@ -524,7 +546,7 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
             if absent:
                 missing.append((key,absent))
-        elif _editorial_field_missing(current):
+        elif _editorial_schema_value_missing(current,schema):
             missing.append((key,list(schema.get("properties",{})) if schema.get("type")=="object" else []))
     if not missing:
         return {"study_id":study_id,"completed_fields":[],"already_complete":True,"status":study["status"]}
@@ -558,12 +580,24 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
         if isinstance(target,dict) and isinstance(generated,dict):
             result=dict(target)
             for name,value in generated.items():
+                child_path=f"{path}.{name}" if path else name
                 if name not in result or _editorial_field_missing(result.get(name)):
                     if not _editorial_field_missing(value):
                         result[name]=value
-                        completed.append(f"{path}.{name}" if path else name)
+                        completed.append(child_path)
                 elif isinstance(result.get(name),dict) and isinstance(value,dict):
-                    result[name]=merge_missing(result[name],value,f"{path}.{name}" if path else name)
+                    result[name]=merge_missing(result[name],value,child_path)
+                elif isinstance(result.get(name),list) and isinstance(value,list):
+                    result[name]=merge_missing(result[name],value,child_path)
+            return result
+        if isinstance(target,list) and isinstance(generated,list):
+            if not target and generated:
+                completed.append(path)
+                return generated
+            result=list(target)
+            for index,item in enumerate(target):
+                if index<len(generated) and isinstance(item,(dict,list)) and isinstance(generated[index],type(item)):
+                    result[index]=merge_missing(item,generated[index],f"{path}[{index}]")
             return result
         if _editorial_field_missing(target) and not _editorial_field_missing(generated):
             completed.append(path)
