@@ -700,13 +700,52 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
 def generate_study_theology(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_editorial_ai_input(content,study["passage_label"])
-    messages=[{"role":"system","content":THEOLOGY_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,2600)
-    for key in ("theological_topics","historical_interpretations","traditions_and_evidence","historical_context"):
-        value=parsed.get(key)
-        if isinstance(value,list) and value:
-            content[key]=value
-    generated_context=parsed.get("interpretive_context")
+    selected_text=_load_editorial_bible_text(db,study_id)
+    if selected_text:
+        ai_input["biblical_text"]=selected_text
+    theology_system=THEOLOGY_SYSTEM + """
+PADRÃO MÍNIMO DE CONTEÚDO — NÃO DEVOLVA APENAS TÍTULOS:
+1. theological_topics: selecione no máximo 5 temas realmente centrais. Cada tema precisa ter pelo menos uma interpretação. Em cada interpretação, position identifica a perspectiva (por exemplo, leitura histórico-literária, tradição reformada, arminiana/wesleyana ou patrística, somente quando pertinente) e explanation desenvolve o argumento em 2 a 4 frases, com ligação explícita ao texto e suas referências. Não escreva apenas o nome do tema nem repita o título.
+2. historical_interpretations: inclua no máximo 3 autores/obras que tenham relação real com a passagem. Cada item precisa conter summary substantivo, connection_to_passage específica e research_note dizendo o que deve ser conferido. Se não puder apresentar uma síntese confiável, omita o autor; não devolva registros vazios.
+3. traditions_and_evidence: inclua somente tradições ou alegações históricas pertinentes. Cada item deve identificar a alegação, descrever seu conteúdo, informar o primeiro testemunho conhecido (ou declarar que não foi identificado), apresentar evidências e avaliar limites. Se não houver item responsável, retorne [].
+4. historical_context: cada item precisa ter título e explicação factual útil, não apenas uma categoria.
+5. interpretive_context: preencha os nove campos com conteúdo específico desta passagem. Não use frases genéricas como "o texto ensina sobre Jesus".
+Não use strings vazias para completar estruturas. Não crie itens cujo conteúdo não possa ser explicado. Priorize profundidade e precisão em vez de quantidade. Use o texto bíblico selecionado fornecido na entrada e não invente citações ou localizadores.
+"""
+    messages=[{"role":"system","content":theology_system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,3200)
+    topics=parsed.get("theological_topics") if isinstance(parsed.get("theological_topics"),list) else []
+    topics=[item for item in topics if isinstance(item,dict) and str(item.get("topic") or "").strip()
+            and isinstance(item.get("interpretations"),list)
+            and any(isinstance(position,dict) and len(str(position.get("explanation") or "").strip())>=90
+                    and str(position.get("position") or "").strip() for position in item["interpretations"])]
+    history=parsed.get("historical_interpretations") if isinstance(parsed.get("historical_interpretations"),list) else []
+    history=[item for item in history if isinstance(item,dict) and str(item.get("author") or "").strip()
+             and str(item.get("work") or "").strip() and len(str(item.get("summary") or "").strip())>=100
+             and len(str(item.get("connection_to_passage") or "").strip())>=70
+             and str(item.get("research_note") or "").strip()]
+    traditions=parsed.get("traditions_and_evidence") if isinstance(parsed.get("traditions_and_evidence"),list) else []
+    traditions=[item for item in traditions if isinstance(item,dict)
+                and str(item.get("tradition_or_claim") or "").strip()
+                and len(str(item.get("description") or "").strip())>=60
+                and str(item.get("earliest_attestation") or "").strip()
+                and len(str(item.get("evidence") or "").strip())>=50
+                and len(str(item.get("assessment") or "").strip())>=50]
+    historical=parsed.get("historical_context") if isinstance(parsed.get("historical_context"),list) else []
+    historical=[item for item in historical if isinstance(item,dict)
+                and str(item.get("title") or "").strip() and len(str(item.get("content") or "").strip())>=70]
+    context=parsed.get("interpretive_context") if isinstance(parsed.get("interpretive_context"),dict) else {}
+    if not topics:
+        raise HTTPException(502,"A IA retornou títulos teológicos sem explicações desenvolvidas. Nenhuma alteração foi salva; tente gerar novamente.")
+    if parsed.get("historical_interpretations") and not history:
+        raise HTTPException(502,"A IA listou autores, mas não apresentou sínteses e relações com a passagem. Nenhuma alteração foi salva; tente novamente.")
+    if parsed.get("traditions_and_evidence") and not traditions:
+        raise HTTPException(502,"A IA retornou categorias de tradição sem alegações e evidências descritas. Nenhuma alteração foi salva; tente novamente.")
+    content["theological_topics"]=topics
+    content["historical_interpretations"]=history
+    content["traditions_and_evidence"]=traditions
+    content["historical_context"]=historical
+    generated_context=context
     if isinstance(generated_context,dict):
         existing=content.get("interpretive_context") if isinstance(content.get("interpretive_context"),dict) else {}
         merged_context=dict(existing)
@@ -714,8 +753,6 @@ def generate_study_theology(study_id: int, user=Depends(get_current_user), db: S
             value=generated_context.get(key)
             if str(value or "").strip():
                 merged_context[key]=str(value).strip()
-            else:
-                merged_context.setdefault(key,"")
         content["interpretive_context"]=merged_context
     content["visualizations"]=build_visualizations(content)
     revision_id,version=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
