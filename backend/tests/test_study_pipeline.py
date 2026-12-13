@@ -1,4 +1,4 @@
-from app.services.ai.study_pipeline import _group_units, _merge, split_text_into_units
+from app.services.ai.study_pipeline import UNIT_SCHEMA, _group_units, _merge, _normalize_value, split_text_into_units
 
 
 def test_split_text_into_chapter_units():
@@ -29,3 +29,35 @@ def test_merge_removes_exact_duplicate_items_without_losing_order():
     second = {"title": "Outro detalhe", "content": "Uma observação distinta."}
     merged = _merge([{"text_observations": [first, second]}, {"text_observations": [first]}], "text_observations")
     assert merged == [first, second]
+
+
+
+def test_normalizer_fills_missing_near_context_lists():
+    normalized = _normalize_value({"near_context": {"later_developments": []}}, UNIT_SCHEMA)
+    near = normalized["near_context"]
+    assert near["preceding_events"] == []
+    assert near["later_developments"] == []
+    assert near["character_trajectories"] == []
+    assert near["narrative_echoes"] == []
+
+
+def test_normalizer_converts_unknown_historical_confidence_to_cautious_value():
+    normalized = _normalize_value({
+        "historical_context": [{
+            "title": "Contexto",
+            "content": "Descrição",
+            "confidence": "established",
+        }]
+    }, UNIT_SCHEMA)
+    assert normalized["historical_context"][0]["confidence"] == "discutido"
+
+
+def test_normalizer_preserves_valid_enum_values():
+    normalized = _normalize_value({
+        "historical_context": [{
+            "title": "Contexto",
+            "content": "Descrição",
+            "confidence": "provável",
+        }]
+    }, UNIT_SCHEMA)
+    assert normalized["historical_context"][0]["confidence"] == "provável"
