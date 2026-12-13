@@ -65,3 +65,26 @@ def test_prompt_requires_a_final_coherence_review():
     assert "REVISÃO DE COERÊNCIA ANTES DA RESPOSTA" in SYSTEM_PROMPT
     assert "cada interpretação importante está ligada a uma observação" in SYSTEM_PROMPT
     assert "aplicações decorrem do sentido original" in SYSTEM_PROMPT
+
+
+def test_near_context_is_required_and_distinguishes_text_from_inference():
+    required = set(STUDY_RESPONSE_SCHEMA["required"])
+    assert "near_context" in required
+    section = STUDY_RESPONSE_SCHEMA["properties"]["near_context"]
+    assert set(section["required"]) == {
+        "preceding_events", "later_developments", "character_trajectories", "narrative_echoes"
+    }
+    trajectory = section["properties"]["character_trajectories"]["items"]
+    assert "textual_emotional_evidence" in trajectory["required"]
+    assert "cautious_inference" in trajectory["required"]
+    assert "CONTEXTO PRÓXIMO, TRAJETÓRIA E CONEXÕES NARRATIVAS" in SYSTEM_PROMPT
+    assert "Não invente episódios, falas, datas ou sentimentos" in SYSTEM_PROMPT
+
+
+def test_context_fetcher_uses_selected_translation_and_limits_context_window():
+    import inspect
+    from app.api.v1.studies import _load_narrative_context
+    source = inspect.getsource(_load_narrative_context)
+    assert "range(max(1, start_chapter - 3), start_chapter)" in source
+    assert "remaining_chars = 12000" in source
+    assert "payload.version_code" in source
