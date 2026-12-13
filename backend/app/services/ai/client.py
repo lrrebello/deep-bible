@@ -41,6 +41,34 @@ STUDY_RESPONSE_SCHEMA = {
             "required": ["literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits"],
             "additionalProperties": False
         },
+        "exegetical_analysis": {
+            "type": "object",
+            "properties": {
+                "central_question": {"type": "string"},
+                "main_thesis": {"type": "string"},
+                "development": {"type": "array", "items": {
+                    "type": "object",
+                    "properties": {
+                        "reference": {"type": "string"}, "observation": {"type": "string"},
+                        "reasoning": {"type": "string"}, "interpretation": {"type": "string"},
+                        "limits": {"type": "string"}
+                    },
+                    "required": ["reference", "observation", "reasoning", "interpretation", "limits"],
+                    "additionalProperties": False
+                }},
+                "alternative_readings": {"type": "array", "items": {
+                    "type": "object",
+                    "properties": {
+                        "reading": {"type": "string"}, "arguments": {"type": "string"},
+                        "assessment": {"type": "string"}
+                    },
+                    "required": ["reading", "arguments", "assessment"],
+                    "additionalProperties": False
+                }}
+            },
+            "required": ["central_question", "main_thesis", "development", "alternative_readings"],
+            "additionalProperties": False
+        },
         "traditions_and_evidence": {
             "type": "array", "items": {
                 "type": "object", "properties": {
@@ -75,7 +103,7 @@ STUDY_RESPONSE_SCHEMA = {
             },
         },
         "original_language_notes": {
-            "type": "array", "maxItems": 5,
+            "type": "array",
             "items": {
                 "type": "object",
                 "properties": {
@@ -237,7 +265,7 @@ STUDY_RESPONSE_SCHEMA = {
     },
     "required": [
         "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "interpretive_context", "traditions_and_evidence", "visual_scenes",
-        "original_language_notes", "text_observations", "historical_context", "structure", "characters",
+        "original_language_notes", "exegetical_analysis", "text_observations", "historical_context", "structure", "characters",
         "theological_topics", "cross_references", "pastoral_reflections",
         "limitations", "sources_to_verify", "geography", "geography_map",
     ],
