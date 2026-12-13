@@ -541,7 +541,7 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             if absent:
                 missing.append((key,absent))
         elif key=="exegetical_analysis" and isinstance(current,dict):
-            absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="near_context" and isinstance(current,dict):
