@@ -2053,3 +2053,72 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
     justify-self: stretch !important;
   }
 }
+
+
+/* Exportação do estudo completo: documento A4 multipágina com cronologia gráfica contextual. */
+@media print {
+  @page { size: A4 portrait; margin: 14mm 13mm 16mm; }
+  html, body {
+    width: auto !important; height: auto !important; min-width: 0 !important;
+    margin: 0 !important; padding: 0 !important; overflow: visible !important;
+    background: #fff !important; color: #24231f !important;
+    print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
+  }
+  body * { visibility: hidden !important; }
+  .study-pdf-export, .study-pdf-export * { visibility: visible !important; }
+  .study-pdf-export {
+    position: absolute !important; inset: 0 auto auto 0 !important;
+    display: block !important; width: 100% !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important; overflow: visible !important;
+    background: #fff !important; color: #24231f !important;
+  }
+  .study-pdf-export .study-heading-actions,
+  .study-pdf-export .tabbar,
+  .study-pdf-export .mobile-nav-hint,
+  .study-pdf-export .infographic-mode-switch,
+  .study-pdf-export .timeline-view-switch,
+  .study-pdf-export .timeline-graph-controls,
+  .study-pdf-export .study-timeline-filters,
+  .study-pdf-export .timeline-cursor-control,
+  .study-pdf-export .timeline-graphical-detail-heading button,
+  .study-pdf-export .timeline-open-full,
+  .study-pdf-export .flow-wrap .react-flow__panel,
+  .study-pdf-export .flow-wrap .react-flow__controls,
+  .study-pdf-export .flow-wrap .react-flow__minimap {
+    display: none !important;
+  }
+  .study-pdf-export .panel,
+  .study-pdf-export .context-card,
+  .study-pdf-export .commentary-card,
+  .study-pdf-export .historical-commentary-card,
+  .study-pdf-export .published-map-card,
+  .study-pdf-export .original-language-card {
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+  }
+  .study-pdf-export .flow-wrap { height: 150mm !important; min-height: 150mm !important; }
+  .study-pdf-export .global-history-timeline { break-before: page !important; }
+  .study-pdf-export .timeline-graphical { break-inside: auto !important; }
+  .study-pdf-export .timeline-unified-graph-scroll,
+  .study-pdf-export .timeline-unified-graph,
+  .study-pdf-export .published-historical-map,
+  .study-pdf-export .dynamic-study-map,
+  .study-pdf-export .historical-atlas,
+  .study-pdf-export .historical-journey-map {
+    width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    overflow: visible !important;
+  }
+  .study-pdf-export .timeline-unified-graph { transform: none !important; }
+  .study-pdf-export .timeline-unified-lane { break-inside: avoid !important; }
+  .study-pdf-export .timeline-public-bar,
+  .study-pdf-export .timeline-unified-event-marker { print-color-adjust: exact !important; }
+  .study-pdf-export .infographic-options { break-before: page !important; }
+  .study-pdf-export .infographic-illustrated-wrap { width: 100% !important; overflow: visible !important; }
+  .study-pdf-export .infographic-illustrated {
+    width: 100% !important; min-width: 0 !important; height: auto !important;
+    aspect-ratio: 1.5 / 1 !important; transform: none !important;
+  }
+  .study-pdf-export a { color: inherit !important; text-decoration: none !important; }
+  .study-pdf-export img, .study-pdf-export svg { max-width: 100% !important; }
+}
