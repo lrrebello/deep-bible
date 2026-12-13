@@ -88,3 +88,34 @@ def test_context_fetcher_uses_selected_translation_and_limits_context_window():
     assert "range(max(1, start_chapter - 3), start_chapter)" in source
     assert "remaining_chars = 12000" in source
     assert "payload.version_code" in source
+
+
+def test_parser_rejects_studies_without_contextual_exegesis():
+    import pytest
+    from app.api.v1.studies import _parse_json_response
+
+    with pytest.raises(RuntimeError, match="seções obrigatórias"):
+        _parse_json_response('{"title":"Teste","summary":"Resumo"}')
+
+
+def test_parser_rejects_an_empty_exegetical_argument():
+    import json
+    import pytest
+    from app.api.v1.studies import _parse_json_response
+
+    payload = {
+        "title": "Teste",
+        "summary": "Resumo",
+        "interpretive_context": {},
+        "exegetical_analysis": {
+            "central_question": "Pergunta",
+            "main_thesis": "Tese",
+            "development": [],
+        },
+        "near_context": {
+            "preceding_events": [], "later_developments": [],
+            "character_trajectories": [], "narrative_echoes": [],
+        },
+    }
+    with pytest.raises(RuntimeError, match="análise exegética veio incompleta"):
+        _parse_json_response(json.dumps(payload))
