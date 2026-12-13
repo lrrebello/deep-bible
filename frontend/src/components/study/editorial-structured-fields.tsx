@@ -22,7 +22,7 @@ function ObjectList({ title, items, fields, onChange, disabled }: {
             : <input value={Array.isArray(item?.[field.key])?item[field.key].join(", "):item?.[field.key]||""} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>}
         </div>)}
       </article>)}
-      <button type="button" disabled={disabled} onClick={()=>onChange([...items,Object.fromEntries(fields.map(f=>[f.key,f.list?[]:""]))])}>Adicionar item</button>
+      <button type="button" disabled={disabled} onClick={()=>{const blank:AnyRecord={};fields.forEach(field=>{blank[field.key]=field.list?[]:"";});onChange([...items,blank]);}}>Adicionar item</button>
       {!items.length&&<p className="admin-empty">Nenhum item cadastrado.</p>}
     </div>
   </details>;
