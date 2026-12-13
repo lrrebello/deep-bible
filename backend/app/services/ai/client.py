@@ -1,4 +1,6 @@
 import json
+import re
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -280,7 +282,7 @@ def _response_format_for(base_url: str, model: str, schema: dict | None = None):
     return None
 
 
-def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict], timeout: int = 120, response_schema: dict | None = None) -> str:
+def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict], timeout: int = 120, response_schema: dict | None = None, max_completion_tokens: int | None = None) -> str:
     url = base_url.rstrip("/")
     if not url.endswith("/chat/completions"):
         url += "/chat/completions"
@@ -293,10 +295,12 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
     # GPT-OSS 120B supports up to 65,536 completion tokens on Groq.
     # The previous default was too small for the full structured Bible study.
     if "api.groq.com" in base_url.lower() and model.strip().lower() == "openai/gpt-oss-120b":
-        payload_data["max_completion_tokens"] = 65536
+        payload_data["max_completion_tokens"] = max_completion_tokens or 65536
         # Reduce reasoning-token consumption so more of the budget remains
         # available for the requested JSON document.
         payload_data["reasoning_effort"] = "low"
+    elif max_completion_tokens:
+        payload_data["max_tokens"] = max_completion_tokens
 
     response_format = _response_format_for(base_url, model, response_schema)
     if response_format:
@@ -309,14 +313,33 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
         "Accept": "application/json",
         "User-Agent": "Biblia-em-Profundidade/1.0",
     }, method="POST")
-    try:
-        with urlopen(request, timeout=timeout) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1200]
-        raise RuntimeError(f"O provedor de IA respondeu com HTTP {exc.code}: {detail}") from exc
-    except (URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Não foi possível conectar ao provedor de IA: {exc}") from exc
+    data = None
+    for attempt in range(4):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            break
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1200]
+            try:
+                error_data = json.loads(detail).get("error", {})
+            except (json.JSONDecodeError, AttributeError):
+                error_data = {}
+            message = str(error_data.get("message") or detail)
+            is_tpm_limit = error_data.get("code") == "rate_limit_exceeded" and "tokens per minute" in message.lower()
+            requested = re.search(r"Requested\\s+(\\d+)", message)
+            limit = re.search(r"Limit\\s+(\\d+)", message)
+            request_fits = bool(requested and limit and int(requested.group(1)) <= int(limit.group(1)))
+            retry_match = re.search(r"try again in\\s+([0-9.]+)s", message, re.IGNORECASE)
+            if is_tpm_limit and request_fits and attempt < 3:
+                wait_seconds = float(retry_match.group(1)) if retry_match else 5.0
+                time.sleep(min(max(wait_seconds + 1.0, 2.0), 30.0))
+                continue
+            raise RuntimeError(f"O provedor de IA respondeu com HTTP {exc.code}: {detail}") from exc
+        except (URLError, TimeoutError) as exc:
+            raise RuntimeError(f"Não foi possível conectar ao provedor de IA: {exc}") from exc
+    if data is None:
+        raise RuntimeError("O provedor de IA não concluiu a solicitação após as tentativas de espera.")
 
     try:
         choice = data["choices"][0]
