@@ -103,8 +103,19 @@ def build_messages(passage_label: str, version_name: str, bible_text: str, audie
         "narrative_context_excerpts": context_passages or [],
         "structural_study_plan": study_plan or {},
     }
+    plan_guidance = ""
+    if study_plan:
+        plan_guidance = (
+            "\n\nPLANO E HIERARQUIA DESTA SELEÇÃO\n"
+            "Use o plano estrutural como orientação editorial, não como conclusão infalível. "
+            "Preserve a unidade central; trate unidades secundárias na proporção de sua função; "
+            "não permita que um episódio breve desloque o tema principal. Adapte método e seções "
+            "ao gênero e à extensão. Se o plano contrariar evidência clara do texto, corrija-o "
+            "e explique os limites.\n"
+            + json.dumps(study_plan, ensure_ascii=False)
+        )
     return [
-        {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + age_guidance},
+        {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + age_guidance + plan_guidance},
         {"role": "user", "content": json.dumps(user_content, ensure_ascii=False)},
     ]
 
