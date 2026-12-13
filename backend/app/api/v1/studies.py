@@ -50,6 +50,19 @@ def _parse_json_response(content: str) -> dict:
         raise RuntimeError("A IA não retornou JSON válido. Tente novamente ou escolha outro modelo.") from exc
     if not isinstance(data, dict) or not data.get("title") or not data.get("summary"):
         raise RuntimeError("A resposta da IA não contém os campos essenciais do estudo.")
+    required_sections = ("interpretive_context", "exegetical_analysis", "near_context")
+    missing_sections = [name for name in required_sections if not isinstance(data.get(name), dict)]
+    if missing_sections:
+        raise RuntimeError(
+            "A IA não entregou as seções obrigatórias de contextualização e exegese: "
+            + ", ".join(missing_sections)
+        )
+    analysis = data["exegetical_analysis"]
+    if not analysis.get("central_question") or not analysis.get("main_thesis") or not analysis.get("development"):
+        raise RuntimeError("A análise exegética veio incompleta; a geração será tentada em outro provedor.")
+    for name in ("preceding_events", "later_developments", "character_trajectories", "narrative_echoes"):
+        if not isinstance(data["near_context"].get(name), list):
+            raise RuntimeError(f"A seção de contexto narrativo não contém uma lista válida em {name}.")
     return data
 
 
