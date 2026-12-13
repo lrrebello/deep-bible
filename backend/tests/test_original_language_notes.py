@@ -148,3 +148,44 @@ def test_traditions_array_is_always_required_even_when_empty():
     assert 'A chave "traditions_and_evidence" DEVE aparecer sempre no JSON principal.' in SYSTEM_PROMPT
     assert '"traditions_and_evidence": []' in SYSTEM_PROMPT
     assert "Nunca omita a chave" in SYSTEM_PROMPT
+
+
+
+def test_structural_planner_has_a_small_strict_schema_and_adapts_by_genre():
+    from app.services.ai.study_planner import STUDY_PLAN_SCHEMA, build_study_plan_messages, parse_study_plan
+
+    required = set(STUDY_PLAN_SCHEMA["required"])
+    assert required == {
+        "selection_scope", "dominant_genres", "primary_focus", "central_question",
+        "units", "method_focus", "deemphasize",
+    }
+    messages = build_study_plan_messages(
+        "João 18–21",
+        [{"reference": "João 18–21", "book_id": 43, "chapter_start": 18, "chapter_end": 21}],
+        "Texto bíblico",
+    )
+    assert "NÃO escreva o estudo" in messages[0]["content"]
+    assert "restauração de Pedro" in messages[0]["content"]
+    import json
+    plan = parse_study_plan(json.dumps({
+        "selection_scope": "multi_chapter",
+        "dominant_genres": ["narrativa"],
+        "primary_focus": "Prisão, morte e ressurreição de Jesus",
+        "central_question": "Como João apresenta a paixão e a vitória de Jesus?",
+        "units": [
+            {"reference": "João 18–20", "title": "Paixão e ressurreição", "role": "central"},
+            {"reference": "João 21:15–17", "title": "Restauração de Pedro", "role": "secondary"},
+        ],
+        "method_focus": ["progressão narrativa", "ecos literários"],
+        "deemphasize": ["Não transformar Pedro no tema principal da seleção"],
+    }))
+    assert plan["units"][1]["role"] == "secondary"
+
+
+def test_full_study_prompt_receives_structural_plan():
+    from app.services.ai.study_prompt import build_messages
+
+    plan = {"primary_focus": "Prisão, morte e ressurreição de Jesus", "units": []}
+    messages = build_messages("João 18–21", "NAA", "Texto bíblico", "adult", [], plan)
+    assert "structural_study_plan" in messages[1]["content"]
+    assert "Prisão, morte e ressurreição de Jesus" in messages[1]["content"]
