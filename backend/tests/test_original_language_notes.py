@@ -20,7 +20,7 @@ def test_original_language_notes_are_a_compact_structured_study_section():
     ]
 
 
-def test_original_language_guidance_limits_output_and_requires_caution():
+def test_original_language_guidance_uses_relevance_filter_and_requires_caution():
     assert "Não há quantidade mínima ou máxima" in SYSTEM_PROMPT
     assert "qual aspecto do sentido ou da interpretação fica concretamente mais claro" in SYSTEM_PROMPT
     assert "Não deduza doutrina apenas da raiz" in SYSTEM_PROMPT
