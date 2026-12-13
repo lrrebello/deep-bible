@@ -265,7 +265,7 @@ STUDY_RESPONSE_SCHEMA = {
 }
 
 
-def _response_format_for(base_url: str, model: str):
+def _response_format_for(base_url: str, model: str, schema: dict | None = None):
     host = base_url.lower()
     model_id = model.strip().lower()
     if "api.groq.com" in host and model_id == "openai/gpt-oss-120b":
@@ -274,13 +274,13 @@ def _response_format_for(base_url: str, model: str):
             "json_schema": {
                 "name": "biblical_study",
                 "strict": True,
-                "schema": STUDY_RESPONSE_SCHEMA,
+                "schema": schema or STUDY_RESPONSE_SCHEMA,
             },
         }
     return None
 
 
-def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict], timeout: int = 120) -> str:
+def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict], timeout: int = 120, response_schema: dict | None = None) -> str:
     url = base_url.rstrip("/")
     if not url.endswith("/chat/completions"):
         url += "/chat/completions"
@@ -298,7 +298,7 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
         # available for the requested JSON document.
         payload_data["reasoning_effort"] = "low"
 
-    response_format = _response_format_for(base_url, model)
+    response_format = _response_format_for(base_url, model, response_schema)
     if response_format:
         payload_data["response_format"] = response_format
 
