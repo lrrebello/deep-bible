@@ -1,0 +1,90 @@
+"use client";
+
+type AnyRecord = Record<string, any>;
+type Field = { key: string; label: string; rows?: number; list?: boolean };
+
+function ObjectList({ title, items, fields, onChange, disabled }: {
+  title: string; items: AnyRecord[]; fields: Field[];
+  onChange: (next: AnyRecord[]) => void; disabled?: boolean;
+}) {
+  const update = (index:number,key:string,value:any) => {
+    const next=[...items]; next[index]={...(next[index]||{}),[key]:value}; onChange(next);
+  };
+  return <details className="editorial-section-editor">
+    <summary>{title} · {items.length}</summary>
+    <div className="editorial-form-list">
+      {items.map((item,index)=><article className="editorial-form-card" key={index}>
+        <div className="admin-panel-head"><strong>{title} {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div>
+        {fields.map(field=><div className="bible-field" key={field.key}>
+          <label>{field.label}</label>
+          {(field.rows||0)>1
+            ? <textarea rows={field.rows} value={Array.isArray(item?.[field.key])?item[field.key].join(", "):item?.[field.key]||""} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>
+            : <input value={Array.isArray(item?.[field.key])?item[field.key].join(", "):item?.[field.key]||""} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>}
+        </div>)}
+      </article>)}
+      <button type="button" disabled={disabled} onClick={()=>onChange([...items,Object.fromEntries(fields.map(f=>[f.key,f.list?[]:""]))])}>Adicionar item</button>
+      {!items.length&&<p className="admin-empty">Nenhum item cadastrado.</p>}
+    </div>
+  </details>;
+}
+
+function StringList({title,items,onChange,disabled}:{title:string;items:string[];onChange:(next:string[])=>void;disabled?:boolean}) {
+ return <details className="editorial-section-editor"><summary>{title} · {items.length}</summary><div className="editorial-form-list">
+  {items.map((item,index)=><div className="bible-field" key={index}><label>{title} {index+1}</label><div className="editorial-inline-edit"><textarea rows={2} value={item||""} onChange={e=>{const next=[...items];next[index]=e.target.value;onChange(next);}}/><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div></div>)}
+  <button type="button" disabled={disabled} onClick={()=>onChange([...items,""])}>Adicionar item</button>
+ </div></details>;
+}
+
+export function EditorialStructuredFields({content,onChange,disabled=false}:{content:AnyRecord;onChange:(next:AnyRecord)=>void;disabled?:boolean}) {
+ const set=(key:string,value:any)=>onChange({...content,[key]:value});
+ const setNested=(root:string,key:string,value:any)=>set(root,{...(content[root]||{}),[key]:value});
+ const contexts=[
+  ["literary_context","Contexto literário"],["book_context","Contexto do livro"],["speaker_and_audience","Autor, interlocutores e público original"],
+  ["historical_cultural_context","Contexto histórico e cultural"],["geographical_context","Contexto geográfico"],["biblical_canonical_context","Contexto bíblico e canônico"],
+  ["theological_context","Contexto teológico"],["original_meaning","Sentido original"],["interpretive_limits","Limites da interpretação"]
+ ];
+ const exe=content.exegetical_analysis||{};
+ const near=content.near_context||{};
+ const nearGroups=[
+  ["preceding_events","Acontecimentos anteriores",[["reference","Referência"],["event","Acontecimento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
+  ["later_developments","Desdobramentos posteriores",[["reference","Referência"],["development","Desdobramento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
+  ["character_trajectories","Trajetórias dos personagens",[["character","Personagem"],["prior_history","Histórico anterior"],["relation_to_passage","Relação com a passagem"],["textual_emotional_evidence","Evidências textuais e emocionais"],["cautious_inference","Inferência cautelosa"]]],
+  ["narrative_echoes","Ecos narrativos",[["earlier_reference","Referência anterior"],["current_reference","Referência atual"],["shared_detail","Detalhe compartilhado"],["interpretive_significance","Relevância interpretativa"],["evidence_level","Nível de evidência"]]]
+ ] as [string,string,string[][]][];
+ return <section className="editorial-production-section editorial-structured-editor">
+  <div className="admin-panel-head"><div><h3>Edição estruturada do conteúdo</h3><p>Edite os campos diretamente. As alterações ficam no rascunho até salvar a versão.</p></div></div>
+  <details className="editorial-section-editor" open><summary>Contextualização interpretativa</summary><div className="editorial-form-list">
+   {contexts.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={3} value={content.interpretive_context?.[key]||""} onChange={e=>setNested("interpretive_context",key,e.target.value)}/></div>)}
+  </div></details>
+  <details className="editorial-section-editor" open><summary>Análise exegética</summary>
+   <div className="bible-field"><label>Pergunta exegética central</label><textarea rows={2} value={exe.central_question||""} onChange={e=>set("exegetical_analysis",{...exe,central_question:e.target.value})}/></div>
+   <div className="bible-field"><label>Tese principal do estudo</label><textarea rows={3} value={exe.main_thesis||""} onChange={e=>set("exegetical_analysis",{...exe,main_thesis:e.target.value})}/></div>
+   <ObjectList title="Desenvolvimento exegético" items={exe.development||[]} fields={[{key:"reference",label:"Referência"},{key:"observation",label:"Observação textual",rows:3},{key:"reasoning",label:"Raciocínio",rows:3},{key:"interpretation",label:"Interpretação",rows:3},{key:"limits",label:"Limites",rows:2}]} disabled={disabled} onChange={items=>set("exegetical_analysis",{...exe,development:items})}/>
+   <ObjectList title="Leituras alternativas" items={exe.alternative_readings||[]} fields={[{key:"reading",label:"Leitura"},{key:"arguments",label:"Argumentos",rows:3},{key:"assessment",label:"Avaliação",rows:3}]} disabled={disabled} onChange={items=>set("exegetical_analysis",{...exe,alternative_readings:items})}/>
+  </details>
+  <details className="editorial-section-editor"><summary>Contexto próximo e trajetórias</summary>
+   {nearGroups.map(([key,label,rawFields])=><ObjectList key={key} title={label} items={near[key]||[]} fields={rawFields.map(([field,fieldLabel])=>({key:field,label:fieldLabel,rows:field.includes("connection")||field.includes("history")||field.includes("significance")||field.includes("evidence")?3:1}))} disabled={disabled} onChange={items=>set("near_context",{...near,[key]:items})}/>)}
+  </details>
+  <ObjectList title="Notas de idiomas originais" items={content.original_language_notes||[]} disabled={disabled} fields={[
+   {key:"language",label:"Idioma"},{key:"kind",label:"Tipo"},{key:"original_text",label:"Texto original"},{key:"transliteration",label:"Transliteração"},
+   {key:"grammatical_form",label:"Forma gramatical"},{key:"contextual_meaning",label:"Sentido no contexto",rows:3},{key:"translation_note",label:"Nota de tradução",rows:2},
+   {key:"interpretive_significance",label:"Relevância interpretativa",rows:3},{key:"references",label:"Referências (separadas por vírgula)",list:true},{key:"confidence",label:"Grau de confiança"}
+  ]} onChange={items=>set("original_language_notes",items)}/>
+  <ObjectList title="Contexto histórico" items={content.historical_context||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"content",label:"Explicação",rows:3},{key:"confidence",label:"Grau de confiança"}]} onChange={items=>set("historical_context",items)}/>
+  <ObjectList title="Personagens" items={content.characters||[]} disabled={disabled} fields={[{key:"name",label:"Nome"},{key:"role",label:"Papel no texto"},{key:"notes",label:"Observações",rows:3}]} onChange={items=>set("characters",items)}/>
+  <ObjectList title="Referências cruzadas" items={content.cross_references||[]} disabled={disabled} fields={[{key:"reference",label:"Referência"},{key:"relationship",label:"Relação com a passagem",rows:2}]} onChange={items=>set("cross_references",items)}/>
+  <ObjectList title="Observações do texto" items={content.text_observations||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"content",label:"Observação",rows:3},{key:"references",label:"Referências (separadas por vírgula)",list:true}]} onChange={items=>set("text_observations",items)}/>
+  <ObjectList title="Temas teológicos" items={content.theological_topics||[]} disabled={disabled} fields={[{key:"topic",label:"Tema"},{key:"interpretations",label:"Interpretações (resumo em texto)",rows:4}]} onChange={items=>set("theological_topics",items.map(item=>({...item,interpretations:Array.isArray(item.interpretations)?item.interpretations:[]})))}/>
+  <ObjectList title="História da interpretação · comentários de teólogos" items={content.historical_interpretations||[]} disabled={disabled} fields={[
+   {key:"author",label:"Autor"},{key:"period",label:"Período"},{key:"tradition",label:"Tradição"},{key:"work",label:"Obra"},{key:"locator",label:"Localizador"},
+   {key:"summary",label:"Síntese",rows:3},{key:"connection_to_passage",label:"Relação com a passagem",rows:3},{key:"verification_status",label:"Situação da verificação"},{key:"research_note",label:"Nota de pesquisa",rows:2}
+  ]} onChange={items=>set("historical_interpretations",items)}/>
+  <ObjectList title="Cenas e briefings para imagens" items={content.visual_scenes||[]} disabled={disabled} fields={[
+   {key:"title",label:"Título"},{key:"reference",label:"Referência bíblica"},{key:"kind",label:"Tipo"},{key:"description",label:"Descrição da cena",rows:3},{key:"image_brief",label:"Texto-chave / briefing para geração da imagem",rows:5}
+  ]} onChange={items=>set("visual_scenes",items)}/>
+  <ObjectList title="Estrutura do texto" items={content.structure||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"reference",label:"Referência"},{key:"explanation",label:"Explicação",rows:3}]} onChange={items=>set("structure",items)}/>
+  <StringList title="Reflexões pastorais" items={content.pastoral_reflections||[]} disabled={disabled} onChange={items=>set("pastoral_reflections",items)}/>
+  <StringList title="Limitações e ressalvas" items={content.limitations||[]} disabled={disabled} onChange={items=>set("limitations",items)}/>
+  <StringList title="Fontes a verificar" items={content.sources_to_verify||[]} disabled={disabled} onChange={items=>set("sources_to_verify",items)}/>
+ </section>;
+}
