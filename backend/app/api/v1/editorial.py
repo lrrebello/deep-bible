@@ -758,12 +758,37 @@ def generate_illustrated_infographic(study_id: int, user=Depends(get_current_use
 def generate_study_visual_scenes(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_editorial_ai_input(content,study["passage_label"])
-    messages=[{"role":"system","content":VISUAL_SCENES_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,VISUAL_SCENES_SCHEMA,1600)
-    scenes=parsed.get("visual_scenes") if isinstance(parsed.get("visual_scenes"),list) else []
+    # A etapa visual precisa receber o texto bíblico selecionado, não apenas o resumo
+    # do estudo. Sem isso, o modelo tende a devolver títulos genéricos e briefings vazios.
+    selected_text=_load_editorial_bible_text(db,study_id)
+    if selected_text:
+        ai_input["biblical_text"]=selected_text
+    visual_system=VISUAL_SCENES_SYSTEM + """
+REGRAS DE QUALIDADE OBRIGATÓRIAS:
+- Use o texto bíblico selecionado e a análise exegética para escolher cenas concretas.
+- Cada title deve ser um título específico do acontecimento, nunca "Cena 1", "Cena bíblica" ou equivalente.
+- Cada description deve ter pelo menos 70 caracteres e explicar o que está acontecendo.
+- Cada image_brief deve ter pelo menos 180 caracteres e ser um briefing autossuficiente: personagens identificáveis pelo texto, ação, ambiente, composição, posição relativa, roupas e objetos somente quando sustentados pelo texto ou contexto histórico seguro.
+- Não repita o mesmo acontecimento em cenas diferentes. Escolha momentos visualmente distintos e importantes.
+- Se o estudo não fornecer base suficiente para 2 cenas, produza somente as cenas que puder fundamentar; nunca preencha campos com frases genéricas.
+"""
+    messages=[{"role":"system","content":visual_system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,VISUAL_SCENES_SCHEMA,2000)
+    raw_scenes=parsed.get("visual_scenes") if isinstance(parsed.get("visual_scenes"),list) else []
+    scenes=[]
+    for scene in raw_scenes[:5]:
+        if not isinstance(scene,dict):
+            continue
+        title=str(scene.get("title") or "").strip()
+        description=str(scene.get("description") or "").strip()
+        image_brief=str(scene.get("image_brief") or "").strip()
+        reference=str(scene.get("reference") or "").strip()
+        if (len(title)>=8 and title.casefold() not in {"cena 1","cena 2","cena 3","cena bíblica","cena biblica"}
+                and len(description)>=70 and len(image_brief)>=180 and reference):
+            scenes.append({**scene,"title":title,"description":description,"image_brief":image_brief,"reference":reference})
     if not scenes:
-        raise HTTPException(502,"A IA não identificou cenas visuais suficientemente fundamentadas.")
-    content["visual_scenes"]=scenes[:5]
+        raise HTTPException(502,"A IA não conseguiu preparar briefings visuais completos. Nenhuma cena foi salva. Tente novamente depois de conferir se o texto bíblico da passagem está disponível.")
+    content["visual_scenes"]=scenes
     content["visualizations"]=build_visualizations(content)
     revision_id,version=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"])
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes[:5]),"status":"draft"}
