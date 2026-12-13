@@ -127,3 +127,13 @@ def test_map_planning_is_excluded_from_initial_study_generation():
     assert "A primeira geração do estudo não deve planejar nem descrever mapas." in SYSTEM_PROMPT
     assert "Não produza geography_map" in SYSTEM_PROMPT
     assert "geography: inclua apenas lugares relevantes" in SYSTEM_PROMPT
+
+
+def test_study_request_does_not_duplicate_audience_guidance():
+    import inspect
+    from app.services.ai.study_prompt import build_messages
+
+    messages = build_messages("João 21:15–17", "NAA", "Texto bíblico", "adult", [])
+    assert "audience_guidance" not in messages[1]["content"]
+    assert "instruction" not in messages[1]["content"]
+    assert "PÚBLICO: adulto" in messages[0]["content"]
