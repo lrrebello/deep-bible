@@ -786,11 +786,17 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
         raise HTTPException(502,"A IA retornou títulos teológicos sem explicações desenvolvidas. Nenhuma alteração foi salva; tente gerar novamente.")
     if parsed.get("historical_interpretations") and not history:
         raise HTTPException(502,"A IA listou autores, mas não apresentou sínteses e relações com a passagem. Nenhuma alteração foi salva; tente novamente.")
-    if parsed.get("traditions_and_evidence") and not traditions:
-        raise HTTPException(502,"A IA retornou categorias de tradição sem alegações e evidências descritas. Nenhuma alteração foi salva; tente novamente.")
+    # Tradições e evidências são complementares: itens sem alegação, testemunho
+    # e avaliação substancial são descartados sem invalidar toda a análise teológica.
+    existing_traditions=content.get("traditions_and_evidence") if isinstance(content.get("traditions_and_evidence"),list) else []
+    existing_traditions=[item for item in existing_traditions if isinstance(item,dict)
+                         and str(item.get("tradition_or_claim") or "").strip()
+                         and len(str(item.get("description") or "").strip())>=60
+                         and len(str(item.get("evidence") or "").strip())>=50]
+    traditions_warning=bool(parsed.get("traditions_and_evidence")) and not traditions
     content["theological_topics"]=topics
     content["historical_interpretations"]=history
-    content["traditions_and_evidence"]=traditions
+    content["traditions_and_evidence"]=traditions if traditions else existing_traditions
     content["historical_context"]=historical
     generated_context=context
     if isinstance(generated_context,dict):
@@ -805,6 +811,7 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
     revision_id,version=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
             "generated_fields":{key:len(content.get(key,[])) if isinstance(content.get(key),list) else sum(bool(str(v).strip()) for v in (content.get(key) or {}).values()) for key in THEOLOGY_KEYS},
+            "warnings":["A IA não apresentou tradições históricas com evidências suficientes; essa seção foi mantida sem novos itens."] if traditions_warning else [],
             "status":"draft"}
 
 
