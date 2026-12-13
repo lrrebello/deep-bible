@@ -293,6 +293,28 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .editorial-theology-preview article small { display: block; margin-top: 8px; color: #8d806e; font-size: 10px; line-height: 1.5; }
 .editorial-infographic-preview { margin-top: 20px; overflow-x: auto; overflow-y: hidden; }
 .editorial-infographic-preview > h4 { margin: 0 0 12px; color: #685638; font: 600 16px "Playfair Display", Georgia, serif; }
+
+.editorial-completion-action { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:18px 0; padding:16px; border:1px solid #d9c9a9; border-radius:8px; background:#f7f1e5; }
+.editorial-completion-action strong { color:#4b4030; font-size:14px; }
+.editorial-completion-action p { margin:4px 0 0; color:#857967; font-size:11px; line-height:1.5; }
+.editorial-form-list { display:grid; gap:12px; margin-top:12px; }
+.editorial-form-card { min-width:0; padding:13px; border:1px solid #eee5d7; border-radius:6px; background:#fffdf9; }
+.editorial-form-card .admin-panel-head { margin-bottom:10px; }
+.editorial-form-card .admin-panel-head strong { color:#5b4b34; font-size:12px; }
+.editorial-form-card .bible-field { margin:10px 0; }
+.editorial-form-card .bible-field label { display:block; margin-bottom:5px; color:#76664e; font-size:11px; font-weight:700; }
+.editorial-form-card input,.editorial-form-card textarea,.editorial-structured-editor input,.editorial-structured-editor textarea { width:100%; min-width:0; box-sizing:border-box; }
+.editorial-structured-editor .editorial-section-editor textarea { min-height:72px; }
+.editorial-inline-edit { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; }
+.editorial-inline-edit textarea { min-height:64px; }
+.editorial-structured-editor > .editorial-section-editor { margin-top:12px; }
+.editorial-structured-editor .editorial-form-card .editorial-form-card { margin:10px 0; background:#faf7f0; }
+@media(max-width:700px) {
+ .editorial-completion-action { align-items:stretch; flex-direction:column; }
+ .editorial-completion-action button { width:100%; }
+ .editorial-inline-edit { grid-template-columns:1fr; }
+ .editorial-form-card { padding:10px; }
+}
 .editorial-section-editor { margin: 9px 0; padding: 12px 14px; border: 1px solid #e8dfd0; border-radius: 5px; background: #fff; }
 .editorial-section-editor summary { color: #695638; font-size: 12px; font-weight: 700; cursor: pointer; }
 .editorial-section-editor pre { max-height: 480px; overflow: auto; margin: 12px 0 0; padding: 12px; border-radius: 4px; background: #f7f3eb; color: #4e473c; font-size: 11px; line-height: 1.6; }
