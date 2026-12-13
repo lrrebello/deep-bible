@@ -33,3 +33,24 @@ def test_safe_map_plan_rejects_unknown_atlas_key_and_malformed_items():
     assert len(plan["route_stages"][0]["place"]) <= 120
     assert len(plan["visual_brief"]) == 800
     assert plan["alternative_routes"] == []
+
+
+def test_map_plan_is_built_afterward_from_study_geography():
+    from app.services.studies.visualizations import build_visualizations
+
+    study = {
+        "passage_label": "Mateus 8:5–13",
+        "title": "A cura do servo do centurião",
+        "geography": [{
+            "place_name": "Cafarnaum",
+            "modern_equivalent": "Kfar Nahum (Capernaum)",
+            "modern_region": "Margem noroeste do mar da Galileia, Israel",
+            "reference": "Mateus 8:5",
+            "note": "Local da narrativa.",
+            "confidence": "high",
+            "identification_basis": "archaeological_identification",
+            "geographic_role": "narrative_setting",
+        }],
+    }
+    result = build_visualizations(study)
+    assert any(point["id"] == "capernaum" for point in result["geography"]["points"])
