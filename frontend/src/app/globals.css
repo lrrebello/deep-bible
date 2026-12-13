@@ -291,7 +291,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .editorial-theology-preview article { padding: 13px 15px; border: 1px solid #eee5d7; border-radius: 5px; background: #fff; }
 .editorial-theology-preview article p { margin: 8px 0 0; color: #62594d; font-size: 12px; line-height: 1.65; }
 .editorial-theology-preview article small { display: block; margin-top: 8px; color: #8d806e; font-size: 10px; line-height: 1.5; }
-.editorial-infographic-preview { margin-top: 20px; overflow: hidden; }
+.editorial-infographic-preview { margin-top: 20px; overflow-x: auto; overflow-y: hidden; }
 .editorial-infographic-preview > h4 { margin: 0 0 12px; color: #685638; font: 600 16px "Playfair Display", Georgia, serif; }
 .editorial-section-editor { margin: 9px 0; padding: 12px 14px; border: 1px solid #e8dfd0; border-radius: 5px; background: #fff; }
 .editorial-section-editor summary { color: #695638; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -745,6 +745,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 }
 :root[data-theme="dark"] .admin-topbar { border-color:var(--line); }
 :root[data-theme="dark"] .admin-topbar a:not(.account-brand), :root[data-theme="dark"] .admin-topbar button,
+:root[data-theme="dark"] .editorial-production-section { background:#202a23; border-color:#465448; }
+:root[data-theme="dark"] .editorial-production-section > .admin-panel-head h3,
+:root[data-theme="dark"] .editorial-theology-preview h4,
+:root[data-theme="dark"] .editorial-infographic-preview > h4 { color:#ead9b9; }
+:root[data-theme="dark"] .editorial-theology-preview article,
+:root[data-theme="dark"] .editorial-section-editor { background:#1b241e; border-color:#465448; color:#eee9df; }
+:root[data-theme="dark"] .editorial-theology-preview article p,
+:root[data-theme="dark"] .editorial-section-editor summary { color:#d8cebd; }
+:root[data-theme="dark"] .editorial-section-editor pre { background:#121a15; color:#e7dfd1; }
 :root[data-theme="dark"] .admin-navigation .admin-nav-link { color:#d5c7ad; }
 :root[data-theme="dark"] .admin-navigation .admin-nav-link.active { background:#496653; color:#fff; }
 :root[data-theme="dark"] .account-form input, :root[data-theme="dark"] .admin-panel-head input,
