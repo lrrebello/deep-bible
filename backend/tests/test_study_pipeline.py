@@ -75,3 +75,26 @@ def test_planner_fills_missing_optional_fields_without_aborting():
 def test_planner_uses_default_question_when_model_omits_it():
     plan = parse_study_plan('{"title":"Estudo","summary":"Resumo","primary_focus":"Tema","main_thesis":"Tese"}')
     assert plan["central_question"]
+
+
+
+def test_normalizer_does_not_invent_missing_source_classification():
+    normalized = _normalize_value({
+        "traditions_and_evidence": [{
+            "tradition_or_claim": "Tradição local",
+            "description": "Uma tradição mencionada sem fonte classificada.",
+            "confidence": "unverified",
+        }]
+    }, UNIT_SCHEMA)
+    assert normalized["traditions_and_evidence"][0]["source_type"] == ""
+
+
+def test_normalizer_drops_original_language_note_without_identified_language():
+    normalized = _normalize_value({
+        "original_language_notes": [{
+            "kind": "lexical",
+            "original_text": "logos",
+            "contextual_meaning": "Palavra",
+        }]
+    }, UNIT_SCHEMA)
+    assert normalized["original_language_notes"] == []
