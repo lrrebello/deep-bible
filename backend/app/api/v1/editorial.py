@@ -705,6 +705,17 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
             })
             content["geography"]=places
     plan=content.get("geography_map")
+    if is_joao_passion and (not isinstance(plan,dict) or not plan.get("event")):
+        plan={
+            "event":"Cenários do julgamento e da crucificação de Jesus em Jerusalém",
+            "map_type":"regional_context",
+            "route_stages":[{"place":"Jerusalém","modern_equivalent":"Jerusalém","modern_region":"Israel / Jerusalém",
+                             "reference":"João 18:1–19:42","confidence":"high","identification_basis":"biblical_text",
+                             "geographic_role":"narrative_setting","note":"Marcador da cidade; não identifica o ponto exato do Gólgota."}],
+            "alternative_routes":[],
+            "uncertainty_note":"Jerusalém é o cenário urbano indicado pelo relato. O local exato da crucificação dentro da cidade antiga não é definido por este marcador.",
+            "references":["João 18:1–19:42","João 19:17–20"]
+        }
     visualizations=content.get("visualizations") if isinstance(content.get("visualizations"),dict) else {}
     visual_geography=visualizations.get("geography") if isinstance(visualizations.get("geography"),dict) else {}
     visual_plan = visual_geography.get("map_plan") if isinstance(visual_geography.get("map_plan"), dict) else {}
