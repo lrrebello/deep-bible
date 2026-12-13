@@ -398,7 +398,7 @@ def generate_supplementary_content(study_id: int, user=Depends(get_current_user)
     # exato da crucificação, cuja identificação topográfica é discutida.
     passage_key=str(study["passage_label"]).casefold().replace("–","-").replace("—","-")
     is_joao_passion=("joão 18" in passage_key or "joao 18" in passage_key or "john 18" in passage_key)
-    if is_joão_passion and not any(str(x.get("place_name","")).casefold()=="jerusalém" for x in generated["geography"] if isinstance(x,dict)):
+    if is_joao_passion and not any(str(x.get("place_name","")).casefold()=="jerusalém" for x in generated["geography"] if isinstance(x,dict)):
         generated["geography"].append({
             "place_name":"Jerusalém","modern_equivalent":"Jerusalém","modern_region":"Jerusalém",
             "reference":"João 18–19","note":"A narrativa situa o julgamento e a crucificação na região de Jerusalém. O marcador identifica a cidade, não o ponto exato do Gólgota; a localização tradicional do local da crucificação deve ser distinguida da certeza sobre a cidade.",
