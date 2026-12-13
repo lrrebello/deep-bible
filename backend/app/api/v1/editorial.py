@@ -368,7 +368,7 @@ def generate_supplementary_content(study_id: int, user=Depends(get_current_user)
         "structure":(content.get("structure") or [])[:8],
         "exegetical_analysis":content.get("exegetical_analysis") or {},
         "interpretive_context":content.get("interpretive_context") or {},
-        "theological_scope":content.get("study_plan",{}).get("theological_scope",{}),
+        "theological_scope":(content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
     }
     messages=[
         {"role":"system","content":SUPPLEMENTARY_SYSTEM},
@@ -407,6 +407,7 @@ def generate_supplementary_content(study_id: int, user=Depends(get_current_user)
 
     for key in SUPPLEMENTARY_KEYS:
         content[key]=generated[key]
+    content["visualizations"]=build_visualizations(content)
     content["visual_generation_deferred"]=True
     next_version=int(study["version_number"] or 0)+1
     revision_id=db.execute(text("""
