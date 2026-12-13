@@ -531,13 +531,17 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
     """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
     study,content=_get_editorial_study(study_id,user,db)
     properties=STUDY_RESPONSE_SCHEMA["properties"]
+    generation_meta=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
+    checked_empty=set(generation_meta.get("editorial_empty_fields_checked") or [])
     missing=[]
     for key,schema in properties.items():
         if key=="visualizations":
             continue
         current=content.get(key)
+        if key in checked_empty:
+            continue
         if key=="interpretive_context" and isinstance(current,dict):
-            absent=[name for name,child_schema in schema.get("properties",{}).items() if _editorial_schema_value_missing(current.get(name),child_schema)]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="exegetical_analysis" and isinstance(current,dict):
@@ -545,7 +549,7 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             if absent:
                 missing.append((key,absent))
         elif key=="near_context" and isinstance(current,dict):
-            absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif _editorial_schema_value_missing(current,schema):
@@ -576,8 +580,9 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             "Em visual_scenes, produza briefings específicos e fundamentados, não imagens. Em historical_interpretations, "
             "não invente obras nem localizadores e marque needs_verification. Retorne JSON válido conforme o esquema.")
     messages=[{"role":"system","content":system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,requested_schema,5200)
+    parsed,provider=_run_editorial_ai(db,messages,requested_schema,4000)
     completed=[]
+    newly_checked=[]
     def merge_missing(target,generated,path):
         if isinstance(target,dict) and isinstance(generated,dict):
             result=dict(target)
@@ -606,8 +611,30 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             return generated
         return target
     for key,_fields in missing:
-        if key in parsed:
-            content[key]=merge_missing(content.get(key),parsed[key],key)
+        if key not in parsed:
+            continue
+        generated=parsed[key]
+        if isinstance(generated,list) and not generated and not content.get(key):
+            checked_empty.add(key)
+            newly_checked.append(key)
+            completed.append(f"{key} (avaliado; sem itens relevantes)")
+            continue
+        if key=="exegetical_analysis" and isinstance(generated,dict):
+            if generated.get("alternative_readings")==[] and not (content.get(key) or {}).get("alternative_readings"):
+                checked_empty.add("exegetical_analysis.alternative_readings")
+                newly_checked.append("exegetical_analysis.alternative_readings")
+                completed.append("exegetical_analysis.alternative_readings (avaliado; sem leituras alternativas relevantes)")
+        if key=="near_context" and isinstance(generated,dict):
+            existing_near=content.get(key) if isinstance(content.get(key),dict) else {}
+            for nested_key,value in generated.items():
+                if value==[] and not existing_near.get(nested_key):
+                    checked_empty.add(f"near_context.{nested_key}")
+                    newly_checked.append(f"near_context.{nested_key}")
+                    completed.append(f"near_context.{nested_key} (avaliado; sem relação relevante)")
+        content[key]=merge_missing(content.get(key),generated,key)
+    if newly_checked:
+        generation_meta["editorial_empty_fields_checked"]=sorted(checked_empty)
+        content["generation_metadata"]=generation_meta
     if not completed:
         raise HTTPException(502,"A IA não conseguiu preencher os campos ausentes. O conteúdo existente foi preservado; tente novamente ou gere a área correspondente separadamente.")
     if "geography" in completed or "interpretive_context" in completed:
