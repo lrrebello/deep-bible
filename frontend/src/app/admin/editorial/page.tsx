@@ -58,7 +58,8 @@ export default function EditorialPage(){
    const r=await apiFetch(`/api/v1/editorial/studies/${selected.id}/supplementary/generate`,{method:"POST"});
    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar conteúdo complementar.");
    const counts=d.generated_fields||{};
-   setMessage(`Complementos gerados na versão ${d.version_number}: ${counts.theological_topics||0} temas teológicos, ${counts.historical_interpretations||0} comentários de intérpretes, ${counts.visual_scenes||0} cenas e ${counts.geography||0} localidades. A nova versão voltou para rascunho e precisa ser revisada.`);
+   const mapStatus=d.map_generation?.status==="pending"?"A proposta de mapa foi criada e aguarda revisão.":d.map_generation?.reason?`O mapa não foi criado: ${d.map_generation.reason}`:"A etapa de mapa não retornou um estado.";
+   setMessage(`Complementos gerados na versão ${d.version_number}: ${counts.theological_topics||0} temas teológicos, ${counts.historical_interpretations||0} comentários de intérpretes, ${counts.visual_scenes||0} cenas e ${counts.geography||0} localidades. ${mapStatus} A nova versão voltou para rascunho e precisa ser revisada.`);
    await openStudy(selected.id);
   }catch(e){setError(e instanceof Error?e.message:"Falha na geração complementar.");}
   finally{setBusy(false);}
