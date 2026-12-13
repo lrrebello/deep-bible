@@ -28,9 +28,11 @@ function ObjectList({ title, items, fields, onChange, disabled }: {
   </details>;
 }
 
-function StringList({title,items,onChange,disabled}:{title:string;items:string[];onChange:(next:string[])=>void;disabled?:boolean}) {
+function StringList({title,items,onChange,disabled}:{title:string;items:any[];onChange:(next:any[])=>void;disabled?:boolean}) {
+ const textOf=(item:any)=>typeof item==="string"?item:item&&typeof item==="object"?(item.reflection||item.text||item.content||item.description||""):"";
+ const update=(index:number,value:string)=>{const next=[...items];const current=next[index];if(current&&typeof current==="object"&&!Array.isArray(current)){const key=["reflection","text","content","description"].find(k=>typeof current[k]==="string")||"reflection";next[index]={...current,[key]:value};}else{next[index]=value;}onChange(next);};
  return <details className="editorial-section-editor"><summary>{title} · {items.length}</summary><div className="editorial-form-list">
-  {items.map((item,index)=><div className="bible-field" key={index}><label>{title} {index+1}</label><div className="editorial-inline-edit"><textarea rows={2} value={item||""} onChange={e=>{const next=[...items];next[index]=e.target.value;onChange(next);}}/><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div></div>)}
+  {items.map((item,index)=><div className="bible-field" key={index}><label>{title} {index+1}</label><div className="editorial-inline-edit"><textarea rows={2} value={textOf(item)} onChange={e=>update(index,e.target.value)}/><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div></div>)}
   <button type="button" disabled={disabled} onClick={()=>onChange([...items,""])}>Adicionar item</button>
  </div></details>;
 }
