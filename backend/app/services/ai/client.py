@@ -326,6 +326,23 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
             limit = re.search(r"Limit\s+(\d+)", message)
             request_fits = bool(requested and limit and int(requested.group(1)) <= int(limit.group(1)))
             retry_match = re.search(r"try again in\s+([0-9.]+)s", message, re.IGNORECASE)
+            if is_tpm_limit and not request_fits and attempt < 3:
+                # A soma de entrada + saída reservada excedeu o TPM. Reduzimos
+                # automaticamente o teto de saída e refazemos a requisição.
+                current_budget = int(payload_data.get("max_completion_tokens") or 0)
+                if current_budget > 512 and requested and limit:
+                    excess = int(requested.group(1)) - int(limit.group(1))
+                    reduced_budget = max(512, current_budget - excess - 200)
+                    if reduced_budget < current_budget:
+                        payload_data["max_completion_tokens"] = reduced_budget
+                        payload = json.dumps(payload_data, ensure_ascii=False).encode("utf-8")
+                        request = Request(url, data=payload, headers={
+                            "Authorization": f"Bearer {api_key}",
+                            "Content-Type": "application/json",
+                            "Accept": "application/json",
+                            "User-Agent": "Biblia-em-Profundidade/1.0",
+                        }, method="POST")
+                        continue
             if is_tpm_limit and request_fits and attempt < 3:
                 wait_seconds = float(retry_match.group(1)) if retry_match else 5.0
                 time.sleep(min(max(wait_seconds + 1.0, 2.0), 30.0))
