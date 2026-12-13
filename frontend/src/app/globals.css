@@ -2055,6 +2055,48 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 }
 
 
+
+/* Ajustes de composição do relatório completo. */
+@media print {
+  @page timeline-landscape { size: A4 landscape; margin: 10mm; }
+  .study-pdf-export .global-history-timeline {
+    page: timeline-landscape !important;
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+  .study-pdf-export .timeline-lane-caveat,
+  .study-pdf-export .timeline-graphical-detail,
+  .study-pdf-export .timeline-cursor-control,
+  .study-pdf-export .timeline-public-filters,
+  .study-pdf-export .timeline-graph-controls,
+  .study-pdf-export .timeline-current-study small {
+    display: none !important;
+  }
+  .study-pdf-export .timeline-unified-graph-scroll,
+  .study-pdf-export .timeline-graphical-scroll {
+    overflow: visible !important;
+    width: 100% !important;
+  }
+  .study-pdf-export .timeline-unified-graph {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .study-pdf-export .flow-wrap {
+    height: 145mm !important;
+    min-height: 145mm !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+  .study-pdf-export .flow-wrap .react-flow__renderer {
+    width: 180% !important;
+    height: 180% !important;
+  }
+  .study-pdf-export .flow-wrap .react-flow__viewport {
+    transform: translate(0px, 0px) scale(.55) !important;
+    transform-origin: top left !important;
+  }
+}
+
 /* Exportação do estudo completo: isolada das regras do infográfico de uma página. */
 @media print {
   @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
