@@ -119,3 +119,11 @@ def test_parser_rejects_an_empty_exegetical_argument():
     }
     with pytest.raises(RuntimeError, match="análise exegética veio incompleta"):
         _parse_json_response(json.dumps(payload))
+
+
+def test_map_planning_is_excluded_from_initial_study_generation():
+    assert "geography_map" not in STUDY_RESPONSE_SCHEMA["properties"]
+    assert "geography_map" not in STUDY_RESPONSE_SCHEMA["required"]
+    assert "A primeira geração do estudo não deve planejar nem descrever mapas." in SYSTEM_PROMPT
+    assert "Não produza geography_map" in SYSTEM_PROMPT
+    assert "geography: inclua apenas lugares relevantes" in SYSTEM_PROMPT
