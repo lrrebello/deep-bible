@@ -17,6 +17,7 @@ from app.services.ai.client import chat_completion
 from app.services.ai.crypto import decrypt_secret
 from app.services.ai.study_prompt import build_messages
 from app.services.ai.study_planner import generate_study_plan
+from app.services.ai.study_planner import generate_study_plan
 from app.api.v1.bible import BOOK_SLUGS, VERSION_SLUGS
 from app.services.studies.catalog import get_demo_study
 from app.services.studies.visualizations import build_visualizations
@@ -266,8 +267,16 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     for candidate in providers:
         try:
             api_key = decrypt_secret(candidate["encrypted_api_key"])
-            raw = chat_completion(candidate["base_url"], api_key, candidate["model_name"], build_messages(payload.passage_label, payload.version_name, bible_text, payload.audience_age_group, context_passages))
+            study_plan = generate_study_plan(
+                candidate["base_url"], api_key, candidate["model_name"],
+                payload.passage_label, [item.model_dump() for item in payload.passages], bible_text,
+            )
+            raw = chat_completion(
+                candidate["base_url"], api_key, candidate["model_name"],
+                build_messages(payload.passage_label, payload.version_name, bible_text, payload.audience_age_group, context_passages, study_plan),
+            )
             study_content = _parse_json_response(raw)
+            study_content["study_plan"] = study_plan
             provider = candidate
             break
         except Exception as exc:
