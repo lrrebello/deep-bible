@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.security import get_current_user, require_permission
 from app.db.session import get_db
 from app.services.ai.crypto import decrypt_secret, encrypt_secret
+from app.services.ai.client import STUDY_RESPONSE_SCHEMA, chat_completion
 from app.services.images.gemini import generate_gemini_image
 from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflare_image
 from app.services.ai.study_prompt import AGE_GUIDANCE
@@ -30,6 +31,22 @@ class ReviewPayload(BaseModel):
 class RevisionPayload(BaseModel):
     content: dict
     change_summary: str = Field(min_length=3, max_length=1000)
+
+
+SUPPLEMENTARY_KEYS = ("theological_topics", "historical_interpretations", "visual_scenes", "geography")
+SUPPLEMENTARY_SCHEMA = {
+    "type": "object",
+    "properties": {key: __import__("copy").deepcopy(STUDY_RESPONSE_SCHEMA["properties"][key]) for key in SUPPLEMENTARY_KEYS},
+    "required": list(SUPPLEMENTARY_KEYS),
+    "additionalProperties": False,
+}
+SUPPLEMENTARY_SYSTEM = """Você é pesquisador bíblico e editor de conteúdo complementar. Receberá um estudo já produzido. Gere SOMENTE os quatro campos do esquema: temas teológicos, história da interpretação, cenas para ilustração e geografia relevante.
+Não reescreva nem resuma o estudo inteiro. Use a tese e a estrutura existentes como base. Faça uma leitura contextual do trecho completo.
+Em historical_interpretations, inclua somente autores e obras que você reconhece com segurança; são sínteses, nunca citações diretas. verification_status deve ser needs_verification em todos os itens. Não invente páginas, capítulos ou localizadores: deixe locator vazio quando não souber e explique em research_note o que o revisor precisa conferir. Inclua perspectivas de épocas e tradições distintas quando realmente pertinentes; não force uma lista de autores.
+Em theological_topics, apresente questões que emergem do texto e, quando houver divergência real, explique as posições sem caricaturas. Não confunda tema teológico com comentário atribuído a autor.
+Em visual_scenes, produza de 3 a 5 cenas visualmente distintas, com referência bíblica precisa e image_brief autossuficiente. Não acrescente personagens, objetos ou ações não sustentados pelo texto. Evite violência gráfica.
+Em geography, inclua apenas lugares relevantes para compreender a narrativa. Use equivalentes modernos conhecidos e diferencie localização segura de identificação tradicional ou debatida. Não invente coordenadas.
+Retorne arrays vazios quando não houver conteúdo responsável. Retorne somente JSON válido."""
 
 IMAGE_PROVIDERS = {"google_gemini": "Google Gemini Nano Banana", "cloudflare": "Cloudflare Workers AI (FLUX)"}
 
@@ -323,6 +340,106 @@ def test_image_provider(user=Depends(require_permission("ai.manage")),db:Session
     _audit(db,user["id"],"images.provider_tested","image_provider",1,{"provider":provider})
     db.commit()
     return {"ok":True,"provider":provider,"model":config["model_name"],"bytes":len(data)}
+
+
+@router.post("/studies/{study_id}/supplementary/generate")
+def generate_supplementary_content(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    """Gera em uma etapa posterior os comentários, cenas e dados geográficos que foram retirados da geração principal."""
+    study=db.execute(text("""
+      SELECT s.id,s.created_by,s.passage_label,r.id AS revision_id,r.version_number,r.content
+      FROM shared_studies s
+      JOIN LATERAL(SELECT id,version_number,content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      WHERE s.id=:id AND s.deleted_at IS NULL
+    """), {"id":study_id}).mappings().first()
+    if not study:
+        raise HTTPException(404,"Estudo não encontrado.")
+    if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+        raise HTTPException(403,"Você não pode complementar este estudo.")
+    providers=db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC,updated_at DESC")).mappings().all()
+    if not providers:
+        raise HTTPException(503,"Nenhum provedor de IA ativo está configurado.")
+    content=dict(study["content"] or {})
+    content.setdefault("passage_label",study["passage_label"])
+    compact={
+        "passage":study["passage_label"],
+        "title":content.get("title",""),
+        "summary":content.get("summary",""),
+        "structure":(content.get("structure") or [])[:8],
+        "exegetical_analysis":content.get("exegetical_analysis") or {},
+        "interpretive_context":content.get("interpretive_context") or {},
+        "theological_scope":content.get("study_plan",{}).get("theological_scope",{}),
+    }
+    messages=[
+        {"role":"system","content":SUPPLEMENTARY_SYSTEM},
+        {"role":"user","content":json.dumps(compact,ensure_ascii=False)},
+    ]
+    generated=None
+    last_error=None
+    used_provider=None
+    for candidate in providers:
+        try:
+            raw=chat_completion(candidate["base_url"],decrypt_secret(candidate["encrypted_api_key"]),candidate["model_name"],
+                                messages,timeout=150,response_schema=SUPPLEMENTARY_SCHEMA,max_completion_tokens=2600)
+            parsed=json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+            if not isinstance(parsed,dict):
+                raise RuntimeError("A IA não retornou um objeto JSON.")
+            generated={key:parsed.get(key) if isinstance(parsed.get(key),list) else [] for key in SUPPLEMENTARY_KEYS}
+            used_provider=candidate
+            break
+        except Exception as exc:
+            last_error=exc
+    if generated is None:
+        raise HTTPException(502,f"Não foi possível gerar os complementos. Último erro: {str(last_error)[:700]}") from last_error
+
+    # João 18–21 descreve acontecimentos concentrados em Jerusalém. Mesmo que o
+    # modelo omita a localidade, não devemos deixar o mapa falhar por ausência de
+    # uma informação geográfica básica; o ponto representa a cidade, não o local
+    # exato da crucificação, cuja identificação topográfica é discutida.
+    passage_key=str(study["passage_label"]).casefold().replace("–","-").replace("—","-")
+    is_joão_passion=("joão 18" in passage_key or "joao 18" in passage_key or "john 18" in passage_key)
+    if is_joão_passion and not any(str(x.get("place_name","")).casefold()=="jerusalém" for x in generated["geography"] if isinstance(x,dict)):
+        generated["geography"].append({
+            "place_name":"Jerusalém","modern_equivalent":"Jerusalém","modern_region":"Jerusalém",
+            "reference":"João 18–19","note":"A narrativa situa o julgamento e a crucificação na região de Jerusalém. O marcador identifica a cidade, não o ponto exato do Gólgota; a localização tradicional do local da crucificação deve ser distinguida da certeza sobre a cidade.",
+            "confidence":"high","identification_basis":"biblical_text","geographic_role":"narrative_setting"
+        })
+
+    for key in SUPPLEMENTARY_KEYS:
+        content[key]=generated[key]
+    content["visual_generation_deferred"]=True
+    next_version=int(study["version_number"] or 0)+1
+    revision_id=db.execute(text("""
+      INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
+      VALUES(:study,:version,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Geração editorial complementar: teologia, interpretação, cenas e geografia')
+      RETURNING id
+    """),{
+        "study":study_id,"version":next_version,"content":json.dumps(content,ensure_ascii=False),
+        "model":f"{used_provider['display_name']} / {used_provider['model_name']}",
+        "metadata":json.dumps({"stage":"editorial_supplementary_generation","provider":used_provider["provider_slug"],"model":used_provider["model_name"]},ensure_ascii=False),
+        "user":user["id"]
+    }).scalar_one()
+    db.execute(text("UPDATE shared_studies SET status='draft',title=:title,updated_at=NOW() WHERE id=:id"),
+               {"title":str(content.get("title") or study["passage_label"])[:250],"id":study_id})
+    _audit(db,user["id"],"study.supplementary_generated","shared_study",study_id,
+           {"revision_id":revision_id,"version":next_version,"fields":list(SUPPLEMENTARY_KEYS)})
+    db.commit()
+
+    map_result=None
+    map_error=None
+    try:
+        map_result=generate_study_map(study_id,MapGeneratePayload(force=True),user,db)
+    except HTTPException as exc:
+        map_error=str(exc.detail)
+    except Exception as exc:
+        map_error=str(exc)[:500]
+    return {
+        "study_id":study_id,"revision_id":revision_id,"version_number":next_version,
+        "generated_fields":{key:len(generated[key]) for key in SUPPLEMENTARY_KEYS},
+        "map_generation":map_result or {"status":"not_generated","reason":map_error},
+        "image_scenes_ready":len(generated["visual_scenes"]),
+        "status":"draft",
+    }
+
 
 @image_router.post("/studies/{study_id}/generate")
 def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(get_current_user),db:Session=Depends(get_db)):
