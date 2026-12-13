@@ -80,7 +80,7 @@ def parse_study_plan(raw: str) -> dict:
         plan = json.loads(cleaned)
     except json.JSONDecodeError as exc:
         raise RuntimeError("O planejador estrutural não retornou JSON válido.") from exc
-    required = ("selection_scope", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize")
+    required = ("selection_scope", "title", "subtitle", "summary", "main_thesis", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize")
     if not isinstance(plan, dict) or any(key not in plan for key in required) or not isinstance(plan.get("interpretive_context"), dict):
         raise RuntimeError("O plano estrutural veio incompleto.")
     if not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan.get("main_thesis", "").strip() or not plan["units"] or any(not plan["interpretive_context"].get(key) for key in ("literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits")):
@@ -90,5 +90,5 @@ def parse_study_plan(raw: str) -> dict:
 
 def generate_study_plan(base_url: str, api_key: str, model: str, passage_label: str, passages: list[dict], bible_text: str) -> dict:
     messages = build_study_plan_messages(passage_label, passages, bible_text)
-    raw = chat_completion(base_url, api_key, model, messages, timeout=60, response_schema=STUDY_PLAN_SCHEMA)
+    raw = chat_completion(base_url, api_key, model, messages, timeout=60, response_schema=STUDY_PLAN_SCHEMA, max_completion_tokens=1800)
     return parse_study_plan(raw)
