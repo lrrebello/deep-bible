@@ -12,16 +12,15 @@ def test_split_text_into_chapter_units():
     assert "Texto do capítulo dezenove" in units[1]["text"]
 
 
-def test_group_units_keeps_at_most_two_chapters_together():
+def test_group_units_analyzes_each_chapter_separately():
     units = [
         {"reference": f"João {chapter}", "text": "texto " * 20}
         for chapter in range(18, 22)
     ]
     groups = _group_units(units)
-    assert [len(group) for group in groups] == [2, 2]
+    assert [len(group) for group in groups] == [1, 1, 1, 1]
     assert [[item["reference"] for item in group] for group in groups] == [
-        ["João 18", "João 19"],
-        ["João 20", "João 21"],
+        ["João 18"], ["João 19"], ["João 20"], ["João 21"],
     ]
 
 
