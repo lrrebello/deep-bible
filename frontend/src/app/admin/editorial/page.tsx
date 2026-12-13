@@ -58,7 +58,8 @@ export default function EditorialPage(){
   try{
    const r=await apiFetch(path,{method:"POST"});
    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha na geração editorial.");
-   setMessage(`${success} A versão ${d.version_number} foi salva como rascunho e precisará ser revisada novamente.`);
+   const counts=d.generated_fields||{};const countSummary=Object.keys(counts).length?` Resultado: ${counts.theological_topics||0} temas, ${counts.historical_interpretations||0} comentários históricos e ${counts.historical_context||0} itens de contexto.`:"";
+   setMessage(`${success}${countSummary} A versão ${d.version_number} foi salva como rascunho e precisará ser revisada novamente.`);
    await openStudy(selected.id);
   }catch(e){setError(e instanceof Error?e.message:"Falha na geração editorial.");}
   finally{setBusy(false);}
