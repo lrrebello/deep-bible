@@ -72,6 +72,7 @@ export function EditorialStructuredFields({content,onChange,disabled=false}:{con
  ];
  const exe=content.exegetical_analysis||{};
  const near=content.near_context||{};
+ const plan=content.study_plan||{};
  const nearGroups=[
   ["preceding_events","Acontecimentos anteriores",[["reference","Referência"],["event","Acontecimento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
   ["later_developments","Desdobramentos posteriores",[["reference","Referência"],["development","Desdobramento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
@@ -112,6 +113,13 @@ export function EditorialStructuredFields({content,onChange,disabled=false}:{con
    {key:"title",label:"Título"},{key:"reference",label:"Referência bíblica"},{key:"kind",label:"Tipo"},{key:"description",label:"Descrição da cena",rows:3},{key:"image_brief",label:"Texto-chave / briefing para geração da imagem",rows:5}
   ]} onChange={items=>set("visual_scenes",items)}/>
   <ObjectList title="Estrutura do texto" items={content.structure||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"reference",label:"Referência"},{key:"explanation",label:"Explicação",rows:3}]} onChange={items=>set("structure",items)}/>
+  <details className="editorial-section-editor"><summary>Plano global do estudo</summary>
+   {[["selection_scope","Escopo da seleção"],["title","Título planejado"],["subtitle","Subtítulo planejado"],["summary","Resumo global"],["main_thesis","Tese global"],["primary_focus","Foco principal"],["central_question","Pergunta central"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="summary"||key==="main_thesis"?3:1} value={plan[key]||""} onChange={e=>set("study_plan",{...plan,[key]:e.target.value})}/></div>)}
+   <StringList title="Gêneros dominantes" items={plan.dominant_genres||[]} disabled={disabled} onChange={items=>set("study_plan",{...plan,dominant_genres:items})}/>
+   <StringList title="Foco metodológico" items={plan.method_focus||[]} disabled={disabled} onChange={items=>set("study_plan",{...plan,method_focus:items})}/>
+   <StringList title="Aspectos a não enfatizar" items={plan.deemphasize||[]} disabled={disabled} onChange={items=>set("study_plan",{...plan,deemphasize:items})}/>
+   <ObjectList title="Unidades previstas" items={plan.units||[]} disabled={disabled} fields={[{key:"reference",label:"Referência"},{key:"title",label:"Título"},{key:"role",label:"Papel no estudo"}]} onChange={items=>set("study_plan",{...plan,units:items})}/>
+  </details>
   <StringList title="Reflexões pastorais" items={content.pastoral_reflections||[]} disabled={disabled} onChange={items=>set("pastoral_reflections",items)}/>
   <StringList title="Limitações e ressalvas" items={content.limitations||[]} disabled={disabled} onChange={items=>set("limitations",items)}/>
   <StringList title="Fontes a verificar" items={content.sources_to_verify||[]} disabled={disabled} onChange={items=>set("sources_to_verify",items)}/>
