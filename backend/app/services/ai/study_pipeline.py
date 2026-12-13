@@ -8,7 +8,8 @@ from app.services.ai.study_planner import generate_study_plan
 UNIT_KEYS = [
     "exegetical_analysis", "near_context", "text_observations", "historical_context",
     "characters", "theological_topics", "cross_references", "pastoral_reflections",
-    "original_language_notes", "limitations", "sources_to_verify"
+    "original_language_notes", "traditions_and_evidence", "historical_interpretations",
+    "geography", "limitations", "sources_to_verify"
 ]
 UNIT_SCHEMA = deepcopy(STUDY_RESPONSE_SCHEMA)
 UNIT_SCHEMA["properties"] = {key: UNIT_SCHEMA["properties"][key] for key in UNIT_KEYS}
@@ -25,7 +26,7 @@ AUDIENCE_GUIDANCE = {
 UNIT_SYSTEM = """Você é exegeta bíblico. Analise somente as unidades textuais recebidas, mas interprete-as dentro do foco global fornecido. Retorne somente JSON conforme o esquema.
 A contextualização é obrigatória: sentido original, gênero, situação dos interlocutores e contexto literário e histórico-cultural relevante. Em narrativas, examine progressão, função dos participantes, trajetórias e ecos literários concretos; nos demais gêneros, use suas categorias próprias.
 A exegese não é paráfrase. Cada etapa deve ligar observação verificável, raciocínio e interpretação, indicando limites. Distinga afirmação explícita, inferência e reconstrução histórica. Não invente sentimentos, locais, datas, fontes, citações ou dados gramaticais.
-Seja conciso sem ser superficial: unit_summary em até 2 frases; development com 2 a 4 itens por unidade, cada um com observação, raciocínio, interpretação e limite em linguagem direta. Limite near_context a no máximo 1 item realmente relevante por categoria; text_observations até 3; historical_context até 2; characters até 4; theological_topics até 3; cross_references até 5; pastoral_reflections até 3; original_language_notes até 2; limitations até 3; sources_to_verify até 3. Use listas vazias quando não houver conteúdo relevante. Não preencha campos com generalidades para cumprir quantidade.
+Seja conciso sem ser superficial: unit_summary em até 2 frases; development com 2 a 4 itens por unidade, cada um com observação, raciocínio, interpretação e limite em linguagem direta. Limite near_context a no máximo 1 item realmente relevante por categoria; text_observations até 3; historical_context até 2; characters até 4; theological_topics até 3; cross_references até 5; pastoral_reflections até 3; original_language_notes até 2; traditions_and_evidence até 1; historical_interpretations até 1; geography até 3; limitations até 3; sources_to_verify até 3. Use listas vazias quando não houver conteúdo relevante. Não preencha campos com generalidades para cumprir quantidade.
 Use referências bíblicas precisas. Línguas originais só entram quando a nuance contextual acrescenta algo demonstrável; não deduza doutrina de raízes nem imponha distinção rígida entre sinônimos (incluindo agapáō/philéō).
 Inclua tradições e história da interpretação somente quando relevantes; referências de intérpretes devem ser marcadas needs_verification. Não invente obras ou localizadores. Geografia: apenas lugares relevantes, sem coordenadas nem rotas. Aplicações devem decorrer do sentido original.
 Preencha unit_title e unit_summary. Em exegetical_analysis, preencha central_question, main_thesis, development e alternative_readings. Não gere infográfico, briefings de imagem ou mapas nesta etapa. Não deixe episódio secundário dominar a seleção inteira."""
@@ -182,7 +183,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "subtitle": plan.get("subtitle") or "",
         "summary": plan.get("summary") or plan.get("primary_focus") or "",
         "visual_purpose": "",
-        "historical_interpretations": [],
+        "historical_interpretations": _merge(analyses, "historical_interpretations", 4),
         "interpretive_context": plan.get("interpretive_context") or {},
         "exegetical_analysis": {
             "central_question": plan.get("central_question") or "",
@@ -190,7 +191,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
             "development": development,
             "alternative_readings": _merge([x.get("exegetical_analysis") or {} for x in analyses], "alternative_readings", 12)
         },
-        "traditions_and_evidence": [],
+        "traditions_and_evidence": _merge(analyses, "traditions_and_evidence", 4),
         "visual_scenes": [],
         "original_language_notes": _merge(analyses, "original_language_notes", 5),
         "text_observations": _merge(analyses, "text_observations", 30),
@@ -202,7 +203,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "pastoral_reflections": _merge(analyses, "pastoral_reflections", 20),
         "limitations": _merge(analyses, "limitations", 30),
         "sources_to_verify": _merge(analyses, "sources_to_verify", 30),
-        "geography": [],
+        "geography": _merge(analyses, "geography", 8),
         "near_context": _merge_near(analyses),
         "study_plan": plan,
         "generation_metadata": {"strategy": "global_plan_then_segmented_exegesis", "unit_count": len(units), "visual_generation_deferred": True}
