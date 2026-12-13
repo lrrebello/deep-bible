@@ -682,9 +682,11 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
 def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(get_current_user), db: Session=Depends(get_db)):
     """Gera uma proposta de mapa histórico; ela começa pendente e nunca é publicada automaticamente."""
     study=db.execute(text("""
-      SELECT s.id,s.created_by,s.status,s.passage_label,r.id AS revision_id,r.content
+      SELECT s.id,s.created_by,s.status,s.passage_label,r.id AS revision_id,r.version_number,
+             r.content,r.generation_metadata,r.generated_by_model
       FROM shared_studies s
-      JOIN LATERAL(SELECT id,content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      JOIN LATERAL(SELECT id,version_number,content,generation_metadata,generated_by_model FROM study_revisions
+                   WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
       WHERE s.id=:id AND s.deleted_at IS NULL
     """),{"id":study_id}).mappings().first()
     if not study:
@@ -874,10 +876,37 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     prompt="Mapa vetorial editorial renderizado pela aplicação; sem imagem gerada por IA."
     filename=None
     model_name="Atlas vetorial editorial"
+    map_revision_id=study["revision_id"]
+    revision_metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
+    working_revision=study["status"]=="draft" and revision_metadata.get("editorial_working_revision") is True
+    if study["status"]!="published":
+        content["geography_map"]=plan
+        content["visualizations"]=build_visualizations(content)
+        content_meta=dict(content.get("generation_metadata") or {}) if isinstance(content.get("generation_metadata"),dict) else {}
+        content_meta["map_plan_generated"]=True
+        content["generation_metadata"]=content_meta
+        revision_metadata.update({"editorial_working_revision":True,"last_editorial_stage":"map_plan","last_editorial_fields":["geography","geography_map"]})
+        if working_revision:
+            db.execute(text("""
+              UPDATE study_revisions
+              SET content=CAST(:content AS jsonb),generation_metadata=CAST(:metadata AS jsonb)
+              WHERE id=:revision
+            """),{"content":json.dumps(content,ensure_ascii=False),"metadata":json.dumps(revision_metadata,ensure_ascii=False),
+                  "revision":study["revision_id"]})
+        else:
+            next_version=int(study["version_number"] or 0)+1
+            map_revision_id=db.execute(text("""
+              INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
+              VALUES(:study,:version,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Preparação editorial do mapa geográfico')
+              RETURNING id
+            """),{"study":study_id,"version":next_version,"content":json.dumps(content,ensure_ascii=False),
+                  "model":study["generated_by_model"] or model_name,"metadata":json.dumps(revision_metadata,ensure_ascii=False),
+                  "user":user["id"]}).scalar_one()
+            db.execute(text("UPDATE shared_studies SET status='draft',updated_at=NOW() WHERE id=:id"),{"id":study_id})
     map_id=db.execute(text("""
       INSERT INTO study_maps(study_id,revision_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
       VALUES(:study,:revision,:title,:event,:type,CAST(:plan AS jsonb),:prompt,:file,:model,'pending',:user) RETURNING id
-    """),{"study":study_id,"revision":study["revision_id"],"title":title,"event":event,"type":map_type,"plan":json.dumps(safe_plan,ensure_ascii=False),
+    """),{"study":study_id,"revision":map_revision_id,"title":title,"event":event,"type":map_type,"plan":json.dumps(safe_plan,ensure_ascii=False),
           "prompt":prompt,"file":filename,"model":model_name,"user":user["id"]}).scalar_one()
     _audit(db,user["id"],"study.map_generated","study_map",map_id,{"study_id":study_id,"map_type":map_type})
     db.commit()
