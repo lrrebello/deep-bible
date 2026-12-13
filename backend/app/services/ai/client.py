@@ -244,6 +244,30 @@ STUDY_RESPONSE_SCHEMA = {
             "required": ["event", "map_type", "suggested_atlas", "route_stages", "alternative_routes", "uncertainty_note", "visual_brief", "references"],
             "additionalProperties": False
         },
+        "near_context": {
+            "type": "object",
+            "properties": {
+                "preceding_events": {"type": "array", "items": {"type": "object", "properties": {
+                    "reference": {"type": "string"}, "event": {"type": "string"}, "connection": {"type": "string"},
+                    "evidence_level": {"type": "string", "enum": ["explicit", "strong_narrative_link", "inference", "uncertain"]}
+                }, "required": ["reference", "event", "connection", "evidence_level"], "additionalProperties": False}},
+                "later_developments": {"type": "array", "items": {"type": "object", "properties": {
+                    "reference": {"type": "string"}, "development": {"type": "string"}, "connection": {"type": "string"},
+                    "evidence_level": {"type": "string", "enum": ["explicit", "strong_narrative_link", "inference", "uncertain"]}
+                }, "required": ["reference", "development", "connection", "evidence_level"], "additionalProperties": False}},
+                "character_trajectories": {"type": "array", "items": {"type": "object", "properties": {
+                    "character": {"type": "string"}, "prior_history": {"type": "string"}, "relation_to_passage": {"type": "string"},
+                    "textual_emotional_evidence": {"type": "string"}, "cautious_inference": {"type": "string"}
+                }, "required": ["character", "prior_history", "relation_to_passage", "textual_emotional_evidence", "cautious_inference"], "additionalProperties": False}},
+                "narrative_echoes": {"type": "array", "items": {"type": "object", "properties": {
+                    "earlier_reference": {"type": "string"}, "current_reference": {"type": "string"}, "shared_detail": {"type": "string"},
+                    "interpretive_significance": {"type": "string"},
+                    "evidence_level": {"type": "string", "enum": ["explicit", "strong_narrative_link", "inference", "uncertain"]}
+                }, "required": ["earlier_reference", "current_reference", "shared_detail", "interpretive_significance", "evidence_level"], "additionalProperties": False}}
+            },
+            "required": ["preceding_events", "later_developments", "character_trajectories", "narrative_echoes"],
+            "additionalProperties": False
+        },
         "geography": {
             "type": "array",
             "items": {
@@ -265,7 +289,7 @@ STUDY_RESPONSE_SCHEMA = {
     },
     "required": [
         "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "interpretive_context", "traditions_and_evidence", "visual_scenes",
-        "original_language_notes", "exegetical_analysis", "text_observations", "historical_context", "structure", "characters",
+        "original_language_notes", "exegetical_analysis", "near_context", "text_observations", "historical_context", "structure", "characters",
         "theological_topics", "cross_references", "pastoral_reflections",
         "limitations", "sources_to_verify", "geography", "geography_map",
     ],
