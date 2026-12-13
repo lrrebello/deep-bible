@@ -34,20 +34,60 @@ class RevisionPayload(BaseModel):
     change_summary: str = Field(min_length=3, max_length=1000)
 
 
-SUPPLEMENTARY_KEYS = ("theological_topics", "historical_interpretations", "visual_scenes", "geography")
-SUPPLEMENTARY_SCHEMA = {
+THEOLOGY_KEYS = ("theological_topics", "historical_interpretations", "traditions_and_evidence", "interpretive_context", "historical_context")
+THEOLOGY_SCHEMA = {
     "type": "object",
-    "properties": {key: deepcopy(STUDY_RESPONSE_SCHEMA["properties"][key]) for key in SUPPLEMENTARY_KEYS},
-    "required": list(SUPPLEMENTARY_KEYS),
+    "properties": {key: deepcopy(STUDY_RESPONSE_SCHEMA["properties"][key]) for key in THEOLOGY_KEYS},
+    "required": list(THEOLOGY_KEYS),
     "additionalProperties": False,
 }
-SUPPLEMENTARY_SYSTEM = """Você é pesquisador bíblico e editor de conteúdo complementar. Receberá um estudo já produzido. Gere SOMENTE os quatro campos do esquema: temas teológicos, história da interpretação, cenas para ilustração e geografia relevante.
-Não reescreva nem resuma o estudo inteiro. Use a tese e a estrutura existentes como base. Use a análise exegética e a estrutura recebidas como base. Não afirme ter consultado versículos que não estejam representados nesses dados.
-Em historical_interpretations, inclua somente autores e obras que você reconhece com segurança; são sínteses, nunca citações diretas. verification_status deve ser needs_verification em todos os itens. Não invente páginas, capítulos ou localizadores: deixe locator vazio quando não souber e explique em research_note o que o revisor precisa conferir. Inclua perspectivas de épocas e tradições distintas quando realmente pertinentes; não force uma lista de autores.
-Em theological_topics, apresente questões que emergem do texto e, quando houver divergência real, explique as posições sem caricaturas. Não confunda tema teológico com comentário atribuído a autor.
-Em visual_scenes, produza de 2 a 5 cenas visualmente distintas, em quantidade proporcional à extensão da passagem, com referência bíblica precisa e image_brief autossuficiente. Não acrescente personagens, objetos ou ações não sustentados pelo texto. Evite violência gráfica.
-Em geography, inclua apenas lugares relevantes para compreender a narrativa. Use equivalentes modernos conhecidos e diferencie localização segura de identificação tradicional ou debatida. Não invente coordenadas.
-Retorne arrays vazios quando não houver conteúdo responsável. Retorne somente JSON válido."""
+THEOLOGY_SYSTEM = """Você é pesquisador bíblico e historiador da interpretação. Analise o estudo fornecido e gere a área teológica completa, sem reescrever a exegese.
+Preencha o contexto interpretativo e histórico quando estiver ausente ou superficial; desenvolva temas teológicos realmente presentes no texto e divergências relevantes entre tradições cristãs, sem caricaturas.
+Em historical_interpretations, apresente sínteses atribuídas somente a autores e obras que você reconhece com segurança. Não invente citações, páginas, capítulos ou localizadores. verification_status deve ser needs_verification; deixe locator vazio quando não souber e explique em research_note o que a equipe precisa conferir. Não afirme que uma fonte foi consultada. Prefira poucos comentários pertinentes a uma lista artificial.
+Diferencie texto bíblico, inferência, tradição posterior e reconstrução histórica. Não transforme hipóteses em fatos. Se não houver interpretação histórica realmente pertinente, use array vazio.
+Retorne somente JSON válido conforme o esquema."""
+SUMMARY_INFOGRAPHIC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+        "key_ideas": {"type": "array", "items": {"type": "string"}},
+        "structure": deepcopy(STUDY_RESPONSE_SCHEMA["properties"]["structure"]),
+        "visual_purpose": {"type": "string"},
+    },
+    "required": ["summary", "key_ideas", "structure", "visual_purpose"],
+    "additionalProperties": False,
+}
+SUMMARY_INFOGRAPHIC_SYSTEM = """Crie o conteúdo do infográfico de visão geral do estudo. Ele é uma apresentação visual curta, não o estudo completo.
+Use no máximo 3 ideias centrais e no máximo 3 etapas estruturais. Cada etapa deve ter título curto, referência e explicação de uma frase. Resumo conciso (até cerca de 450 caracteres), visual_purpose em uma frase. Selecione apenas o que cabe no layout. Não invente fatos, não acrescente aplicações genéricas e preserve a tese do estudo. Retorne somente JSON."""
+ILLUSTRATED_INFOGRAPHIC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "where": {"type": "string"}, "purpose": {"type": "string"},
+        "author": {"type": "string"}, "period": {"type": "string"},
+        "context": {"type": "string"}, "main_topic": {"type": "string"},
+        "key_verse_reference": {"type": "string"}, "key_verse_text": {"type": "string"},
+        "summary": {"type": "string"}, "original_meaning": {"type": "string"},
+        "people": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "role": {"type": "string"}}, "required": ["name", "role"], "additionalProperties": False}},
+        "steps": {"type": "array", "items": {"type": "object", "properties": {"period": {"type": "string"}, "reference": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"}}, "required": ["period", "reference", "title", "description"], "additionalProperties": False}},
+        "topics": {"type": "array", "items": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}}, "required": ["title", "body"], "additionalProperties": False}},
+        "lessons": {"type": "array", "items": {"type": "string"}},
+        "verses": {"type": "array", "items": {"type": "object", "properties": {"reference": {"type": "string"}, "body": {"type": "string"}}, "required": ["reference", "body"], "additionalProperties": False}},
+        "observations": {"type": "array", "items": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}}, "required": ["title", "body"], "additionalProperties": False}},
+        "limits": {"type": "string"},
+    },
+    "required": ["where", "purpose", "author", "period", "context", "main_topic", "key_verse_reference", "key_verse_text", "summary", "original_meaning", "people", "steps", "topics", "lessons", "verses", "observations", "limits"],
+    "additionalProperties": False,
+}
+ILLUSTRATED_INFOGRAPHIC_SYSTEM = """Prepare the text for the one-page illustrated infographic. Respect the fixed layout: where 125 characters; purpose 150; author 105; period 88; context 115; main_topic 88; key_verse_reference 42; key_verse_text 90; summary 560; original_meaning 260; up to 5 people (name 40, role 95); up to 7 steps (period 28, reference 38, title 52, description 145); up to 4 topics (title 48, body 115); up to 4 lessons of 145 characters; up to 4 verses (reference 42, body 105); up to 3 observations (title 42, body 125); limits 150.
+Summarize intelligently to fit each field without cutting a sentence mid-thought. Choose the most important information; do not fill every slot if there is not enough evidence. Preserve the passage's meaning and distinguish explicit text from inference. Do not invent author, date, key verse wording or details; when unknown, say so briefly or leave the text blank. This is a graphic summary, not the complete study. Return only JSON."""
+VISUAL_SCENES_SCHEMA = {
+    "type": "object",
+    "properties": {"visual_scenes": deepcopy(STUDY_RESPONSE_SCHEMA["properties"]["visual_scenes"])},
+    "required": ["visual_scenes"],
+    "additionalProperties": False,
+}
+VISUAL_SCENES_SYSTEM = """Crie de 2 a 5 propostas de cenas visuais para este estudo, em quantidade proporcional ao conteúdo. Cada cena deve ter título, descrição, referência bíblica precisa, tipo e image_brief autossuficiente para o gerador de imagens.
+Escolha acontecimentos ou ambientes visualmente distintos e centrais. O image_brief deve descrever pessoas, ação, cenário, composição, roupas e objetos sustentados pelo texto. Não acrescente personagens, gestos, falas, objetos ou detalhes históricos sem base. Não inclua texto na imagem. Evite violência gráfica e não transforme símbolos em acontecimentos literais. Retorne somente JSON."""
 
 IMAGE_PROVIDERS = {"google_gemini": "Google Gemini Nano Banana", "cloudflare": "Cloudflare Workers AI (FLUX)"}
 
@@ -343,108 +383,165 @@ def test_image_provider(user=Depends(require_permission("ai.manage")),db:Session
     return {"ok":True,"provider":provider,"model":config["model_name"],"bytes":len(data)}
 
 
-@router.post("/studies/{study_id}/supplementary/generate")
-def generate_supplementary_content(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
-    """Gera em uma etapa posterior os comentários, cenas e dados geográficos que foram retirados da geração principal."""
-    study=db.execute(text("""
-      SELECT s.id,s.created_by,s.passage_label,s.theological_scope,r.id AS revision_id,r.version_number,r.content
+def _get_editorial_study(study_id: int, user, db: Session):
+    row=db.execute(text("""
+      SELECT s.id,s.created_by,s.passage_label,s.status,s.title,
+             r.id AS revision_id,r.version_number,r.content,r.generation_metadata
       FROM shared_studies s
-      JOIN LATERAL(SELECT id,version_number,content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      JOIN LATERAL(SELECT id,version_number,content,generation_metadata FROM study_revisions
+                  WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
       WHERE s.id=:id AND s.deleted_at IS NULL
     """), {"id":study_id}).mappings().first()
-    if not study:
+    if not row:
         raise HTTPException(404,"Estudo não encontrado.")
-    if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
+    if row["created_by"]!=user["id"] and not _can_manage_editorial(user):
         raise HTTPException(403,"Você não pode complementar este estudo.")
+    return row, dict(row["content"] or {})
+
+
+def _editorial_ai_input(content: dict, passage_label: str) -> dict:
+    exegetical=content.get("exegetical_analysis") if isinstance(content.get("exegetical_analysis"),dict) else {}
+    development=[]
+    for item in (exegetical.get("development") or [])[:8]:
+        if isinstance(item,dict):
+            development.append({key:str(item.get(key) or "")[:420] for key in ("reference","observation","reasoning","interpretation","limits")})
+    context=content.get("interpretive_context") if isinstance(content.get("interpretive_context"),dict) else {}
+    return {
+        "passage":passage_label,
+        "title":str(content.get("title") or "")[:180],
+        "subtitle":str(content.get("subtitle") or "")[:180],
+        "summary":str(content.get("summary") or "")[:700],
+        "central_question":str(exegetical.get("central_question") or "")[:300],
+        "main_thesis":str(exegetical.get("main_thesis") or "")[:600],
+        "development":development,
+        "structure":[{key:str(item.get(key) or "")[:500] for key in ("title","reference","explanation")} for item in (content.get("structure") or [])[:8] if isinstance(item,dict)],
+        "interpretive_context":{key:str(value or "")[:500] for key,value in context.items()},
+        "historical_context":[item for item in (content.get("historical_context") or [])[:6] if isinstance(item,dict)],
+        "characters":[item for item in (content.get("characters") or [])[:8] if isinstance(item,dict)],
+        "theological_topics":[item for item in (content.get("theological_topics") or [])[:6] if isinstance(item,dict)],
+        "cross_references":[item for item in (content.get("cross_references") or [])[:8] if isinstance(item,dict)],
+        "pastoral_reflections":[str(item)[:250] for item in (content.get("pastoral_reflections") or [])[:4]],
+        "audience_age_group":content.get("audience_age_group","adult"),
+    }
+
+
+def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_tokens: int):
     providers=db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC,updated_at DESC")).mappings().all()
     if not providers:
         raise HTTPException(503,"Nenhum provedor de IA ativo está configurado.")
-    content=dict(study["content"] or {})
-    content.setdefault("passage_label",study["passage_label"])
-    compact={
-        "passage":study["passage_label"],
-        "title":content.get("title",""),
-        "summary":content.get("summary",""),
-        "structure":(content.get("structure") or [])[:8],
-        "exegetical_analysis":content.get("exegetical_analysis") or {},
-        "interpretive_context":content.get("interpretive_context") or {},
-        "theological_scope":study.get("theological_scope") or (content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
-    }
-    messages=[
-        {"role":"system","content":SUPPLEMENTARY_SYSTEM},
-        {"role":"user","content":json.dumps(compact,ensure_ascii=False)},
-    ]
-    generated=None
     last_error=None
-    used_provider=None
-    for candidate in providers:
+    for provider in providers:
         try:
-            raw=chat_completion(candidate["base_url"],decrypt_secret(candidate["encrypted_api_key"]),candidate["model_name"],
-                                messages,timeout=150,response_schema=SUPPLEMENTARY_SCHEMA,max_completion_tokens=2600)
+            raw=chat_completion(provider["base_url"],decrypt_secret(provider["encrypted_api_key"]),provider["model_name"],
+                                messages,timeout=150,response_schema=schema,max_completion_tokens=max_tokens)
             parsed=json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
             if not isinstance(parsed,dict):
                 raise RuntimeError("A IA não retornou um objeto JSON.")
-            generated={key:parsed.get(key) if isinstance(parsed.get(key),list) else [] for key in SUPPLEMENTARY_KEYS}
-            used_provider=candidate
-            break
+            return parsed,provider
         except Exception as exc:
             last_error=exc
-    if generated is None:
-        raise HTTPException(502,f"Não foi possível gerar os complementos. Último erro: {str(last_error)[:700]}") from last_error
+    raise HTTPException(502,f"Não foi possível gerar este complemento. Último erro: {str(last_error)[:700]}") from last_error
 
-    # João 18–21 descreve acontecimentos concentrados em Jerusalém. Mesmo que o
-    # modelo omita a localidade, não devemos deixar o mapa falhar por ausência de
-    # uma informação geográfica básica; o ponto representa a cidade, não o local
-    # exato da crucificação, cuja identificação topográfica é discutida.
-    passage_key=str(study["passage_label"]).casefold().replace("–","-").replace("—","-")
-    is_joao_passion=("joão 18" in passage_key or "joao 18" in passage_key or "john 18" in passage_key)
-    if is_joao_passion and not any(str(x.get("place_name","")).casefold()=="jerusalém" for x in generated["geography"] if isinstance(x,dict)):
-        generated["geography"].append({
-            "place_name":"Jerusalém","modern_equivalent":"Jerusalém","modern_region":"Jerusalém",
-            "reference":"João 18–19","note":"A narrativa situa o julgamento e a crucificação na região de Jerusalém. O marcador identifica a cidade, não o ponto exato do Gólgota; a localização tradicional do local da crucificação deve ser distinguida da certeza sobre a cidade.",
-            "confidence":"high","identification_basis":"biblical_text","geographic_role":"narrative_setting"
-        })
 
-    for key in SUPPLEMENTARY_KEYS:
-        content[key]=generated[key]
-    content["visualizations"]=build_visualizations(content)
-    generation_metadata=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
-    generation_metadata["supplementary_generated"]=True
-    generation_metadata["supplementary_fields"]=list(SUPPLEMENTARY_KEYS)
-    content["generation_metadata"]=generation_metadata
-    content["visual_generation_deferred"]=True
-    next_version=int(study["version_number"] or 0)+1
-    revision_id=db.execute(text("""
-      INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
-      VALUES(:study,:version,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Geração editorial complementar: teologia, interpretação, cenas e geografia')
-      RETURNING id
-    """),{
-        "study":study_id,"version":next_version,"content":json.dumps(content,ensure_ascii=False),
-        "model":f"{used_provider['display_name']} / {used_provider['model_name']}",
-        "metadata":json.dumps({"stage":"editorial_supplementary_generation","provider":used_provider["provider_slug"],"model":used_provider["model_name"]},ensure_ascii=False),
-        "user":user["id"]
-    }).scalar_one()
+def _save_editorial_generation(study, content: dict, user, db: Session, provider, stage: str, changed_fields: list[str]):
+    metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
+    working_revision=study["status"]=="draft" and metadata.get("editorial_working_revision") is True
+    content_meta=dict(content.get("generation_metadata") or {}) if isinstance(content.get("generation_metadata"),dict) else {}
+    content_meta[stage]={"generated":True,"provider":provider["provider_slug"],"model":provider["model_name"]}
+    content["generation_metadata"]=content_meta
+    metadata.update({"editorial_working_revision":True,"last_editorial_stage":stage,"last_editorial_fields":changed_fields})
+    model_label=f"{provider['display_name']} / {provider['model_name']}"
+    if working_revision:
+        revision_id=study["revision_id"]
+        version=int(study["version_number"] or 1)
+        db.execute(text("""
+          UPDATE study_revisions
+          SET content=CAST(:content AS jsonb),generation_metadata=CAST(:metadata AS jsonb),
+              generated_by_model=:model,change_summary=:summary
+          WHERE id=:revision
+        """),{"content":json.dumps(content,ensure_ascii=False),"metadata":json.dumps(metadata,ensure_ascii=False),
+              "model":model_label,"summary":f"Complemento editorial: {stage}","revision":revision_id})
+    else:
+        version=int(study["version_number"] or 0)+1
+        revision_id=db.execute(text("""
+          INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
+          VALUES(:study,:version,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,:summary)
+          RETURNING id
+        """),{"study":study["id"],"version":version,"content":json.dumps(content,ensure_ascii=False),
+              "model":model_label,"metadata":json.dumps(metadata,ensure_ascii=False),"user":user["id"],
+              "summary":f"Complemento editorial: {stage}"}).scalar_one()
     db.execute(text("UPDATE shared_studies SET status='draft',title=:title,updated_at=NOW() WHERE id=:id"),
-               {"title":str(content.get("title") or study["passage_label"])[:250],"id":study_id})
-    _audit(db,user["id"],"study.supplementary_generated","shared_study",study_id,
-           {"revision_id":revision_id,"version":next_version,"fields":list(SUPPLEMENTARY_KEYS)})
+               {"title":str(content.get("title") or study["passage_label"])[:250],"id":study["id"]})
+    _audit(db,user["id"],f"study.editorial_{stage}","shared_study",study["id"],
+           {"revision_id":revision_id,"version":version,"fields":changed_fields})
     db.commit()
+    return revision_id,version
 
-    map_result=None
-    map_error=None
-    try:
-        map_result=generate_study_map(study_id,MapGeneratePayload(force=True),user,db)
-    except HTTPException as exc:
-        map_error=str(exc.detail)
-    except Exception as exc:
-        map_error=str(exc)[:500]
-    return {
-        "study_id":study_id,"revision_id":revision_id,"version_number":next_version,
-        "generated_fields":{key:len(generated[key]) for key in SUPPLEMENTARY_KEYS},
-        "map_generation":map_result or {"status":"not_generated","reason":map_error},
-        "image_scenes_ready":len(generated["visual_scenes"]),
-        "status":"draft",
-    }
+
+@router.post("/studies/{study_id}/theology/generate")
+def generate_study_theology(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    study,content=_get_editorial_study(study_id,user,db)
+    ai_input=_editorial_ai_input(content,study["passage_label"])
+    messages=[{"role":"system","content":THEOLOGY_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,2600)
+    for key in ("theological_topics","historical_interpretations","traditions_and_evidence","historical_context"):
+        value=parsed.get(key)
+        if isinstance(value,list) and value:
+            content[key]=value
+    generated_context=parsed.get("interpretive_context")
+    if isinstance(generated_context,dict):
+        existing=content.get("interpretive_context") if isinstance(content.get("interpretive_context"),dict) else {}
+        content["interpretive_context"]={key:(str(value).strip() if str(value or "").strip() else existing.get(key,"")) for key,value in generated_context.items()}
+    content["visualizations"]=build_visualizations(content)
+    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
+            "generated_fields":{key:len(content.get(key,[])) if isinstance(content.get(key),list) else sum(bool(str(v).strip()) for v in (content.get(key) or {}).values()) for key in THEOLOGY_KEYS},
+            "status":"draft"}
+
+
+@router.post("/studies/{study_id}/infographics/summary/generate")
+def generate_summary_infographic(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    study,content=_get_editorial_study(study_id,user,db)
+    ai_input=_editorial_ai_input(content,study["passage_label"])
+    messages=[{"role":"system","content":SUMMARY_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,SUMMARY_INFOGRAPHIC_SCHEMA,1100)
+    if not parsed.get("summary") or not parsed.get("structure"):
+        raise HTTPException(502,"A IA não produziu conteúdo suficiente para o infográfico de visão geral.")
+    infographics=dict(content.get("editorial_infographics") or {})
+    infographics["summary"]={key:parsed.get(key) for key in ("summary","key_ideas","structure","visual_purpose")}
+    content["editorial_infographics"]=infographics
+    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"infographic_summary",["editorial_infographics.summary"])
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":"draft"}
+
+
+@router.post("/studies/{study_id}/infographics/illustrated/generate")
+def generate_illustrated_infographic(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    study,content=_get_editorial_study(study_id,user,db)
+    ai_input=_editorial_ai_input(content,study["passage_label"])
+    messages=[{"role":"system","content":ILLUSTRATED_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,ILLUSTRATED_INFOGRAPHIC_SCHEMA,2400)
+    if not parsed.get("summary") or not parsed.get("steps"):
+        raise HTTPException(502,"A IA não produziu conteúdo suficiente para o infográfico ilustrado.")
+    infographics=dict(content.get("editorial_infographics") or {})
+    infographics["illustrated"]=parsed
+    content["editorial_infographics"]=infographics
+    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"infographic_illustrated",["editorial_infographics.illustrated"])
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":"draft"}
+
+
+@router.post("/studies/{study_id}/visual-scenes/generate")
+def generate_study_visual_scenes(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+    study,content=_get_editorial_study(study_id,user,db)
+    ai_input=_editorial_ai_input(content,study["passage_label"])
+    messages=[{"role":"system","content":VISUAL_SCENES_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,VISUAL_SCENES_SCHEMA,1600)
+    scenes=parsed.get("visual_scenes") if isinstance(parsed.get("visual_scenes"),list) else []
+    if not scenes:
+        raise HTTPException(502,"A IA não identificou cenas visuais suficientemente fundamentadas.")
+    content["visual_scenes"]=scenes[:5]
+    content["visualizations"]=build_visualizations(content)
+    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"])
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes[:5]),"status":"draft"}
 
 
 @image_router.post("/studies/{study_id}/generate")
