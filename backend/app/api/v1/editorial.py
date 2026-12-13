@@ -13,6 +13,7 @@ from app.core.security import get_current_user, require_permission
 from app.db.session import get_db
 from app.services.ai.crypto import decrypt_secret, encrypt_secret
 from app.services.ai.client import STUDY_RESPONSE_SCHEMA, chat_completion
+from app.services.ai.study_planner import STUDY_PLAN_SCHEMA
 from app.services.images.gemini import generate_gemini_image
 from app.services.images.cloudflare import CLOUDFLARE_MODELS, generate_cloudflare_image
 from app.services.ai.study_prompt import AGE_GUIDANCE
@@ -469,6 +470,7 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
         "sources_to_verify":[str(item)[:250] for item in (content.get("sources_to_verify") or [])[:8]],
         "visual_scenes":[item for item in (content.get("visual_scenes") or [])[:5] if isinstance(item,dict)],
         "visual_purpose":str(content.get("visual_purpose") or "")[:300],
+        "study_plan":content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {},
         "theological_scope":(content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
         "audience_age_group":content.get("audience_age_group","adult"),
     }
@@ -566,7 +568,7 @@ def _editorial_schema_value_missing(value, schema):
 def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
     """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
     study,content=_get_editorial_study(study_id,user,db)
-    properties=STUDY_RESPONSE_SCHEMA["properties"]
+    properties={**STUDY_RESPONSE_SCHEMA["properties"],"study_plan":STUDY_PLAN_SCHEMA}
     generation_meta=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
     checked_empty=set(generation_meta.get("editorial_empty_fields_checked") or [])
     missing=[]
@@ -585,6 +587,10 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             if absent:
                 missing.append((key,absent))
         elif key=="near_context" and isinstance(current,dict):
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
+            if absent:
+                missing.append((key,absent))
+        elif key=="study_plan" and isinstance(current,dict):
             absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
