@@ -425,6 +425,12 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
         "historical_interpretations":[item for item in (content.get("historical_interpretations") or [])[:4] if isinstance(item,dict)],
         "original_language_notes":[item for item in (content.get("original_language_notes") or [])[:3] if isinstance(item,dict)],
         "limitations":[str(item)[:250] for item in (content.get("limitations") or [])[:5]],
+        "text_observations":[item for item in (content.get("text_observations") or [])[:8] if isinstance(item,dict)],
+        "near_context":content.get("near_context") if isinstance(content.get("near_context"),dict) else {},
+        "geography":[item for item in (content.get("geography") or [])[:12] if isinstance(item,dict)],
+        "sources_to_verify":[str(item)[:250] for item in (content.get("sources_to_verify") or [])[:8]],
+        "visual_scenes":[item for item in (content.get("visual_scenes") or [])[:5] if isinstance(item,dict)],
+        "visual_purpose":str(content.get("visual_purpose") or "")[:300],
         "theological_scope":(content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
         "audience_age_group":content.get("audience_age_group","adult"),
     }
@@ -481,6 +487,98 @@ def _save_editorial_generation(study, content: dict, user, db: Session, provider
            {"revision_id":revision_id,"version":version,"fields":changed_fields})
     db.commit()
     return revision_id,version
+
+
+
+def _editorial_field_missing(value):
+    if value is None:
+        return True
+    if isinstance(value,str):
+        return not value.strip()
+    if isinstance(value,dict):
+        return not value or all(_editorial_field_missing(item) for item in value.values())
+    if isinstance(value,list):
+        return len(value)==0
+    return False
+
+
+@router.post("/studies/{study_id}/complete-missing")
+def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
+    study,content=_get_editorial_study(study_id,user,db)
+    properties=STUDY_RESPONSE_SCHEMA["properties"]
+    missing=[]
+    for key,schema in properties.items():
+        if key=="visualizations":
+            continue
+        current=content.get(key)
+        if key=="interpretive_context" and isinstance(current,dict):
+            absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
+            if absent:
+                missing.append((key,absent))
+        elif key=="exegetical_analysis" and isinstance(current,dict):
+            absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
+            if absent:
+                missing.append((key,absent))
+        elif key=="near_context" and isinstance(current,dict):
+            absent=[name for name in schema.get("properties",{}) if _editorial_field_missing(current.get(name))]
+            if absent:
+                missing.append((key,absent))
+        elif _editorial_field_missing(current):
+            missing.append((key,list(schema.get("properties",{})) if schema.get("type")=="object" else []))
+    if not missing:
+        return {"study_id":study_id,"completed_fields":[],"already_complete":True,"status":study["status"]}
+    requested={key:fields for key,fields in missing}
+    requested_schema={"type":"object","properties":{},"required":[],"additionalProperties":False}
+    for key,fields in missing:
+        original=properties[key]
+        if fields and original.get("type")=="object":
+            subset=deepcopy(original)
+            subset["properties"]={name:deepcopy(original["properties"][name]) for name in fields}
+            subset["required"]=fields
+            requested_schema["properties"][key]=subset
+        else:
+            requested_schema["properties"][key]=deepcopy(original)
+        requested_schema["required"].append(key)
+    ai_input=_editorial_ai_input(content,study["passage_label"])
+    ai_input["only_complete_these_missing_fields"]=requested
+    system=("Complete os campos ausentes do estudo bíblico. Responda somente com as chaves solicitadas. "
+            "Não repita nem reescreva campos já preenchidos. Use o texto, referências e contexto fornecidos; "
+            "não invente dados, citações, localizadores, datas ou coordenadas. Diferencie texto explícito, inferência "
+            "e hipótese. A análise exegética deve formular pergunta central e tese específicas para a passagem, "
+            "não repetir o resumo. Em near_context, registre ecos narrativos apenas quando sustentados. "
+            "Em original_language_notes, inclua somente nuances lexicais/gramaticais/literárias/textuais realmente "
+            "relevantes; se não houver, retorne lista vazia. Em geography, inclua apenas lugares relevantes, sem coordenadas. "
+            "Em visual_scenes, produza briefings específicos e fundamentados, não imagens. Em historical_interpretations, "
+            "não invente obras nem localizadores e marque needs_verification. Retorne JSON válido conforme o esquema.")
+    messages=[{"role":"system","content":system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    parsed,provider=_run_editorial_ai(db,messages,requested_schema,5200)
+    completed=[]
+    def merge_missing(target,generated,path):
+        if isinstance(target,dict) and isinstance(generated,dict):
+            result=dict(target)
+            for name,value in generated.items():
+                if name not in result or _editorial_field_missing(result.get(name)):
+                    if not _editorial_field_missing(value):
+                        result[name]=value
+                        completed.append(f"{path}.{name}" if path else name)
+                elif isinstance(result.get(name),dict) and isinstance(value,dict):
+                    result[name]=merge_missing(result[name],value,f"{path}.{name}" if path else name)
+            return result
+        if _editorial_field_missing(target) and not _editorial_field_missing(generated):
+            completed.append(path)
+            return generated
+        return target
+    for key,_fields in missing:
+        if key in parsed:
+            content[key]=merge_missing(content.get(key),parsed[key],key)
+    if not completed:
+        raise HTTPException(502,"A IA não conseguiu preencher os campos ausentes. O conteúdo existente foi preservado; tente novamente ou gere a área correspondente separadamente.")
+    if "geography" in completed or "interpretive_context" in completed:
+        content["visualizations"]=build_visualizations(content)
+    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"complete_missing",completed)
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
+            "completed_fields":completed,"requested_fields":[key for key,_ in missing],"status":"draft"}
 
 
 @router.post("/studies/{study_id}/theology/generate")
