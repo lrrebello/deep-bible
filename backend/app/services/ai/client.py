@@ -327,10 +327,10 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
                 error_data = {}
             message = str(error_data.get("message") or detail)
             is_tpm_limit = error_data.get("code") == "rate_limit_exceeded" and "tokens per minute" in message.lower()
-            requested = re.search(r"Requested\\s+(\\d+)", message)
-            limit = re.search(r"Limit\\s+(\\d+)", message)
+            requested = re.search(r"Requested\s+(\d+)", message)
+            limit = re.search(r"Limit\s+(\d+)", message)
             request_fits = bool(requested and limit and int(requested.group(1)) <= int(limit.group(1)))
-            retry_match = re.search(r"try again in\\s+([0-9.]+)s", message, re.IGNORECASE)
+            retry_match = re.search(r"try again in\s+([0-9.]+)s", message, re.IGNORECASE)
             if is_tpm_limit and request_fits and attempt < 3:
                 wait_seconds = float(retry_match.group(1)) if retry_match else 5.0
                 time.sleep(min(max(wait_seconds + 1.0, 2.0), 30.0))
