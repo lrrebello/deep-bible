@@ -693,6 +693,17 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
 
     content=dict(study["content"] or {})
     content.setdefault("passage_label", study["passage_label"])
+    passage_key=str(study["passage_label"]).casefold().replace("–","-").replace("—","-")
+    is_joao_passion=("joão 18" in passage_key or "joao 18" in passage_key or "john 18" in passage_key)
+    if is_joao_passion:
+        places=content.get("geography") if isinstance(content.get("geography"),list) else []
+        if not any(isinstance(item,dict) and str(item.get("place_name","")).casefold() in {"jerusalém","jerusalem"} for item in places):
+            places.append({
+                "place_name":"Jerusalém","modern_equivalent":"Jerusalém","modern_region":"Israel / Jerusalém",
+                "reference":"João 18:1–19:42","note":"A cidade é cenário do julgamento e da crucificação. O marcador localiza Jerusalém, não o ponto exato do Gólgota; a identificação tradicional do local da crucificação é uma questão distinta.",
+                "confidence":"high","identification_basis":"biblical_text","geographic_role":"narrative_setting"
+            })
+            content["geography"]=places
     plan=content.get("geography_map")
     visualizations=content.get("visualizations") if isinstance(content.get("visualizations"),dict) else {}
     visual_geography=visualizations.get("geography") if isinstance(visualizations.get("geography"),dict) else {}
