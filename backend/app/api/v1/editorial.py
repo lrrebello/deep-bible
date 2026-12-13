@@ -20,6 +20,7 @@ from app.services.geography.atlas import select_historical_atlas
 from app.services.studies.visualizations import build_visualizations
 from app.services.geography.geocoder import geocode_modern_equivalent
 from app.services.geography.coverage import get_geography_coverage
+from app.api.v1.bible import bible_chapter
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -399,6 +400,41 @@ def _get_editorial_study(study_id: int, user, db: Session):
     return row, dict(row["content"] or {})
 
 
+def _load_editorial_bible_text(db: Session, study_id: int) -> str:
+    """Recupera o texto bíblico da tradução e dos intervalos originalmente selecionados."""
+    selection=db.execute(text("""
+      SELECT v.code AS version_code,sp.book_id,sp.chapter_start,sp.verse_start,
+             sp.chapter_end,sp.verse_end,b.abbreviation
+      FROM shared_studies s
+      JOIN bible_versions v ON v.id=s.version_id
+      JOIN study_passages sp ON sp.study_id=s.id
+      JOIN bible_books b ON b.id=sp.book_id
+      WHERE s.id=:study
+      ORDER BY sp.position,sp.id
+    """),{"study":study_id}).mappings().all()
+    excerpts=[]
+    total_chars=0
+    for item in selection:
+        first=int(item["chapter_start"])
+        last=int(item["chapter_end"])
+        for chapter in range(first,last+1):
+            start_verse=item["verse_start"] if chapter==first else None
+            end_verse=item["verse_end"] if chapter==last else None
+            try:
+                result=bible_chapter(item["book_id"],chapter,version=item["version_code"],
+                                     verse_start=start_verse,verse_end=end_verse,db=db)
+            except Exception:
+                continue
+            lines=[f"{verse['number']}. {verse['text']}" for verse in result.get("verses",[])]
+            excerpt=f"{result['abbreviation']} {chapter}\n"+"\n".join(lines)
+            remaining=12000-total_chars
+            if remaining<=0:
+                return "\n\n".join(excerpts)
+            excerpts.append(excerpt[:remaining])
+            total_chars+=len(excerpt)
+    return "\n\n".join(excerpts)
+
+
 def _editorial_ai_input(content: dict, passage_label: str) -> dict:
     exegetical=content.get("exegetical_analysis") if isinstance(content.get("exegetical_analysis"),dict) else {}
     development=[]
@@ -569,6 +605,9 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             requested_schema["properties"][key]=deepcopy(original)
         requested_schema["required"].append(key)
     ai_input=_editorial_ai_input(content,study["passage_label"])
+    recovered_text=_load_editorial_bible_text(db,study_id)
+    if recovered_text:
+        ai_input["biblical_text"]=recovered_text
     ai_input["only_complete_these_missing_fields"]=requested
     system=("Complete os campos ausentes do estudo bíblico. Responda somente com as chaves solicitadas. "
             "Não repita nem reescreva campos já preenchidos. Use o texto, referências e contexto fornecidos; "
