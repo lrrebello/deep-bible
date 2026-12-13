@@ -86,7 +86,7 @@ def test_context_fetcher_uses_selected_translation_and_limits_context_window():
     from app.api.v1.studies import _load_narrative_context
     source = inspect.getsource(_load_narrative_context)
     assert "range(max(1, start_chapter - 3), start_chapter)" in source
-    assert "remaining_chars = 12000" in source
+    assert "remaining_chars = 8500" in source
     assert "payload.version_code" in source
 
 
