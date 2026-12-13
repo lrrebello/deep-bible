@@ -104,7 +104,7 @@ def build_messages(passage_label: str, version_name: str, bible_text: str, audie
         "structural_study_plan": study_plan or {},
     }
     return [
-        {"role": "system", "content": SYSTEM_PROMPT + "\\n\\n" + age_guidance},
+        {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + age_guidance},
         {"role": "user", "content": json.dumps(user_content, ensure_ascii=False)},
     ]
 
