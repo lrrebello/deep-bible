@@ -8,6 +8,26 @@ STUDY_PLAN_SCHEMA = {
     "type": "object",
     "properties": {
         "selection_scope": {"type": "string", "enum": ["verse_or_short_unit", "pericope", "chapter", "multi_chapter", "whole_book", "multiple_passages"]},
+        "title": {"type": "string"},
+        "subtitle": {"type": "string"},
+        "summary": {"type": "string"},
+        "main_thesis": {"type": "string"},
+        "interpretive_context": {
+            "type": "object",
+            "properties": {
+                "literary_context": {"type": "string"},
+                "book_context": {"type": "string"},
+                "speaker_and_audience": {"type": "string"},
+                "historical_cultural_context": {"type": "string"},
+                "geographical_context": {"type": "string"},
+                "biblical_canonical_context": {"type": "string"},
+                "theological_context": {"type": "string"},
+                "original_meaning": {"type": "string"},
+                "interpretive_limits": {"type": "string"}
+            },
+            "required": ["literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits"],
+            "additionalProperties": False
+        },
         "dominant_genres": {"type": "array", "items": {"type": "string"}},
         "primary_focus": {"type": "string"},
         "central_question": {"type": "string"},
@@ -24,7 +44,7 @@ STUDY_PLAN_SCHEMA = {
         "method_focus": {"type": "array", "items": {"type": "string"}},
         "deemphasize": {"type": "array", "items": {"type": "string"}}
     },
-    "required": ["selection_scope", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize"],
+    "required": ["selection_scope", "title", "subtitle", "summary", "main_thesis", "interpretive_context", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize"],
     "additionalProperties": False
 }
 
@@ -45,7 +65,7 @@ def build_study_plan_messages(passage_label: str, passages: list[dict], bible_te
         "text_truncated_for_planning": len(bible_text) > 2200,
     }
     system = """Você é um planejador editorial de estudos bíblicos. NÃO escreva o estudo. Analise a extensão selecionada, os gêneros literários, as unidades internas e a hierarquia temática. Retorne somente JSON conforme o esquema.
-Defina uma unidade central que represente o foco da seleção inteira. Classifique unidades menores como secundárias ou contextuais quando não forem o assunto principal. Exemplo: em João 18–21, prisão, julgamento, crucificação e ressurreição formam o eixo central; a restauração de Pedro em João 21 é importante, mas secundária em relação ao conjunto. Não deixe um episódio breve dominar o estudo de uma seleção extensa.
+Defina título, subtítulo, resumo, tese global e contexto interpretativo para a seleção inteira. Preencha os nove campos de interpretive_context com síntese concisa e cuidadosa. Defina uma unidade central que represente o foco da seleção inteira. Classifique unidades menores como secundárias ou contextuais quando não forem o assunto principal. Exemplo: em João 18–21, prisão, julgamento, crucificação e ressurreição formam o eixo central; a restauração de Pedro em João 21 é importante, mas secundária em relação ao conjunto. Não deixe um episódio breve dominar o estudo de uma seleção extensa.
 Adapte o método ao gênero: narrativas (cenas, personagens, conflitos e progressão); poesia/sabedoria (paralelismo, imagens, voz e forma); profecia (oráculos, destinatários, contexto histórico, imagens e movimentos de juízo/esperança); cartas (argumento, conectivos, destinatários e situação); apocalíptica (visões, símbolos, estrutura e contexto, sem literalismo automático). Obras e seleções mistas podem exigir mais de um método.
 Se a seleção cobrir um livro inteiro, priorize a arquitetura global e seus blocos; não trate cada detalhe como se fosse uma passagem isolada. Se o texto enviado estiver truncado, sinalize isso em method_focus/deemphasize e não invente estrutura ausente. Seja conciso: plano curto e operacional, sem comentários genéricos."""
     return [
@@ -61,9 +81,9 @@ def parse_study_plan(raw: str) -> dict:
     except json.JSONDecodeError as exc:
         raise RuntimeError("O planejador estrutural não retornou JSON válido.") from exc
     required = ("selection_scope", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize")
-    if not isinstance(plan, dict) or any(key not in plan for key in required):
+    if not isinstance(plan, dict) or any(key not in plan for key in required) or not isinstance(plan.get("interpretive_context"), dict):
         raise RuntimeError("O plano estrutural veio incompleto.")
-    if not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan["units"]:
+    if not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan.get("main_thesis", "").strip() or not plan["units"] or any(not plan["interpretive_context"].get(key) for key in ("literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits")):
         raise RuntimeError("O plano estrutural não identificou foco e unidades literárias.")
     return plan
 
