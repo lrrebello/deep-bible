@@ -30,7 +30,7 @@ function fit(value: unknown, limit: number): string {
   return (cut.slice(0, boundary > limit * 0.65 ? boundary : limit).replace(/[ ,;:.–—-]+$/, "") + "…");
 }
 function Icon({ name, className = "" }: { name: string; className?: string }) {
-  if (["bible", "quill", "calendar", "pin", "scroll", "lamp"].includes(name)) {
+  if (["bible", "quill", "calendar", "pin", "people", "crown", "branch", "target", "cross", "scroll", "tree", "lamp", "patriarchs", "teaching", "gate", "floral"].includes(name)) {
     return <span className={`illustrated-watercolor-icon watercolor-${name} ${className}`} aria-hidden="true" />;
   }
   return <svg className={className} viewBox="0 0 100 100" aria-hidden="true"><use href={`/illustrations/infographic-icons.svg#${name}`} /></svg>;
