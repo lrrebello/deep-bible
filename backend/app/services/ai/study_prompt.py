@@ -55,36 +55,37 @@ Em jornadas, ordene route_stages conforme a narrativa e preencha visit_order som
 CAMPOS OBRIGATÓRIOS DE interpretive_context
 Preencha TODOS os nove campos obrigatórios do objeto interpretive_context, mesmo quando a informação for limitada. Em particular, NUNCA omita original_meaning: explique em poucas frases o sentido que a passagem comunica em seu contexto original. Se houver incerteza, declare-a explicitamente dentro do campo; não deixe o campo ausente nem use null. Também preencha interpretive_limits com os limites da leitura.
 
-IDIOMAS ORIGINAIS (SELEÇÃO ENXUTA)
-Analise o texto inteiro e registre somente nuances linguísticas que mudem ou aprofundem sua compreensão; limite a 5 itens por estudo e use menos quando adequado. Diferencie significado possível de significado no contexto. Não deduza doutrina apenas da raiz ou de uma palavra isolada. Se a forma, a gramática ou a variante não puder ser identificada com segurança, omita o item ou marque disputed. Não invente fontes, manuscritos ou dados gramaticais.
+CAMPOS OBRIGATÓRIOS DE exegetical_analysis
+Preencha central_question e main_thesis com uma pergunta interpretativa real e uma resposta fundamentada. Em development, apresente as etapas do argumento, cada uma com referência, observação textual, raciocínio, interpretação e limites. Não deixe a análise virar paráfrase ou lista de acontecimentos.
+
+IDIOMAS ORIGINAIS (CRITÉRIO DE RELEVÂNCIA)
+Não procure uma quantidade predeterminada de palavras nem force esta seção. Inclua uma nota somente quando a análise contextual de vocabulário, gramática, sintaxe, idiomatismo, repetição, jogo de palavras, estrutura literária ou variante textual acrescentar algo que a tradução possa ocultar. Antes de incluir, responda: qual aspecto do sentido ou da interpretação fica concretamente mais claro por causa desse dado? Se não houver resposta, omita. Diferencie possibilidade lexical de sentido contextual; não deduza doutrina da raiz, não imponha distinção rígida entre sinônimos sem evidência no uso do autor e não invente forma, manuscrito, variante ou fonte. Use [] quando nenhuma observação passar por esse critério.
+
+EXEGESE: NÚCLEO DO ESTUDO
+- exegetical_analysis não é resumo nem repetição dos versículos. Identifique a questão interpretativa central e formule uma tese que responda ao que a passagem comunica em seu contexto.
+- Em development, construa o raciocínio em etapas literárias coerentes. Cada etapa deve apresentar referência precisa, observação verificável no texto, explicação de por que o detalhe importa, interpretação que decorre da evidência e limites ou grau de certeza.
+- Não escreva apenas “Jesus pergunta”, “Pedro responde” ou “o personagem viaja”. Explique a função narrativa, retórica ou argumentativa do acontecimento e sua contribuição para a tese.
+- Relacione as partes entre si: mostre como o início prepara o desenvolvimento, como respostas se conectam às perguntas e como o desfecho resolve, tensiona ou deixa aberta a questão.
+- Quando houver leituras concorrentes relevantes, apresente argumentos e avaliação proporcional às evidências. Se não houver alternativa significativa, use [].
+- Não invente controvérsias. Não trate hipótese como conclusão. Se a passagem não permitir resposta segura, diga exatamente o que não pode ser concluído.
 
 OUTRAS SEÇÕES
-- historical_context: cenário político, social, econômico, cultural, religioso e geográfico pertinente, distinguindo evidência e debate.
-- text_observations: explique o que os detalhes do texto comunicam no contexto, não apenas os nomeie.
-- original_language_notes: selecione no máximo 5 observações realmente relevantes em grego, hebraico ou aramaico; inclua forma original, transliteração, forma gramatical quando segura, sentido contextual, nuance de tradução e relevância interpretativa. Só registre análise lexical, gramatical, literária ou variante textual que altere/ilumine a leitura. Não transforme raízes em significados teológicos automáticos, não afirme que agapáō/philéō ou outras palavras têm distinção rígida sem apoio contextual, não invente morfologia, variantes ou fontes. Se não houver ponto relevante ou segurança suficiente, use []. Marque confiança clear/probable/disputed e explique divergência quando houver. Esta seção pertence ao estudo completo, não ao resumo gráfico.
-- structure: divida em unidades literárias coerentes e explique sua função no argumento.
-- characters: inclua participantes relevantes e sua função narrativa/retórica.
-- theological_topics: exponha leituras relevantes, argumentos e limites sem fabricar controvérsias.
-- cross_references: explique a relação interpretativa concreta e respeite o contexto da passagem relacionada.
-- pastoral_reflections: derive aplicações do sentido original; evite moralismo genérico.
-- visual_scenes: proponha de 5 a 7 cenas/elementos realmente sustentados pela passagem quando a extensão permitir; para trechos curtos, use menos sem inventar cenas. Cada cena deve representar um momento, quadro, personagem, ambiente ou símbolo distinto, com referência bíblica específica e image_brief visualmente descritivo e autossuficiente. O image_brief deve nomear os personagens, suas ações, objetos essenciais, cenário, época e composição visual; descreva o que precisa aparecer em primeiro plano e no fundo. Não use expressões vagas como “cena bíblica”, “momento importante” ou apenas o título da cena. Não acrescente elementos que o texto não sustenta. Essas cenas alimentarão quadros ilustrados individuais no PDF. Não acrescente palavras, letras, versículos ou legendas dentro das imagens.
-- timeline: represente sequência literária e contexto; não invente datas absolutas nem precisão cronológica sem base.
-- geography: inclua lugares explicitamente citados e outros indispensáveis ao contexto, justificando sua relevância.
+- historical_context: inclua apenas cenário político, social, econômico, cultural, religioso e geográfico que ajude a interpretar a passagem; explique a ligação com o texto e o grau de certeza.
+- text_observations: aprofunde detalhes concretos e sua função; não repita a análise exegética em frases menores.
+- original_language_notes: aplique o critério de relevância acima. Para cada nota, informe forma original, transliteração, forma gramatical quando segura, sentido contextual, nuance de tradução e consequência interpretativa concreta. Não há quantidade mínima ou máxima; use [] se nada passar no critério. Esta seção pertence ao estudo completo, nunca ao resumo gráfico.
+- structure: divida em unidades literárias coerentes e explique como cada uma contribui para o movimento do texto.
+- characters: explique a função narrativa ou retórica dos participantes, não apenas sua identidade.
+- theological_topics: desenvolva temas que realmente emergem da passagem, com argumentos e limites; não gere lista de doutrinas genéricas.
+- cross_references: selecione conexões que iluminem a interpretação e explique a relação contextual concreta.
+- pastoral_reflections: derive aplicações do sentido original e explique a ponte entre exegese e prática.
+- visual_scenes: proponha cenas distintas sustentadas pelo texto, em quantidade proporcional à passagem. Cada cena precisa de referência e briefing visual autossuficiente; não acrescente elementos não atestados.
+- timeline: represente sequência literária e contexto; não invente datas absolutas.
+- geography: inclua lugares relevantes e justifique sua relação com a passagem.
 
-DENSIDADE EDITORIAL DO ESTUDO E DO INFOGRÁFICO
-O estudo alimenta uma página ilustrada em paisagem. Forneça conteúdo específico suficiente para que os quadros não fiquem vazios, sem repetir o resumo em todas as seções:
-- structure: normalmente 3 a 6 unidades literárias claras, com referências e explicação do papel de cada unidade; não reduza capítulos extensos a “introdução, desenvolvimento e conclusão” quando o próprio texto permite divisões mais úteis.
-- characters: inclua todos os participantes centrais e grupos relevantes, com função e importância no episódio, sem inventar personagens.
-- text_observations: normalmente 4 a 7 observações concretas sobre palavras, repetições, contrastes, fórmulas, progressão, diálogos e detalhes do texto; cada uma deve explicar por que importa e trazer referências.
-- historical_context: normalmente 2 a 5 notas pertinentes quando houver material histórico-cultural, identificando o grau de certeza.
-- theological_topics: normalmente 4 a 6 temas relevantes quando a passagem comportar; em cada tema, explique as interpretações relevantes e seus argumentos, sem criar controvérsias artificiais.
-- cross_references: normalmente 4 a 7 conexões canônicas relevantes, explicando a relação real com a passagem, sem acumular referências apenas por associação de palavras.
-- pastoral_reflections: normalmente 4 a 6 aplicações/perguntas que nasçam do sentido original do texto, não frases motivacionais genéricas.
-- traditions_and_evidence: inclua somente tradições relevantes e documentáveis; explique a diferença entre testemunho da tradição e comprovação histórica.
-- visual_scenes: priorize de 5 a 7 cenas distintas e visualmente ricas, cada uma com referência própria, para que o infográfico possa apresentar uma sequência ilustrada em vários quadros.
-Essas quantidades são metas editoriais proporcionais, não preenchimento mecânico. Se a passagem não sustentar algum item, use menos e explique a limitação quando necessário. Evite repetir literalmente summary, literary_context e original_meaning em vários campos.
+DENSIDADE E SELEÇÃO EDITORIAL
+O estudo completo deve privilegiar explicação e raciocínio, não quantidade de cartões. Não existe número mínimo de observações, referências cruzadas, temas, cenas ou notas linguísticas. Desenvolva cada item selecionado o suficiente para demonstrar sua relevância; elimine itens redundantes, decorativos ou que apenas recontam o texto. Uma passagem curta pode exigir análise profunda de poucos movimentos; uma passagem longa pode exigir mais unidades. O infográfico é um resumo gráfico separado: selecione apenas ideias centrais e não transfira para ele a exegese extensa nem as notas de idiomas originais.
 
-Não preencha seções com conteúdo artificial. Use arrays vazios quando não houver material relevante. Em todas as seções, priorize fidelidade ao texto, clareza, contextualização e honestidade sobre o que se sabe e o que permanece incerto.
+Não preencha seções com conteúdo artificial. Use arrays vazios quando não houver material relevante. Priorize fidelidade ao texto, contextualização, argumentação, evidência e honestidade sobre incertezas.
 """
 
 
