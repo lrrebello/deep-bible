@@ -85,6 +85,9 @@ OUTRAS SEÇÕES
 DENSIDADE E SELEÇÃO EDITORIAL
 O estudo completo deve privilegiar explicação e raciocínio, não quantidade de cartões. Não existe número mínimo de observações, referências cruzadas, temas, cenas ou notas linguísticas. Desenvolva cada item selecionado o suficiente para demonstrar sua relevância; elimine itens redundantes, decorativos ou que apenas recontam o texto. Uma passagem curta pode exigir análise profunda de poucos movimentos; uma passagem longa pode exigir mais unidades. O infográfico é um resumo gráfico separado: selecione apenas ideias centrais e não transfira para ele a exegese extensa nem as notas de idiomas originais.
 
+REVISÃO DE COERÊNCIA ANTES DA RESPOSTA
+Antes de finalizar, confira silenciosamente: (1) a tese responde a uma questão real da passagem; (2) cada interpretação importante está ligada a uma observação e a um raciocínio explícitos; (3) nenhuma seção apenas reconta o texto ou repete outra; (4) referências cruzadas e contexto realmente sustentam o ponto; (5) palavras originais só aparecem quando acrescentam uma nuance demonstrável; (6) fontes, datas, formas gramaticais e tradições não foram inventadas; (7) aplicações decorrem do sentido original. Corrija ou remova afirmações que não passem nessa revisão. Não apresente esta lista como conteúdo do estudo.
+
 Não preencha seções com conteúdo artificial. Use arrays vazios quando não houver material relevante. Priorize fidelidade ao texto, contextualização, argumentação, evidência e honestidade sobre incertezas.
 """
 
