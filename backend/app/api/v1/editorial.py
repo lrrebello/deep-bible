@@ -1,6 +1,7 @@
 import json
 import hashlib
 import time
+from copy import deepcopy
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -36,7 +37,7 @@ class RevisionPayload(BaseModel):
 SUPPLEMENTARY_KEYS = ("theological_topics", "historical_interpretations", "visual_scenes", "geography")
 SUPPLEMENTARY_SCHEMA = {
     "type": "object",
-    "properties": {key: __import__("copy").deepcopy(STUDY_RESPONSE_SCHEMA["properties"][key]) for key in SUPPLEMENTARY_KEYS},
+    "properties": {key: deepcopy(STUDY_RESPONSE_SCHEMA["properties"][key]) for key in SUPPLEMENTARY_KEYS},
     "required": list(SUPPLEMENTARY_KEYS),
     "additionalProperties": False,
 }
@@ -396,7 +397,7 @@ def generate_supplementary_content(study_id: int, user=Depends(get_current_user)
     # uma informação geográfica básica; o ponto representa a cidade, não o local
     # exato da crucificação, cuja identificação topográfica é discutida.
     passage_key=str(study["passage_label"]).casefold().replace("–","-").replace("—","-")
-    is_joão_passion=("joão 18" in passage_key or "joao 18" in passage_key or "john 18" in passage_key)
+    is_joao_passion=("joão 18" in passage_key or "joao 18" in passage_key or "john 18" in passage_key)
     if is_joão_passion and not any(str(x.get("place_name","")).casefold()=="jerusalém" for x in generated["geography"] if isinstance(x,dict)):
         generated["geography"].append({
             "place_name":"Jerusalém","modern_equivalent":"Jerusalém","modern_region":"Jerusalém",
