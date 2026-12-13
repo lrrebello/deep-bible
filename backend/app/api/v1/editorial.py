@@ -496,7 +496,14 @@ def generate_study_theology(study_id: int, user=Depends(get_current_user), db: S
     generated_context=parsed.get("interpretive_context")
     if isinstance(generated_context,dict):
         existing=content.get("interpretive_context") if isinstance(content.get("interpretive_context"),dict) else {}
-        content["interpretive_context"]={key:(str(value).strip() if str(value or "").strip() else existing.get(key,"")) for key,value in generated_context.items()}
+        merged_context=dict(existing)
+        for key in STUDY_RESPONSE_SCHEMA["properties"]["interpretive_context"]["properties"]:
+            value=generated_context.get(key)
+            if str(value or "").strip():
+                merged_context[key]=str(value).strip()
+            else:
+                merged_context.setdefault(key,"")
+        content["interpretive_context"]=merged_context
     content["visualizations"]=build_visualizations(content)
     revision_id,version=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
