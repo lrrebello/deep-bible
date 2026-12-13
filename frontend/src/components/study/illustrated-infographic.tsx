@@ -9,15 +9,25 @@ function str(value: unknown): string {
   if (typeof value === "number") return String(value);
   return "";
 }
-function arr(value: unknown): any[] {
-  return Array.isArray(value) ? value : [];
-}
+function arr(value: unknown): any[] { return Array.isArray(value) ? value : []; }
 function first(...values: unknown[]): string {
-  for (const value of values) {
-    const found = str(value);
-    if (found) return found;
+  for (const value of values) { const found = str(value); if (found) return found; }
+  return "";
+}
+function plain(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value && typeof value === "object") {
+    const item = value as Record<string, unknown>;
+    return first(item.explanation, item.description, item.content, item.notes, item.role, item.position, item.text, item.summary);
   }
   return "";
+}
+function fit(value: unknown, limit: number): string {
+  const text = plain(value).replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  const cut = text.slice(0, limit + 1);
+  const boundary = cut.lastIndexOf(" ");
+  return (cut.slice(0, boundary > limit * 0.65 ? boundary : limit).replace(/[ ,;:.–—-]+$/, "") + "…");
 }
 function Icon({ name, className = "" }: { name: string; className?: string }) {
   if (["bible", "quill", "calendar", "pin", "scroll", "lamp"].includes(name)) {
@@ -37,18 +47,37 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const history = arr(study?.historical_context);
   const crossRefs = arr(study?.cross_references);
   const reflections = arr(study?.pastoral_reflections);
-  const traditions = arr(study?.traditions_and_evidence);
   const hero = sceneImages[0] ?? Object.entries(sceneImages).sort(([a], [b]) => Number(a) - Number(b))[0]?.[1];
-  const mainTopic = topics[0];
-  const authorText = first(study?.author, study?.author_name, context.author, context.speaker_and_audience, "A autoria ou os destinatários não estão identificados com segurança.");
-  const periodText = first(study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · "), "Datação aproximada ou discutida conforme as fontes.");
-  const contextText = first(context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary);
-  const topicText = first(mainTopic?.topic, study?.visual_purpose, context.original_meaning, "Tema central da passagem");
-  const keyVerse = Array.isArray(study?.key_verses) ? study.key_verses[0] : study?.key_verse;
-  const keyVerseReference = first(typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, study?.passage_label);
-  const keyVerseText = first(keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text);
-  const pageRef = useRef<HTMLElement | null>(null);
 
+  const authorText = fit(first(study?.author, study?.author_name, context.author, context.speaker_and_audience, "Autoria ou destinatários não identificados com segurança."), 105);
+  const periodText = fit(first(study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · "), "Datação aproximada ou discutida."), 88);
+  const contextText = fit(first(context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
+  const mainTopic = topics[0];
+  const topicText = fit(first(mainTopic?.topic, study?.visual_purpose, context.original_meaning, "Tema central da passagem."), 88);
+  const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
+  const keyVerseReference = first(typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, study?.passage_label);
+  const keyVerseText = fit(first(keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 90);
+  const whereText = fit(first(context.literary_context, context.book_context, study?.passage_label), 125);
+  const purposeText = fit(first(study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary), 150);
+  const summaryText = fit(first(study?.summary, context.original_meaning, study?.visual_purpose), 560);
+  const originalMeaning = fit(context.original_meaning, 260);
+
+  const topicItems = topics.slice(0, 4).map((item: any) => ({
+    title: fit(first(item.topic, item.title, "Tema"), 48),
+    body: fit(first(arr(item.interpretations).map(plain).find(Boolean), item.description), 115),
+  }));
+  const lessonItems = reflections.slice(0, 4).map((item: any) => fit(item, 145)).filter(Boolean);
+  const observationItems = observations.slice(0, 3).map((item: any) => ({
+    title: fit(first(item.title, item.reference, "Observação"), 42),
+    body: fit(first(item.content, item.description, item.explanation, item.note), 125),
+  })).filter((item: any) => item.body);
+  const verseItems = [
+    ...(keyVerseReference ? [{ reference: fit(keyVerseReference, 42), body: keyVerseText }] : []),
+    ...crossRefs.slice(0, 3).map((item: any) => ({ reference: fit(item.reference, 42), body: fit(item.relationship, 105) })),
+  ].slice(0, 4);
+  const reflectionItems = observations.slice(0, 2).map((item: any) => fit(first(item.application, item.question, item.reflection), 115)).filter(Boolean);
+
+  const pageRef = useRef<HTMLElement | null>(null);
   function exportPdf() {
     const page = pageRef.current;
     if (!page) return;
@@ -66,22 +95,22 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   return (
     <section className="infographic-illustrated-wrap" aria-label="Infográfico ilustrado para PDF">
       <div className="infographic-illustrated-toolbar">
-        <div><strong>Infográfico ilustrado</strong><span>Modelo inspirado na prancha de referência · página única horizontal</span></div>
+        <div><strong>Infográfico ilustrado</strong><span>Prancha única horizontal · conteúdo dimensionado para cada quadro</span></div>
         <button type="button" onClick={exportPdf}>Exportar / salvar em PDF</button>
       </div>
       <article ref={pageRef} className="infographic-illustrated">
         <div className="illustrated-reference-top">
           <section className="illustrated-ref-panel illustrated-where">
             <h3>ONDE ESTAMOS?</h3><Icon name="bible" className="illustrated-ref-icon"/>
-            <p>{first(context.literary_context, context.book_context, study?.summary)}</p>
+            <p>{whereText}</p>
           </section>
           <header className="illustrated-ref-hero">
             {hero && <img src={hero.url} alt={hero.title || "Ilustração principal do estudo"}/>}
-            <div className="illustrated-ref-title"><span>BÍBLIA EM PROFUNDIDADE · {str(study?.passage_label)}</span><h2>{first(study?.title, "Estudo bíblico")}</h2><p>{first(study?.subtitle, "Leitura bíblica contextualizada")}</p></div>
+            <div className="illustrated-ref-title"><span>BÍBLIA EM PROFUNDIDADE · {str(study?.passage_label)}</span><h2>{fit(first(study?.title, "Estudo bíblico"), 100)}</h2><p>{fit(first(study?.subtitle, "Leitura bíblica contextualizada"), 120)}</p></div>
           </header>
           <section className="illustrated-ref-panel illustrated-purpose">
             <h3>PROPÓSITO DO CAPÍTULO</h3><Icon name="target" className="illustrated-ref-icon"/>
-            <p>{first(study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary)}</p>
+            <p>{purposeText}</p>
           </section>
         </div>
 
@@ -98,42 +127,43 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           </section>
           <section className="illustrated-ref-panel illustrated-summary">
             <h3>RESUMO DO CAPÍTULO</h3>
-            <p>{first(study?.summary, context.original_meaning, study?.visual_purpose)}</p>
-            {context.original_meaning && <p><b>Sentido original:</b> {str(context.original_meaning)}</p>}
+            <p>{summaryText}</p>
+            {originalMeaning && <p><b>Sentido original:</b> {originalMeaning}</p>}
           </section>
           <section className="illustrated-ref-panel illustrated-people">
             <h3>PERSONAGENS E GRUPOS</h3><Icon name="people" className="illustrated-people-icon"/>
-            <div>{characters.slice(0, 5).map((item: any, i: number) => <p key={i}><b>{first(item.name, `Participante ${i + 1}`)}</b> — {first(item.role, item.notes)}</p>)}
-              {!characters.length && <p>{first(context.speaker_and_audience, "Os participantes são identificados na leitura do texto.")}</p>}</div>
+            <div>{characters.slice(0, 5).map((item: any, i: number) => <p key={i}><b>{fit(first(item.name, `Participante ${i + 1}`), 40)}</b> — {fit(first(item.role, item.notes), 95)}</p>)}
+              {!characters.length && <p>{fit(first(context.speaker_and_audience, "Os participantes são identificados na leitura do texto."), 145)}</p>}</div>
           </section>
         </div>
 
         <section className="illustrated-ref-steps">
-          <h3>PASSO A PASSO · OS MOMENTOS PRINCIPAIS</h3>
+          <h3>OS MOMENTOS PRINCIPAIS · PASSO A PASSO</h3>
           <div className="illustrated-ref-step-grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))` }}>
-            {steps.map((item: any, i: number) => <article key={i}><b className="illustrated-ref-step-label">{first(item.day, item.period, `ETAPA ${i + 1}`)}</b><span>{first(item.reference, item.references?.[0], str(study?.passage_label))}</span><h4>{first(item.title, item.topic, `Momento ${i + 1}`)}</h4><p>{first(item.description, item.explanation, item.content)}</p></article>)}
+            {steps.map((item: any, i: number) => <article key={i}><b className="illustrated-ref-step-label">{fit(first(item.day, item.period, `ETAPA ${i + 1}`), 28)}</b><span>{fit(first(item.reference, item.references?.[0], str(study?.passage_label)), 38)}</span><h4>{fit(first(item.title, item.topic, `Momento ${i + 1}`), 52)}</h4><p>{fit(first(item.description, item.explanation, item.content), 145)}</p></article>)}
             {!steps.length && <p>O estudo não apresenta uma sequência narrativa dividida em etapas.</p>}
           </div>
         </section>
 
         <div className="illustrated-reference-bottom">
           <section className="illustrated-ref-panel illustrated-bottom-topics"><h3>TEMAS PRINCIPAIS</h3><Icon name="scroll" className="illustrated-bottom-icon"/>
-            {topics.slice(0, 4).map((item: any, i: number) => <p key={i}><b>{str(item.topic)}</b> — {first(arr(item.interpretations).map((x: any) => first(x.explanation, x.position)).join(" "), item.description)}</p>)}
+            {topicItems.map((item, i) => <p key={i}><b>{item.title}</b>{item.body ? ` — ${item.body}` : ""}</p>)}
           </section>
           <section className="illustrated-ref-panel illustrated-bottom-lessons"><h3>LIÇÕES QUE APRENDEMOS</h3><Icon name="leaf" className="illustrated-bottom-icon"/>
-            {reflections.slice(0, 5).map((item: any, i: number) => <p key={i}>• {str(item)}</p>)}
-            {traditions.slice(0, 1).map((item: any, i: number) => <p key={i}><b>Tradição:</b> {str(item.tradition_or_claim)} — {str(item.assessment)}</p>)}
+            {lessonItems.map((item, i) => <p key={i}>• {item}</p>)}
+            {!lessonItems.length && <p>{fit(context.contemporary_application, 180) || "As aplicações são desenvolvidas a partir do sentido original do texto."}</p>}
           </section>
           <section className="illustrated-ref-panel illustrated-bottom-verses"><h3>VERSÍCULOS-CHAVE</h3><Icon name="bible" className="illustrated-bottom-icon"/>
-            {crossRefs.slice(0, 4).map((item: any, i: number) => <p key={i}><b>{str(item.reference)}</b> — {str(item.relationship)}</p>)}
-            {observations.slice(0, 2).map((item: any, i: number) => <p key={`o${i}`}><b>{str(item.title)}</b> — {str(item.content)}</p>)}
+            {verseItems.map((item, i) => <p key={i}><b>{item.reference}</b>{item.body ? ` — ${item.body}` : ""}</p>)}
+            {!verseItems.length && <p>{str(study?.passage_label)}</p>}
           </section>
-          <section className="illustrated-ref-panel illustrated-bottom-reflect"><h3>PARA REFLETIR</h3><Icon name="target" className="illustrated-bottom-icon"/>
-            {reflections.slice(0, 3).map((item: any, i: number) => <p key={i}>{str(item)}</p>)}
-            {!reflections.length && observations.slice(0, 3).map((item: any, i: number) => <p key={i}>{str(item.content)}</p>)}
+          <section className="illustrated-ref-panel illustrated-bottom-reflect"><h3>OBSERVAÇÕES DO TEXTO</h3><Icon name="lamp" className="illustrated-bottom-icon"/>
+            {observationItems.map((item: any, i: number) => <p key={i}><b>{item.title}</b> — {item.body}</p>)}
+            {!observationItems.length && reflectionItems.map((item, i) => <p key={i}>{item}</p>)}
+            {!observationItems.length && !reflectionItems.length && <p>Observe o contexto, os participantes e a progressão do argumento bíblico.</p>}
           </section>
         </div>
-        <footer className="illustrated-ref-footer"><span>{str(study?.passage_label)} · Estudo contextualizado</span><span>{first(context.interpretive_limits, "As interpretações respeitam o contexto literário e histórico.")}</span><b>BÍBLIA EM PROFUNDIDADE</b></footer>
+        <footer className="illustrated-ref-footer"><span>{str(study?.passage_label)} · Estudo contextualizado</span><span>{fit(context.interpretive_limits, 150) || "As interpretações respeitam o contexto literário e histórico."}</span><b>BÍBLIA EM PROFUNDIDADE</b></footer>
       </article>
     </section>
   );
