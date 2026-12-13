@@ -74,6 +74,26 @@ STUDY_RESPONSE_SCHEMA = {
                 "additionalProperties": False,
             },
         },
+        "original_language_notes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "language": {"type": "string", "enum": ["greek", "hebrew", "aramaic"]},
+                    "kind": {"type": "string", "enum": ["lexical", "grammatical", "literary", "textual_variant"]},
+                    "original_text": {"type": "string"},
+                    "transliteration": {"type": "string"},
+                    "grammatical_form": {"type": "string"},
+                    "contextual_meaning": {"type": "string"},
+                    "translation_note": {"type": "string"},
+                    "interpretive_significance": {"type": "string"},
+                    "references": {"type": "array", "items": {"type": "string"}},
+                    "confidence": {"type": "string", "enum": ["clear", "probable", "disputed"]}
+                },
+                "required": ["language", "kind", "original_text", "transliteration", "grammatical_form", "contextual_meaning", "translation_note", "interpretive_significance", "references", "confidence"],
+                "additionalProperties": False
+            }
+        },
         "text_observations": {
             "type": "array",
             "items": {
@@ -217,7 +237,7 @@ STUDY_RESPONSE_SCHEMA = {
     },
     "required": [
         "title", "subtitle", "summary", "visual_purpose", "historical_interpretations", "interpretive_context", "traditions_and_evidence", "visual_scenes",
-        "text_observations", "historical_context", "structure", "characters",
+        "original_language_notes", "text_observations", "historical_context", "structure", "characters",
         "theological_topics", "cross_references", "pastoral_reflections",
         "limitations", "sources_to_verify", "geography", "geography_map",
     ],
