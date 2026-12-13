@@ -34,6 +34,9 @@ IDENTIFICAÇÃO DOS LUGARES (campo geography obrigatório)
 MAPAS EM ETAPA POSTERIOR
 A primeira geração do estudo não deve planejar nem descrever mapas. Não produza geography_map, rotas, briefings cartográficos ou alternativas de itinerário. Identifique somente lugares relevantes no campo geography, explicando seu papel e o grau de certeza. Depois que o estudo estiver salvo, a aplicação poderá construir uma proposta de mapa a partir desses lugares, do contexto geográfico herdado e de seu catálogo verificado. Nunca invente coordenadas, equivalências modernas ou rotas.
 
+CAMPO DE RAIZ OBRIGATÓRIO: traditions_and_evidence
+A chave "traditions_and_evidence" DEVE aparecer sempre no JSON principal. Se não houver tradição ou alegação histórica relevante para a passagem, escreva exatamente "traditions_and_evidence": []. Nunca omita a chave, nunca use null e não invente uma tradição só para preenchê-la. A ausência de itens não elimina a obrigação de incluir o array.
+
 CAMPOS OBRIGATÓRIOS DE interpretive_context
 Preencha TODOS os nove campos obrigatórios do objeto interpretive_context, mesmo quando a informação for limitada. Em particular, NUNCA omita original_meaning: explique em poucas frases o sentido que a passagem comunica em seu contexto original. Se houver incerteza, declare-a explicitamente dentro do campo; não deixe o campo ausente nem use null. Também preencha interpretive_limits com os limites da leitura.
 
