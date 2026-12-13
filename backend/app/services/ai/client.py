@@ -271,16 +271,11 @@ def _response_format_for(base_url: str, model: str, schema: dict | None = None):
     host = base_url.lower()
     model_id = model.strip().lower()
     if "api.groq.com" in host and model_id == "openai/gpt-oss-120b":
-        return {
-            "type": "json_schema",
-            "json_schema": {
-                "name": "biblical_study",
-                "strict": True,
-                "schema": schema or STUDY_RESPONSE_SCHEMA,
-            },
-        }
+        # JSON mode evita que uma omissão ou enum divergente invalide a resposta
+        # inteira no servidor do provedor. A validação tolerante e os campos
+        # essenciais são tratados localmente pelo pipeline.
+        return {"type": "json_object"}
     return None
-
 
 def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict], timeout: int = 120, response_schema: dict | None = None, max_completion_tokens: int | None = None) -> str:
     url = base_url.rstrip("/")
