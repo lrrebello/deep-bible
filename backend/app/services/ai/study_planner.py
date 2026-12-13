@@ -74,16 +74,42 @@ Se a seleção cobrir um livro inteiro, priorize a arquitetura global e seus blo
     ]
 
 
+def _normalize_plan_value(value, schema):
+    kind = schema.get("type")
+    if kind == "object":
+        source = value if isinstance(value, dict) else {}
+        return {key: _normalize_plan_value(source.get(key), child) for key, child in schema.get("properties", {}).items()}
+    if kind == "array":
+        if not isinstance(value, list):
+            return []
+        return [_normalize_plan_value(item, schema.get("items", {})) for item in value]
+    if kind == "string":
+        result = "" if value is None else str(value)
+        allowed = schema.get("enum")
+        return result if not allowed or result in allowed else allowed[0]
+    return value
+
+
 def parse_study_plan(raw: str) -> dict:
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
     try:
         plan = json.loads(cleaned)
     except json.JSONDecodeError as exc:
         raise RuntimeError("O planejador estrutural não retornou JSON válido.") from exc
-    required = ("selection_scope", "title", "subtitle", "summary", "main_thesis", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize")
-    if not isinstance(plan, dict) or any(key not in plan for key in required) or not isinstance(plan.get("interpretive_context"), dict):
-        raise RuntimeError("O plano estrutural veio incompleto.")
-    if not plan["title"].strip() or not plan["summary"].strip() or not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan.get("main_thesis", "").strip() or not plan["units"] or any(not plan["interpretive_context"].get(key) for key in ("literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits")):
+    if not isinstance(plan, dict):
+        raise RuntimeError("O planejador estrutural não retornou um objeto.")
+    plan = _normalize_plan_value(plan, STUDY_PLAN_SCHEMA)
+    if not plan["title"].strip():
+        plan["title"] = plan["primary_focus"] or "Estudo bíblico"
+    if not plan["summary"].strip():
+        plan["summary"] = plan["main_thesis"] or plan["primary_focus"] or "Síntese do trecho selecionado."
+    if not plan["primary_focus"].strip():
+        plan["primary_focus"] = plan["title"]
+    if not plan["central_question"].strip():
+        plan["central_question"] = "Qual é a mensagem central do trecho em seu contexto?"
+    if not plan["main_thesis"].strip():
+        plan["main_thesis"] = plan["summary"]
+    if not plan["title"].strip() or not plan["summary"].strip() or not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan.get("main_thesis", "").strip() or not isinstance(plan["units"], list):
         raise RuntimeError("O plano estrutural não identificou foco e unidades literárias.")
     return plan
 
@@ -91,4 +117,10 @@ def parse_study_plan(raw: str) -> dict:
 def generate_study_plan(base_url: str, api_key: str, model: str, passage_label: str, passages: list[dict], bible_text: str) -> dict:
     messages = build_study_plan_messages(passage_label, passages, bible_text)
     raw = chat_completion(base_url, api_key, model, messages, timeout=60, response_schema=STUDY_PLAN_SCHEMA, max_completion_tokens=1800)
-    return parse_study_plan(raw)
+    plan = parse_study_plan(raw)
+    if not plan["units"]:
+        plan["units"] = [
+            {"reference": item.get("reference") or passage_label, "title": item.get("reference") or passage_label, "role": "central"}
+            for item in passages
+        ]
+    return plan
