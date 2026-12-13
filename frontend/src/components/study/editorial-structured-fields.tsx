@@ -35,6 +35,19 @@ function StringList({title,items,onChange,disabled}:{title:string;items:string[]
  </div></details>;
 }
 
+function TheologicalTopicsEditor({items,onChange,disabled}:{items:AnyRecord[];onChange:(next:AnyRecord[])=>void;disabled?:boolean}) {
+ const updateTopic=(index:number,key:string,value:any)=>{const next=[...items];next[index]={...next[index],[key]:value};onChange(next);};
+ const updateInterpretation=(topicIndex:number,index:number,key:string,value:string)=>{const next=[...items];const interpretations=[...(next[topicIndex].interpretations||[])];interpretations[index]={...(interpretations[index]||{}),[key]:value};next[topicIndex]={...next[topicIndex],interpretations};onChange(next);};
+ return <details className="editorial-section-editor"><summary>Temas teológicos · {items.length}</summary><div className="editorial-form-list">
+  {items.map((item,index)=><article className="editorial-form-card" key={index}><div className="admin-panel-head"><strong>Tema {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover tema</button></div>
+   <div className="bible-field"><label>Tema</label><input value={item.topic||""} onChange={e=>updateTopic(index,"topic",e.target.value)}/></div>
+   {(item.interpretations||[]).map((view:any,i:number)=><div className="editorial-form-card" key={i}><div className="bible-field"><label>Perspectiva / posição</label><input value={view.position||""} onChange={e=>updateInterpretation(index,i,"position",e.target.value)}/></div><div className="bible-field"><label>Explicação</label><textarea rows={3} value={view.explanation||""} onChange={e=>updateInterpretation(index,i,"explanation",e.target.value)}/></div><button type="button" disabled={disabled} onClick={()=>updateTopic(index,"interpretations",(item.interpretations||[]).filter((_:any,n:number)=>n!==i))}>Remover perspectiva</button></div>)}
+   <button type="button" disabled={disabled} onClick={()=>updateTopic(index,"interpretations",[...(item.interpretations||[]),{position:"",explanation:""}])}>Adicionar perspectiva</button>
+  </article>)}
+  <button type="button" disabled={disabled} onClick={()=>onChange([...items,{topic:"",interpretations:[]}])}>Adicionar tema teológico</button>
+ </div></details>;
+}
+
 export function EditorialStructuredFields({content,onChange,disabled=false}:{content:AnyRecord;onChange:(next:AnyRecord)=>void;disabled?:boolean}) {
  const set=(key:string,value:any)=>onChange({...content,[key]:value});
  const setNested=(root:string,key:string,value:any)=>set(root,{...(content[root]||{}),[key]:value});
@@ -74,7 +87,7 @@ export function EditorialStructuredFields({content,onChange,disabled=false}:{con
   <ObjectList title="Personagens" items={content.characters||[]} disabled={disabled} fields={[{key:"name",label:"Nome"},{key:"role",label:"Papel no texto"},{key:"notes",label:"Observações",rows:3}]} onChange={items=>set("characters",items)}/>
   <ObjectList title="Referências cruzadas" items={content.cross_references||[]} disabled={disabled} fields={[{key:"reference",label:"Referência"},{key:"relationship",label:"Relação com a passagem",rows:2}]} onChange={items=>set("cross_references",items)}/>
   <ObjectList title="Observações do texto" items={content.text_observations||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"content",label:"Observação",rows:3},{key:"references",label:"Referências (separadas por vírgula)",list:true}]} onChange={items=>set("text_observations",items)}/>
-  <ObjectList title="Temas teológicos" items={content.theological_topics||[]} disabled={disabled} fields={[{key:"topic",label:"Tema"},{key:"interpretations",label:"Interpretações (resumo em texto)",rows:4}]} onChange={items=>set("theological_topics",items.map(item=>({...item,interpretations:Array.isArray(item.interpretations)?item.interpretations:[]})))}/>
+  <TheologicalTopicsEditor items={content.theological_topics||[]} disabled={disabled} onChange={items=>set("theological_topics",items)}/>
   <ObjectList title="História da interpretação · comentários de teólogos" items={content.historical_interpretations||[]} disabled={disabled} fields={[
    {key:"author",label:"Autor"},{key:"period",label:"Período"},{key:"tradition",label:"Tradição"},{key:"work",label:"Obra"},{key:"locator",label:"Localizador"},
    {key:"summary",label:"Síntese",rows:3},{key:"connection_to_passage",label:"Relação com a passagem",rows:3},{key:"verification_status",label:"Situação da verificação"},{key:"research_note",label:"Nota de pesquisa",rows:2}
