@@ -131,7 +131,7 @@ def _load_narrative_context(db: Session, payload: GenerateStudyRequest) -> list[
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             selected.setdefault(passage.book_id, []).append(passage)
     context, seen = [], set()
-    remaining_chars = 12000
+    remaining_chars = 8500
     for book_id, passages in selected.items():
         book_row = db.execute(text("""
             SELECT id,name,abbreviation,chapter_count
@@ -253,12 +253,12 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
                     "map_generation": {"status": map_status}}
         raise HTTPException(status_code=409, detail="Já existe uma solicitação equivalente em andamento ou aguardando revisão.")
 
+    context_passages = _load_narrative_context(db, payload)
     provider = None
     last_error = None
     for candidate in providers:
         try:
             api_key = decrypt_secret(candidate["encrypted_api_key"])
-            context_passages = _load_narrative_context(db, payload)
             raw = chat_completion(candidate["base_url"], api_key, candidate["model_name"], build_messages(payload.passage_label, payload.version_name, bible_text, payload.audience_age_group, context_passages))
             study_content = _parse_json_response(raw)
             provider = candidate
