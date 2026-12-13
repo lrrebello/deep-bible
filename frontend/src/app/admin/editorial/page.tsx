@@ -67,7 +67,7 @@ export default function EditorialPage(){
    const r=await apiFetch(path,{method:"POST"});
    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha na geração editorial.");
    const counts=d.generated_fields||{};const completed=d.completed_fields||[];const countSummary=completed.length?` Campos preenchidos (${completed.length}): ${completed.join(", ")}.`:Object.keys(counts).length?` Resultado: ${counts.theological_topics||0} temas, ${counts.historical_interpretations||0} comentários históricos e ${counts.historical_context||0} itens de contexto.`:"";
-   setMessage(`${success}${countSummary} A versão ${d.version_number} foi salva como rascunho e precisará ser revisada novamente.`);
+   setMessage(d.already_complete?`${success} Todos os campos previstos já estão preenchidos.`:`${success}${countSummary} A versão ${d.version_number} foi salva como rascunho e precisará ser revisada novamente.`);
    await openStudy(selected.id);
   }catch(e){setError(e instanceof Error?e.message:"Falha na geração editorial.");}
   finally{setBusy(false);}
