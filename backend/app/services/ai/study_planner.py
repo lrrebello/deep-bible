@@ -35,7 +35,7 @@ def build_study_plan_messages(passage_label: str, passages: list[dict], bible_te
         for item in passages
     ]
     if len(bible_text) > 2200:
-        excerpt = bible_text[:900] + "\\n[...trecho intermediário omitido para economizar tokens...]\\n" + bible_text[len(bible_text) // 2 - 350:len(bible_text) // 2 + 350] + "\\n[...trecho final...]\\n" + bible_text[-600:]
+        excerpt = bible_text[:900] + "\n[...trecho intermediário omitido para economizar tokens...]\n" + bible_text[len(bible_text) // 2 - 350:len(bible_text) // 2 + 350] + "\n[...trecho final...]\n" + bible_text[-600:]
     else:
         excerpt = bible_text
     user_data = {
