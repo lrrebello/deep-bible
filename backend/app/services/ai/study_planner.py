@@ -51,7 +51,7 @@ Se a seleção cobrir um livro inteiro, priorize a arquitetura global e seus blo
 
 
 def parse_study_plan(raw: str) -> dict:
-    cleaned = re.sub(r"^\x60\x60\x60(?:json)?\\s*|\\s*\x60\x60\x60$", "", raw.strip(), flags=re.IGNORECASE)
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
     try:
         plan = json.loads(cleaned)
     except json.JSONDecodeError as exc:
