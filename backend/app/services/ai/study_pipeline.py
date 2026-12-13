@@ -261,35 +261,58 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         compact_analyses = []
         for unit, analysis in zip(units, analyses):
             exegetical = analysis.get("exegetical_analysis") or {}
+            compact_development = []
+            for item in (exegetical.get("development") or [])[:2]:
+                compact_development.append({
+                    key: str(item.get(key) or "")[:420]
+                    for key in ("reference", "observation", "reasoning", "interpretation", "limits")
+                })
             compact_analyses.append({
                 "reference": unit["reference"],
-                "unit_title": analysis.get("unit_title", ""),
-                "unit_summary": analysis.get("unit_summary", ""),
-                "central_question": exegetical.get("central_question", ""),
-                "main_thesis": exegetical.get("main_thesis", ""),
-                "development": (exegetical.get("development") or [])[:3],
-                "alternative_readings": (exegetical.get("alternative_readings") or [])[:2],
+                "unit_title": str(analysis.get("unit_title") or "")[:120],
+                "unit_summary": str(analysis.get("unit_summary") or "")[:350],
+                "central_question": str(exegetical.get("central_question") or "")[:250],
+                "main_thesis": str(exegetical.get("main_thesis") or "")[:450],
+                "development": compact_development,
+                "alternative_readings": (exegetical.get("alternative_readings") or [])[:1],
             })
+        # A síntese recebe apenas o plano essencial e as análises compactadas.
+        # Reenviar o texto bíblico integral junto com quatro análises ultrapassava
+        # com facilidade o limite TPM do provedor, fazendo a etapa falhar em silêncio.
+        compact_plan = {
+            "title": plan.get("title", ""),
+            "summary": str(plan.get("summary") or "")[:500],
+            "primary_focus": str(plan.get("primary_focus") or "")[:250],
+            "central_question": str(plan.get("central_question") or "")[:250],
+            "main_thesis": str(plan.get("main_thesis") or "")[:450],
+            "dominant_genres": plan.get("dominant_genres", []),
+            "units": plan.get("units", []),
+            "interpretive_context": plan.get("interpretive_context", {}),
+        }
         synthesis_input = {
             "selection": passage_label,
-            "global_plan": plan,
-            "complete_biblical_text": bible_text[:14000],
-            "text_was_compacted": len(bible_text) > 14000,
+            "global_plan": compact_plan,
             "chapter_analyses": compact_analyses,
         }
+        synthesis_error = None
         try:
             synthesis_raw = chat_completion(
                 base_url, api_key, model,
                 [{"role": "system", "content": SYNTHESIS_SYSTEM},
                  {"role": "user", "content": json.dumps(synthesis_input, ensure_ascii=False)}],
-                timeout=150, response_schema=SYNTHESIS_SCHEMA, max_completion_tokens=2800
+                timeout=150, response_schema=SYNTHESIS_SCHEMA, max_completion_tokens=2200
             )
             candidate = _parse(synthesis_raw, "síntese global", SYNTHESIS_SCHEMA)
             candidate_analysis = candidate.get("exegetical_analysis") or {}
-            if candidate_analysis.get("central_question") and candidate_analysis.get("main_thesis") and candidate_analysis.get("development"):
-                synthesis = candidate
-        except Exception:
-            # Uma falha na etapa de síntese não descarta capítulos já analisados.
+            question = str(candidate_analysis.get("central_question") or "").strip()
+            thesis = str(candidate_analysis.get("main_thesis") or "").strip()
+            summary = str(candidate.get("summary") or "").strip()
+            generic_questions = {"qual é a mensagem central do trecho em seu contexto?", "qual é a mensagem central da passagem?"}
+            if not question or question.casefold() in generic_questions or not thesis or thesis.casefold() == summary.casefold() or not candidate_analysis.get("development"):
+                raise RuntimeError("A síntese retornou pergunta genérica, tese repetida do resumo ou desenvolvimento vazio.")
+            synthesis = candidate
+        except Exception as exc:
+            synthesis_error = str(exc)[:500]
             synthesis = None
 
     structure, development = [], []
@@ -330,6 +353,6 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "geography": _merge(analyses, "geography", 8),
         "near_context": _merge_near(analyses),
         "study_plan": plan,
-        "generation_metadata": {"strategy": "global_plan_chapter_exegesis_then_global_synthesis" if len(units) > 1 else "global_plan_single_unit_exegesis", "unit_count": len(units), "synthesis_generated": synthesis is not None, "synthesis_fallback_used": len(units) > 1 and synthesis is None, "visual_generation_deferred": True}
+        "generation_metadata": {"strategy": "global_plan_chapter_exegesis_then_global_synthesis" if len(units) > 1 else "global_plan_single_unit_exegesis", "unit_count": len(units), "synthesis_generated": synthesis is not None, "synthesis_fallback_used": len(units) > 1 and synthesis is None, "visual_generation_deferred": True, "synthesis_error": synthesis_error if len(units) > 1 and synthesis is None else None}
     }
     return study
