@@ -8,7 +8,7 @@ from app.services.ai.study_planner import generate_study_plan
 UNIT_KEYS = [
     "exegetical_analysis", "near_context", "text_observations", "historical_context",
     "characters", "theological_topics", "cross_references", "pastoral_reflections",
-    "original_language_notes", "traditions_and_evidence", "historical_interpretations",
+    "original_language_notes", "traditions_and_evidence",
     "geography", "limitations", "sources_to_verify"
 ]
 UNIT_SCHEMA = deepcopy(STUDY_RESPONSE_SCHEMA)
@@ -185,7 +185,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "subtitle": plan.get("subtitle") or "",
         "summary": plan.get("summary") or plan.get("primary_focus") or "",
         "visual_purpose": "",
-        "historical_interpretations": _merge(analyses, "historical_interpretations", 4),
+        "historical_interpretations": [],
         "interpretive_context": plan.get("interpretive_context") or {},
         "exegetical_analysis": {
             "central_question": plan.get("central_question") or "",
