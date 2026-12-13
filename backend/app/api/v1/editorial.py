@@ -414,6 +414,8 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
         "central_question":str(exegetical.get("central_question") or "")[:300],
         "main_thesis":str(exegetical.get("main_thesis") or "")[:600],
         "development":development,
+        "alternative_readings":[{key:str(item.get(key) or "")[:450] for key in ("reading","arguments","assessment")} for item in (exegetical.get("alternative_readings") or [])[:5] if isinstance(item,dict)],
+        "biblical_text":str(content.get("biblical_text") or content.get("passage_text") or content.get("full_text") or "")[:12000],
         "structure":[{key:str(item.get(key) or "")[:500] for key in ("title","reference","explanation")} for item in (content.get("structure") or [])[:8] if isinstance(item,dict)],
         "interpretive_context":{key:str(value or "")[:500] for key,value in context.items()},
         "historical_context":[item for item in (content.get("historical_context") or [])[:6] if isinstance(item,dict)],
