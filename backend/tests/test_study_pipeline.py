@@ -1,4 +1,5 @@
 from app.services.ai.study_pipeline import UNIT_SCHEMA, _group_units, _merge, _normalize_value, split_text_into_units
+from app.services.ai.study_planner import parse_study_plan
 
 
 def test_split_text_into_chapter_units():
@@ -61,3 +62,16 @@ def test_normalizer_preserves_valid_enum_values():
         }]
     }, UNIT_SCHEMA)
     assert normalized["historical_context"][0]["confidence"] == "provável"
+
+
+
+def test_planner_fills_missing_optional_fields_without_aborting():
+    plan = parse_study_plan('{"primary_focus":"A missão de Jesus","main_thesis":"O texto apresenta a missão de Jesus."}')
+    assert plan["title"] == "A missão de Jesus"
+    assert plan["summary"] == "O texto apresenta a missão de Jesus."
+    assert plan["interpretive_context"]["original_meaning"] == ""
+
+
+def test_planner_uses_default_question_when_model_omits_it():
+    plan = parse_study_plan('{"title":"Estudo","summary":"Resumo","primary_focus":"Tema","main_thesis":"Tese"}')
+    assert plan["central_question"]
