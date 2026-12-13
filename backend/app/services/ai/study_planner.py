@@ -1,0 +1,70 @@
+import json
+import re
+
+from app.services.ai.client import chat_completion
+
+
+STUDY_PLAN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "selection_scope": {"type": "string", "enum": ["verse_or_short_unit", "pericope", "chapter", "multi_chapter", "whole_book", "multiple_passages"]},
+        "dominant_genres": {"type": "array", "items": {"type": "string"}},
+        "primary_focus": {"type": "string"},
+        "central_question": {"type": "string"},
+        "units": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "reference": {"type": "string"},
+                "title": {"type": "string"},
+                "role": {"type": "string", "enum": ["central", "secondary", "contextual"]}
+            },
+            "required": ["reference", "title", "role"],
+            "additionalProperties": False
+        }},
+        "method_focus": {"type": "array", "items": {"type": "string"}},
+        "deemphasize": {"type": "array", "items": {"type": "string"}}
+    },
+    "required": ["selection_scope", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize"],
+    "additionalProperties": False
+}
+
+
+def build_study_plan_messages(passage_label: str, passages: list[dict], bible_text: str) -> list[dict]:
+    compact_passages = [
+        {key: item.get(key) for key in ("reference", "book_id", "chapter_start", "verse_start", "chapter_end", "verse_end")}
+        for item in passages
+    ]
+    user_data = {
+        "selection": passage_label,
+        "passage_ranges": compact_passages,
+        "biblical_text_excerpt": bible_text[:6500],
+        "text_truncated_for_planning": len(bible_text) > 6500,
+    }
+    system = """Você é um planejador editorial de estudos bíblicos. NÃO escreva o estudo. Analise a extensão selecionada, os gêneros literários, as unidades internas e a hierarquia temática. Retorne somente JSON conforme o esquema.
+Defina uma unidade central que represente o foco da seleção inteira. Classifique unidades menores como secundárias ou contextuais quando não forem o assunto principal. Exemplo: em João 18–21, prisão, julgamento, crucificação e ressurreição formam o eixo central; a restauração de Pedro em João 21 é importante, mas secundária em relação ao conjunto. Não deixe um episódio breve dominar o estudo de uma seleção extensa.
+Adapte o método ao gênero: narrativas (cenas, personagens, conflitos e progressão); poesia/sabedoria (paralelismo, imagens, voz e forma); profecia (oráculos, destinatários, contexto histórico, imagens e movimentos de juízo/esperança); cartas (argumento, conectivos, destinatários e situação); apocalíptica (visões, símbolos, estrutura e contexto, sem literalismo automático). Obras e seleções mistas podem exigir mais de um método.
+Se a seleção cobrir um livro inteiro, priorize a arquitetura global e seus blocos; não trate cada detalhe como se fosse uma passagem isolada. Se o texto enviado estiver truncado, sinalize isso em method_focus/deemphasize e não invente estrutura ausente. Seja conciso: plano curto e operacional, sem comentários genéricos."""
+    return [
+        {"role": "system", "content": system},
+        {"role": "user", "content": json.dumps(user_data, ensure_ascii=False)},
+    ]
+
+
+def parse_study_plan(raw: str) -> dict:
+    cleaned = re.sub(r"^\x60\x60\x60(?:json)?\\s*|\\s*\x60\x60\x60$", "", raw.strip(), flags=re.IGNORECASE)
+    try:
+        plan = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("O planejador estrutural não retornou JSON válido.") from exc
+    required = ("selection_scope", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize")
+    if not isinstance(plan, dict) or any(key not in plan for key in required):
+        raise RuntimeError("O plano estrutural veio incompleto.")
+    if not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan["units"]:
+        raise RuntimeError("O plano estrutural não identificou foco e unidades literárias.")
+    return plan
+
+
+def generate_study_plan(base_url: str, api_key: str, model: str, passage_label: str, passages: list[dict], bible_text: str) -> dict:
+    messages = build_study_plan_messages(passage_label, passages, bible_text)
+    raw = chat_completion(base_url, api_key, model, messages, timeout=60, response_schema=STUDY_PLAN_SCHEMA)
+    return parse_study_plan(raw)
