@@ -48,6 +48,20 @@ function TheologicalTopicsEditor({items,onChange,disabled}:{items:AnyRecord[];on
  </div></details>;
 }
 
+function TraditionsEditor({items,onChange,disabled}:{items:AnyRecord[];onChange:(next:AnyRecord[])=>void;disabled?:boolean}) {
+ const update=(index:number,key:string,value:any)=>{const next=[...items];next[index]={...next[index],[key]:value};onChange(next);};
+ const updateRef=(index:number,refIndex:number,key:string,value:string)=>{const next=[...items];const refs=[...(next[index].references||[])];refs[refIndex]={...(refs[refIndex]||{}),[key]:value};next[index]={...next[index],references:refs};onChange(next);};
+ const fields=[["tradition_or_claim","Tradição ou afirmação"],["description","Descrição"],["earliest_attestation","Atestação mais antiga"],["source_type","Tipo de fonte"],["evidence","Evidências"],["assessment","Avaliação"],["confidence","Grau de confiança"]];
+ return <details className="editorial-section-editor"><summary>Tradições e evidências · {items.length}</summary><div className="editorial-form-list">
+  {items.map((item,index)=><article className="editorial-form-card" key={index}><div className="admin-panel-head"><strong>Registro {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div>
+   {fields.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="description"||key==="evidence"||key==="assessment"?3:1} value={item[key]||""} onChange={e=>update(index,key,e.target.value)}/></div>)}
+   <h4>Referências</h4>{(item.references||[]).map((ref:any,refIndex:number)=><div className="editorial-form-card" key={refIndex}>{[["source","Fonte"],["locator","Localizador"],["url","URL"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><input value={ref[key]||""} onChange={e=>updateRef(index,refIndex,key,e.target.value)}/></div>)}<button type="button" disabled={disabled} onClick={()=>update(index,"references",(item.references||[]).filter((_:any,n:number)=>n!==refIndex))}>Remover referência</button></div>)}
+   <button type="button" disabled={disabled} onClick={()=>update(index,"references",[...(item.references||[]),{source:"",locator:"",url:""}])}>Adicionar referência</button>
+  </article>)}
+  <button type="button" disabled={disabled} onClick={()=>onChange([...items,{tradition_or_claim:"",description:"",earliest_attestation:"",source_type:"modern_scholarship",evidence:"",assessment:"",confidence:"unverified",references:[]}])}>Adicionar tradição ou evidência</button>
+ </div></details>;
+}
+
 export function EditorialStructuredFields({content,onChange,disabled=false}:{content:AnyRecord;onChange:(next:AnyRecord)=>void;disabled?:boolean}) {
  const set=(key:string,value:any)=>onChange({...content,[key]:value});
  const setNested=(root:string,key:string,value:any)=>set(root,{...(content[root]||{}),[key]:value});
@@ -83,6 +97,8 @@ export function EditorialStructuredFields({content,onChange,disabled=false}:{con
    {key:"grammatical_form",label:"Forma gramatical"},{key:"contextual_meaning",label:"Sentido no contexto",rows:3},{key:"translation_note",label:"Nota de tradução",rows:2},
    {key:"interpretive_significance",label:"Relevância interpretativa",rows:3},{key:"references",label:"Referências (separadas por vírgula)",list:true},{key:"confidence",label:"Grau de confiança"}
   ]} onChange={items=>set("original_language_notes",items)}/>
+  <TraditionsEditor items={content.traditions_and_evidence||[]} disabled={disabled} onChange={items=>set("traditions_and_evidence",items)}/>
+  <ObjectList title="Geografia bíblica" items={content.geography||[]} disabled={disabled} fields={[{key:"place_name",label:"Localidade bíblica"},{key:"modern_equivalent",label:"Equivalente moderno"},{key:"modern_region",label:"Região atual"},{key:"reference",label:"Referência"},{key:"note",label:"Nota e ressalvas",rows:3},{key:"confidence",label:"Grau de confiança"},{key:"identification_basis",label:"Base da identificação"},{key:"geographic_role",label:"Papel geográfico"}]} onChange={items=>set("geography",items)}/>
   <ObjectList title="Contexto histórico" items={content.historical_context||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"content",label:"Explicação",rows:3},{key:"confidence",label:"Grau de confiança"}]} onChange={items=>set("historical_context",items)}/>
   <ObjectList title="Personagens" items={content.characters||[]} disabled={disabled} fields={[{key:"name",label:"Nome"},{key:"role",label:"Papel no texto"},{key:"notes",label:"Observações",rows:3}]} onChange={items=>set("characters",items)}/>
   <ObjectList title="Referências cruzadas" items={content.cross_references||[]} disabled={disabled} fields={[{key:"reference",label:"Referência"},{key:"relationship",label:"Relação com a passagem",rows:2}]} onChange={items=>set("cross_references",items)}/>
