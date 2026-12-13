@@ -83,7 +83,7 @@ def parse_study_plan(raw: str) -> dict:
     required = ("selection_scope", "title", "subtitle", "summary", "main_thesis", "dominant_genres", "primary_focus", "central_question", "units", "method_focus", "deemphasize")
     if not isinstance(plan, dict) or any(key not in plan for key in required) or not isinstance(plan.get("interpretive_context"), dict):
         raise RuntimeError("O plano estrutural veio incompleto.")
-    if not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan.get("main_thesis", "").strip() or not plan["units"] or any(not plan["interpretive_context"].get(key) for key in ("literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits")):
+    if not plan["title"].strip() or not plan["summary"].strip() or not plan["primary_focus"].strip() or not plan["central_question"].strip() or not plan.get("main_thesis", "").strip() or not plan["units"] or any(not plan["interpretive_context"].get(key) for key in ("literary_context", "book_context", "speaker_and_audience", "historical_cultural_context", "geographical_context", "biblical_canonical_context", "theological_context", "original_meaning", "interpretive_limits")):
         raise RuntimeError("O plano estrutural não identificou foco e unidades literárias.")
     return plan
 
