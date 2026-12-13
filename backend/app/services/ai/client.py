@@ -75,7 +75,7 @@ STUDY_RESPONSE_SCHEMA = {
             },
         },
         "original_language_notes": {
-            "type": "array",
+            "type": "array", "maxItems": 5,
             "items": {
                 "type": "object",
                 "properties": {
