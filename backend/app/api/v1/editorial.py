@@ -531,9 +531,35 @@ def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_token
         try:
             raw=chat_completion(provider["base_url"],decrypt_secret(provider["encrypted_api_key"]),provider["model_name"],
                                 messages,timeout=150,response_schema=schema,max_completion_tokens=max_tokens)
-            parsed=json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+            cleaned=raw.strip()
+            if cleaned.startswith("```"):
+                cleaned=cleaned.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            # Alguns modelos respeitam o conteúdo do schema, mas devolvem a lista
+            # diretamente em vez do objeto com a chave obrigatória.
+            try:
+                parsed=json.loads(cleaned)
+            except json.JSONDecodeError:
+                start=cleaned.find("{")
+                end=cleaned.rfind("}")
+                if start>=0 and end>start:
+                    parsed=json.loads(cleaned[start:end+1])
+                else:
+                    raise
+            if isinstance(parsed,list):
+                required=schema.get("required",[])
+                properties=schema.get("properties",{})
+                array_keys=[key for key in required if properties.get(key,{}).get("type")=="array"]
+                if len(array_keys)==1:
+                    parsed={array_keys[0]:parsed}
+            if isinstance(parsed,dict):
+                # Compatibilidade com nomes alternativos comuns na etapa de cenas.
+                if "visual_scenes" in schema.get("properties",{}) and "visual_scenes" not in parsed:
+                    for alias in ("scenes","cenas","visualScenes"):
+                        if isinstance(parsed.get(alias),list):
+                            parsed["visual_scenes"]=parsed.pop(alias)
+                            break
             if not isinstance(parsed,dict):
-                raise RuntimeError("A IA não retornou um objeto JSON.")
+                raise RuntimeError("A IA retornou JSON válido, mas não no formato de objeto esperado para esta etapa.")
             return parsed,provider
         except Exception as exc:
             last_error=exc
