@@ -59,3 +59,9 @@ def test_exegetical_analysis_is_a_required_argument_not_a_restatement():
     }
     assert "Não escreva apenas" in SYSTEM_PROMPT
     assert "EXEGESE: NÚCLEO DO ESTUDO" in SYSTEM_PROMPT
+
+
+def test_prompt_requires_a_final_coherence_review():
+    assert "REVISÃO DE COERÊNCIA ANTES DA RESPOSTA" in SYSTEM_PROMPT
+    assert "cada interpretação importante está ligada a uma observação" in SYSTEM_PROMPT
+    assert "aplicações decorrem do sentido original" in SYSTEM_PROMPT
