@@ -93,7 +93,7 @@ AGE_GUIDANCE = {
     "adult": "PÚBLICO: adulto. Ofereça estudo completo e aprofundado, com exegese, contexto histórico e teológico, divergências interpretativas e reflexão crítica. Trate temas difíceis com sobriedade, sem sensacionalismo. Direção visual: ilustração editorial histórica, respeitosa e visualmente rica, evitando anacronismos."
 }
 
-def build_messages(passage_label: str, version_name: str, bible_text: str, audience_age_group: str = "adult", context_passages: list[dict] | None = None) -> list[dict]:
+def build_messages(passage_label: str, version_name: str, bible_text: str, audience_age_group: str = "adult", context_passages: list[dict] | None = None, study_plan: dict | None = None) -> list[dict]:
     age_guidance = AGE_GUIDANCE.get(audience_age_group, AGE_GUIDANCE["adult"])
     user_content = {
         "audience_age_group": audience_age_group,
@@ -101,6 +101,7 @@ def build_messages(passage_label: str, version_name: str, bible_text: str, audie
         "translation": version_name,
         "biblical_text": bible_text,
         "narrative_context_excerpts": context_passages or [],
+        "structural_study_plan": study_plan or {},
     }
     return [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + age_guidance},
