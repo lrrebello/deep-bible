@@ -72,7 +72,7 @@ EXEGESE: NÚCLEO DO ESTUDO
 OUTRAS SEÇÕES
 - historical_context: inclua apenas cenário político, social, econômico, cultural, religioso e geográfico que ajude a interpretar a passagem; explique a ligação com o texto e o grau de certeza.
 - text_observations: aprofunde detalhes concretos e sua função; não repita a análise exegética em frases menores.
-- original_language_notes: aplique o critério de relevância acima. Para cada nota, informe forma original, transliteração, forma gramatical quando segura, sentido contextual, nuance de tradução e consequência interpretativa concreta. Não há quantidade mínima ou máxima; use [] se nada passar no critério. Esta seção pertence ao estudo completo, nunca ao resumo gráfico.
+- original_language_notes: aplique o critério de relevância acima. Para cada nota, informe forma original, transliteração, forma gramatical quando segura, sentido contextual, nuance de tradução e consequência interpretativa concreta. Não há quantidade mínima ou máxima; use [] se nada passar no critério. Esta seção pertence ao estudo completo, não ao resumo gráfico.
 - structure: divida em unidades literárias coerentes e explique como cada uma contribui para o movimento do texto.
 - characters: explique a função narrativa ou retórica dos participantes, não apenas sua identidade.
 - theological_topics: desenvolva temas que realmente emergem da passagem, com argumentos e limites; não gere lista de doutrinas genéricas.
