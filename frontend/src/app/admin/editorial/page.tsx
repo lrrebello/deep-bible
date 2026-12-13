@@ -51,19 +51,22 @@ export default function EditorialPage(){
  async function openStudy(id:number){setBusy(true);setError("");try{const [r,ir,mr]=await Promise.all([apiFetch(`/api/v1/editorial/studies/${id}`),apiFetch(`/api/v1/admin/images/studies/${id}`),apiFetch(`/api/v1/admin/images/studies/${id}/maps`)]);const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao abrir estudo.");setSelected(d);setEditorDirty(false);if(ir.ok)setImages(await ir.json());setMaps(mr.ok?await mr.json():[]);}catch(e){setError(e instanceof Error?e.message:"Erro ao abrir estudo.");}finally{setBusy(false);}}
  async function action(path:string,body:any){if(!selected)return;setBusy(true);setError("");setMessage("");try{const r=await apiFetch(path,{method:"POST",body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Ação não concluída.");setMessage("Ação registrada com sucesso.");await load();await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro.");}finally{setBusy(false);}}
  function updateContentField(field:string,value:any){if(!selected)return;setSelected({...selected,content:{...selected.content,[field]:value}});setEditorDirty(true);}
+ async function savePendingEdits(){
+  if(!selected||!editorDirty)return;
+  if(selected.status==="published"||selected.status==="archived")throw new Error("Despublique o estudo antes de editar ou gerar complementos.");
+  const saved=await apiFetch("/api/v1/editorial/studies/"+selected.id+"/revision",{method:"PUT",body:JSON.stringify({content:selected.content,change_summary:"Salvar edições antes da geração editorial"})});
+  const data=await saved.json();if(!saved.ok)throw new Error(data.detail||"Não foi possível salvar as edições pendentes.");
+  setEditorDirty(false);
+ }
+
 
  async function saveRevision(){if(!selected)return;setBusy(true);setError("");try{const content=selected.content;const r=await apiFetch(`/api/v1/editorial/studies/${selected.id}/revision`,{method:"PUT",body:JSON.stringify({content,change_summary:"Edição editorial do conteúdo"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao salvar revisão.");setMessage(`Nova versão ${d.version_number} salva como rascunho.`);await openStudy(selected.id);await load();}catch(e){setError(e instanceof Error?e.message:"JSON inválido.");}finally{setBusy(false);}}
- async function generateImage(index:number){if(!selected)return;setBusy(true);setError("");try{const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/generate`,{method:"POST",body:JSON.stringify({scene_index:index,aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar imagem.");setMessage("Imagem gerada e enviada para aprovação visual.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração.");}finally{setBusy(false);}}
+ async function generateImage(index:number){if(!selected)return;setBusy(true);setError("");try{await savePendingEdits();const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/generate`,{method:"POST",body:JSON.stringify({scene_index:index,aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar imagem.");setMessage("Imagem gerada e enviada para aprovação visual.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração.");}finally{setBusy(false);}}
  async function runEditorialGeneration(path:string,success:string){
   if(!selected)return;
   setBusy(true);setError("");setMessage("");
   try{
-   if(editorDirty){
-    if(selected.status==="published"||selected.status==="archived")throw new Error("Salve ou despublique o estudo antes de gerar complementos.");
-    const saved=await apiFetch(`/api/v1/editorial/studies/${selected.id}/revision`,{method:"PUT",body:JSON.stringify({content:selected.content,change_summary:"Salvar edições antes da complementação editorial"})});
-    const savedData=await saved.json();if(!saved.ok)throw new Error(savedData.detail||"Não foi possível salvar as edições pendentes.");
-    setEditorDirty(false);
-   }
+   await savePendingEdits();
    const r=await apiFetch(path,{method:"POST"});
    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha na geração editorial.");
    const counts=d.generated_fields||{};const completed=d.completed_fields||[];const countSummary=completed.length?` Campos preenchidos (${completed.length}): ${completed.join(", ")}.`:Object.keys(counts).length?` Resultado: ${counts.theological_topics||0} temas, ${counts.historical_interpretations||0} comentários históricos e ${counts.historical_context||0} itens de contexto.`:"";
@@ -77,7 +80,7 @@ export default function EditorialPage(){
  async function generateIllustratedInfographic(){if(!selected)return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/infographics/illustrated/generate`,"Infográfico ilustrado para PDF gerado.");}
  async function generateVisualScenes(){if(!selected)return;if((selected.content?.visual_scenes||[]).length&&!window.confirm("Atualizar as cenas pode alterar a ordem dos briefings. As imagens já geradas serão preservadas na galeria, mas podem não corresponder às novas cenas. Continuar?"))return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/visual-scenes/generate`,"Roteiro visual e textos-chave para as imagens preparados.");}
  async function completeMissingFields(){if(!selected)return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/complete-missing`,"Complementação dos campos ausentes concluída.");}
- async function generateMap(){if(!selected)return;setBusy(true);setError("");setMessage("");try{const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/maps/generate`,{method:"POST",body:JSON.stringify({aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar mapa.");setMessage("Mapa vetorial preparado e enviado para avaliação editorial independente.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração do mapa.");}finally{setBusy(false);}}
+ async function generateMap(){if(!selected)return;setBusy(true);setError("");setMessage("");try{await savePendingEdits();const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/maps/generate`,{method:"POST",body:JSON.stringify({aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar mapa.");setMessage("Mapa vetorial preparado e enviado para avaliação editorial independente.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração do mapa.");}finally{setBusy(false);}}
  async function reviewMap(id:number,decision:string){if(!selected)return;setBusy(true);setError("");try{const r=await apiFetch(`/api/v1/admin/images/maps/${id}/review?decision=${decision}`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao avaliar mapa.");setMessage(decision==="approved"?"Mapa aprovado. Ele poderá acompanhar a publicação do estudo.":"Mapa rejeitado; ele não será exibido na biblioteca.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro ao avaliar mapa.");}finally{setBusy(false);}}
  async function reviewImage(id:number,decision:string){if(!selected)return;setBusy(true);try{const r=await apiFetch(`/api/v1/admin/images/${id}/review?decision=${decision}`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao avaliar imagem.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro.");}finally{setBusy(false);}}
  return <main className="admin-shell"><AppHeader />
