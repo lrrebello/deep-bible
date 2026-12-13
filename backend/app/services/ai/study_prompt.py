@@ -94,12 +94,10 @@ def build_messages(passage_label: str, version_name: str, bible_text: str, audie
     age_guidance = AGE_GUIDANCE.get(audience_age_group, AGE_GUIDANCE["adult"])
     user_content = {
         "audience_age_group": audience_age_group,
-        "audience_guidance": age_guidance,
         "passage": passage_label,
         "translation": version_name,
         "biblical_text": bible_text,
         "narrative_context_excerpts": context_passages or [],
-        "instruction": "Elabore um estudo inicial estruturado com base prioritária no texto fornecido. Não suponha que trechos ausentes foram lidos. Respeite as instruções de cautela e divergência teológica."
     }
     return [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\n" + age_guidance},
