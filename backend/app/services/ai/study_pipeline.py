@@ -28,7 +28,7 @@ A contextualização é obrigatória: sentido original, gênero, situação dos 
 A exegese não é paráfrase. Cada etapa deve ligar observação textual verificável, raciocínio e interpretação, indicando limites. Distinga afirmação explícita, inferência e reconstrução histórica. Não invente sentimentos, locais, datas, fontes, citações ou dados gramaticais.
 Use referências bíblicas precisas. Línguas originais só entram quando a nuance contextual acrescenta algo demonstrável; não deduza doutrina de raízes nem imponha distinção rígida entre sinônimos (incluindo agapáō/philéō).
 Inclua tradições e história da interpretação somente quando relevantes; referências de intérpretes devem ser marcadas needs_verification. Não invente obras ou localizadores. Geografia: apenas lugares relevantes, sem coordenadas nem rotas. Aplicações devem decorrer do sentido original.
-Não gere infográfico, briefings de imagem ou mapas nesta etapa. Não deixe episódio secundário dominar a seleção inteira."""
+Preencha unit_title e unit_summary. Em exegetical_analysis, preencha central_question, main_thesis, development e alternative_readings. Não gere infográfico, briefings de imagem ou mapas nesta etapa. Não deixe episódio secundário dominar a seleção inteira."""
 
 
 def _parse(raw, label):
