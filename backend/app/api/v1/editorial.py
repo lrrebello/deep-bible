@@ -693,12 +693,14 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
         raise HTTPException(404,"Estudo não encontrado.")
     if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Você não pode gerar mapas para este estudo.")
+    current_revision_metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
+    current_working_revision=study["status"]=="draft" and current_revision_metadata.get("editorial_working_revision") is True
     pending=db.execute(text("SELECT id,title,model_name FROM study_maps WHERE revision_id=:revision AND status='pending' ORDER BY created_at DESC,id DESC LIMIT 1"),
                        {"revision":study["revision_id"]}).mappings().first()
-    if pending and not payload.force:
+    if pending and not payload.force and (current_working_revision or study["status"]=="published"):
         return {"map_id":pending["id"],"study_id":study_id,"title":pending["title"],"status":"pending",
                 "model":pending["model_name"],"reused":True}
-    if not payload.force:
+    if not payload.force and (current_working_revision or study["status"]=="published"):
         approved=db.execute(text("SELECT id,title,model_name FROM study_maps WHERE revision_id=:revision AND status='approved' ORDER BY reviewed_at DESC,id DESC LIMIT 1"),
                              {"revision":study["revision_id"]}).mappings().first()
         if approved:
