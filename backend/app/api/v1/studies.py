@@ -2,6 +2,8 @@ import hashlib
 import json
 import logging
 import re
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -14,6 +16,7 @@ from app.services.geography.atlas import select_historical_atlas
 from app.services.ai.client import chat_completion
 from app.services.ai.crypto import decrypt_secret
 from app.services.ai.study_prompt import build_messages
+from app.api.v1.bible import BOOK_SLUGS, VERSION_SLUGS
 from app.services.studies.catalog import get_demo_study
 from app.services.studies.visualizations import build_visualizations
 
@@ -79,6 +82,99 @@ def demo_study():
 logger = logging.getLogger(__name__)
 
 
+
+
+def _fetch_context_chapter(book: dict, chapter: int, version_code: str) -> list[dict]:
+    """Busca um capítulo de contexto na mesma fonte/tradução usada pelo leitor bíblico."""
+    version_slug = VERSION_SLUGS.get(version_code.upper())
+    book_slug = BOOK_SLUGS.get(book["abbreviation"])
+    if not version_slug or not book_slug:
+        return []
+    url = f"https://api.midvash.com/v1/{version_slug}/{book_slug}/{chapter}"
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "BibliaEmProfundidade/0.4"})
+    try:
+        with urlopen(request, timeout=8) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
+        logger.warning("Não foi possível carregar contexto bíblico de %s %s.", book["name"], chapter)
+        return []
+    raw_verses = ((payload.get("data") or {}).get("verses") or [])
+    result = []
+    for index, item in enumerate(raw_verses, start=1):
+        if isinstance(item, dict):
+            number = int(item.get("verse") or item.get("number") or index)
+            verse_text = str(item.get("text") or "")
+        else:
+            number, verse_text = index, str(item)
+        if verse_text.strip():
+            result.append({"number": number, "text": verse_text.strip()})
+    return result
+
+
+def _load_narrative_context(db: Session, payload: GenerateStudyRequest) -> list[dict]:
+    """Carrega contexto anterior/posterior limitado, sem substituir o trecho escolhido."""
+    selected = {}
+    for passage in payload.passages:
+        if passage.book_id and passage.chapter_start and passage.chapter_end:
+            selected.setdefault(passage.book_id, []).append(passage)
+    context, seen = [], set()
+    remaining_chars = 12000
+    for book_id, passages in selected.items():
+        book_row = db.execute(text("""
+            SELECT id,name,abbreviation,chapter_count
+            FROM bible_books WHERE id=:id
+        """), {"id": book_id}).mappings().first()
+        if not book_row:
+            continue
+        book = dict(book_row)
+        candidates = set()
+        for passage in passages:
+            start_chapter, end_chapter = passage.chapter_start, passage.chapter_end
+            candidates.update(range(max(1, start_chapter - 3), start_chapter))
+            candidates.add(start_chapter)
+            if end_chapter != start_chapter:
+                candidates.add(end_chapter)
+            if end_chapter < book["chapter_count"]:
+                candidates.add(end_chapter + 1)
+        for chapter in sorted(candidates):
+            if remaining_chars <= 0 or len(context) >= 10:
+                break
+            key = (book_id, chapter)
+            if key in seen:
+                continue
+            seen.add(key)
+            verses = _fetch_context_chapter(book, chapter, payload.version_code)
+            if not verses:
+                continue
+            selected_ranges = [item for item in passages if item.chapter_start <= chapter <= item.chapter_end]
+            if selected_ranges:
+                before, after = [], []
+                for verse in verses:
+                    number = verse["number"]
+                    is_selected = any(
+                        (chapter > item.chapter_start or item.verse_start is None or number >= item.verse_start)
+                        and (chapter < item.chapter_end or item.verse_end is None or number <= item.verse_end)
+                        for item in selected_ranges
+                    )
+                    if is_selected:
+                        continue
+                    if any(chapter == item.chapter_start and (item.verse_start or 1) > number for item in selected_ranges):
+                        before.append(verse)
+                    elif any(chapter == item.chapter_end and item.verse_end is not None and number > item.verse_end for item in selected_ranges):
+                        after.append(verse)
+                chosen = before[-8:] + after[:8]
+                position = "Versículos próximos no mesmo capítulo"
+            else:
+                chosen = verses
+                first_selected = min(item.chapter_start for item in passages)
+                position = "Contexto anterior" if chapter < first_selected else "Contexto posterior"
+            excerpt = " ".join(f"{item['number']}. {item['text']}" for item in chosen)[:remaining_chars]
+            if excerpt.strip():
+                context.append({"reference": f"{book['name']} {chapter}", "position": position, "text": excerpt})
+                remaining_chars -= len(excerpt)
+    return context
+
+
 def _map_image_provider_ready(db: Session) -> bool:
     config = db.execute(text("SELECT active,encrypted_api_key FROM image_provider_configs WHERE id=1")).mappings().first()
     return bool(config and config["active"] and config["encrypted_api_key"])
@@ -110,7 +206,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     cache_material = {
         "passage_label": payload.passage_label.strip(), "version_code": payload.version_code,
         "version_name": payload.version_name, "passages": [p.model_dump() for p in payload.passages],
-        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.26", "methodology_version": "1.6",
+        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.27", "methodology_version": "1.7",
     }
     cache_key = hashlib.sha256(json.dumps(cache_material, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
@@ -149,7 +245,8 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     for candidate in providers:
         try:
             api_key = decrypt_secret(candidate["encrypted_api_key"])
-            raw = chat_completion(candidate["base_url"], api_key, candidate["model_name"], build_messages(payload.passage_label, payload.version_name, bible_text, payload.audience_age_group))
+            context_passages = _load_narrative_context(db, payload)
+            raw = chat_completion(candidate["base_url"], api_key, candidate["model_name"], build_messages(payload.passage_label, payload.version_name, bible_text, payload.audience_age_group, context_passages))
             study_content = _parse_json_response(raw)
             provider = candidate
             break
@@ -172,7 +269,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     version_id = db.execute(text("SELECT id FROM bible_versions WHERE code=:code"), {"code": payload.version_code}).scalar()
     study_row = db.execute(text("""
         INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,theological_scope,status,visibility,created_by)
-        VALUES (:key,:title,:passage,:version ,'1.6'   ,'2.26',CAST(:scope AS jsonb),'draft','private',:user)
+        VALUES (:key,:title,:passage,:version ,'1.7'   ,'2.27',CAST(:scope AS jsonb),'draft','private',:user)
         ON CONFLICT (cache_key) DO NOTHING RETURNING id
     """), {"key": cache_key, "title": str(study_content["title"])[:250], "passage": payload.passage_label,
           "version": version_id, "scope": json.dumps(payload.theological_scope, ensure_ascii=False), "user": user["id"]}).first()
@@ -184,7 +281,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
         INSERT INTO study_revisions (study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
         VALUES (:study,1,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Primeira geração automática; aguardando revisão editorial')
     """), {"study": study_id, "content": json.dumps(study_content, ensure_ascii=False), "model": f"{provider['display_name']} / {provider['model_name']}",
-          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.26", "methodology_version": "1.6", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
+          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.27", "methodology_version": "1.7", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
     for index, passage in enumerate(payload.passages, start=1):
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             db.execute(text("INSERT INTO study_passages (study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) VALUES (:study,:book,:cs,:vs,:ce,:ve,:pos)"),
