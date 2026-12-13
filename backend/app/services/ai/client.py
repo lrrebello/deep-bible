@@ -5,8 +5,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-# Groq documents strict Structured Outputs for openai/gpt-oss-120b.
-# Keep this schema aligned with backend/app/services/ai/study_prompt.py.
+# Esquema canônico usado para normalização e validação local das respostas.
+# No Groq, usamos JSON mode para que campos complementares ausentes não derrubem toda a geração.
 STUDY_RESPONSE_SCHEMA = {
     "type": "object",
     "properties": {
