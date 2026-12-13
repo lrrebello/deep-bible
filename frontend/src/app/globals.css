@@ -1879,3 +1879,93 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
     break-inside:avoid!important;page-break-inside:avoid!important;
   }
 }
+
+/* Impressão definitiva da prancha ilustrada: uma página horizontal, sem regras antigas. */
+@media print {
+  @page {
+    size: 420mm 280mm;
+    margin: 0;
+  }
+  html, body {
+    width: 420mm !important;
+    height: 280mm !important;
+    min-width: 420mm !important;
+    min-height: 280mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #fffdf7 !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .infographic-illustrated-wrap,
+  .infographic-illustrated-wrap * {
+    visibility: visible !important;
+  }
+  .infographic-illustrated-wrap {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 420mm !important;
+    height: 280mm !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    break-after: avoid-page !important;
+    page-break-after: avoid !important;
+  }
+  .infographic-illustrated-toolbar,
+  .infographic-mode-switch {
+    display: none !important;
+  }
+  .infographic-illustrated {
+    position: absolute !important;
+    inset: 0 !important;
+    display: grid !important;
+    box-sizing: border-box !important;
+    width: 420mm !important;
+    height: 280mm !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    padding: 3mm 4mm !important;
+    gap: 1.8mm !important;
+    grid-template-rows: 17% 23% 29% 24% 2% !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: #fffdf7 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .illustrated-reference-top,
+  .illustrated-reference-middle,
+  .illustrated-ref-steps,
+  .illustrated-reference-bottom,
+  .illustrated-ref-footer {
+    min-height: 0 !important;
+    max-height: 100% !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .illustrated-ref-panel,
+  .illustrated-ref-hero,
+  .illustrated-ref-step-grid article {
+    min-height: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  img, svg {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
