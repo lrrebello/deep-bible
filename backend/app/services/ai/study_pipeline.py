@@ -42,7 +42,7 @@ SYNTHESIS_SCHEMA = {
     "additionalProperties": False,
 }
 
-SYNTHESIS_SYSTEM = """Você é o exegeta responsável pela síntese global de um estudo bíblico. Receberá o plano editorial, o texto selecionado e análises exegéticas já concluídas de cada capítulo. Produza uma leitura integrada do conjunto, não uma colagem de resumos.
+SYNTHESIS_SYSTEM = """Você é o exegeta responsável pela síntese global de um estudo bíblico. Receberá o plano editorial, o texto selecionado e análises exegéticas já concluídas de cada capítulo. Produza uma leitura integrada do conjunto, não uma colagem de resumos. A pergunta central deve nascer de uma tensão, pergunta ou movimento identificável no texto; a tese deve responder a essa pergunta e não pode repetir o resumo.
 Identifique a tese central do trecho inteiro, a progressão literária/argumentativa, como cada capítulo contribui para o todo, os temas dominantes e as relações entre unidades. Distinga foco principal de episódios secundários. Adapte a leitura ao gênero literário. Preserve nuances e divergências relevantes, sem inventar informações.
 Retorne somente JSON. Preencha todos os campos do esquema. A contextualização deve explicar o sentido original e os limites interpretativos. O desenvolvimento deve conter etapas integradoras que conectem capítulos, e não repetir mecanicamente cada análise. A estrutura deve representar a arquitetura do trecho inteiro."""
 
@@ -312,7 +312,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
                 raise RuntimeError("A síntese retornou pergunta genérica, tese repetida do resumo ou desenvolvimento vazio.")
             synthesis = candidate
         except Exception as exc:
-            synthesis_error = str(exc)[:500]
+            synthesis_error = type(exc).__name__
             synthesis = None
 
     structure, development = [], []
