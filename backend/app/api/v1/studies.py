@@ -13,10 +13,8 @@ from sqlalchemy.orm import Session
 from app.core.security import require_permission
 from app.db.session import get_db, SessionLocal
 from app.services.geography.atlas import select_historical_atlas
-from app.services.ai.client import chat_completion
 from app.services.ai.crypto import decrypt_secret
-from app.services.ai.study_prompt import build_messages
-from app.services.ai.study_planner import generate_study_plan
+from app.services.ai.study_pipeline import generate_segmented_study
 from app.api.v1.bible import BOOK_SLUGS, VERSION_SLUGS
 from app.services.studies.catalog import get_demo_study
 from app.services.studies.visualizations import build_visualizations
