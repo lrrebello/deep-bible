@@ -10,6 +10,17 @@ import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
 type Tab = "map" | "infographic" | "timeline" | "geography" | "commentary";
+
+function editorialText(value: any): string {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (value && typeof value === "object") {
+    for (const key of ["reflection", "text", "content", "description", "note", "limitation"]) {
+      if (typeof value[key] === "string" && value[key].trim()) return value[key];
+    }
+    return Object.values(value).filter((part) => typeof part === "string" && part.trim()).join(" · ");
+  }
+  return "";
+}
 const TAB_LABELS: [Tab, string, string][] = [["map", "Mapa mental", "01"], ["infographic", "Infográfico", "02"], ["timeline", "Linha do tempo", "03"], ["geography", "Mapa geográfico", "04"], ["commentary", "Teologia", "05"]];
 
 function buildMindMap(study: any) {
@@ -438,8 +449,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
           {(study.original_language_notes ?? []).length > 0 && <section className="panel original-language-panel"><div className="panel-heading"><div><h3>Idiomas originais: o que o texto revela</h3><p>Nuances do hebraico, aramaico e grego que ajudam a perceber aspectos nem sempre evidentes nas traduções.</p></div><span className="panel-hint">ANÁLISE LINGUÍSTICA</span></div><div className="context-grid">{study.original_language_notes.map((item: any, i: number) => <article className="context-card original-language-card" key={i}><div className="original-language-meta"><span>{({greek:"GREGO KOINÉ",hebrew:"HEBRAICO",aramaic:"ARAMAICO"} as Record<string,string>)[item.language] ?? item.language}</span><span>{({lexical:"VOCABULÁRIO",grammatical:"GRAMÁTICA",literary:"RECURSO LITERÁRIO",textual_variant:"VARIANTE TEXTUAL"} as Record<string,string>)[item.kind] ?? item.kind}</span><span>{({clear:"BEM ESTABELECIDO",probable:"PROVÁVEL",disputed:"DISCUTIDO"} as Record<string,string>)[item.confidence] ?? item.confidence}</span></div><h4>{item.original_text}{item.transliteration ? ` · ${item.transliteration}` : ""}</h4>{item.grammatical_form && <p><strong>Forma:</strong> {item.grammatical_form}</p>}<p><strong>Sentido no contexto:</strong> {item.contextual_meaning}</p><p><strong>O que a tradução pode não mostrar:</strong> {item.translation_note}</p><p><strong>Importância para a interpretação:</strong> {item.interpretive_significance}</p>{item.references?.length > 0 && <small>Referências: {item.references.join(" · ")}</small>}</article>)}</div></section>}
           {(study.text_observations ?? []).length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Observações do texto</h3><p>Leitura orientada pelas referências bíblicas fornecidas.</p></div></div>{study.text_observations.map((item: any, i: number) => <article className="context-card" key={i}><h4>{item.title}</h4><p>{item.content}</p>{item.references?.length > 0 && <small>{item.references.join(" · ")}</small>}</article>)}</section>}
           {(study.cross_references ?? []).length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Referências cruzadas</h3></div></div><ul>{study.cross_references.map((item: any, i: number) => <li key={i}><strong>{item.reference}:</strong> {item.relationship}</li>)}</ul></section>}
-          {(study.pastoral_reflections ?? []).length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Reflexões pastorais</h3></div></div><ul>{study.pastoral_reflections.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></section>}
-          {(study.limitations ?? []).length > 0 && <p className="notice"><strong>Limitações e pontos de atenção</strong><ul>{study.limitations.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></p>}
+          {(study.pastoral_reflections ?? []).length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Reflexões pastorais</h3></div></div><ul>{study.pastoral_reflections.map((item: any, i: number) => <li key={i}>{editorialText(item)}</li>)}</ul></section>}
+          {(study.limitations ?? []).length > 0 && <p className="notice"><strong>Limitações e pontos de atenção</strong><ul>{study.limitations.map((item: any, i: number) => <li key={i}>{editorialText(item)}</li>)}</ul></p>}
           <p className="disclaimer">{result.status === "draft" ? "Este estudo está salvo como rascunho privado e ainda precisa passar pela revisão editorial antes de ser publicado na biblioteca compartilhada." : "Conteúdo de apoio ao estudo bíblico. Confira as referências e fontes indicadas."}</p>
         </section>
   );
