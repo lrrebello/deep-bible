@@ -62,6 +62,10 @@ def _normalize_value(value, schema, path=""):
         item_schema = schema.get("items", {})
         normalized = []
         for item in value:
+            if path == "original_language_notes" and (
+                not isinstance(item, dict) or item.get("language") not in ("greek", "hebrew", "aramaic")
+            ):
+                continue
             candidate = _normalize_value(item, item_schema, path + "[]")
             if isinstance(candidate, dict) and not any(
                 isinstance(v, str) and v.strip() for v in candidate.values()
@@ -79,6 +83,7 @@ def _normalize_value(value, schema, path=""):
             conservative = {
                 "historical_context.confidence": "discutido",
                 "traditions_and_evidence[].confidence": "unverified",
+                "historical_interpretations[].verification_status": "needs_verification",
                 "geography[].confidence": "disputed",
                 "geography[].identification_basis": "not_assessed",
                 "geography[].geographic_role": "historical_reference",
@@ -91,7 +96,7 @@ def _normalize_value(value, schema, path=""):
                 "near_context[].narrative_echoes[].evidence_level": "uncertain",
             }
             fallback = conservative.get(path)
-            value = fallback if fallback in allowed else allowed[-1]
+            value = fallback if fallback in allowed else ""
         return value
     return value
 
