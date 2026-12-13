@@ -34,11 +34,15 @@ def build_study_plan_messages(passage_label: str, passages: list[dict], bible_te
         {key: item.get(key) for key in ("reference", "book_id", "chapter_start", "verse_start", "chapter_end", "verse_end")}
         for item in passages
     ]
+    if len(bible_text) > 2200:
+        excerpt = bible_text[:900] + "\\n[...trecho intermediário omitido para economizar tokens...]\\n" + bible_text[len(bible_text) // 2 - 350:len(bible_text) // 2 + 350] + "\\n[...trecho final...]\\n" + bible_text[-600:]
+    else:
+        excerpt = bible_text
     user_data = {
         "selection": passage_label,
         "passage_ranges": compact_passages,
-        "biblical_text_excerpt": bible_text[:6500],
-        "text_truncated_for_planning": len(bible_text) > 6500,
+        "biblical_text_excerpt": excerpt,
+        "text_truncated_for_planning": len(bible_text) > 2200,
     }
     system = """Você é um planejador editorial de estudos bíblicos. NÃO escreva o estudo. Analise a extensão selecionada, os gêneros literários, as unidades internas e a hierarquia temática. Retorne somente JSON conforme o esquema.
 Defina uma unidade central que represente o foco da seleção inteira. Classifique unidades menores como secundárias ou contextuais quando não forem o assunto principal. Exemplo: em João 18–21, prisão, julgamento, crucificação e ressurreição formam o eixo central; a restauração de Pedro em João 21 é importante, mas secundária em relação ao conjunto. Não deixe um episódio breve dominar o estudo de uma seleção extensa.
