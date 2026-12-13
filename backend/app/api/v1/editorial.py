@@ -42,10 +42,10 @@ SUPPLEMENTARY_SCHEMA = {
     "additionalProperties": False,
 }
 SUPPLEMENTARY_SYSTEM = """Você é pesquisador bíblico e editor de conteúdo complementar. Receberá um estudo já produzido. Gere SOMENTE os quatro campos do esquema: temas teológicos, história da interpretação, cenas para ilustração e geografia relevante.
-Não reescreva nem resuma o estudo inteiro. Use a tese e a estrutura existentes como base. Faça uma leitura contextual do trecho completo.
+Não reescreva nem resuma o estudo inteiro. Use a tese e a estrutura existentes como base. Use a análise exegética e a estrutura recebidas como base. Não afirme ter consultado versículos que não estejam representados nesses dados.
 Em historical_interpretations, inclua somente autores e obras que você reconhece com segurança; são sínteses, nunca citações diretas. verification_status deve ser needs_verification em todos os itens. Não invente páginas, capítulos ou localizadores: deixe locator vazio quando não souber e explique em research_note o que o revisor precisa conferir. Inclua perspectivas de épocas e tradições distintas quando realmente pertinentes; não force uma lista de autores.
 Em theological_topics, apresente questões que emergem do texto e, quando houver divergência real, explique as posições sem caricaturas. Não confunda tema teológico com comentário atribuído a autor.
-Em visual_scenes, produza de 3 a 5 cenas visualmente distintas, com referência bíblica precisa e image_brief autossuficiente. Não acrescente personagens, objetos ou ações não sustentados pelo texto. Evite violência gráfica.
+Em visual_scenes, produza de 2 a 5 cenas visualmente distintas, em quantidade proporcional à extensão da passagem, com referência bíblica precisa e image_brief autossuficiente. Não acrescente personagens, objetos ou ações não sustentados pelo texto. Evite violência gráfica.
 Em geography, inclua apenas lugares relevantes para compreender a narrativa. Use equivalentes modernos conhecidos e diferencie localização segura de identificação tradicional ou debatida. Não invente coordenadas.
 Retorne arrays vazios quando não houver conteúdo responsável. Retorne somente JSON válido."""
 
