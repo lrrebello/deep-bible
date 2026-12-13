@@ -34,7 +34,69 @@ ATENÇÃO AO OBJETO near_context: ele deve SEMPRE conter exatamente as quatro pr
 Antes de concluir, confira que todas as propriedades obrigatórias do esquema estão presentes. Não gere infográfico, briefings de imagem ou mapas nesta etapa. Não deixe episódio secundário dominar a seleção inteira."""
 
 
-def _parse(raw, label):
+SYNTHESIS_KEYS = ["title", "subtitle", "summary", "interpretive_context", "exegetical_analysis", "structure"]
+SYNTHESIS_SCHEMA = {
+    "type": "object",
+    "properties": {key: deepcopy(STUDY_RESPONSE_SCHEMA["properties"][key]) for key in SYNTHESIS_KEYS},
+    "required": SYNTHESIS_KEYS,
+    "additionalProperties": False,
+}
+
+SYNTHESIS_SYSTEM = """Você é o exegeta responsável pela síntese global de um estudo bíblico. Receberá o plano editorial, o texto selecionado e análises exegéticas já concluídas de cada capítulo. Produza uma leitura integrada do conjunto, não uma colagem de resumos.
+Identifique a tese central do trecho inteiro, a progressão literária/argumentativa, como cada capítulo contribui para o todo, os temas dominantes e as relações entre unidades. Distinga foco principal de episódios secundários. Adapte a leitura ao gênero literário. Preserve nuances e divergências relevantes, sem inventar informações.
+Retorne somente JSON. Preencha todos os campos do esquema. A contextualização deve explicar o sentido original e os limites interpretativos. O desenvolvimento deve conter etapas integradoras que conectem capítulos, e não repetir mecanicamente cada análise. A estrutura deve representar a arquitetura do trecho inteiro."""
+
+def _normalize_value(value, schema, path=""):
+    kind = schema.get("type")
+    if kind == "object":
+        if not isinstance(value, dict):
+            value = {}
+        properties = schema.get("properties", {})
+        return {
+            key: _normalize_value(value.get(key), child, f"{path}.{key}" if path else key)
+            for key, child in properties.items()
+        }
+    if kind == "array":
+        if not isinstance(value, list):
+            return []
+        item_schema = schema.get("items", {})
+        normalized = []
+        for item in value:
+            candidate = _normalize_value(item, item_schema, path + "[]")
+            if isinstance(candidate, dict) and not any(
+                isinstance(v, str) and v.strip() for v in candidate.values()
+            ) and not any(isinstance(v, list) and v for v in candidate.values()):
+                continue
+            normalized.append(candidate)
+        return normalized
+    if kind == "string":
+        if value is None:
+            value = ""
+        elif not isinstance(value, str):
+            value = str(value)
+        allowed = schema.get("enum")
+        if allowed and value not in allowed:
+            conservative = {
+                "historical_context.confidence": "discutido",
+                "traditions_and_evidence[].confidence": "unverified",
+                "geography[].confidence": "disputed",
+                "geography[].identification_basis": "not_assessed",
+                "geography[].geographic_role": "historical_reference",
+                "original_language_notes[].language": "greek",
+                "original_language_notes[].kind": "lexical",
+                "original_language_notes[].confidence": "disputed",
+                "visual_scenes[].kind": "setting",
+                "near_context[].preceding_events[].evidence_level": "uncertain",
+                "near_context[].later_developments[].evidence_level": "uncertain",
+                "near_context[].narrative_echoes[].evidence_level": "uncertain",
+            }
+            fallback = conservative.get(path)
+            value = fallback if fallback in allowed else allowed[-1]
+        return value
+    return value
+
+
+def _parse(raw, label, schema=UNIT_SCHEMA):
     cleaned = raw.strip()
     if cleaned.startswith(chr(96) * 3):
         cleaned = "\n".join(line for line in cleaned.splitlines() if not line.strip().startswith(chr(96) * 3))
@@ -44,7 +106,7 @@ def _parse(raw, label):
         raise RuntimeError(f"A etapa {label} não retornou JSON válido.") from exc
     if not isinstance(result, dict):
         raise RuntimeError(f"A etapa {label} retornou formato inválido.")
-    return result
+    return _normalize_value(result, schema)
 
 
 def split_text_into_units(passages):
@@ -160,7 +222,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
             [{"role": "system", "content": UNIT_SYSTEM + "\n\n" + AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])}, {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
             timeout=150, response_schema=UNIT_SCHEMA, max_completion_tokens=4500
         )
-        analysis = _parse(raw, ", ".join(item["reference"] for item in group))
+        analysis = _parse(raw, ", ".join(item["reference"] for item in group), UNIT_SCHEMA)
         exegetical = analysis.get("exegetical_analysis") or {}
         if not exegetical.get("development"):
             raise RuntimeError("Uma das etapas veio sem desenvolvimento exegético.")
@@ -169,6 +231,36 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
             "references": [item["reference"] for item in group],
             "summary": "; ".join(str(x.get("observation", "")) + " " + str(x.get("interpretation", "")) for x in exegetical.get("development", [])[:3])[:650]
         })
+
+    # Em seleções com vários capítulos, uma etapa própria integra as análises.
+    synthesis = None
+    if len(units) > 1:
+        compact_analyses = []
+        for unit, analysis in zip(units, analyses):
+            exegetical = analysis.get("exegetical_analysis") or {}
+            compact_analyses.append({
+                "reference": unit["reference"],
+                "unit_title": analysis.get("unit_title", ""),
+                "unit_summary": analysis.get("unit_summary", ""),
+                "central_question": exegetical.get("central_question", ""),
+                "main_thesis": exegetical.get("main_thesis", ""),
+                "development": (exegetical.get("development") or [])[:3],
+                "alternative_readings": (exegetical.get("alternative_readings") or [])[:2],
+            })
+        synthesis_input = {
+            "selection": passage_label,
+            "global_plan": plan,
+            "complete_biblical_text": bible_text[:14000],
+            "text_was_compacted": len(bible_text) > 14000,
+            "chapter_analyses": compact_analyses,
+        }
+        synthesis_raw = chat_completion(
+            base_url, api_key, model,
+            [{"role": "system", "content": SYNTHESIS_SYSTEM},
+             {"role": "user", "content": json.dumps(synthesis_input, ensure_ascii=False)}],
+            timeout=150, response_schema=SYNTHESIS_SCHEMA, max_completion_tokens=2800
+        )
+        synthesis = _parse(synthesis_raw, "síntese global", SYNTHESIS_SCHEMA)
 
     structure, development = [], []
     for group, analysis in zip(groups, analyses):
@@ -181,13 +273,13 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         development.extend((analysis.get("exegetical_analysis") or {}).get("development", []))
 
     study = {
-        "title": plan.get("title") or plan.get("primary_focus") or "Estudo bíblico",
-        "subtitle": plan.get("subtitle") or "",
-        "summary": plan.get("summary") or plan.get("primary_focus") or "",
+        "title": (synthesis or {}).get("title") or plan.get("title") or plan.get("primary_focus") or "Estudo bíblico",
+        "subtitle": (synthesis or {}).get("subtitle") or plan.get("subtitle") or "",
+        "summary": (synthesis or {}).get("summary") or plan.get("summary") or plan.get("primary_focus") or "",
         "visual_purpose": "",
         "historical_interpretations": [],
-        "interpretive_context": plan.get("interpretive_context") or {},
-        "exegetical_analysis": {
+        "interpretive_context": (synthesis or {}).get("interpretive_context") or plan.get("interpretive_context") or {},
+        "exegetical_analysis": (synthesis or {}).get("exegetical_analysis") or {
             "central_question": plan.get("central_question") or "",
             "main_thesis": plan.get("main_thesis") or "",
             "development": development,
@@ -198,7 +290,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "original_language_notes": _merge(analyses, "original_language_notes", 5),
         "text_observations": _merge(analyses, "text_observations", 30),
         "historical_context": _merge(analyses, "historical_context", 20),
-        "structure": structure,
+        "structure": (synthesis or {}).get("structure") or structure,
         "characters": _merge(analyses, "characters", 25),
         "theological_topics": _merge(analyses, "theological_topics", 20),
         "cross_references": _merge(analyses, "cross_references", 30),
@@ -208,6 +300,6 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "geography": _merge(analyses, "geography", 8),
         "near_context": _merge_near(analyses),
         "study_plan": plan,
-        "generation_metadata": {"strategy": "global_plan_then_segmented_exegesis", "unit_count": len(units), "visual_generation_deferred": True}
+        "generation_metadata": {"strategy": "global_plan_chapter_exegesis_then_global_synthesis" if len(units) > 1 else "global_plan_single_unit_exegesis", "unit_count": len(units), "synthesis_generated": synthesis is not None, "visual_generation_deferred": True}
     }
     return study
