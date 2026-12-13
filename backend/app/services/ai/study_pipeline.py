@@ -13,7 +13,9 @@ UNIT_KEYS = [
 ]
 UNIT_SCHEMA = deepcopy(STUDY_RESPONSE_SCHEMA)
 UNIT_SCHEMA["properties"] = {key: UNIT_SCHEMA["properties"][key] for key in UNIT_KEYS}
-UNIT_SCHEMA["required"] = UNIT_KEYS
+UNIT_SCHEMA["properties"]["unit_title"] = {"type": "string"}
+UNIT_SCHEMA["properties"]["unit_summary"] = {"type": "string"}
+UNIT_SCHEMA["required"] = ["unit_title", "unit_summary"] + UNIT_KEYS
 
 UNIT_SYSTEM = """Você é exegeta bíblico. Analise somente as unidades textuais recebidas, mas interprete-as dentro do foco global fornecido. Retorne somente JSON conforme o esquema.
 A contextualização é obrigatória: sentido original, gênero, situação dos interlocutores e contexto literário e histórico-cultural relevante. Em narrativas, examine progressão, função dos participantes, trajetórias e ecos literários concretos; nos demais gêneros, use suas categorias próprias.
