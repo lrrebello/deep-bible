@@ -8,7 +8,7 @@ from app.services.ai.study_planner import generate_study_plan
 UNIT_KEYS = [
     "exegetical_analysis", "near_context", "text_observations", "historical_context",
     "characters", "theological_topics", "cross_references", "pastoral_reflections",
-    "original_language_notes", "traditions_and_evidence",
+    "original_language_notes", "traditions_and_evidence", "historical_interpretations",
     "geography", "limitations", "sources_to_verify"
 ]
 UNIT_SCHEMA = deepcopy(STUDY_RESPONSE_SCHEMA)
@@ -224,8 +224,8 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         )
         analysis = _parse(raw, ", ".join(item["reference"] for item in group), UNIT_SCHEMA)
         exegetical = analysis.get("exegetical_analysis") or {}
-        if not exegetical.get("development"):
-            raise RuntimeError("Uma das etapas veio sem desenvolvimento exegético.")
+        if not exegetical.get("central_question") or not exegetical.get("main_thesis") or not exegetical.get("development"):
+            raise RuntimeError(f"Uma etapa ({group[0]['reference']}) veio sem pergunta, tese ou desenvolvimento exegético essencial.")
         analyses.append(analysis)
         summaries.append({
             "references": [item["reference"] for item in group],
@@ -254,13 +254,20 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
             "text_was_compacted": len(bible_text) > 14000,
             "chapter_analyses": compact_analyses,
         }
-        synthesis_raw = chat_completion(
-            base_url, api_key, model,
-            [{"role": "system", "content": SYNTHESIS_SYSTEM},
-             {"role": "user", "content": json.dumps(synthesis_input, ensure_ascii=False)}],
-            timeout=150, response_schema=SYNTHESIS_SCHEMA, max_completion_tokens=2800
-        )
-        synthesis = _parse(synthesis_raw, "síntese global", SYNTHESIS_SCHEMA)
+        try:
+            synthesis_raw = chat_completion(
+                base_url, api_key, model,
+                [{"role": "system", "content": SYNTHESIS_SYSTEM},
+                 {"role": "user", "content": json.dumps(synthesis_input, ensure_ascii=False)}],
+                timeout=150, response_schema=SYNTHESIS_SCHEMA, max_completion_tokens=2800
+            )
+            candidate = _parse(synthesis_raw, "síntese global", SYNTHESIS_SCHEMA)
+            candidate_analysis = candidate.get("exegetical_analysis") or {}
+            if candidate_analysis.get("central_question") and candidate_analysis.get("main_thesis") and candidate_analysis.get("development"):
+                synthesis = candidate
+        except Exception:
+            # Uma falha na etapa de síntese não descarta capítulos já analisados.
+            synthesis = None
 
     structure, development = [], []
     for group, analysis in zip(groups, analyses):
@@ -277,7 +284,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "subtitle": (synthesis or {}).get("subtitle") or plan.get("subtitle") or "",
         "summary": (synthesis or {}).get("summary") or plan.get("summary") or plan.get("primary_focus") or "",
         "visual_purpose": "",
-        "historical_interpretations": [],
+        "historical_interpretations": _merge(analyses, "historical_interpretations", 8),
         "interpretive_context": (synthesis or {}).get("interpretive_context") or plan.get("interpretive_context") or {},
         "exegetical_analysis": (synthesis or {}).get("exegetical_analysis") or {
             "central_question": plan.get("central_question") or "",
@@ -300,6 +307,6 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "geography": _merge(analyses, "geography", 8),
         "near_context": _merge_near(analyses),
         "study_plan": plan,
-        "generation_metadata": {"strategy": "global_plan_chapter_exegesis_then_global_synthesis" if len(units) > 1 else "global_plan_single_unit_exegesis", "unit_count": len(units), "synthesis_generated": synthesis is not None, "visual_generation_deferred": True}
+        "generation_metadata": {"strategy": "global_plan_chapter_exegesis_then_global_synthesis" if len(units) > 1 else "global_plan_single_unit_exegesis", "unit_count": len(units), "synthesis_generated": synthesis is not None, "synthesis_fallback_used": len(units) > 1 and synthesis is None, "visual_generation_deferred": True}
     }
     return study
