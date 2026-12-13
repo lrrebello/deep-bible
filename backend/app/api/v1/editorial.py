@@ -347,7 +347,7 @@ def test_image_provider(user=Depends(require_permission("ai.manage")),db:Session
 def generate_supplementary_content(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
     """Gera em uma etapa posterior os comentários, cenas e dados geográficos que foram retirados da geração principal."""
     study=db.execute(text("""
-      SELECT s.id,s.created_by,s.passage_label,r.id AS revision_id,r.version_number,r.content
+      SELECT s.id,s.created_by,s.passage_label,s.theological_scope,r.id AS revision_id,r.version_number,r.content
       FROM shared_studies s
       JOIN LATERAL(SELECT id,version_number,content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
       WHERE s.id=:id AND s.deleted_at IS NULL
@@ -368,7 +368,7 @@ def generate_supplementary_content(study_id: int, user=Depends(get_current_user)
         "structure":(content.get("structure") or [])[:8],
         "exegetical_analysis":content.get("exegetical_analysis") or {},
         "interpretive_context":content.get("interpretive_context") or {},
-        "theological_scope":(content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
+        "theological_scope":study.get("theological_scope") or (content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
     }
     messages=[
         {"role":"system","content":SUPPLEMENTARY_SYSTEM},
@@ -408,6 +408,10 @@ def generate_supplementary_content(study_id: int, user=Depends(get_current_user)
     for key in SUPPLEMENTARY_KEYS:
         content[key]=generated[key]
     content["visualizations"]=build_visualizations(content)
+    generation_metadata=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
+    generation_metadata["supplementary_generated"]=True
+    generation_metadata["supplementary_fields"]=list(SUPPLEMENTARY_KEYS)
+    content["generation_metadata"]=generation_metadata
     content["visual_generation_deferred"]=True
     next_version=int(study["version_number"] or 0)+1
     revision_id=db.execute(text("""
