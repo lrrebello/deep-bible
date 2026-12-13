@@ -17,6 +17,12 @@ UNIT_SCHEMA["properties"]["unit_title"] = {"type": "string"}
 UNIT_SCHEMA["properties"]["unit_summary"] = {"type": "string"}
 UNIT_SCHEMA["required"] = ["unit_title", "unit_summary"] + UNIT_KEYS
 
+AUDIENCE_GUIDANCE = {
+    "child": "Público infantil: linguagem simples, frases curtas, tom acolhedor e explicações concretas; preserve o sentido e trate temas difíceis com delicadeza.",
+    "youth": "Público jovem: linguagem contemporânea e direta, sem infantilizar; mantenha profundidade e estimule reflexão.",
+    "adult": "Público adulto: estudo aprofundado, com exegese, contexto histórico e teológico, divergências interpretativas e reflexão crítica."
+}
+
 UNIT_SYSTEM = """Você é exegeta bíblico. Analise somente as unidades textuais recebidas, mas interprete-as dentro do foco global fornecido. Retorne somente JSON conforme o esquema.
 A contextualização é obrigatória: sentido original, gênero, situação dos interlocutores e contexto literário e histórico-cultural relevante. Em narrativas, examine progressão, função dos participantes, trajetórias e ecos literários concretos; nos demais gêneros, use suas categorias próprias.
 A exegese não é paráfrase. Cada etapa deve ligar observação textual verificável, raciocínio e interpretação, indicando limites. Distinga afirmação explícita, inferência e reconstrução histórica. Não invente sentimentos, locais, datas, fontes, citações ou dados gramaticais.
@@ -124,7 +130,11 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
     analyses, summaries = [], []
     for group in groups:
         roles = [_role(plan, item["reference"]) for item in group]
-        context = [{"reference": x.get("reference"), "position": x.get("position"), "text": str(x.get("text") or "")[:350]} for x in context_passages[:3]]
+        prior_context = [x for x in context_passages if "anterior" in str(x.get("position") or "").lower()]
+        nearby_context = [x for x in context_passages if "próximos" in str(x.get("position") or "").lower()]
+        later_context = [x for x in context_passages if "posterior" in str(x.get("position") or "").lower()]
+        selected_context = (prior_context[-1:] + nearby_context[:1] + later_context[:1]) or context_passages[:3]
+        context = [{"reference": x.get("reference"), "position": x.get("position"), "text": str(x.get("text") or "")[:350]} for x in selected_context]
         data = {
             "selection": passage_label,
             "overall_focus": plan.get("primary_focus"),
@@ -140,7 +150,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         }
         raw = chat_completion(
             base_url, api_key, model,
-            [{"role": "system", "content": UNIT_SYSTEM}, {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
+            [{"role": "system", "content": UNIT_SYSTEM + "\n\n" + AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])}, {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
             timeout=150, response_schema=UNIT_SCHEMA, max_completion_tokens=3800
         )
         analysis = _parse(raw, ", ".join(item["reference"] for item in group))
