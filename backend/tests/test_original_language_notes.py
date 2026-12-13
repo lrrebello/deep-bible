@@ -139,3 +139,12 @@ def test_study_request_does_not_duplicate_audience_guidance():
     assert "audience_guidance" not in messages[1]["content"]
     assert "instruction" not in messages[1]["content"]
     assert "PÚBLICO: adulto" in messages[0]["content"]
+
+
+def test_traditions_array_is_always_required_even_when_empty():
+    from app.services.ai.client import STUDY_RESPONSE_SCHEMA
+
+    assert "traditions_and_evidence" in STUDY_RESPONSE_SCHEMA["required"]
+    assert 'A chave "traditions_and_evidence" DEVE aparecer sempre no JSON principal.' in SYSTEM_PROMPT
+    assert '"traditions_and_evidence": []' in SYSTEM_PROMPT
+    assert "Nunca omita a chave" in SYSTEM_PROMPT
