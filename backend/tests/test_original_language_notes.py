@@ -13,6 +13,7 @@ def test_original_language_notes_are_a_compact_structured_study_section():
         "contextual_meaning", "translation_note", "interpretive_significance",
         "references", "confidence",
     }.issubset(fields)
+    assert "maxItems" not in section
     assert section["items"]["properties"]["language"]["enum"] == ["greek", "hebrew", "aramaic"]
     assert section["items"]["properties"]["kind"]["enum"] == [
         "lexical", "grammatical", "literary", "textual_variant"
@@ -20,7 +21,8 @@ def test_original_language_notes_are_a_compact_structured_study_section():
 
 
 def test_original_language_guidance_limits_output_and_requires_caution():
-    assert "no máximo 5 observações" in SYSTEM_PROMPT
+    assert "Não há quantidade mínima ou máxima" in SYSTEM_PROMPT
+    assert "qual aspecto do sentido ou da interpretação fica concretamente mais claro" in SYSTEM_PROMPT
     assert "Não deduza doutrina apenas da raiz" in SYSTEM_PROMPT
     assert "agapáō/philéō" in SYSTEM_PROMPT
     assert "Esta seção pertence ao estudo completo, não ao resumo gráfico" in SYSTEM_PROMPT
@@ -42,3 +44,18 @@ def test_original_language_notes_do_not_leak_into_infographic_data():
     visualizations = build_visualizations(study)
     assert "original_language_notes" not in visualizations
     assert all("agapaō" not in str(item) for item in visualizations["infographic"])
+
+
+def test_exegetical_analysis_is_a_required_argument_not_a_restatement():
+    required = set(STUDY_RESPONSE_SCHEMA["required"])
+    assert "exegetical_analysis" in required
+    section = STUDY_RESPONSE_SCHEMA["properties"]["exegetical_analysis"]
+    assert set(section["required"]) == {
+        "central_question", "main_thesis", "development", "alternative_readings"
+    }
+    development = section["properties"]["development"]["items"]
+    assert set(development["required"]) == {
+        "reference", "observation", "reasoning", "interpretation", "limits"
+    }
+    assert "Não escreva apenas" in SYSTEM_PROMPT
+    assert "EXEGESE: NÚCLEO DO ESTUDO" in SYSTEM_PROMPT
