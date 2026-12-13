@@ -583,7 +583,7 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             if absent:
                 missing.append((key,absent))
         elif key=="exegetical_analysis" and isinstance(current,dict):
-            absent=[name for name,child_schema in schema.get("properties",{}).items() if _editorial_schema_value_missing(current.get(name),child_schema)]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="near_context" and isinstance(current,dict):
@@ -676,6 +676,13 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
                     checked_empty.add(f"near_context.{nested_key}")
                     newly_checked.append(f"near_context.{nested_key}")
                     completed.append(f"near_context.{nested_key} (avaliado; sem relação relevante)")
+        if key=="study_plan" and isinstance(generated,dict):
+            existing_plan=content.get(key) if isinstance(content.get(key),dict) else {}
+            for nested_key,value in generated.items():
+                if value==[] and not existing_plan.get(nested_key):
+                    checked_empty.add(f"study_plan.{nested_key}")
+                    newly_checked.append(f"study_plan.{nested_key}")
+                    completed.append(f"study_plan.{nested_key} (avaliado; sem itens adicionais)")
         content[key]=merge_missing(content.get(key),generated,key)
     if newly_checked:
         generation_meta["editorial_empty_fields_checked"]=sorted(checked_empty)
