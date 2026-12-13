@@ -38,9 +38,10 @@ function Icon({ name, className = "" }: { name: string; className?: string }) {
 
 export function IllustratedInfographic({ study, sceneImages }: Props) {
   const context = study?.interpretive_context ?? {};
+  const infographic = study?.editorial_infographics?.illustrated ?? {};
   const structure = arr(study?.structure);
   const scenes = arr(study?.visual_scenes);
-  const steps = (scenes.length ? scenes : structure).slice(0, 7);
+  const steps = (arr(infographic.steps).length ? arr(infographic.steps) : (scenes.length ? scenes : structure)).slice(0, 7);
   const topics = arr(study?.theological_topics);
   const characters = arr(study?.characters);
   const observations = arr(study?.text_observations);
@@ -49,32 +50,32 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const reflections = arr(study?.pastoral_reflections);
   const hero = sceneImages[0] ?? Object.entries(sceneImages).sort(([a], [b]) => Number(a) - Number(b))[0]?.[1];
 
-  const authorText = fit(first(study?.author, study?.author_name, context.author, context.speaker_and_audience, "Autoria ou destinatários não identificados com segurança."), 105);
-  const periodText = fit(first(study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · "), "Datação aproximada ou discutida."), 88);
-  const contextText = fit(first(context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
+  const authorText = fit(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience, "Autoria ou destinatários não identificados com segurança."), 105);
+  const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · "), "Datação aproximada ou discutida."), 88);
+  const contextText = fit(first(infographic.context, context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
   const mainTopic = topics[0];
-  const topicText = fit(first(mainTopic?.topic, study?.visual_purpose, context.original_meaning, "Tema central da passagem."), 88);
+  const topicText = fit(first(infographic.main_topic, mainTopic?.topic, study?.visual_purpose, context.original_meaning, "Tema central da passagem."), 88);
   const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
-  const keyVerseReference = first(typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, study?.passage_label);
-  const keyVerseText = fit(first(keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 90);
-  const whereText = fit(first(context.literary_context, context.book_context, study?.passage_label), 125);
-  const purposeText = fit(first(study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary), 150);
-  const summaryText = fit(first(study?.summary, context.original_meaning, study?.visual_purpose), 560);
-  const originalMeaning = fit(context.original_meaning, 260);
+  const keyVerseReference = first(infographic.key_verse_reference, typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, study?.passage_label);
+  const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 90);
+  const whereText = fit(first(infographic.where, context.literary_context, context.book_context, study?.passage_label), 125);
+  const purposeText = fit(first(infographic.purpose, study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary), 150);
+  const summaryText = fit(first(infographic.summary, study?.summary, context.original_meaning, study?.visual_purpose), 560);
+  const originalMeaning = fit(first(infographic.original_meaning, context.original_meaning), 260);
 
-  const topicItems = topics.slice(0, 4).map((item: any) => ({
-    title: fit(first(item.topic, item.title, "Tema"), 48),
-    body: fit(first(arr(item.interpretations).map(plain).find(Boolean), item.description), 115),
+  const topicItems = (arr(infographic.topics).length ? arr(infographic.topics) : topics.slice(0, 4)).slice(0, 4).map((item: any) => ({
+    title: fit(first(item.title, item.topic, "Tema"), 48),
+    body: fit(first(item.body, arr(item.interpretations).map(plain).find(Boolean), item.description), 115),
   }));
-  const lessonItems = reflections.slice(0, 4).map((item: any) => fit(item, 145)).filter(Boolean);
-  const observationItems = observations.slice(0, 3).map((item: any) => ({
+  const lessonItems = (arr(infographic.lessons).length ? arr(infographic.lessons) : reflections).slice(0, 4).map((item: any) => fit(item, 145)).filter(Boolean);
+  const observationItems = (arr(infographic.observations).length ? arr(infographic.observations) : observations.slice(0, 3)).map((item: any) => ({
     title: fit(first(item.title, item.reference, "Observação"), 42),
-    body: fit(first(item.content, item.description, item.explanation, item.note), 125),
+    body: fit(first(item.body, item.content, item.description, item.explanation, item.note), 125),
   })).filter((item: any) => item.body);
-  const verseItems = [
-    ...(keyVerseReference ? [{ reference: fit(keyVerseReference, 42), body: keyVerseText }] : []),
-    ...crossRefs.slice(0, 3).map((item: any) => ({ reference: fit(item.reference, 42), body: fit(item.relationship, 105) })),
-  ].slice(0, 4);
+  const verseItems = (arr(infographic.verses).length ? arr(infographic.verses) : [
+    ...(keyVerseReference ? [{ reference: keyVerseReference, body: keyVerseText }] : []),
+    ...crossRefs.slice(0, 3).map((item: any) => ({ reference: item.reference, body: item.relationship })),
+  ]).slice(0, 4).map((item: any) => ({ reference: fit(item.reference, 42), body: fit(item.body ?? item.relationship, 105) }));
   const reflectionItems = observations.slice(0, 2).map((item: any) => fit(first(item.application, item.question, item.reflection), 115)).filter(Boolean);
 
   const pageRef = useRef<HTMLElement | null>(null);
@@ -140,7 +141,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
         <section className="illustrated-ref-steps">
           <h3>OS MOMENTOS PRINCIPAIS · PASSO A PASSO</h3>
           <div className="illustrated-ref-step-grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))` }}>
-            {steps.map((item: any, i: number) => <article key={i}><b className="illustrated-ref-step-label">{fit(first(item.day, item.period, `ETAPA ${i + 1}`), 28)}</b><span>{fit(first(item.reference, item.references?.[0], str(study?.passage_label)), 38)}</span><h4>{fit(first(item.title, item.topic, `Momento ${i + 1}`), 52)}</h4><p>{fit(first(item.description, item.explanation, item.content), 145)}</p></article>)}
+            {steps.map((item: any, i: number) => <article key={i}><b className="illustrated-ref-step-label">{fit(first(item.period, item.day, `ETAPA ${i + 1}`), 28)}</b><span>{fit(first(item.reference, item.references?.[0], str(study?.passage_label)), 38)}</span><h4>{fit(first(item.title, item.topic, `Momento ${i + 1}`), 52)}</h4><p>{fit(first(item.description, item.explanation, item.content), 145)}</p></article>)}
             {!steps.length && <p>O estudo não apresenta uma sequência narrativa dividida em etapas.</p>}
           </div>
         </section>
@@ -163,7 +164,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
             {!observationItems.length && !reflectionItems.length && <p>Observe o contexto, os participantes e a progressão do argumento bíblico.</p>}
           </section>
         </div>
-        <footer className="illustrated-ref-footer"><span>{str(study?.passage_label)} · Estudo contextualizado</span><span>{fit(context.interpretive_limits, 150) || "As interpretações respeitam o contexto literário e histórico."}</span><b>BÍBLIA EM PROFUNDIDADE</b></footer>
+        <footer className="illustrated-ref-footer"><span>{str(study?.passage_label)} · Estudo contextualizado</span><span>{fit(first(infographic.limits, context.interpretive_limits), 150) || "As interpretações respeitam o contexto literário e histórico."}</span><b>BÍBLIA EM PROFUNDIDADE</b></footer>
       </article>
     </section>
   );
