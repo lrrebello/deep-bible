@@ -195,7 +195,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
   const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
   const selectedEventEraId = selectedGraphicalItem?.type === "event" ? timelineEvents.find((event: any) => event.id === selectedGraphicalItem.id)?.era_id : null;
-  const activeTimelineEraId = timelineEraFilter === "auto" ? (selectedEventEraId ?? highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? "") : timelineEraFilter;
+  const activeTimelineEraId = timelineEraFilter === "auto"
+    ? (exportingStudyPdf && !selectedEventEraId && !highlightedEraId ? "" : (selectedEventEraId ?? highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? ""))
+    : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
   const activeEraAxisMode = activeTimelineEra?.axis_mode ?? "year";
