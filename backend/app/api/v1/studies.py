@@ -131,7 +131,7 @@ def _load_narrative_context(db: Session, payload: GenerateStudyRequest) -> list[
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             selected.setdefault(passage.book_id, []).append(passage)
     context, seen = [], set()
-    remaining_chars = 8500
+    remaining_chars = 6500
     for book_id, passages in selected.items():
         book_row = db.execute(text("""
             SELECT id,name,abbreviation,chapter_count
@@ -178,9 +178,15 @@ def _load_narrative_context(db: Session, payload: GenerateStudyRequest) -> list[
                 chosen = before[-8:] + after[:8]
                 position = "Versículos próximos no mesmo capítulo"
             else:
-                chosen = verses
                 first_selected = min(item.chapter_start for item in passages)
-                position = "Contexto anterior" if chapter < first_selected else "Contexto posterior"
+                if chapter < first_selected:
+                    # Prioriza o trecho final do capítulo anterior, onde a narrativa
+                    # costuma fazer a transição para o episódio selecionado.
+                    chosen = verses[-14:]
+                    position = "Contexto anterior (trecho final do capítulo)"
+                else:
+                    chosen = verses[:14]
+                    position = "Contexto posterior (trecho inicial do capítulo)"
             excerpt = " ".join(f"{item['number']}. {item['text']}" for item in chosen)[:remaining_chars]
             if excerpt.strip():
                 context.append({"reference": f"{book['name']} {chapter}", "position": position, "text": excerpt})
@@ -219,7 +225,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     cache_material = {
         "passage_label": payload.passage_label.strip(), "version_code": payload.version_code,
         "version_name": payload.version_name, "passages": [p.model_dump() for p in payload.passages],
-        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.29", "methodology_version": "1.8",
+        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.30", "methodology_version": "1.8",
     }
     cache_key = hashlib.sha256(json.dumps(cache_material, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
@@ -282,7 +288,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     version_id = db.execute(text("SELECT id FROM bible_versions WHERE code=:code"), {"code": payload.version_code}).scalar()
     study_row = db.execute(text("""
         INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,theological_scope,status,visibility,created_by)
-        VALUES (:key,:title,:passage,:version ,'1.8'   ,'2.29',CAST(:scope AS jsonb),'draft','private',:user)
+        VALUES (:key,:title,:passage,:version ,'1.8'   ,'2.30',CAST(:scope AS jsonb),'draft','private',:user)
         ON CONFLICT (cache_key) DO NOTHING RETURNING id
     """), {"key": cache_key, "title": str(study_content["title"])[:250], "passage": payload.passage_label,
           "version": version_id, "scope": json.dumps(payload.theological_scope, ensure_ascii=False), "user": user["id"]}).first()
@@ -294,7 +300,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
         INSERT INTO study_revisions (study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
         VALUES (:study,1,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Primeira geração automática; aguardando revisão editorial')
     """), {"study": study_id, "content": json.dumps(study_content, ensure_ascii=False), "model": f"{provider['display_name']} / {provider['model_name']}",
-          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.29", "methodology_version": "1.8", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
+          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.30", "methodology_version": "1.8", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
     for index, passage in enumerate(payload.passages, start=1):
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             db.execute(text("INSERT INTO study_passages (study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) VALUES (:study,:book,:cs,:vs,:ce,:ve,:pos)"),
