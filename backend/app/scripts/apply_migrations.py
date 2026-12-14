@@ -9,7 +9,12 @@ from app.core.config import settings
 def connect_or_create_database(dsn: str):
     try:
         return psycopg.connect(dsn, autocommit=False)
-    except errors.InvalidCatalogName:
+    except (errors.InvalidCatalogName, psycopg.OperationalError) as exc:
+        # Banco inexistente chega como InvalidCatalogName (3D000) em alguns
+        # caminhos e como OperationalError genérico em outros; só tentamos
+        # criar quando é esse o problema, sem mascarar falha de conexão.
+        if getattr(exc, "sqlstate", None) != "3D000" and "does not exist" not in str(exc):
+            raise
         options = conninfo_to_dict(dsn)
         database_name = options.get("dbname")
         if not database_name:

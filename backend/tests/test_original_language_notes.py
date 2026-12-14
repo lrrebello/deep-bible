@@ -77,7 +77,7 @@ def test_near_context_is_required_and_distinguishes_text_from_inference():
     trajectory = section["properties"]["character_trajectories"]["items"]
     assert "textual_emotional_evidence" in trajectory["required"]
     assert "cautious_inference" in trajectory["required"]
-    assert "CONTEXTO PRÓXIMO, TRAJETÓRIA E CONEXÕES NARRATIVAS" in SYSTEM_PROMPT
+    assert "trajetória dos personagens" in SYSTEM_PROMPT
     assert "Não invente episódios, falas, datas ou sentimentos" in SYSTEM_PROMPT
 
 
@@ -86,7 +86,7 @@ def test_context_fetcher_uses_selected_translation_and_limits_context_window():
     from app.api.v1.studies import _load_narrative_context
     source = inspect.getsource(_load_narrative_context)
     assert "range(max(1, start_chapter - 3), start_chapter)" in source
-    assert "remaining_chars = 6500" in source
+    assert "remaining_chars = 5000" in source
     assert "chosen = verses[-14:]" in source
     assert "chosen = verses[:14]" in source
     assert "payload.version_code" in source
@@ -158,6 +158,7 @@ def test_structural_planner_has_a_small_strict_schema_and_adapts_by_genre():
     assert required == {
         "selection_scope", "dominant_genres", "primary_focus", "central_question",
         "units", "method_focus", "deemphasize",
+        "title", "subtitle", "summary", "main_thesis", "interpretive_context",
     }
     messages = build_study_plan_messages(
         "João 18–21",

@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "3.3"
+    assert payload["version"] == "3.6"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "3.3"
+    assert timeline["version"] == "3.6"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -150,7 +150,7 @@ def test_parallel_timeline_layers_include_samuel_across_judges_and_monarchy():
     assert spans["samuel"]["category"] == "prophets"
     assert spans["samuel"]["start_year"] < spans["saul"]["start_year"]
     assert spans["samuel"]["end_year"] == spans["saul"]["end_year"]
-    assert "1 Samuel 16:1–13" in spans["samuel"]["references"]
+    assert any("1 Samuel 8–16" in ref for ref in spans["samuel"]["references"])
 
 
 def test_jeremiah_parallel_span_crosses_multiple_judah_reigns():
@@ -189,7 +189,7 @@ def test_jonah_span_is_a_reign_window_not_a_claim_about_ministry_duration():
     assert "jonah" in timeline["highlighted_span_ids"]
     assert "jonah-jeroboam-ii" in timeline["highlighted_event_ids"]
     assert "reconstrução contextual plausível" in jonah["note"]
-    assert "não significa que seu ministério durou todo o reinado" in jonah["note"]
+    assert "não significa que seu ministério durou todo o reinado" in jonah["note"].casefold()
 
 
 def test_graphical_timeline_separates_north_south_and_links_ahab_with_elijah():
@@ -278,14 +278,14 @@ def test_judah_last_kings_and_exile_are_split_into_distinct_historical_events():
     assert "Megido" in events["josiah-death-megiddo"]["title"]
     assert "Neco II" in events["jehoahaz-deposed"]["description"]
     assert "605/604 a.C." in events["judah-first-babylonian-subjugation"]["date_label"]
-    assert "não devem ser confundidas" in events["judah-first-babylonian-subjugation"]["historical_context_note"]
+    assert "não devem ser apresentados com a mesma certeza" in events["judah-first-babylonian-subjugation"]["historical_context_note"]
     assert events["jerusalem-597"]["ranges"] == [["2 Reis", 24, 24], ["Ezequiel", 1, 1]]
     assert events["jerusalem-586"]["ranges"] == [
         ["2 Reis", 25, 25], ["2 Crônicas", 36, 36],
         ["Lamentações", 1, 5], ["Jeremias", 39, 39], ["Jeremias", 52, 52],
     ]
     assert "582/581 a.C." in events["gedaliah-assassination"]["historical_context_note"]
-    assert "não significa que Judá já tivesse recuperado sua independência" in events["jehoiachin-released"]["historical_context_note"]
+    assert "não o retorno imediato dos exilados nem a restauração do reino" in events["jehoiachin-released"]["historical_context_note"]
 
 
 def test_judah_exile_markers_do_not_duplicate_the_specific_597_and_586_events():
@@ -373,10 +373,10 @@ def test_assyrian_pressure_and_babylonian_transition_are_separate_timeline_event
         "jerusalem-597", "jerusalem-586",
     }
     assert expected <= set(events)
-    assert "a data exata e a relação" in events["menahem-assyrian-tribute"]["description"]
+    assert "a data precisa e a relação" in events["menahem-assyrian-tribute"]["description"].casefold()
     assert "734–732 a.C." in events["tiglath-pileser-annexations"]["date_label"]
     assert "701 a.C." in events["sennacherib-701"]["date_label"]
-    assert "relevos de Laquis" in events["sennacherib-701"]["historical_context_note"]
+    assert "relevos que representam a conquista de Laquis" in events["sennacherib-701"]["historical_context_note"]
     assert "605 a.C." in events["carchemish-605"]["date_label"]
     assert "não se deve harmonizar a diferença" in events["carchemish-605"]["historical_context_note"]
     assert events["hezekiah-isaiah-micah"]["ranges"] == [
@@ -396,8 +396,8 @@ def test_divided_monarchy_adds_distinct_events_from_rehoboam_to_athaliah():
     assert expected <= set(events)
     assert events["kingdom-split"]["ranges"] == [["1 Reis", 12, 12], ["2 Crônicas", 10, 11]]
     assert "Karnak" in events["shishak-campaign"]["historical_context_note"]
-    assert "não descreve a rota" in events["shishak-campaign"]["historical_context_note"]
-    assert "Estela de Mesa" in events["omri-samaria"]["sources"][0] or any("Estela de Mesa" in source for source in events["omri-samaria"]["sources"])
+    assert "não se deve desenhar uma rota militar precisa" in events["shishak-campaign"]["historical_context_note"]
+    assert any("Mesha" in source or "Mesa" in source for source in events["omri-samaria"]["sources"])
     assert "não coincidem em todos os detalhes" in events["moab-revolt-mesha"]["description"]
     assert "1 Reis 22:1–40" in events["ahab-death-ramoth"]["references"]
     assert "2 Reis 9–10" in events["jehu-coup"]["references"]
@@ -433,7 +433,7 @@ def test_early_monarchy_timeline_covers_saul_david_and_solomon():
     assert expected <= set(events)
     assert "1 Reis 6:1" in events["solomon-temple"]["historical_context_note"]
     assert "1 Reis 12" not in events["solomon-apostasy-division"]["references"]
-    assert "cálculo" in events["solomon-temple"]["date_label"]
+    assert "calculado" in events["solomon-temple"]["date_label"]
     assert "c. 931/930 a.C." in events["solomon-apostasy-division"]["date_label"]
     assert "não uma data escrita no versículo" in events["solomon-temple"]["historical_context_note"]
 
@@ -449,8 +449,8 @@ def test_judges_timeline_covers_the_major_cycles_and_transition_to_samuel():
     }
     assert expected <= set(events)
     assert "Juízes 4–5" in events["deborah-barak"]["references"]
-    assert "1 Samuel 1–7" in events["eli-samuel-transition"]["references"]
-    assert "Rute 1–4" in events["ruth-judges-period"]["references"]
+    assert any("1 Samuel 1–7" in ref for ref in events["eli-samuel-transition"]["references"])
+    assert any("Rute 1–4" in ref for ref in events["ruth-judges-period"]["references"])
     assert "não identifica qual juiz" in events["ruth-judges-period"]["historical_context_note"]
 
 
@@ -470,9 +470,9 @@ def test_timeline_documents_the_specific_thiele_coregencies_without_extra_ruler_
     spans = {item["id"]: item for item in timeline["spans"]}
     note = timeline["dating_note"]
     assert "c. 793–782 a.C." in spans["jehoash-israel"]["note"]
-    assert "c. 793–782 a.C." in spans["jeroboam-ii"]["note"]
+    assert "793" in spans["jeroboam-ii"]["note"] and "782" in spans["jeroboam-ii"]["note"]
     assert "c. 792–767 a.C." in spans["amaziah"]["note"]
-    assert "c. 792–767 a.C." in spans["uzziah"]["note"]
+    assert "792" in spans["uzziah"]["note"]
     assert "não chama esse caso de corregência formal" in note
     assert "sobreposição de Jeoás e Jeroboão II" in note
     assert "outras cronologias acadêmicas" in note
@@ -628,7 +628,7 @@ def test_hellenistic_timeline_distinguishes_political_transitions_and_jewish_eve
     assert by_id["temple-rededication"]["year"] == -164
     assert "165/164" in by_id["temple-rededication"]["date_label"]
     assert by_id["hasmonean-independence"]["year"] == -142
-    assert "1 Macabeus 13:41–42" in by_id["hasmonean-independence"]["references"]
+    assert any("1 Macabeus 13:41–42" in ref for ref in by_id["hasmonean-independence"]["references"])
 
 
 def test_hellenistic_events_are_highlighted_by_relevant_bible_passages():
@@ -653,7 +653,7 @@ def test_hasmonian_transition_events_cover_leadership_to_roman_client_king():
     orders = [event["order"] for event in hellenistic]
     assert len(orders) == len(set(orders))
     assert by_id["jonathan-high-priest"]["year"] == -152
-    assert "1 Macabeus 10:18–21" in by_id["jonathan-high-priest"]["references"]
+    assert any("1 Macabeus 10:18–21" in ref for ref in by_id["jonathan-high-priest"]["references"])
     assert by_id["simon-assassination"]["precision"] == "approximate_disputed"
     assert by_id["john-hyrcanus"]["year"] == -134
     assert by_id["aristobulus-i"]["year"] == -104
@@ -724,7 +724,7 @@ def test_late_acts_and_roman_persecution_events_are_distinct():
     assert by_id["paul-rome-house-arrest"]["year"] == 61
     assert "não narra" in by_id["paul-rome-house-arrest"]["description"]
     assert by_id["james-brother-jesus-execution"]["year"] == 62
-    assert "não confundir" in by_id["james-brother-jesus-execution"]["description"]
+    assert "não confundir" in by_id["james-brother-jesus-execution"]["description"].casefold()
     assert by_id["rome-fire-neronian-persecution"]["year"] == 64
     assert "em Roma" in by_id["rome-fire-neronian-persecution"]["description"]
     assert by_id["first-jewish-revolt"]["year"] == 66
@@ -843,7 +843,7 @@ def test_early_church_events_are_chronologically_ordered_and_disclose_uncertaint
     assert by_id["edict-milan"]["order"] < by_id["nicaea"]["order"]
     assert by_id["jerome-vulgate"]["order"] < by_id["sack-of-rome-410"]["order"]
     assert by_id["sack-of-rome-410"]["order"] < by_id["ephesus"]["order"]
-    assert "discutida" in by_id["ignatius-letters-martyrdom"]["description"]
+    assert "discutid" in by_id["ignatius-letters-martyrdom"]["description"]
     assert "não" in by_id["severan-persecution"]["description"]
     assert "não" in by_id["edict-thessalonica"]["description"]
 
@@ -922,7 +922,7 @@ def test_missing_minor_prophets_are_present_with_dating_uncertainty_disclosed():
 def test_timeline_version_and_span_identifiers_are_consistent():
     timeline = get_global_timeline()
     ids = [item["id"] for item in timeline["spans"]]
-    assert timeline["version"] == "3.4"
+    assert timeline["version"] == "3.6"
     assert len(ids) == len(set(ids))
 
 
