@@ -3,9 +3,9 @@ from app.services.ai.study_prompt import SYSTEM_PROMPT
 
 
 def test_contextualization_is_a_required_transversal_method():
-    assert "CONTEXTUALIZAÇÃO É PRINCÍPIO OBRIGATÓRIO E TRANSVERSAL" in SYSTEM_PROMPT
+    assert "Contextualização é obrigatória em TODO o estudo" in SYSTEM_PROMPT
     assert "Lucas 15:1–2" in SYSTEM_PROMPT
-    assert "sentido que o texto comunicava em seu contexto original" in SYSTEM_PROMPT
+    assert "situação original" in SYSTEM_PROMPT
     required = set(STUDY_RESPONSE_SCHEMA["required"])
     assert "interpretive_context" in required
     context_fields = set(STUDY_RESPONSE_SCHEMA["properties"]["interpretive_context"]["required"])
@@ -19,7 +19,7 @@ def test_contextualization_is_a_required_transversal_method():
 
 def test_traditions_are_recorded_with_evidence_and_limits():
     assert "TRADIÇÕES E EVIDÊNCIAS" in SYSTEM_PROMPT
-    assert "A existência antiga de uma tradição pode ser bem atestada" in SYSTEM_PROMPT
+    assert "Uma fonte pode comprovar a existência de uma tradição sem provar o acontecimento narrado" in SYSTEM_PROMPT
     required = set(STUDY_RESPONSE_SCHEMA["required"])
     assert "traditions_and_evidence" in required
     tradition_schema = STUDY_RESPONSE_SCHEMA["properties"]["traditions_and_evidence"]

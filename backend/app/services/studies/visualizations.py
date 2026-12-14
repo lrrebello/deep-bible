@@ -18,7 +18,7 @@ def _key(value):
 
 def _safe_map_plan(value) -> dict:
     if not isinstance(value, dict):
-        return {}
+        value = {}
     suggested_atlas = value.get("suggested_atlas")
     if not isinstance(suggested_atlas, str) or suggested_atlas not in {
         "abraham-journey", "exodus", "united-monarchy", "divided-kingdom", "paul-first-journey"
@@ -134,7 +134,7 @@ def build_visualizations(study: dict) -> dict:
         "laodiceia": "Laodiceia do Lico", "laodicea": "Laodiceia do Lico", "patmos": "Patmos",
         "iconio": "Icônio", "listra": "Listra", "derbe": "Derbe",
         "raba": "Rabá dos amonitas", "raba dos amonitas": "Rabá dos amonitas",
-        "rabbah": "Rabá dos amonitas", "amom": "Rabá dos amonitas",
+        "rabbah": "Rabá dos amonitas",
         "jerusalem": "Jerusalém", "hebron": "Hebrom", "gate": "Gate", "gath": "Gate",
         "belem": "Belém", "bethlehem": "Belém", "nazare": "Nazaré", "nazareth": "Nazaré",
         "cafarnaum": "Cafarnaum", "capernaum": "Cafarnaum", "jerico": "Jericó", "jericho": "Jericó",
@@ -164,7 +164,7 @@ def build_visualizations(study: dict) -> dict:
         "er ram": "Ramá de Benjamim", "al ram": "Ramá de Benjamim",
         "mispa de benjamim": "Mispa de Benjamim", "mizpah of benjamin": "Mispa de Benjamim",
         "tell en nasbeh": "Mispa de Benjamim", "tell en nasbeh": "Mispa de Benjamim",
-        "gibeah of saul": "Gibeá / Gibeá de Saul", "gibeah": "Gibeá / Gibeá de Saul",
+        "gibeah of saul": "Gibeá / Gibeá de Saul", "gibeah": "Gibeá / Gibeá de Saul", "gibeá de saul": "Gibeá / Gibeá de Saul", "gibea de saul": "Gibeá / Gibeá de Saul",
         "gibeá": "Gibeá / Gibeá de Saul", "tell el ful": "Gibeá / Gibeá de Saul",
         "zora": "Zorá", "zorah": "Zorá", "tel tzora": "Zorá", "tsora": "Zorá",
         "estaol": "Estaol", "eshtaol": "Estaol", "khirbet deir shubeib": "Estaol",

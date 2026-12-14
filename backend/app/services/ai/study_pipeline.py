@@ -82,6 +82,7 @@ def _normalize_value(value, schema, path=""):
         if allowed and value not in allowed:
             conservative = {
                 "historical_context.confidence": "discutido",
+                "historical_context[].confidence": "discutido",
                 "traditions_and_evidence[].confidence": "unverified",
                 "historical_interpretations[].verification_status": "needs_verification",
                 "geography[].confidence": "disputed",
