@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_permission
-from app.db.session import get_db
+from app.db.session import SessionLocal, get_db
 from app.services.ai.crypto import decrypt_secret, encrypt_secret
 from app.services.ai.client import STUDY_RESPONSE_SCHEMA, chat_completion
 from app.services.ai.study_planner import STUDY_PLAN_SCHEMA
@@ -23,6 +23,7 @@ from app.services.studies.visualizations import build_visualizations
 from app.services.geography.geocoder import geocode_modern_equivalent
 from app.services.geography.coverage import get_geography_coverage
 from app.services.ai.block_pipeline import BLOCK_LABELS, BLOCK_ORDER, regenerate_block
+from app.services.ai.progress import get_progress, progress_callback, record_progress, start_job
 from app.services.studies.maintenance import (
     apply_block_to_content,
     build_maintenance_summary,
@@ -804,8 +805,30 @@ def study_maintenance(study_id:int,user=Depends(get_current_user),db:Session=Dep
     )
 
 
+def _run_in_background(progress_token, fn):
+    """Dispara a geração como job; o frontend acompanha pelo token.
+
+    A função roda com sessão própria de banco, numa thread, para a
+    requisição HTTP não ficar aberta durante minutos (no celular ela cai).
+    """
+    def _job():
+        db = SessionLocal()
+        try:
+            return fn(db)
+        finally:
+            db.close()
+    return start_job(progress_token, _job)
+
+
+@router.get("/studies/generate/progress/{token}")
+def editorial_generation_progress(token:str,user=Depends(get_current_user)):
+    """Progresso por etapas das gerações da Central Editorial (mesmo registro
+    da geração principal; token gerado pelo frontend)."""
+    return get_progress(token)
+
+
 @router.post("/studies/{study_id}/blocks/{block}/generate")
-def generate_study_block(study_id:int,block:str,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def generate_study_block(study_id:int,block:str,progress_token:str|None=None,user=Depends(get_current_user),db:Session=Depends(get_db),_background:bool=False):
     """Gera/regenera UM bloco do estudo reusando o pipeline de blocos.
 
     Permissão igual à das gerações editoriais (autor ou equipe editorial).
@@ -816,6 +839,9 @@ def generate_study_block(study_id:int,block:str,user=Depends(get_current_user),d
     if block not in BLOCK_ORDER:
         raise HTTPException(422,"Seção inválida. Seções disponíveis: "
                             + ", ".join(BLOCK_LABELS[name] for name in BLOCK_ORDER) + ".")
+    if progress_token and not _background:
+        return _run_in_background(progress_token, lambda job_db: generate_study_block(
+            study_id, block, progress_token=progress_token, user=user, db=job_db, _background=True))
     study,content=_get_editorial_study(study_id,user,db)
     if study["status"]=="archived":
         raise HTTPException(409,"Este estudo está arquivado; restaure-o antes de gerar seções.")
@@ -843,6 +869,7 @@ def generate_study_block(study_id:int,block:str,user=Depends(get_current_user),d
                 candidate["base_url"],decrypt_secret(candidate["encrypted_api_key"]),
                 candidate["model_name"],block,study["passage_label"],version_name,
                 passage_text,anchors,audience_age_group=audience,
+                progress_callback=progress_callback(progress_token),
             )
         except Exception as exc:
             result={"block":block,"estado":"falhou","erro":str(exc)[:700],
@@ -972,8 +999,12 @@ def _editorial_schema_value_missing(value, schema):
 
 
 @router.post("/studies/{study_id}/complete-missing")
-def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user=Depends(get_current_user),db:Session=Depends(get_db),_background:bool=False):
     """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
+    if progress_token and not _background:
+        return _run_in_background(progress_token, lambda job_db: complete_missing_study_fields(
+            study_id, progress_token=progress_token, user=user, db=job_db, _background=True))
+    record_progress(progress_token,"verificar_campos")
     study,content=_get_editorial_study(study_id,user,db)
     properties={**STUDY_RESPONSE_SCHEMA["properties"],"study_plan":STUDY_PLAN_SCHEMA}
     generation_meta=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
@@ -1004,6 +1035,7 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
         elif _editorial_schema_value_missing(current,schema):
             missing.append((key,list(schema.get("properties",{})) if schema.get("type")=="object" else []))
     if not missing:
+        record_progress(progress_token,"sem_campos")
         return {"study_id":study_id,"completed_fields":[],"already_complete":True,"status":study["status"]}
     requested={key:fields for key,fields in missing}
     requested_schema={"type":"object","properties":{},"required":[],"additionalProperties":False}
@@ -1032,7 +1064,10 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
             "Em visual_scenes, produza briefings específicos e fundamentados, não imagens. Em historical_interpretations, "
             "não invente obras nem localizadores e marque needs_verification. Retorne JSON válido conforme o esquema.")
     messages=[{"role":"system","content":system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    record_progress(progress_token,"gerar_campos",
+                    "Campos: "+", ".join(key for key,_ in missing))
     parsed,provider=_run_editorial_ai(db,messages,requested_schema,4000)
+    record_progress(progress_token,"conferir_resultado")
     completed=[]
     newly_checked=[]
     def merge_missing(target,generated,path):
@@ -1098,7 +1133,9 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
         raise HTTPException(502,"A IA não conseguiu preencher os campos ausentes. O conteúdo existente foi preservado; tente novamente ou gere a área correspondente separadamente.")
     if "geography" in completed or "interpretive_context" in completed:
         content["visualizations"]=build_visualizations(content)
+    record_progress(progress_token,"salvar")
     revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"complete_missing",completed)
+    record_progress(progress_token,"concluido")
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
             "completed_fields":completed,"requested_fields":[key for key,_ in missing],"status":new_status}
 

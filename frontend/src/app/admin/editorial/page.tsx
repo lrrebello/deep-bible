@@ -307,6 +307,113 @@ export default function EditorialPage() {
   const [mapPreviews, setMapPreviews] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
+  const [genProgress, setGenProgress] = useState<{ key: string; stages: string[]; startedAt: number } | null>(null);
+  const [genElapsed, setGenElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!genProgress) return;
+    const t = window.setInterval(() => setGenElapsed(Math.floor((Date.now() - genProgress.startedAt) / 1000)), 1000);
+    return () => window.clearInterval(t);
+  }, [genProgress]);
+
+  /**
+   * Dispara a geração como job em segundo plano no backend e acompanha por
+   * polling. A requisição não fica aberta durante minutos (no celular ela
+   * cai com "Load failed"); fechar/recarregar a tela não mata a geração.
+   * Devolve um objeto com a mesma cara de Response para quem chamou.
+   */
+  async function withProgress(key: string, start: (progressToken: string) => Promise<Response>) {
+    const token = `ed-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    try { window.sessionStorage.setItem("editorial-job", JSON.stringify({ key, token })); } catch { /* ok */ }
+    setGenProgress({ key, stages: [], startedAt: Date.now() });
+    setGenElapsed(0);
+    const started = await start(token);
+    const startedData = await started.json().catch(() => ({}));
+    if (!started.ok) {
+      setGenProgress(null);
+      return { ok: false, json: async () => startedData };
+    }
+    // Sem job (resposta síncrona antiga): usa o resultado direto.
+    if (startedData.status !== "running") {
+      setGenProgress(null);
+      return { ok: true, json: async () => startedData };
+    }
+    try {
+      for (;;) {
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+        let d: any = null;
+        try {
+          const r = await apiFetch(`/api/v1/editorial/studies/generate/progress/${token}`);
+          if (r.ok) d = await r.json();
+        } catch { /* rede oscilou; o job segue no backend, tenta de novo */ }
+        if (!d) continue;
+        if (Array.isArray(d.stages)) {
+          const labels = d.stages.map((item: any) => String(item.label || "")).filter(Boolean);
+          setGenProgress((prev) => (prev && prev.key === key ? { ...prev, stages: labels } : prev));
+        }
+        if (d.status === "done") return { ok: true, json: async () => d.result || {} };
+        if (d.status === "error") return { ok: false, json: async () => ({ detail: d.error || "A geração não pôde ser concluída." }) };
+      }
+    } finally {
+      setGenProgress(null);
+      try { window.sessionStorage.removeItem("editorial-job"); } catch { /* ok */ }
+    }
+  }
+
+  // Ao voltar para a tela, retoma o acompanhamento de um job em andamento.
+  useEffect(() => {
+    let saved: { key: string; token: string } | null = null;
+    try { saved = JSON.parse(window.sessionStorage.getItem("editorial-job") || "null"); } catch { saved = null; }
+    if (!saved?.token) return;
+    let alive = true;
+    setGenProgress({ key: saved.key, stages: [], startedAt: Date.now() });
+    (async () => {
+      for (;;) {
+        if (!alive) return;
+        let d: any = null;
+        try {
+          const r = await apiFetch(`/api/v1/editorial/studies/generate/progress/${saved!.token}`);
+          if (r.ok) d = await r.json();
+        } catch { /* tenta de novo */ }
+        if (d && Array.isArray(d.stages)) {
+          const labels = d.stages.map((item: any) => String(item.label || "")).filter(Boolean);
+          setGenProgress((prev) => (prev ? { ...prev, stages: labels } : prev));
+        }
+        if (d?.status === "done") {
+          setMessage("A geração que estava em andamento terminou. Recarregue o estudo para ver o resultado.");
+          break;
+        }
+        if (d?.status === "error" || d?.status === "unknown") {
+          if (d?.status === "error") setError(d.error || "A geração em andamento não pôde ser concluída.");
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      }
+      setGenProgress(null);
+      try { window.sessionStorage.removeItem("editorial-job"); } catch { /* ok */ }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function progressPanel(key: string) {
+    if (!genProgress || genProgress.key !== key) return null;
+    const stages = genProgress.stages;
+    const current = stages[stages.length - 1] || "Preparando a geração…";
+    const done = stages.slice(0, -1);
+    const mins = Math.floor(genElapsed / 60);
+    const secs = genElapsed % 60;
+    return (
+      <div className="admin-maint-generating" role="status" aria-live="polite">
+        <p><strong>{current}</strong> · {mins > 0 ? `${mins}min ` : ""}{secs}s decorridos. Não feche esta tela até terminar.</p>
+        {done.length > 0 && (
+          <ul className="admin-maint-progress-stages">
+            {done.map((label, i) => <li key={i}>✓ {label}</li>)}
+          </ul>
+        )}
+      </div>
+    );
+  }
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [comment, setComment] = useState("");
@@ -516,7 +623,8 @@ export default function EditorialPage() {
     setBusy(true); setGeneratingKey(`bloco:${bloco.block}`); setError(""); setMessage("");
     try {
       await savePendingEdits();
-      const r = await apiFetch(`/api/v1/editorial/studies/${selected.id}/blocks/${bloco.block}/generate`, { method: "POST" });
+      const r = await withProgress(`bloco:${bloco.block}`, (token) =>
+        apiFetch(`/api/v1/editorial/studies/${selected.id}/blocks/${bloco.block}/generate?progress_token=${token}`, { method: "POST" }));
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || `Não foi possível gerar “${bloco.label}”. Nada foi alterado nas outras partes.`);
       const parts: string[] = [];
@@ -555,7 +663,9 @@ export default function EditorialPage() {
     setBusy(true); setGeneratingKey(key); setError(""); setMessage("");
     try {
       await savePendingEdits();
-      const r = await apiFetch(path, { method: "POST" });
+      const r = key === "completar-campos"
+        ? await withProgress(key, (token) => apiFetch(`${path}?progress_token=${token}`, { method: "POST" }))
+        : await apiFetch(path, { method: "POST" });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || "Falha na geração editorial.");
       const counts = d.generated_fields || {};
@@ -1025,6 +1135,7 @@ export default function EditorialPage() {
               {generatingKey === "completar-campos" ? "Gerando…" : "Completar campos ausentes"}
             </button>
           </div>
+          {progressPanel("completar-campos")}
           <div className="admin-maint-grid">
             {blocos.map((bloco) => {
               const def = blockDefinitions.find((d) => d.block === bloco.block);
@@ -1052,12 +1163,7 @@ export default function EditorialPage() {
                       A última geração falhou: {prov.erro} As outras partes não foram afetadas; tente de novo.
                     </div>
                   )}
-                  {generating && (
-                    <p className="admin-maint-generating" role="status">
-                      Gerando “{bloco.label}” com as âncoras do núcleo… pode levar alguns minutos.
-                      Não feche esta tela até terminar.
-                    </p>
-                  )}
+                  {generating && progressPanel(`bloco:${bloco.block}`)}
                   <div className="admin-maint-actions">
                     <button type="button" className="primary-action" disabled={busy || studyStatus === "deleted"}
                       onClick={() => generateBlock(bloco)}>
@@ -1165,6 +1271,16 @@ export default function EditorialPage() {
                       Cada imagem é gerada a partir do briefing da cena e enviada para aprovação.
                       Quem gerou não aprova o próprio material.
                     </p>
+                    <article className="admin-user editorial-scene-row">
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <strong>Cena central do infográfico</strong>
+                        <p>Ilustração própria da prancha, gerada e aprovada separadamente — o infográfico não depende da imagem principal do estudo (ela entra só como reserva).</p>
+                      </div>
+                      <button type="button" className="secondary-action" disabled={busy}
+                        onClick={() => generateImage(-1)}>
+                        {generatingKey === "imagem:-1" ? "Gerando…" : "Gerar cena do infográfico"}
+                      </button>
+                    </article>
                     {scenes.map((scene: any, index: number) => (
                       <article className="admin-user editorial-scene-row" key={index}>
                         <div style={{ flex: 1, minWidth: 0 }}>
