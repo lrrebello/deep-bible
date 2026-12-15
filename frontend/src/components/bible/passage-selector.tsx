@@ -38,6 +38,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [selectedAudiences, setSelectedAudiences] = useState<string[]>(["adult"]);
   const [generatedStudy, setGeneratedStudy] = useState<any>(null);
   const [generationError, setGenerationError] = useState("");
+  const [generationStages, setGenerationStages] = useState<string[]>([]);
 
   useEffect(() => {
     apiFetch("/api/v1/bible/catalog")
@@ -120,10 +121,19 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
 
   async function requestStudy() {
     if (!chaptersText.length) return;
-    setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null);
+    setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null); setGenerationStages([]);
+    const progressToken = `gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const progressTimer = window.setInterval(async () => {
+      try {
+        const progressResponse = await apiFetch(`/api/v1/studies/generate/progress/${progressToken}`);
+        if (!progressResponse.ok) return;
+        const progress = await progressResponse.json();
+        if (Array.isArray(progress.stages)) setGenerationStages(progress.stages.map((item: any) => String(item.label || item.stage)));
+      } catch { /* progresso é informativo; a geração segue */ }
+    }, 3000);
     try {
       const label = passages.map(formatPassage).join("; ");
-      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", audiences: selectedAudiences, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
+      const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", audiences: selectedAudiences, progress_token: progressToken, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
       const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok) {
@@ -149,7 +159,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       setGeneratedStudy(data);
       onStudyGenerated?.(data);
     } catch (error) { setGenerationError(error instanceof Error ? error.message : "Erro ao solicitar o estudo."); }
-    finally { setGeneratingStudy(false); }
+    finally { window.clearInterval(progressTimer); setGeneratingStudy(false); }
   }
 
   return (
@@ -200,6 +210,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
             </div>
             <div className="bible-actions"><button type="button" className="primary-action" onClick={requestStudy} disabled={generatingStudy || selectedAudiences.length === 0}>{generatingStudy ? "Gerando estudos selecionados…" : "Gerar estudos selecionados"}</button><span>{selectedAudiences.length} modalidade(s) selecionada(s). A geração depende da configuração do administrador.</span></div>
           </>} 
+          {generatingStudy && generationStages.length > 0 && <div className="notice" role="status"><strong>Gerando por etapas:</strong><ul style={{margin:"8px 0 0",paddingLeft:18}}>{generationStages.map((label, index) => <li key={index}>{index === generationStages.length - 1 ? "▶ " : "✓ "}{label}</li>)}</ul></div>}
           {generationError && <div className="error-banner">{generationError}</div>}
           
         </section>}

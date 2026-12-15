@@ -1,3 +1,4 @@
+import http.client
 import json
 import re
 import time
@@ -323,11 +324,31 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
                 data = json.loads(response.read().decode("utf-8"))
             break
         except HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1200]
+            raw_detail = exc.read().decode("utf-8", errors="replace")[:8000]
+            detail = raw_detail[:1200]
             try:
-                error_data = json.loads(detail).get("error", {})
-            except (json.JSONDecodeError, AttributeError):
-                error_data = {}
+                parsed_error = json.loads(raw_detail)
+            except json.JSONDecodeError:
+                parsed_error = None
+            # Erro JSON legítimo da API: objeto (ou lista com objeto) com
+            # "error"/"message"/"code". Página HTML de erro (proxy/CDN do
+            # provedor, ex.: Gemini devolvendo 400 com HTML em payload
+            # grande) NÃO é erro JSON da API: é transitória.
+            error_data = {}
+            candidates = parsed_error if isinstance(parsed_error, list) else [parsed_error]
+            for candidate in candidates:
+                if isinstance(candidate, dict) and isinstance(
+                    candidate.get("error"), dict
+                ):
+                    error_data = candidate["error"]
+                    break
+            is_api_json_error = bool(error_data) or (
+                isinstance(parsed_error, dict)
+                and any(key in parsed_error for key in ("message", "code", "status"))
+            )
+            looks_like_html = raw_detail.lstrip().lower().startswith(
+                ("<!doctype", "<html", "<head", "<body")
+            )
             message = str(error_data.get("message") or detail)
             is_tpm_limit = error_data.get("code") == "rate_limit_exceeded" and "tokens per minute" in message.lower()
             requested = re.search(r"Requested\s+(\d+)", message)
@@ -360,8 +381,32 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
                 wait_seconds = float(retry_match.group(1)) if retry_match else 5.0
                 time.sleep(min(max(wait_seconds + 1.0, 2.0), 30.0))
                 continue
+            if exc.code in (500, 502, 503, 504) and attempt < 3:
+                # Indisponibilidade temporária do provedor (ex.: pico de
+                # demanda no Gemini): espera crescente e tenta de novo.
+                time.sleep(min(10.0 * (attempt + 1), 45.0))
+                continue
+            if (
+                exc.code == 400 and looks_like_html and not is_api_json_error
+                and attempt < 3
+            ):
+                # 400 com página HTML (não é o JSON de erro da API): falha
+                # transitória de proxy/CDN do provedor — já derrubou uma
+                # síntese após ~60 min de geração. Retry com espera; 400
+                # JSON legítimo continua sendo erro imediato, abaixo.
+                time.sleep(min(10.0 * (attempt + 1), 45.0))
+                continue
             raise RuntimeError(f"O provedor de IA respondeu com HTTP {exc.code}: {detail}") from exc
-        except (URLError, TimeoutError) as exc:
+        except (URLError, TimeoutError, ConnectionResetError,
+                BrokenPipeError, http.client.RemoteDisconnected) as exc:
+            # Falhas de rede transitórias: timeout de leitura em modelos que
+            # "pensam" antes de responder, desconexão remota ("Remote end
+            # closed connection without response", recorrente no Gemini),
+            # conexão resetada/quebrada. Retry com espera crescente até
+            # esgotar as 4 tentativas, igual ao tratamento de 5xx.
+            if attempt < 3:
+                time.sleep(min(5.0 * (attempt + 1), 30.0))
+                continue
             raise RuntimeError(f"Não foi possível conectar ao provedor de IA: {exc}") from exc
     if data is None:
         raise RuntimeError("O provedor de IA não concluiu a solicitação após as tentativas de espera.")

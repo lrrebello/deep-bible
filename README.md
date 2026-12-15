@@ -78,7 +78,29 @@ Substitua `SEU_EMAIL` pelo endereço usado no cadastro. O cadastro público não
 
 Configure os provedores pelos painéis administrativos. As credenciais são criptografadas no banco de dados. Nunca coloque tokens ou chaves no Git, no frontend ou em arquivos versionados.
 
-- Geração de texto: `/admin/ia`. O provedor padrão recomendado é o Google Gemini (`gemini-3.5-flash`), escolhido após auditorias cegas de precisão; Groq e outros provedores compatíveis com OpenAI continuam configuráveis.
+- Geração de texto: `/admin/ia`.
+
+### Arquitetura de geração de estudos (metodologia 3.0)
+
+A geração segue o desenho "os blocos antes da casa": (1) âncoras lendo o texto
+integral da passagem (pergunta central, tese argumentável, estrutura, entidades,
+decisões interpretativas e pontos discutidos); (2) seis blocos temáticos em
+chamadas separadas — contexto histórico, análise literária, teologia, línguas
+originais, tradições e aplicação — cada um só na sua dimensão, com afirmações
+ancoradas em versículo, campo de discordância das âncoras e limites declarados;
+(3) verificação adversarial por bloco, com o texto da passagem tentando derrubar
+cada afirmação (mantém/qualifica/remove, com motivo); (4) validadores em código
+puro — referências bíblicas contra o catálogo de 66 livros com contagem de
+versículos por capítulo e portão de completude (tese igual ao resumo, pergunta
+genérica ou síntese vazia regeneram uma vez e depois falham de forma visível,
+nunca com fallback silencioso); (5) síntese final proibida de introduzir
+afirmações novas, só costurando âncoras e blocos verificados. A falha de um
+bloco não derruba os demais: o estudo nasce como rascunho com o bloco marcado
+como incompleto em `generation_metadata`, que também registra proveniência por
+bloco (estado, itens removidos/qualificados na verificação, discordâncias e
+durações por etapa). O progresso por etapa é consultável durante a geração em
+`GET /api/v1/studies/generate/progress/{token}` e exibido na tela de seleção.
+ O provedor padrão recomendado é o Google Gemini (`gemini-3.5-flash`), escolhido após auditorias cegas de precisão; Groq e outros provedores compatíveis com OpenAI continuam configuráveis.
 - Geração de imagens: `/admin/imagens`.
 - Cloudflare Workers AI: Account ID e token com permissão Workers AI.
 - Google Gemini: chave da API e modelo habilitado na conta.

@@ -2,6 +2,8 @@ import hashlib
 import json
 import logging
 import re
+import threading
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -14,7 +16,7 @@ from app.core.security import require_permission
 from app.db.session import get_db, SessionLocal
 from app.services.geography.atlas import select_historical_atlas
 from app.services.ai.crypto import decrypt_secret
-from app.services.ai.study_pipeline import generate_segmented_study
+from app.services.ai.block_pipeline import generate_block_study
 from app.api.v1.bible import BOOK_SLUGS, VERSION_SLUGS
 from app.services.studies.catalog import get_demo_study
 from app.services.studies.visualizations import build_visualizations
@@ -38,6 +40,57 @@ class GenerateStudyRequest(BaseModel):
     theological_scope: dict = Field(default_factory=lambda: {"editorial_scope": "protestante_evangelico_amplo"})
     audience_age_group: str = Field(default="adult", pattern=r"^(child|youth|adult)$")
     audiences: list[str] = Field(default_factory=lambda: ["adult"], min_length=1, max_length=3)
+    progress_token: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+# Progresso da geração por etapas (âncoras -> blocos -> verificação -> síntese).
+# Registro em memória: a geração é síncrona numa requisição; o frontend consulta
+# este registro com o token que ele mesmo gerou. Entradas velhas são descartadas.
+_GENERATION_PROGRESS: dict[str, dict] = {}
+_PROGRESS_LOCK = threading.Lock()
+_STAGE_LABELS = {
+    "ancoras": "Lendo a passagem e definindo as âncoras do estudo",
+    "sintese": "Costurando a síntese a partir dos blocos verificados",
+    "concluido": "Estudo concluído",
+}
+_BLOCK_LABELS = {
+    "contexto_historico": "contexto histórico e cultural",
+    "analise_literaria": "análise literária",
+    "teologia": "teologia",
+    "linguas_originais": "línguas originais",
+    "tradicoes": "tradições e divergências",
+    "aplicacao": "aplicação pastoral",
+}
+
+
+def _stage_label(stage: str, detail: str = "") -> str:
+    if stage.startswith("bloco:"):
+        return "Gerando o bloco de " + _BLOCK_LABELS.get(stage.split(":", 1)[1], stage.split(":", 1)[1])
+    if stage.startswith("verificacao:"):
+        return "Verificando o bloco de " + _BLOCK_LABELS.get(stage.split(":", 1)[1], stage.split(":", 1)[1])
+    return _STAGE_LABELS.get(stage, detail or stage)
+
+
+def _record_progress(token: str | None, stage: str, detail: str = ""):
+    if not token:
+        return
+    now = time.time()
+    with _PROGRESS_LOCK:
+        for key in [k for k, v in _GENERATION_PROGRESS.items() if now - v["updated_at"] > 3600]:
+            _GENERATION_PROGRESS.pop(key, None)
+        entry = _GENERATION_PROGRESS.setdefault(token, {"stages": [], "updated_at": now})
+        entry["stages"].append({"stage": stage, "label": _stage_label(stage, detail), "detail": detail, "at": now})
+        entry["current"] = entry["stages"][-1]
+        entry["updated_at"] = now
+
+
+@router.get("/generate/progress/{token}")
+def generation_progress(token: str, user=Depends(require_permission("studies.request_generation"))):
+    with _PROGRESS_LOCK:
+        entry = _GENERATION_PROGRESS.get(token)
+        if not entry:
+            return {"found": False, "stages": [], "current": None}
+        return {"found": True, "stages": list(entry["stages"]), "current": entry.get("current")}
 
 
 def _parse_json_response(content: str) -> dict:
@@ -224,7 +277,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     cache_material = {
         "passage_label": payload.passage_label.strip(), "version_code": payload.version_code,
         "version_name": payload.version_name, "passages": [p.model_dump() for p in payload.passages],
-        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "2.40", "methodology_version": "2.5",
+        "theological_scope": payload.theological_scope, "audience_age_group": payload.audience_age_group, "prompt_version": "3.0", "methodology_version": "3.0",
     }
     cache_key = hashlib.sha256(json.dumps(cache_material, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
@@ -264,11 +317,12 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     for candidate in providers:
         try:
             api_key = decrypt_secret(candidate["encrypted_api_key"])
-            study_content = generate_segmented_study(
+            study_content = generate_block_study(
                 candidate["base_url"], api_key, candidate["model_name"],
                 payload.passage_label, payload.version_name,
                 [item.model_dump() for item in payload.passages],
                 context_passages, payload.audience_age_group,
+                progress_callback=lambda stage, detail='': _record_progress(payload.progress_token, stage, detail),
             )
             study_content = _parse_json_response(json.dumps(study_content, ensure_ascii=False))
             provider = candidate
@@ -292,7 +346,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     version_id = db.execute(text("SELECT id FROM bible_versions WHERE code=:code"), {"code": payload.version_code}).scalar()
     study_row = db.execute(text("""
         INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,theological_scope,status,visibility,created_by)
-        VALUES (:key,:title,:passage,:version ,'2.5'   ,'2.39',CAST(:scope AS jsonb),'draft','private',:user)
+        VALUES (:key,:title,:passage,:version ,'3.0','3.0',CAST(:scope AS jsonb),'draft','private',:user)
         ON CONFLICT (cache_key) DO NOTHING RETURNING id
     """), {"key": cache_key, "title": str(study_content["title"])[:250], "passage": payload.passage_label,
           "version": version_id, "scope": json.dumps(payload.theological_scope, ensure_ascii=False), "user": user["id"]}).first()
@@ -304,7 +358,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
         INSERT INTO study_revisions (study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
         VALUES (:study,1,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,'Primeira geração automática; aguardando revisão editorial')
     """), {"study": study_id, "content": json.dumps(study_content, ensure_ascii=False), "model": f"{provider['display_name']} / {provider['model_name']}",
-          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "2.40", "methodology_version": "2.5", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages)}, ensure_ascii=False), "user": user["id"]})
+          "metadata": json.dumps({"provider": provider["provider_slug"], "model": provider["model_name"], "prompt_version": "3.0", "methodology_version": "3.0", "audience_age_group": payload.audience_age_group, "passage_count": len(payload.passages), "generation": study_content.get("generation_metadata") or {}}, ensure_ascii=False), "user": user["id"]})
     for index, passage in enumerate(payload.passages, start=1):
         if passage.book_id and passage.chapter_start and passage.chapter_end:
             db.execute(text("INSERT INTO study_passages (study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) VALUES (:study,:book,:cs,:vs,:ce,:ve,:pos)"),
