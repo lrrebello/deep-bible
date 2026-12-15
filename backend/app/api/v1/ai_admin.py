@@ -10,10 +10,15 @@ from app.services.ai.client import chat_completion
 
 router = APIRouter(prefix="/admin/ai", tags=["Administração de IA"])
 
+# O Gemini é o gerador de texto padrão (decisão após auditorias cegas de
+# precisão em 2026-12-15); Groq e demais provedores seguem configuráveis.
+DEFAULT_PROVIDER = "gemini"
+
 PROVIDERS = {
-    "openai": {"name": "OpenAI", "base_url": "https://api.openai.com/v1"},
-    "gemini": {"name": "Google Gemini (compatibilidade OpenAI)", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai"},
-    "openai_compatible": {"name": "API compatível com OpenAI", "base_url": ""},
+    "gemini": {"name": "Google Gemini (recomendado)", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "default_model": "gemini-3.5-flash"},
+    "groq": {"name": "Groq", "base_url": "https://api.groq.com/openai/v1", "default_model": "openai/gpt-oss-120b"},
+    "openai": {"name": "OpenAI", "base_url": "https://api.openai.com/v1", "default_model": "gpt-4.1-mini"},
+    "openai_compatible": {"name": "API compatível com OpenAI", "base_url": "", "default_model": ""},
 }
 
 class ProviderUpdate(BaseModel):
@@ -40,12 +45,13 @@ def _safe_row(row):
 def list_providers(user=Depends(require_permission("ai.manage")), db: Session = Depends(get_db)):
     rows = db.execute(text("SELECT * FROM ai_provider_configs ORDER BY provider_slug")).mappings().all()
     saved = {row["provider_slug"]: _safe_row(row) for row in rows}
+    has_primary = any(row["is_primary"] for row in rows)
     return [{
         "provider_slug": slug, "display_name": meta["name"],
         "base_url": saved.get(slug, {}).get("base_url", meta["base_url"]),
-        "model_name": saved.get(slug, {}).get("model_name", ""),
+        "model_name": saved.get(slug, {}).get("model_name") or meta["default_model"],
         "is_active": saved.get(slug, {}).get("is_active", False),
-        "is_primary": saved.get(slug, {}).get("is_primary", False),
+        "is_primary": saved.get(slug, {}).get("is_primary", slug == DEFAULT_PROVIDER and not has_primary),
         "has_api_key": saved.get(slug, {}).get("has_api_key", False),
         "masked_api_key": saved.get(slug, {}).get("masked_api_key", ""),
         "updated_at": saved.get(slug, {}).get("updated_at"),

@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 
 
 # Esquema canônico usado para normalização e validação local das respostas.
-# No Groq, usamos JSON mode para que campos complementares ausentes não derrubem toda a geração.
+# No Groq e no Gemini, usamos JSON mode para que campos complementares ausentes não derrubem toda a geração.
 STUDY_RESPONSE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -270,6 +270,8 @@ STUDY_RESPONSE_SCHEMA = {
 def _response_format_for(base_url: str, model: str, schema: dict | None = None):
     host = base_url.lower()
     model_id = model.strip().lower()
+    if "generativelanguage.googleapis.com" in host:
+        return {"type": "json_object"}
     if "api.groq.com" in host and model_id == "openai/gpt-oss-120b":
         # JSON mode evita que uma omissão ou enum divergente invalide a resposta
         # inteira no servidor do provedor. A validação tolerante e os campos
@@ -293,6 +295,12 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
         payload_data["max_completion_tokens"] = max_completion_tokens or 65536
         # Reduce reasoning-token consumption so more of the budget remains
         # available for the requested JSON document.
+        payload_data["reasoning_effort"] = "low"
+    elif "generativelanguage.googleapis.com" in base_url.lower():
+        # O endpoint de compatibilidade do Gemini aceita max_completion_tokens
+        # e reasoning_effort; "low" preserva orçamento para o JSON do estudo.
+        if max_completion_tokens:
+            payload_data["max_completion_tokens"] = max_completion_tokens
         payload_data["reasoning_effort"] = "low"
     elif max_completion_tokens:
         payload_data["max_tokens"] = max_completion_tokens
@@ -343,6 +351,11 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
                             "User-Agent": "Biblia-em-Profundidade/1.0",
                         }, method="POST")
                         continue
+            if exc.code == 429 and not is_tpm_limit and attempt < 3:
+                delay_match = re.search(r'"retryDelay"\s*:\s*"([0-9.]+)s"', detail)
+                wait_seconds = float(delay_match.group(1)) if delay_match else 10.0
+                time.sleep(min(max(wait_seconds + 1.0, 2.0), 60.0))
+                continue
             if is_tpm_limit and request_fits and attempt < 3:
                 wait_seconds = float(retry_match.group(1)) if retry_match else 5.0
                 time.sleep(min(max(wait_seconds + 1.0, 2.0), 30.0))

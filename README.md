@@ -78,7 +78,7 @@ Substitua `SEU_EMAIL` pelo endereço usado no cadastro. O cadastro público não
 
 Configure os provedores pelos painéis administrativos. As credenciais são criptografadas no banco de dados. Nunca coloque tokens ou chaves no Git, no frontend ou em arquivos versionados.
 
-- Geração de texto: `/admin/ia`.
+- Geração de texto: `/admin/ia`. O provedor padrão recomendado é o Google Gemini (`gemini-3.5-flash`), escolhido após auditorias cegas de precisão; Groq e outros provedores compatíveis com OpenAI continuam configuráveis.
 - Geração de imagens: `/admin/imagens`.
 - Cloudflare Workers AI: Account ID e token com permissão Workers AI.
 - Google Gemini: chave da API e modelo habilitado na conta.
