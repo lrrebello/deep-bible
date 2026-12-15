@@ -37,6 +37,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
 import { apiFetch } from "@/lib/api";
 import { addAtlasBase, type AtlasBaseHandle } from "@/components/maps/atlas-base";
+import { cityPlanForEra, CITY_PLAN_CONFIDENCE_LABEL } from "@/components/maps/city-plans";
 
 /* ------------------------------------------------------------------ tipos */
 
@@ -190,6 +191,9 @@ export function EraAtlasMap({
   const [failed, setFailed] = useState(false);
   const [mapReady, setMapReady] = useState(0);
   const [modernLayer, setModernLayer] = useState(false);
+  const [cityPlanOn, setCityPlanOn] = useState(false);
+  const cityLayerRef = useRef<Leaflet.LayerGroup | null>(null);
+  const cityPlan = cityPlanForEra(detail?.id);
   const baseRef = useRef<AtlasBaseHandle | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
@@ -235,6 +239,34 @@ export function EraAtlasMap({
   useEffect(() => {
     baseRef.current?.setModernLayerVisible(modernLayer);
   }, [modernLayer, mapReady]);
+
+  // Planta esquemática da cidade da época (Jerusalém), sobre o atlas.
+  useEffect(() => {
+    const L = leafletRef.current; const map = mapRef.current;
+    if (!L || !map) return;
+    cityLayerRef.current?.remove(); cityLayerRef.current = null;
+    if (!cityPlanOn || !cityPlan) return;
+    const layer = L.layerGroup().addTo(map); cityLayerRef.current = layer;
+    const colors: Record<string,string> = { muralha:"#7c2d12", bairro:"#b7791f", templo:"#92400e", palacio:"#6d28d9", agua:"#0369a1", vale:"#4d7c0f", discutida:"#be123c" };
+    for (const area of cityPlan.areas) {
+      const shape = L.polygon(area.polygon, { color: colors[area.kind], weight: area.kind==="muralha"?3:2,
+        dashArray: area.confidence==="estabelecido" ? undefined : "6 5",
+        fillColor: colors[area.kind], fillOpacity: area.kind==="vale"?0.10:0.22 }).addTo(layer);
+      shape.bindTooltip(escapeHtml(area.name), { permanent:true, direction:"center", className:"era-atlas-territory-label" });
+      shape.bindPopup(`<strong>${escapeHtml(area.name)}</strong><p>Planta esquemática · ${CITY_PLAN_CONFIDENCE_LABEL[area.confidence]}</p><p>${escapeHtml(area.note)}</p>`);
+    }
+    for (const mark of cityPlan.marks) {
+      if (mark.confidence !== "estabelecido") {
+        L.circle([mark.lat, mark.lng], { radius: mark.radiusM ?? 150, color:"#be123c", weight:2, dashArray:"5 5", fillColor:"#f43f5e", fillOpacity:0.15 }).addTo(layer);
+      }
+      L.marker([mark.lat, mark.lng], { icon: L.divIcon({ className:"era-atlas-city-icon",
+        html:`<span class="era-atlas-city-pin${mark.confidence==="estabelecido"?" is-firm":" is-approximate"}"></span><span class="era-atlas-city-label">${escapeHtml(mark.name)}</span>`, iconSize:[0,0] }),
+        title: mark.name }).addTo(layer)
+        .bindPopup(`<strong>${escapeHtml(mark.name)}</strong><p>${CITY_PLAN_CONFIDENCE_LABEL[mark.confidence]}${mark.confidence!=="estabelecido"?" — área provável, não ponto exato":""}</p><p>${escapeHtml(mark.note)}</p>`);
+    }
+    map.flyTo(cityPlan.center, cityPlan.zoom);
+    return () => { layer.remove(); if (cityLayerRef.current===layer) cityLayerRef.current=null; };
+  }, [cityPlanOn, cityPlan, mapReady]);
 
   // (Re)desenha territórios, cidades e rotas quando a época/destaque muda.
   useEffect(() => {
@@ -369,6 +401,12 @@ export function EraAtlasMap({
         >
           Camada “hoje” (mapa moderno): {modernLayer ? "ligada" : "desligada"}
         </button>
+        {cityPlan && (
+          <button type="button" className={`era-atlas-modern-toggle${cityPlanOn ? " is-on" : ""}`}
+            aria-pressed={cityPlanOn} onClick={() => setCityPlanOn((v) => !v)}>
+            Planta de {cityPlan.city} nesta época: {cityPlanOn ? "ligada" : "desligada"}
+          </button>
+        )}
         <span>Base de atlas desenhada para a época; o mapa de hoje é só comparação.</span>
       </div>
       <div className="era-atlas-frame">
@@ -405,6 +443,13 @@ export function EraAtlasMap({
               fundo de relevo Natural Earth (domínio público); fronteiras e lugares são camada editorial aproximada
             </span>
           </div>
+          {cityPlanOn && cityPlan && (
+            <p className="era-atlas-uncertainty">
+              <strong>{cityPlan.title}</strong> ({cityPlan.periodLabel}). {cityPlan.summary}{" "}
+              Planta esquemática aproximada, baseada em arqueologia publicada — muralhas e bairros
+              tracejados são reconstrução, áreas rosadas são localização discutida. Fontes: {cityPlan.sources.join("; ")}.
+            </p>
+          )}
           {detail.uncertainty_note && (
             <p className="era-atlas-uncertainty">
               <strong>Incerteza:</strong> {detail.uncertainty_note}
