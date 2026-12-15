@@ -12,3 +12,5 @@ build/
 backups/
 # Imagens geradas localmente: não versionar mídia de estudos.
 backend/storage/study-images/
+# Base do atlas gerada localmente por scripts/fetch_atlas_base.py.
+frontend/public/maps/atlas-*.jpg

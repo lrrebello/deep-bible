@@ -11,7 +11,7 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 fi
 
 # Imagens e cache de geocodificação são dados locais; não exigem commit.
-DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
+DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? frontend/public/maps/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
 if [[ -n "$DIRTY" ]]; then
   echo "ERRO: existem alterações locais fora das pastas de dados preservadas."
   echo "Salve/commite suas alterações antes de atualizar. Nenhum arquivo foi alterado."
@@ -27,6 +27,7 @@ fi
 
 BACKUP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/biblia-dados-locais.XXXXXX")"
 IMAGE_DIR="$ROOT_DIR/backend/storage/study-images"
+ATLAS_MAPS_DIR="$ROOT_DIR/frontend/public/maps"
 GEOCODE_CACHE="$ROOT_DIR/backend/storage/geography_geocode_cache.json"
 RESTORED=0
 
@@ -34,6 +35,10 @@ restore_local_data() {
   if [[ -d "$BACKUP_DIR/study-images" ]]; then
     mkdir -p "$IMAGE_DIR"
     cp -a "$BACKUP_DIR/study-images/." "$IMAGE_DIR/"
+  fi
+  if [[ -d "$BACKUP_DIR/atlas-maps" ]]; then
+    mkdir -p "$ATLAS_MAPS_DIR"
+    cp -a "$BACKUP_DIR/atlas-maps/." "$ATLAS_MAPS_DIR/"
   fi
   if [[ -f "$BACKUP_DIR/geography_geocode_cache.json" ]]; then
     mkdir -p "$(dirname "$GEOCODE_CACHE")"
@@ -53,6 +58,14 @@ trap cleanup EXIT
 if [[ -d "$IMAGE_DIR" ]]; then
   mkdir -p "$BACKUP_DIR/study-images"
   cp -a "$IMAGE_DIR/." "$BACKUP_DIR/study-images/"
+fi
+
+# As imagens da base do atlas são geradas localmente (scripts/fetch_atlas_base.py);
+# saem temporariamente do caminho e são restauradas mesmo se o pull falhar.
+if [[ -d "$ATLAS_MAPS_DIR" ]]; then
+  mkdir -p "$BACKUP_DIR/atlas-maps"
+  cp -a "$ATLAS_MAPS_DIR/." "$BACKUP_DIR/atlas-maps/"
+  rm -rf "$ATLAS_MAPS_DIR"
 fi
 
 # O cache sai temporariamente do caminho para não bloquear o git pull.
