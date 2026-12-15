@@ -132,6 +132,17 @@ Regras principais:
 - A política editorial é de rigor proporcional ao alcance (pessoal / biblioteca compartilhada / público), registrada por estudo e informativa: não trava o fluxo de quem trabalha sozinho.
 - A migração `009_revisao_publicada.sql` deve ser aplicada junto com o backend novo (o atualizador já aplica as migrações).
 
+## Mapas (atlas desenhado, estudo e épocas)
+
+Os mapas novos têm visual de atlas e rigor de estudo: o lugar antigo **não** é marcado sobre o mapa moderno de ruas.
+
+- **Base de atlas desenhada e única** (`frontend/src/components/maps/atlas-base.tsx`): terra/mar em tons de pergaminho, costa simplificada do Mediterrâneo oriental ao golfo Pérsico, rios (Nilo, Jordão, Orontes, Eufrates, Tigre), mar da Galileia, mar Morto, relevo/desertos/planícies como manchas translúcidas e nomes antigos. É a mesma base no mapa do estudo, no atlas por épocas e no modo edição — não há uma segunda base para manter. No mapa do estudo ela entra em modo narrativo (nomes de região/rio por faixa de zoom e relevo ligável); no atlas por épocas, só nomes físicos perenes, porque nome político na base seria anacronismo e quem nomeia territórios é a camada da época. Costa e relevo são esquemáticos: situam a narrativa, não afirmam fronteira nem costa exata.
+- **Mapa narrativo do estudo**: etapas numeradas na ordem do texto (`visit_order`), lista clicável, anterior/seguinte, painel do lugar (versículo/referência, nota, confiança, base da identificação e fontes) e distância/tempo a pé entre etapas (estimativa em linha reta quando o dado não traz o valor; deslocamento grande é nomeado como salto de região). A linha tracejada liga as etapas na ordem dos acontecimentos — não é estrada.
+- **Atlas por épocas na linha do tempo** (`backend/app/services/geography/eras.py`, `GET /api/v1/geography/atlas/eras` e `/{id}`): cada época da linha do tempo pode ter mapa próprio com territórios, cidades e rotas, sincronizado com a linha do tempo (clicar no mapa foca a época e vice-versa). Cidades e coordenadas vêm somente do catálogo geográfico editorial; lugar sem identificação resolvida aparece sem coordenada inventada.
+- **Incerteza honesta**: só localização bem estabelecida (`high`) ganha pino firme. Aproximada (`approximate`) ou debatida (`disputed`) é **área provável** sombreada e tracejada, nunca ponto exato; simbólica (`symbolic`) é marcador de região. Fronteira de território é reconstrução aproximada (polígono translúcido, borda tracejada, rótulo "aproximado"), rota antiga é esquemática e nota de incerteza/fontes ficam visíveis.
+- **Camada "hoje" opcional**: tiles modernos do OpenStreetMap, **desligados por padrão**, só para comparação então/hoje sobre a base antiga.
+- **Edição e aprovação**: na Central Editorial, o painel de edição arrasta o pino/área e ajusta nome e confiança. Salvar chama `PATCH /api/v1/admin/images/maps/{map_id}/locations/{location_id}` (permissão `studies.review`, confiança no vocabulário acima e coordenadas dentro da área plausível do mundo bíblico) e cria uma **nova proposta de mapa pendente**, com a correção registrada na proveniência (`manual_corrections`) e na auditoria. O mapa aprovado/publicado não é tocado: em estudo publicado a proposta nasce numa revisão de trabalho fora do ar, a revisão publicada continua fixada e, mesmo depois da aprovação separada (outra pessoa; quem corrigiu não aprova a própria proposta), ela só entra no ar na republicação.
+
 ## Testes
 
 Os testes do backend ficam em `backend/tests`. Com o ambiente virtual e banco de testes configurados:

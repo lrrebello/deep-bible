@@ -1,0 +1,834 @@
+"use client";
+
+/**
+ * Atlas por épocas (visual de atlas, rigor de estudo — ver MAPAS.md) e
+ * painel de edição de pontos do mapa do estudo (Central Editorial).
+ *
+ * Contrato de API consumido (backend implementado em paralelo):
+ *   GET /api/v1/geography/atlas/eras
+ *     -> [{ id, timeline_era_id, title, period_label, summary }]
+ *   GET /api/v1/geography/atlas/eras/{id}
+ *     -> { id, timeline_era_id, title, period_label, summary,
+ *          uncertainty_note, sources: [{ label, url? }],
+ *          territories: [{ name, kind, color, polygon: [[lat, lng]],
+ *                          confidence, note }],
+ *          cities: [{ id, name, modern_name?, latitude, longitude,
+ *                     confidence?, note? }],
+ *          routes: [{ name, points: [[lat, lng]], note, confidence }] }
+ *
+ * Regras de honestidade visual (MAPAS.md):
+ * - fronteira de território é reconstrução aproximada: polígono translúcido
+ *   com borda tracejada e rótulo "aproximado", nunca limite exato;
+ * - cidade só ganha pino firme quando a identificação é bem estabelecida;
+ *   aproximada/debatida/simbólica (ou sem confiança informada) vira área
+ *   provável sombreada tracejada;
+ * - rota é tracejada e rotulada; nota de incerteza e fontes sempre visíveis.
+ *
+ * A base NÃO é o mapa moderno: é a base vetorial própria de atlas
+ * (atlas-base.tsx — terra/mar, costa, rios, relevo e nomes antigos).
+ * Tiles modernos (OpenStreetMap) só entram na camada opcional "hoje",
+ * desligada por padrão, para comparação então/hoje.
+ *
+ * O Leaflet é carregado dinamicamente dentro de useEffect (imperativo),
+ * então este arquivo é seguro para SSR sem precisar de dynamic(ssr:false).
+ */
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type * as Leaflet from "leaflet";
+import { apiFetch } from "@/lib/api";
+import { addAtlasBase, type AtlasBaseHandle } from "@/components/maps/atlas-base";
+
+/* ------------------------------------------------------------------ tipos */
+
+export type EraAtlasSummary = {
+  id: string;
+  timeline_era_id: string;
+  title: string;
+  period_label: string;
+  summary: string;
+};
+
+export type EraAtlasTerritory = {
+  name: string;
+  kind: string;
+  color: string;
+  polygon: [number, number][];
+  confidence: string;
+  note: string;
+};
+
+export type EraAtlasCity = {
+  id: string;
+  name: string;
+  modern_name?: string | null;
+  latitude: number;
+  longitude: number;
+  confidence?: string | null;
+  note?: string | null;
+};
+
+export type EraAtlasRoute = {
+  name: string;
+  points: [number, number][];
+  note: string;
+  confidence: string;
+};
+
+export type EraAtlasDetail = EraAtlasSummary & {
+  uncertainty_note: string;
+  sources: { label: string; url?: string | null }[];
+  territories: EraAtlasTerritory[];
+  cities: EraAtlasCity[];
+  routes: EraAtlasRoute[];
+};
+
+/** Clique num território/cidade/rota do atlas (sincronia mapa -> linha do tempo). */
+export type EraAtlasPlaceSelection = {
+  kind: "territory" | "city" | "route";
+  name: string;
+  timelineEraId: string;
+  atlasEraId: string;
+};
+
+/* ---------------------------------------------------------------- helpers */
+
+const CONFIDENCE_LABELS: Record<string, string> = {
+  high: "bem estabelecida",
+  established: "bem estabelecida",
+  well_established: "bem estabelecida",
+  bem_estabelecida: "bem estabelecida",
+  approximate: "aproximada",
+  aproximada: "aproximada",
+  probable: "provável",
+  provavel: "provável",
+  disputed: "debatida",
+  debated: "debatida",
+  debatida: "debatida",
+  symbolic: "simbólica",
+  simbolica: "simbólica",
+  traditional: "tradição antiga",
+  tradicao: "tradição antiga",
+  low: "baixa",
+  medium: "média",
+};
+
+export function eraAtlasConfidenceLabel(confidence?: string | null): string {
+  if (!confidence) return "não informada";
+  return CONFIDENCE_LABELS[confidence.toLowerCase().trim()] || confidence;
+}
+
+/** Só identificação bem estabelecida merece pino firme; o resto é área provável. */
+function isFirmConfidence(confidence?: string | null): boolean {
+  return ["high", "established", "well_established", "bem_estabelecida"]
+    .includes(String(confidence || "").toLowerCase().trim());
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function validLatLng(lat: unknown, lng: unknown): lat is number {
+  return Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+    && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180;
+}
+
+function validPoints(points: unknown): [number, number][] {
+  if (!Array.isArray(points)) return [];
+  return points
+    .filter((point): point is [number, number] =>
+      Array.isArray(point) && validLatLng(point[0], point[1]))
+    .map((point) => [Number(point[0]), Number(point[1])] as [number, number]);
+}
+
+const KIND_LABELS: Record<string, string> = {
+  kingdom: "reino", empire: "império", province: "província",
+  region: "região", tribal: "território tribal", tribe: "território tribal",
+  city_state: "cidade-Estado", territory: "território",
+};
+
+function kindLabel(kind?: string | null): string {
+  if (!kind) return "território";
+  return KIND_LABELS[kind.toLowerCase().trim()] || kind;
+}
+
+/* ------------------------------------------------------------- busca/cache */
+
+const detailCache = new Map<string, EraAtlasDetail>();
+
+export async function fetchEraAtlasSummaries(): Promise<EraAtlasSummary[]> {
+  const response = await apiFetch("/api/v1/geography/atlas/eras");
+  if (!response.ok) throw new Error("atlas indisponível");
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
+}
+
+async function fetchEraAtlasDetail(eraId: string): Promise<EraAtlasDetail> {
+  const cached = detailCache.get(eraId);
+  if (cached) return cached;
+  const response = await apiFetch(`/api/v1/geography/atlas/eras/${encodeURIComponent(eraId)}`);
+  if (!response.ok) throw new Error("atlas indisponível");
+  const data = (await response.json()) as EraAtlasDetail;
+  detailCache.set(eraId, data);
+  return data;
+}
+
+/* ---------------------------------------------------------- mapa da época */
+
+export function EraAtlasMap({
+  eraId,
+  highlightedPlaceName,
+  onSelectPlace,
+}: {
+  eraId: string | null;
+  highlightedPlaceName?: string | null;
+  onSelectPlace?: (selection: EraAtlasPlaceSelection) => void;
+}) {
+  const [detail, setDetail] = useState<EraAtlasDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [mapReady, setMapReady] = useState(0);
+  const [modernLayer, setModernLayer] = useState(false);
+  const baseRef = useRef<AtlasBaseHandle | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<Leaflet.Map | null>(null);
+  const layerRef = useRef<Leaflet.LayerGroup | null>(null);
+  const leafletRef = useRef<typeof Leaflet | null>(null);
+  const selectRef = useRef(onSelectPlace);
+  selectRef.current = onSelectPlace;
+
+  useEffect(() => {
+    if (!eraId) { setDetail(null); setFailed(false); setLoading(false); return; }
+    let cancelled = false;
+    setLoading(true); setFailed(false);
+    fetchEraAtlasDetail(eraId)
+      .then((data) => { if (!cancelled) setDetail(data); })
+      .catch(() => { if (!cancelled) { setDetail(null); setFailed(true); } })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [eraId]);
+
+  // Inicializa o Leaflet uma única vez (o contêiner existe sempre no DOM).
+  useEffect(() => {
+    let cancelled = false;
+    import("leaflet").then((L) => {
+      if (cancelled || !containerRef.current || mapRef.current) return;
+      leafletRef.current = L;
+      const map = L.map(containerRef.current, { scrollWheelZoom: false })
+        .setView([31.8, 35.2], 7);
+      baseRef.current = addAtlasBase(L, map);
+      layerRef.current = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      setMapReady((value) => value + 1);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      baseRef.current?.remove();
+      baseRef.current = null;
+      mapRef.current?.remove();
+      mapRef.current = null;
+      layerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    baseRef.current?.setModernLayerVisible(modernLayer);
+  }, [modernLayer, mapReady]);
+
+  // (Re)desenha territórios, cidades e rotas quando a época/destaque muda.
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!L || !map || !layer) return;
+    layer.clearLayers();
+    if (!detail) return;
+
+    const bounds: [number, number][] = [];
+    const select = (kind: EraAtlasPlaceSelection["kind"], name: string) =>
+      selectRef.current?.({
+        kind, name,
+        timelineEraId: detail.timeline_era_id,
+        atlasEraId: detail.id,
+      });
+
+    for (const territory of detail.territories ?? []) {
+      const polygon = validPoints(territory.polygon);
+      if (polygon.length < 3) continue;
+      bounds.push(...polygon);
+      const highlighted = highlightedPlaceName === territory.name;
+      const shape = L.polygon(polygon, {
+        color: territory.color || "#b7791f",
+        weight: highlighted ? 3.5 : 2,
+        dashArray: "6 5",
+        fillColor: territory.color || "#b7791f",
+        fillOpacity: highlighted ? 0.34 : 0.2,
+      }).addTo(layer);
+      shape.bindTooltip(
+        `${escapeHtml(territory.name)}<small>fronteira aproximada</small>`,
+        { permanent: true, direction: "center", className: "era-atlas-territory-label" },
+      );
+      shape.bindPopup(
+        `<strong>${escapeHtml(territory.name)}</strong>` +
+        `<p>${escapeHtml(kindLabel(territory.kind))} · fronteira reconstruída de forma aproximada — não é um limite exato.</p>` +
+        `<p>Confiança: ${escapeHtml(eraAtlasConfidenceLabel(territory.confidence))}</p>` +
+        (territory.note ? `<p>${escapeHtml(territory.note)}</p>` : ""),
+      );
+      shape.on("click", () => select("territory", territory.name));
+    }
+
+    for (const route of detail.routes ?? []) {
+      const points = validPoints(route.points);
+      if (points.length < 2) continue;
+      bounds.push(...points);
+      const highlighted = highlightedPlaceName === route.name;
+      const line = L.polyline(points, {
+        color: "#7c2d12", weight: highlighted ? 5 : 3.5,
+        dashArray: "2 7", lineCap: "round",
+      }).addTo(layer);
+      line.bindTooltip(escapeHtml(route.name),
+        { permanent: true, direction: "center", className: "era-atlas-route-label" });
+      line.bindPopup(
+        `<strong>${escapeHtml(route.name)}</strong>` +
+        `<p>Rota antiga esquemática (tracejado): indica o caminho provável, não o traçado exato de uma estrada.</p>` +
+        `<p>Confiança: ${escapeHtml(eraAtlasConfidenceLabel(route.confidence))}</p>` +
+        (route.note ? `<p>${escapeHtml(route.note)}</p>` : ""),
+      );
+      line.on("click", () => select("route", route.name));
+    }
+
+    for (const city of detail.cities ?? []) {
+      if (!validLatLng(city.latitude, city.longitude)) continue;
+      const center: [number, number] = [Number(city.latitude), Number(city.longitude)];
+      bounds.push(center);
+      const firm = isFirmConfidence(city.confidence);
+      const highlighted = highlightedPlaceName === city.name;
+      if (!firm) {
+        // Incerteza nunca vira precisão visual: área provável, não pino exato.
+        L.circle(center, {
+          radius: 14000, color: "#b7791f", weight: highlighted ? 3 : 1.8,
+          dashArray: "5 5", fillColor: "#f59e0b",
+          fillOpacity: highlighted ? 0.3 : 0.16,
+        }).addTo(layer).on("click", () => select("city", city.name));
+      }
+      const marker = L.marker(center, {
+        icon: L.divIcon({
+          className: "era-atlas-city-icon",
+          html:
+            `<span class="era-atlas-city-pin${firm ? " is-firm" : " is-approximate"}${highlighted ? " is-highlighted" : ""}"></span>` +
+            `<span class="era-atlas-city-label">${escapeHtml(city.name)}</span>`,
+          iconSize: [0, 0],
+        }),
+        keyboard: true,
+        title: city.name,
+      }).addTo(layer);
+      marker.bindPopup(
+        `<strong>${escapeHtml(city.name)}</strong>` +
+        (city.modern_name ? `<p>Hoje: ${escapeHtml(city.modern_name)}</p>` : "") +
+        `<p>Identificação: ${escapeHtml(eraAtlasConfidenceLabel(city.confidence))}` +
+        `${firm ? "" : " — o círculo marca a área provável, não um ponto exato."}</p>` +
+        (city.note ? `<p>${escapeHtml(city.note)}</p>` : ""),
+      );
+      marker.on("click", () => select("city", city.name));
+    }
+
+    if (bounds.length) {
+      map.fitBounds(bounds, { padding: [26, 26], maxZoom: 9 });
+    }
+    // O contêiner pode ter acabado de ficar visível (troca de modo/filtro).
+    window.setTimeout(() => map.invalidateSize(), 60);
+  }, [detail, highlightedPlaceName, mapReady]);
+
+  if (!eraId) {
+    return (
+      <p className="era-atlas-empty">
+        Ainda não há mapa de atlas para este período. A linha do tempo continua
+        disponível acima; quando o atlas cobrir esta época, o mapa aparece aqui.
+      </p>
+    );
+  }
+
+  return (
+    <section className="era-atlas" aria-label={detail ? `Mapa da época: ${detail.title}` : "Mapa da época"}>
+      {detail && (
+        <header className="era-atlas-head">
+          <div>
+            <h3>{detail.title}</h3>
+            <small>{detail.period_label}</small>
+          </div>
+          <p>{detail.summary}</p>
+        </header>
+      )}
+      <div className="era-atlas-layer-tools">
+        <button
+          type="button"
+          className={`era-atlas-modern-toggle${modernLayer ? " is-on" : ""}`}
+          aria-pressed={modernLayer}
+          onClick={() => setModernLayer((value) => !value)}
+        >
+          Camada “hoje” (mapa moderno): {modernLayer ? "ligada" : "desligada"}
+        </button>
+        <span>Base de atlas desenhada para a época; o mapa de hoje é só comparação.</span>
+      </div>
+      <div className="era-atlas-frame">
+        <div ref={containerRef} className="era-atlas-map" />
+        {loading && <p className="era-atlas-overlay">Carregando o mapa desta época…</p>}
+        {failed && !loading && (
+          <p className="era-atlas-overlay" role="status">
+            O mapa desta época não pôde ser carregado agora. A linha do tempo
+            continua funcionando — tente de novo em instantes.
+          </p>
+        )}
+      </div>
+      {detail && (
+        <>
+          <div className="era-atlas-legend" aria-label="Legenda do mapa da época">
+            {(detail.territories ?? []).map((territory) => (
+              <span key={territory.name} className="era-atlas-legend-item">
+                <i className="era-atlas-swatch" style={{ background: territory.color || "#b7791f" }} />
+                {territory.name} ({kindLabel(territory.kind)}, fronteira aproximada)
+              </span>
+            ))}
+            {(detail.routes ?? []).length > 0 && (
+              <span className="era-atlas-legend-item">
+                <i className="era-atlas-swatch is-route" /> rota antiga (esquemática)
+              </span>
+            )}
+            <span className="era-atlas-legend-item">
+              <i className="era-atlas-swatch is-city" /> cidade bem estabelecida
+            </span>
+            <span className="era-atlas-legend-item">
+              <i className="era-atlas-swatch is-area" /> área provável (identificação incerta)
+            </span>
+            <span className="era-atlas-legend-item">
+              base estilizada de atlas (costa, rios e relevo simplificados)
+            </span>
+          </div>
+          {detail.uncertainty_note && (
+            <p className="era-atlas-uncertainty">
+              <strong>Incerteza:</strong> {detail.uncertainty_note}
+            </p>
+          )}
+          {(detail.sources ?? []).length > 0 && (
+            <p className="era-atlas-sources">
+              <strong>Fontes do mapa:</strong>{" "}
+              {detail.sources.map((source, index) => (
+                <span key={`${source.label}-${index}`}>
+                  {index > 0 && " · "}
+                  {source.url
+                    ? <a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
+                    : source.label}
+                </span>
+              ))}
+            </p>
+          )}
+          <p className="era-atlas-hint">
+            Clique num território, cidade ou rota para focar esta época na linha do tempo.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------- edição do mapa (editorial) */
+
+/**
+ * MODO EDIÇÃO — correção de ponto do mapa do estudo:
+ *   PATCH /api/v1/admin/images/maps/{map_id}/locations/{location_id}
+ *   body: { name, confidence, latitude, longitude }
+ * O backend cria uma NOVA proposta de mapa em estado pendente (a correção
+ * NÃO altera o mapa aprovado/publicado nem vai ao ar sozinha; em estudo
+ * publicado ela nasce numa revisão de trabalho fora do ar) e registra a
+ * correção manual na proveniência/auditoria. A aprovação continua separada,
+ * por outra pessoa, via POST .../maps/{map_id}/review. Salvar vários pontos
+ * encadeia o map_id devolvido: as correções acumulam numa proposta só.
+ */
+const MAP_POINT_CORRECTION_ENDPOINT =
+  "/api/v1/admin/images/maps/{map_id}/locations/{location_id}";
+
+export type MapEditLocation = {
+  id?: string | number | null;
+  name?: string | null;
+  modern_name?: string | null;
+  latitude: number;
+  longitude: number;
+  confidence?: string | null;
+  note?: string | null;
+  visit_order?: number | null;
+};
+
+type EditablePoint = {
+  key: string;
+  locationId: string;
+  name: string;
+  modernName: string;
+  confidence: string;
+  latitude: number;
+  longitude: number;
+  note: string;
+  visitOrder: number | null;
+};
+
+const EDITABLE_CONFIDENCES = [
+  { value: "high", label: "Bem estabelecida (pino firme)" },
+  { value: "approximate", label: "Aproximada (área provável)" },
+  { value: "disputed", label: "Debatida (área provável)" },
+  { value: "symbolic", label: "Simbólica (marcador de região)" },
+];
+
+function toEditablePoints(locations: MapEditLocation[]): EditablePoint[] {
+  return locations
+    .filter((location) => validLatLng(location.latitude, location.longitude))
+    .map((location, index) => ({
+      key: String(location.id ?? location.name ?? index),
+      locationId: String(location.id ?? location.name ?? index),
+      name: String(location.name || "Localidade"),
+      modernName: String(location.modern_name || ""),
+      confidence: EDITABLE_CONFIDENCES.some((option) => option.value === location.confidence)
+        ? String(location.confidence)
+        : "approximate",
+      latitude: Number(location.latitude),
+      longitude: Number(location.longitude),
+      note: String(location.note || ""),
+      visitOrder: Number.isInteger(location.visit_order) ? Number(location.visit_order) : null,
+    }));
+}
+
+export function MapEditPanel({
+  mapId,
+  locations,
+  studyPublished,
+  mapStatus,
+}: {
+  mapId: number;
+  locations: MapEditLocation[];
+  studyPublished: boolean;
+  mapStatus: string;
+}) {
+  const original = useMemo(() => toEditablePoints(locations), [locations]);
+  const [points, setPoints] = useState<EditablePoint[]>(original);
+  // Baseline = último estado salvo no servidor; "alterado" é o que difere dele.
+  const [baseline, setBaseline] = useState<EditablePoint[]>(original);
+  const [selectedKey, setSelectedKey] = useState<string | null>(original[0]?.key ?? null);
+  const [savedProposal, setSavedProposal] = useState<
+    { mapId: number; at: string; count: number } | null
+  >(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<Leaflet.Map | null>(null);
+  const layerRef = useRef<Leaflet.LayerGroup | null>(null);
+  const leafletRef = useRef<typeof Leaflet | null>(null);
+  const [modernLayer, setModernLayer] = useState(false);
+  const baseRef = useRef<AtlasBaseHandle | null>(null);
+  const fittedRef = useRef(false);
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
+
+  const selected = points.find((point) => point.key === selectedKey) ?? null;
+  const changed = points.filter((point) => {
+    const before = baseline.find((item) => item.key === point.key);
+    return before && (before.name !== point.name
+      || before.confidence !== point.confidence
+      || Math.abs(before.latitude - point.latitude) > 1e-9
+      || Math.abs(before.longitude - point.longitude) > 1e-9);
+  });
+
+  function updatePoint(key: string, patch: Partial<EditablePoint>) {
+    setPoints((current) => current.map((point) =>
+      point.key === key ? { ...point, ...patch } : point));
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    import("leaflet").then((L) => {
+      if (cancelled || !containerRef.current || mapRef.current) return;
+      leafletRef.current = L;
+      const map = L.map(containerRef.current, { scrollWheelZoom: false })
+        .setView([31.8, 35.2], 7);
+      baseRef.current = addAtlasBase(L, map);
+      layerRef.current = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      drawPoints();
+    }).catch(() => { if (!cancelled) setSaveError("Não foi possível carregar o mapa de edição."); });
+    return () => {
+      cancelled = true;
+      baseRef.current?.remove();
+      baseRef.current = null;
+      mapRef.current?.remove();
+      mapRef.current = null;
+      layerRef.current = null;
+    };
+    // drawPoints lê o estado mais recente via pointsRef.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function drawPoints() {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!L || !map || !layer) return;
+    layer.clearLayers();
+    const current = pointsRef.current;
+    for (const point of current) {
+      const center: [number, number] = [point.latitude, point.longitude];
+      let area: Leaflet.Circle | null = null;
+      if (!isFirmConfidence(point.confidence)) {
+        area = L.circle(center, {
+          radius: 14000, color: "#b7791f", weight: 1.8, dashArray: "5 5",
+          fillColor: "#f59e0b", fillOpacity: 0.16,
+        }).addTo(layer);
+      }
+      const marker = L.marker(center, {
+        draggable: true,
+        keyboard: true,
+        title: `${point.name} — arraste para corrigir a posição`,
+        icon: L.divIcon({
+          className: "map-edit-icon",
+          html:
+            `<span class="map-edit-pin${point.key === selectedKey ? " is-selected" : ""}">` +
+            `${point.visitOrder ?? "•"}</span>` +
+            `<span class="map-edit-pin-label">${escapeHtml(point.name)}</span>`,
+          iconSize: [0, 0],
+        }),
+      }).addTo(layer);
+      marker.on("click", () => setSelectedKey(point.key));
+      marker.on("drag", () => {
+        const latLng = marker.getLatLng();
+        area?.setLatLng(latLng);
+      });
+      marker.on("dragend", () => {
+        const latLng = marker.getLatLng();
+        setSelectedKey(point.key);
+        updatePoint(point.key, { latitude: latLng.lat, longitude: latLng.lng });
+      });
+    }
+    if (current.length && !fittedRef.current) {
+      fittedRef.current = true;
+      map.fitBounds(
+        current.map((point) => [point.latitude, point.longitude] as [number, number]),
+        { padding: [30, 30], maxZoom: 9 },
+      );
+    }
+    window.setTimeout(() => map.invalidateSize(), 60);
+  }
+
+  // Redesenha ao trocar seleção/confiança/nome/posição salva. Durante o
+  // arrasto o estado só muda no dragend, então incluir coordenadas aqui não
+  // interrompe o arrasto — e faz "descartar" devolver o pino ao lugar.
+  useEffect(() => {
+    baseRef.current?.setModernLayerVisible(modernLayer);
+  }, [modernLayer]);
+
+  const drawSignature = points
+    .map((point) => `${point.key}:${point.name}:${point.confidence}`
+      + `:${point.latitude.toFixed(6)}:${point.longitude.toFixed(6)}`)
+    .join("|");
+  useEffect(() => { drawPoints(); }, [drawSignature, selectedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveCorrections() {
+    setSaveError("");
+    setSaving(true);
+    try {
+      // Encadeia o map_id devolvido: o primeiro PATCH cria a proposta
+      // pendente e os seguintes acumulam nela, em vez de empilhar propostas
+      // parciais. Salvar de novo depois de editar mais continua na mesma
+      // proposta enquanto ela estiver pendente.
+      let currentMapId = savedProposal?.mapId ?? mapId;
+      for (const point of changed) {
+        const response = await apiFetch(
+          MAP_POINT_CORRECTION_ENDPOINT
+            .replace("{map_id}", String(currentMapId))
+            .replace("{location_id}", encodeURIComponent(point.locationId)),
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              name: point.name.trim(),
+              confidence: point.confidence,
+              latitude: point.latitude,
+              longitude: point.longitude,
+            }),
+          },
+        );
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(
+            (data && typeof data.detail === "string" && data.detail)
+            || "O servidor recusou a correção.",
+          );
+        }
+        if (data && Number.isFinite(Number(data.map_id))) {
+          currentMapId = Number(data.map_id);
+        }
+      }
+      // Ponto sem id é localizado pelo nome: se ele foi renomeado, o próximo
+      // salvamento precisa procurar pelo nome novo dentro da proposta.
+      const savedPoints = points.map((point) => {
+        const before = baseline.find((item) => item.key === point.key);
+        return before && point.locationId === before.name
+          ? { ...point, locationId: point.name.trim() }
+          : point;
+      });
+      setPoints(savedPoints);
+      setBaseline(savedPoints);
+      setSavedProposal({
+        mapId: currentMapId,
+        at: new Date().toLocaleTimeString("pt-BR"),
+        count: (savedProposal?.count ?? 0) + changed.length,
+      });
+    } catch (reason) {
+      setSaveError(reason instanceof Error ? reason.message : "Falha ao salvar a correção.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!original.length) {
+    return (
+      <p className="map-edit-empty">
+        Este mapa não tem pontos com coordenadas verificadas para editar.
+        Gere uma nova proposta de mapa para obter pontos editáveis.
+      </p>
+    );
+  }
+
+  return (
+    <section className="map-edit" aria-label="Edição dos pontos do mapa">
+      <p className="map-edit-rule" role="note">
+        {studyPublished
+          ? "Estudo publicado: corrigir ou regenerar o mapa não vai ao ar sozinho. "
+            + "A revisão publicada continua fixada; a correção nasce como proposta "
+            + "e só entra depois de aprovação separada e republicação."
+          : "Correção de mapa não vai ao ar sozinha: ela vira proposta e precisa "
+            + "da aprovação separada de outra pessoa, como o mapa gerado."}
+        {mapStatus === "approved" && " Este mapa já está aprovado — a correção não altera o mapa aprovado."}
+      </p>
+      <p className="map-edit-hint">
+        Arraste o pino (ou a área provável) para corrigir a posição e ajuste a
+        identificação ao lado. Pino firme só para localização bem estabelecida;
+        aproximada, debatida ou simbólica continua sendo área, nunca ponto exato.
+      </p>
+      <div className="map-edit-layer-tools">
+        <button
+          type="button"
+          className={`map-edit-modern-toggle${modernLayer ? " is-on" : ""}`}
+          aria-pressed={modernLayer}
+          onClick={() => setModernLayer((value) => !value)}
+        >
+          Camada “hoje” (mapa moderno): {modernLayer ? "ligada" : "desligada"}
+        </button>
+        <span>Edite sobre a base de atlas; ligue o mapa de hoje só para conferir a posição atual.</span>
+      </div>
+      <div className="map-edit-layout">
+        <div className="map-edit-frame">
+          <div ref={containerRef} className="map-edit-map" />
+        </div>
+        <div className="map-edit-side">
+          <div className="map-edit-point-list" role="listbox" aria-label="Pontos do mapa">
+            {points.map((point) => (
+              <button
+                key={point.key}
+                type="button"
+                role="option"
+                aria-selected={point.key === selectedKey}
+                className={`map-edit-point${point.key === selectedKey ? " is-selected" : ""}`}
+                onClick={() => setSelectedKey(point.key)}
+              >
+                <strong>{point.visitOrder ? `${point.visitOrder}. ` : ""}{point.name}</strong>
+                <small>
+                  {eraAtlasConfidenceLabel(point.confidence)}
+                  {changed.some((item) => item.key === point.key) ? " · corrigido (não salvo)" : ""}
+                </small>
+              </button>
+            ))}
+          </div>
+          {selected && (
+            <div className="map-edit-form">
+              <label>
+                Identificação (nome do lugar)
+                <input
+                  type="text"
+                  value={selected.name}
+                  onChange={(event) => updatePoint(selected.key, { name: event.target.value })}
+                />
+              </label>
+              {selected.modernName && (
+                <p className="map-edit-modern">Nome moderno no catálogo: {selected.modernName}</p>
+              )}
+              <label>
+                Confiança da identificação
+                <select
+                  value={selected.confidence}
+                  onChange={(event) => updatePoint(selected.key, { confidence: event.target.value })}
+                >
+                  {EDITABLE_CONFIDENCES.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </label>
+              <p className="map-edit-coords">
+                Posição atual: {selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)}
+                {" "}(arraste o pino no mapa para corrigir)
+              </p>
+              {selected.note && <p className="map-edit-note">{selected.note}</p>}
+            </div>
+          )}
+          <div className="map-edit-actions">
+            <button
+              type="button"
+              className="secondary-action"
+              disabled={!changed.length || saving}
+              onClick={saveCorrections}
+            >
+              {saving
+                ? "Salvando correção…"
+                : changed.length
+                  ? `Salvar correção (${changed.length} ponto${changed.length > 1 ? "s" : ""})`
+                  : "Salvar correção"}
+            </button>
+            <button
+              type="button"
+              className="secondary-action"
+              disabled={!changed.length || saving}
+              onClick={() => { setPoints(baseline); setSaveError(""); }}
+            >
+              Descartar correções não salvas
+            </button>
+          </div>
+          {savedProposal && !changed.length && (
+            <p className="map-edit-proposal-saved" role="status">
+              Correção salva às {savedProposal.at} como proposta de mapa
+              #{savedProposal.mapId}, aguardando aprovação separada de outra
+              pessoa. O mapa aprovado/publicado não foi alterado
+              {studyPublished
+                ? " e a revisão publicada continua fixada: mesmo aprovada, a "
+                  + "proposta só entra no ar na republicação do estudo."
+                : "."}
+            </p>
+          )}
+          {saveError && <p className="map-edit-error" role="alert">{saveError}</p>}
+          {changed.length > 0 && (
+            <details className="map-edit-payload">
+              <summary>Correção que será enviada ao salvar</summary>
+              <pre>{JSON.stringify(changed.map((point) => ({
+                map_id: savedProposal?.mapId ?? mapId,
+                location_id: point.locationId,
+                name: point.name,
+                confidence: point.confidence,
+                latitude: Number(point.latitude.toFixed(6)),
+                longitude: Number(point.longitude.toFixed(6)),
+              })), null, 2)}</pre>
+              <p>
+                Ao salvar, o servidor cria (ou acumula numa) proposta de mapa
+                pendente de aprovação separada, sem tocar no mapa aprovado, e
+                registra a correção na proveniência.
+              </p>
+            </details>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

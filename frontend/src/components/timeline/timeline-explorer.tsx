@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import {
+  EraAtlasMap,
+  fetchEraAtlasSummaries,
+  type EraAtlasPlaceSelection,
+  type EraAtlasSummary,
+} from "@/components/maps/era-atlas-map";
 
 type TimelineMode = "compact" | "detailed" | "graphical";
 type TimelineItem = {
@@ -74,6 +80,14 @@ export function TimelineExplorer() {
   const [focusedEraId, setFocusedEraId] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);
   const [filters, setFilters] = useState({ events: true, rulers: true, prophets: true, empires: true, other: true });
+  // Atlas por épocas: resumos do backend, sub-época escolhida (chips) e
+  // destaque vindo do clique num lugar do mapa (sincronia inversa).
+  const [atlasEras, setAtlasEras] = useState<EraAtlasSummary[] | null>(null);
+  const [atlasFailed, setAtlasFailed] = useState(false);
+  const [selectedAtlasId, setSelectedAtlasId] = useState<string | null>(null);
+  const [atlasHighlight, setAtlasHighlight] = useState<string | null>(null);
+  const [atlasNotice, setAtlasNotice] = useState<{ text: string; segmentId: string } | null>(null);
+  const atlasSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     apiFetch("/api/v1/timeline")
@@ -92,6 +106,14 @@ export function TimelineExplorer() {
       })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Falha ao carregar a linha do tempo."))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchEraAtlasSummaries()
+      .then((eras) => { if (!cancelled) setAtlasEras(eras); })
+      .catch(() => { if (!cancelled) setAtlasFailed(true); });
+    return () => { cancelled = true; };
   }, []);
 
   // Gênesis 5 e 11 é uma camada de cálculo relativo sobre o mesmo bloco primevo,
@@ -279,7 +301,50 @@ export function TimelineExplorer() {
       const nextCursor = Math.round(Math.max(0, Math.min(100, position.center)) / 100 * totalSteps);
       setCursor(nextCursor);
     }
+    setAtlasHighlight(null);
+    setAtlasNotice(null);
     setSelected(item);
+  }
+
+  // Época "atual" para o atlas: evento/personagem selecionado manda; depois
+  // o período ampliado (foco); por fim, onde o cursor da cronologia está.
+  const atlasSegment = (selected ? segmentByEraId.get(selected.era_id) : undefined)
+    ?? focusedSegment ?? activeSegment ?? null;
+  const atlasCandidates = atlasSegment
+    ? (atlasEras ?? []).filter((era) => atlasSegment.eraIds.includes(era.timeline_era_id))
+    : [];
+  const atlasCandidateKey = atlasCandidates.map((era) => era.id).join("|");
+
+  // Ao trocar de época, escolhe a primeira sub-época do atlas (ex.: monarquia
+  // unida antes dos reinos divididos) e limpa o destaque vindo do mapa.
+  useEffect(() => {
+    const candidates = atlasCandidateKey ? atlasCandidateKey.split("|") : [];
+    setSelectedAtlasId((current) =>
+      current && candidates.includes(current) ? current : candidates[0] ?? null);
+    setAtlasHighlight(null);
+    setAtlasNotice(null);
+  }, [atlasCandidateKey]);
+
+  function focusSegment(segment: Segment) {
+    setFocusedEraId(segment.id);
+    setCursor(segment.index * 1000 + 500);
+  }
+
+  // Sincronia inversa: clicar num território/cidade/rota foca a era na linha
+  // do tempo e oferece os registros daquele período.
+  function handleAtlasSelectPlace(selection: EraAtlasPlaceSelection) {
+    const segment = segmentByEraId.get(selection.timelineEraId)
+      ?? segments.find((item) => item.id === selection.timelineEraId);
+    setAtlasHighlight(selection.name);
+    if (!segment) return;
+    focusSegment(segment);
+    const count = eventCountByEra.get(segment.id) ?? 0;
+    setAtlasNotice({
+      segmentId: segment.id,
+      text: `Você clicou em ${selection.name}. A linha do tempo foi focada em `
+        + `${segment.title} (${segment.period})`
+        + (count ? `, com ${count} ${count === 1 ? "registro" : "registros"} neste período.` : "."),
+    });
   }
 
   function moveCursorFromTrackClick(event: React.MouseEvent<HTMLDivElement>) {
@@ -313,14 +378,79 @@ export function TimelineExplorer() {
             <div className="timeline-global-scale-note">Escala contínua por blocos cronológicos: cada bloco preserva a escala interna adequada às suas fontes.</div>
           </div>
 
+          <section className="era-atlas-panel" ref={atlasSectionRef} aria-label="Atlas da época">
+            <div className="era-atlas-panel-head">
+              <div>
+                <h2>Atlas da época</h2>
+                <p>
+                  Territórios, cidades e rotas do período em foco
+                  {atlasSegment ? <> — <strong>{atlasSegment.title}</strong> ({atlasSegment.period})</> : null}.
+                  Fronteiras são reconstruções aproximadas, sinalizadas no mapa.
+                </p>
+              </div>
+              <label className="era-atlas-era-picker">
+                Época
+                <select
+                  value={atlasSegment?.id ?? ""}
+                  onChange={(event) => {
+                    const segment = segments.find((item) => item.id === event.target.value);
+                    if (!segment) return;
+                    setSelected(null);
+                    focusSegment(segment);
+                  }}
+                >
+                  {segments.map((segment) => (
+                    <option key={segment.id} value={segment.id}>
+                      {segment.title} · {segment.period}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {atlasCandidates.length > 1 && (
+              <div className="era-atlas-chips" role="group" aria-label="Sub-épocas do atlas neste período">
+                {atlasCandidates.map((era) => (
+                  <button
+                    key={era.id}
+                    type="button"
+                    className={`era-atlas-chip${era.id === selectedAtlasId ? " is-active" : ""}`}
+                    aria-pressed={era.id === selectedAtlasId}
+                    onClick={() => { setSelectedAtlasId(era.id); setAtlasHighlight(null); setAtlasNotice(null); }}
+                  >
+                    {era.title} <small>{era.period_label}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            {atlasNotice && (
+              <p className="era-atlas-notice" role="status">
+                {atlasNotice.text}{" "}
+                <button type="button" className="era-atlas-notice-action"
+                  onClick={() => setEventsSegmentId(atlasNotice.segmentId)}>
+                  Ver registros do período
+                </button>
+              </p>
+            )}
+            {atlasFailed
+              ? <p className="era-atlas-empty" role="status">
+                  O atlas por épocas não pôde ser carregado agora. A linha do
+                  tempo continua funcionando normalmente.
+                </p>
+              : <EraAtlasMap
+                  eraId={selectedAtlasId}
+                  highlightedPlaceName={atlasHighlight}
+                  onSelectPlace={handleAtlasSelectPlace}
+                />}
+          </section>
+
           {mode === "compact" && <div className="timeline-unified-compact-scroll"><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
-            <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
+            <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
             <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${itemKindClass(item)}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong></span></button>; })}</div>
           </div></div>}
 
           {mode === "detailed" && <div className="timeline-unified-detailed">
-            {segments.map((segment) => <section key={segment.id} className="timeline-unified-period">
-              <header><span>{String(segment.index + 1).padStart(2, "0")}</span><div><h3>{segment.title}</h3><small>{segment.period}</small><p>{segment.description}</p></div></header>
+            {segments.map((segment) => <section key={segment.id} className={`timeline-unified-period${segment.id === atlasSegment?.id ? " era-atlas-focused-era" : ""}`}>
+              <header><span>{String(segment.index + 1).padStart(2, "0")}</span><div><h3>{segment.title}</h3><small>{segment.period}</small><p>{segment.description}</p><button type="button" className="era-atlas-era-action" onClick={() => { setSelected(null); focusSegment(segment); atlasSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Ver mapa da época</button></div></header>
               {segment.eraIds.flatMap((id) => allEvents.filter((item) => item.era_id === id)).map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}<p><strong>Referências:</strong> {(item.references ?? []).join(" · ")}</p></article>)}
             </section>)}
           </div>}
@@ -343,7 +473,7 @@ export function TimelineExplorer() {
             </div>
             <div className="timeline-graph-focus-tools">{focusedSegment ? <><span>Visualização ampliada: <strong>{focusedSegment.title}</strong></span><button type="button" onClick={() => setFocusedEraId(null)}>Voltar à cronologia completa</button></> : <span>Toque ou clique no nome de um período para ampliá-lo.</span>}</div>
             <div className="timeline-unified-graph-scroll"><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
-              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} aria-expanded={focusedEraId === segment.id} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
+              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} aria-expanded={focusedEraId === segment.id} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
               <div className="timeline-unified-graph-rows">
               {filters.events && <div className="timeline-unified-lane timeline-event-index-lane"><strong>Registros</strong><div className="timeline-event-period-index">{graphSegments.map((segment) => {
                 const count = eventCountByEra.get(segment.id) ?? 0;
