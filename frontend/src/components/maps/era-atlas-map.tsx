@@ -402,7 +402,7 @@ export function EraAtlasMap({
               <i className="era-atlas-swatch is-area" /> área provável (identificação incerta)
             </span>
             <span className="era-atlas-legend-item">
-              base estilizada de atlas (costa, rios e relevo simplificados)
+              fundo de relevo Natural Earth (domínio público); fronteiras e lugares são camada editorial aproximada
             </span>
           </div>
           {detail.uncertainty_note && (

@@ -340,6 +340,34 @@ export function addAtlasBase(
     }).addTo(group);
   }
 
+  // Fundo real: Natural Earth II (relevo sombreado e água, domínio
+  // público, feito para mapeamento histórico sem influência moderna),
+  // recortado e alinhado por coordenadas sobre a base vetorial — que fica
+  // por baixo como fallback se a imagem falhar e assume no zoom fechado,
+  // onde a resolução da fonte (30 px/grau) borraria (ex.: Jerusalém).
+  const imageAttribution =
+    'Base: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (domínio público)';
+  const wideImage = L.imageOverlay(
+    "/maps/atlas-base-natural-earth.jpg",
+    [[24, 8], [43, 50]],
+    { pane, interactive: false, attribution: imageAttribution, className: "atlas-base-image" },
+  ).addTo(group);
+  const levanteImage = L.imageOverlay(
+    "/maps/atlas-levante-natural-earth.jpg",
+    [[29, 32], [37, 40]],
+    { pane, interactive: false, opacity: 0, attribution: imageAttribution, className: "atlas-base-image" },
+  ).addTo(group);
+  for (const overlay of [wideImage, levanteImage]) {
+    overlay.on("error", () => overlay.remove());
+  }
+  const syncImageOpacity = (zoom: number) => {
+    wideImage.setOpacity(zoom <= 7 ? 1 : 0);
+    levanteImage.setOpacity(zoom === 8 ? 1 : zoom === 9 ? 0.55 : 0);
+  };
+  syncImageOpacity(map.getZoom());
+  const onZoomEnd = () => syncImageOpacity(map.getZoom());
+  map.on("zoomend", onZoomEnd);
+
   // Rótulos da base, discretos e sem interação. No modo físico ficam sempre
   // visíveis; no narrativo entram/saem por faixa de zoom (tier 1/tier 2).
   const labelMarker = (
@@ -404,8 +432,10 @@ export function addAtlasBase(
     setZoom(zoom: number) {
       currentZoom = zoom;
       syncLabelTiers();
+      syncImageOpacity(zoom);
     },
     remove() {
+      map.off("zoomend", onZoomEnd);
       modernLayer?.remove();
       modernLayer = null;
       reliefGroup.remove();
