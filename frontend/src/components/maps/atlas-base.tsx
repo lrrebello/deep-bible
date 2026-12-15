@@ -392,7 +392,7 @@ export function addAtlasBase(
   // firme nunca vira mar azul vazio, que era o defeito visto em Jerusalém
   // (zoom >= 10 desligava as duas imagens e só restava o vetor).
   const imageAttribution =
-    'Base: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (domínio público)';
+    'Base: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (domínio público) · Relevo detalhado: Esri World Shaded Relief';
   const wideImage = L.imageOverlay(
     "/maps/atlas-base-natural-earth.jpg",
     [[24, 8], [43, 50]],
@@ -403,14 +403,25 @@ export function addAtlasBase(
     [[29, 32], [37, 40]],
     { pane, interactive: false, opacity: 0, attribution: imageAttribution, className: "atlas-base-image" },
   ).addTo(group);
+  // Recorte ainda mais fechado (Jerusalém/Judeia) em alta resolução para o
+  // zoom máximo; fora da área dele, o Levante continua por baixo.
+  const judeiaImage = L.imageOverlay(
+    "/maps/atlas-judeia-natural-earth.jpg",
+    [[31.2, 34.8], [32.0, 35.8]],
+    { pane, interactive: false, opacity: 0, attribution: imageAttribution, className: "atlas-base-image" },
+  ).addTo(group);
   const failedImages = new Set<string>();
   wideImage.on("error", () => { failedImages.add("wide"); wideImage.remove(); });
   levanteImage.on("error", () => { failedImages.add("levante"); levanteImage.remove(); });
+  judeiaImage.on("error", () => { failedImages.add("judeia"); judeiaImage.remove(); });
   const syncImageOpacity = (zoom: number) => {
     if (!failedImages.has("wide")) wideImage.setOpacity(zoom <= 7 ? 1 : 0);
     if (!failedImages.has("levante")) {
-      // Zoom fechado: imagem ampliada com véu sobre o pergaminho, nunca 0.
-      levanteImage.setOpacity(zoom < 8 ? 0 : zoom === 8 ? 1 : zoom === 9 ? 0.85 : 0.7);
+      // Zoom fechado: imagem com véu sobre o pergaminho, nunca 0.
+      levanteImage.setOpacity(zoom < 8 ? 0 : zoom === 8 ? 1 : zoom === 9 ? 0.9 : 0.8);
+    }
+    if (!failedImages.has("judeia")) {
+      judeiaImage.setOpacity(zoom >= 11 ? 0.9 : 0);
     }
     const showRoads = zoom >= 9;
     if (showRoads && !map.hasLayer(roadsGroup)) roadsGroup.addTo(map);
