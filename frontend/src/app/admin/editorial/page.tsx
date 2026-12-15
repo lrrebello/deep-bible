@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
+import { apiFetch, getAccessToken } from "@/lib/api";
 import { AppHeader } from "@/components/layout/app-header";
 import { InfographicSummary } from "@/components/study/infographic-summary";
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
@@ -11,103 +11,1485 @@ import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 import { EditorialStructuredFields } from "@/components/study/editorial-structured-fields";
 
-type StudyRow = {id:number;title:string;passage_label:string;status:string;author:string|null;version_number:number|null;generated_by_model:string|null;updated_at:string;deleted_at?:string|null};
-type StudyDetail = {id:number;title:string;passage_label:string;status:string;deleted_at?:string|null;author:string|null;revision_id:number;version_number:number;content:any;generated_by_model:string|null;change_summary:string|null};
-type ImageRow = {id:number;scene_index:number;title:string;public_url:string;status:string};
-type MapRow = {id:number;title:string;event_description:string;map_type:string;map_plan:any;public_url?:string|null;storage_filename?:string|null;status:string;model_name:string;created_by:number};
-type CurrentUser = {id:number;email:string;roles?:string[]};
-type GeographyPeriod = {id:string;order:number;period:string;references:string;status:string;note:string;mapped_places_count:number;coverage_percent:number;available_maps:string[]};
+/* ------------------------------------------------------------------ tipos */
 
-const statusLabel:Record<string,string>={draft:"Rascunho",in_review:"Em revisão",changes_requested:"Correções solicitadas",published:"Publicado",archived:"Arquivado",deleted:"Excluído"};
-export default function EditorialPage(){
- const [status,setStatus]=useState("in_review"),[rows,setRows]=useState<StudyRow[]>([]),[selected,setSelected]=useState<StudyDetail|null>(null),[search,setSearch]=useState("");
- const [images,setImages]=useState<ImageRow[]>([]),[imagePreviews,setImagePreviews]=useState<Record<number,string>>({}),[maps,setMaps]=useState<MapRow[]>([]),[mapPreviews,setMapPreviews]=useState<Record<number,string>>({}),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[comment,setComment]=useState("");
- const [currentUser,setCurrentUser]=useState<CurrentUser|null>(null);
- const [editorDirty,setEditorDirty]=useState(false);
- const [geographyCoverage,setGeographyCoverage]=useState<GeographyPeriod[]>([]);
- const filteredRows=rows.filter(row=>`${row.title} ${row.passage_label} ${row.author||""} ${row.id}`.toLowerCase().includes(search.trim().toLowerCase()));
- const isTestAdmin=currentUser?.email?.toLowerCase()==="lrrebello@gmail.com";
- const canManageStudies=Boolean(currentUser?.roles?.some(role=>role==="editor_admin"||role==="superadmin"));
- const canReviewMaps=Boolean(currentUser?.roles?.some(role=>role==="reviewer"||role==="editor_admin"||role==="superadmin")||(isTestAdmin&&currentUser?.roles?.includes("superadmin")));
- const load=useCallback(async()=>{const r=await apiFetch(`/api/v1/editorial/queue?status=${status}`);const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao carregar fila editorial.");setRows(d);},[status]);
- useEffect(()=>{if(!getAccessToken()){window.location.replace("/login");return;}apiFetch("/api/v1/auth/me").then(r=>r.ok?r.json():null).then(d=>setCurrentUser(d)).catch(()=>setCurrentUser(null));apiFetch("/api/v1/editorial/geography/coverage").then(r=>r.ok?r.json():[]).then(d=>setGeographyCoverage(d)).catch(()=>setGeographyCoverage([]));load().catch(e=>setError(e.message));},[load]);
- useEffect(()=>{let cancelled=false;const urls:string[]=[];(async()=>{const entries=await Promise.all(images.map(async img=>{try{const response=await apiFetch(img.public_url);if(!response.ok)return [img.id,""] as const;const url=URL.createObjectURL(await response.blob());urls.push(url);return [img.id,url] as const;}catch{return [img.id,""] as const;}}));if(!cancelled)setImagePreviews(Object.fromEntries(entries.filter(([,url])=>url)));})();return()=>{cancelled=true;urls.forEach(url=>URL.revokeObjectURL(url));};},[images]);
- useEffect(()=>{let cancelled=false;const urls:string[]=[];(async()=>{const entries=await Promise.all(maps.filter(item=>item.storage_filename && item.public_url).map(async item=>{try{const response=await apiFetch(item.public_url!);if(!response.ok)return [item.id,""] as const;const url=URL.createObjectURL(await response.blob());urls.push(url);return [item.id,url] as const;}catch{return [item.id,""] as const;}}));if(!cancelled)setMapPreviews(Object.fromEntries(entries.filter(([,url])=>url)));})();return()=>{cancelled=true;urls.forEach(url=>URL.revokeObjectURL(url));};},[maps]);
- async function manageStudy(id:number,operation:"delete"|"restore"|"unpublish"){
-  const prompts={delete:"Este estudo será retirado do acervo ativo. O conteúdo, as versões e as imagens serão preservados e poderão ser restaurados. Deseja continuar?",restore:"Deseja restaurar este estudo ao estado anterior à exclusão?",unpublish:"Este estudo deixará de aparecer na biblioteca pública e voltará a ser um rascunho privado. Deseja continuar?"};
-  if(!window.confirm(prompts[operation]))return;
-  setBusy(true);setError("");setMessage("");
-  try{
-   const method=operation==="delete"?"DELETE":"POST";
-   const suffix=operation==="delete"?"":operation==="restore"?"/restore":"/unpublish";
-   const r=await apiFetch(`/api/v1/editorial/studies/${id}${suffix}`,{method});
-   const d=await r.json();if(!r.ok)throw new Error(d.detail||"Não foi possível concluir a ação.");
-   setMessage(operation==="delete"?"Estudo excluído do acervo ativo. Ele poderá ser restaurado.":operation==="restore"?"Estudo restaurado com sucesso.":"Estudo despublicado e mantido como rascunho privado.");
-   if(selected?.id===id)setSelected(null);
-   await load();
-  }catch(e){setError(e instanceof Error?e.message:"Erro ao atualizar o estudo.");}
-  finally{setBusy(false);}
- }
- async function openStudy(id:number){setBusy(true);setError("");try{const [r,ir,mr]=await Promise.all([apiFetch(`/api/v1/editorial/studies/${id}`),apiFetch(`/api/v1/admin/images/studies/${id}`),apiFetch(`/api/v1/admin/images/studies/${id}/maps`)]);const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao abrir estudo.");setSelected(d);setEditorDirty(false);if(ir.ok)setImages(await ir.json());setMaps(mr.ok?await mr.json():[]);}catch(e){setError(e instanceof Error?e.message:"Erro ao abrir estudo.");}finally{setBusy(false);}}
- async function action(path:string,body:any){if(!selected)return;setBusy(true);setError("");setMessage("");try{const r=await apiFetch(path,{method:"POST",body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Ação não concluída.");setMessage("Ação registrada com sucesso.");await load();await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro.");}finally{setBusy(false);}}
- function updateContentField(field:string,value:any){if(!selected)return;setSelected({...selected,content:{...selected.content,[field]:value}});setEditorDirty(true);}
- async function savePendingEdits(){
-  if(!selected||!editorDirty)return;
-  if(selected.status==="published"||selected.status==="archived")throw new Error("Despublique o estudo antes de editar ou gerar complementos.");
-  const saved=await apiFetch("/api/v1/editorial/studies/"+selected.id+"/revision",{method:"PUT",body:JSON.stringify({content:selected.content,change_summary:"Salvar edições antes da geração editorial"})});
-  const data=await saved.json();if(!saved.ok)throw new Error(data.detail||"Não foi possível salvar as edições pendentes.");
-  setEditorDirty(false);
- }
+type StudyRow = {
+  id: number;
+  title: string;
+  passage_label: string;
+  status: string;
+  author: string | null;
+  version_number: number | null;
+  generated_by_model: string | null;
+  updated_at: string;
+  deleted_at?: string | null;
+  partes_aprovadas?: number | null;
+  partes_total?: number | null;
+  esperando_voce?: string | null;
+};
 
+type StudyDetail = {
+  id: number;
+  title: string;
+  passage_label: string;
+  status: string;
+  deleted_at?: string | null;
+  author: string | null;
+  revision_id: number;
+  version_number: number;
+  content: any;
+  generated_by_model: string | null;
+  generation_metadata?: any;
+  change_summary: string | null;
+};
 
- async function saveRevision(){if(!selected)return;setBusy(true);setError("");try{const content=selected.content;const r=await apiFetch(`/api/v1/editorial/studies/${selected.id}/revision`,{method:"PUT",body:JSON.stringify({content,change_summary:"Edição editorial do conteúdo"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao salvar revisão.");setMessage(`Nova versão ${d.version_number} salva como rascunho.`);await openStudy(selected.id);await load();}catch(e){setError(e instanceof Error?e.message:"JSON inválido.");}finally{setBusy(false);}}
- async function generateImage(index:number){if(!selected)return;setBusy(true);setError("");try{await savePendingEdits();const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/generate`,{method:"POST",body:JSON.stringify({scene_index:index,aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar imagem.");setMessage("Imagem gerada e enviada para aprovação visual.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração.");}finally{setBusy(false);}}
- async function runEditorialGeneration(path:string,success:string){
-  if(!selected)return;
-  setBusy(true);setError("");setMessage("");
-  try{
-   await savePendingEdits();
-   const r=await apiFetch(path,{method:"POST"});
-   const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha na geração editorial.");
-   const counts=d.generated_fields||{};const completed=d.completed_fields||[];const countSummary=completed.length?` Campos preenchidos (${completed.length}): ${completed.join(", ")}.`:Object.keys(counts).length?` Resultado: ${counts.theological_topics||0} temas, ${counts.historical_interpretations||0} comentários históricos e ${counts.historical_context||0} itens de contexto.`:"";
-   setMessage(d.already_complete?`${success} Todos os campos previstos já estão preenchidos.`:`${success}${countSummary} A versão ${d.version_number} foi salva como rascunho e precisará ser revisada novamente.`);
-   await openStudy(selected.id);
-  }catch(e){setError(e instanceof Error?e.message:"Falha na geração editorial.");}
-  finally{setBusy(false);}
- }
- async function generateTheology(){if(!selected)return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/theology/generate`,"Área teológica gerada: temas, perspectivas, contexto e história da interpretação.");}
- async function generateSummaryInfographic(){if(!selected)return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/infographics/summary/generate`,"Infográfico de visão geral gerado.");}
- async function generateIllustratedInfographic(){if(!selected)return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/infographics/illustrated/generate`,"Infográfico ilustrado para PDF gerado.");}
- async function generateVisualScenes(){if(!selected)return;if((selected.content?.visual_scenes||[]).length&&!window.confirm("Atualizar as cenas pode alterar a ordem dos briefings. As imagens já geradas serão preservadas na galeria, mas podem não corresponder às novas cenas. Continuar?"))return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/visual-scenes/generate`,"Roteiro visual e textos-chave para as imagens preparados.");}
- async function completeMissingFields(){if(!selected)return;await runEditorialGeneration(`/api/v1/editorial/studies/${selected.id}/complete-missing`,"Complementação dos campos ausentes concluída.");}
- async function generateMap(){if(!selected)return;setBusy(true);setError("");setMessage("");try{await savePendingEdits();const r=await apiFetch(`/api/v1/admin/images/studies/${selected.id}/maps/generate`,{method:"POST",body:JSON.stringify({aspect_ratio:"16:9"})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao gerar mapa.");setMessage("Mapa vetorial preparado e enviado para avaliação editorial independente.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Falha na geração do mapa.");}finally{setBusy(false);}}
- async function reviewMap(id:number,decision:string){if(!selected)return;setBusy(true);setError("");try{const r=await apiFetch(`/api/v1/admin/images/maps/${id}/review?decision=${decision}`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao avaliar mapa.");setMessage(decision==="approved"?"Mapa aprovado. Ele poderá acompanhar a publicação do estudo.":"Mapa rejeitado; ele não será exibido na biblioteca.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro ao avaliar mapa.");}finally{setBusy(false);}}
- async function reviewImage(id:number,decision:string){if(!selected)return;setBusy(true);try{const r=await apiFetch(`/api/v1/admin/images/${id}/review?decision=${decision}`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Falha ao avaliar imagem.");await openStudy(selected.id);}catch(e){setError(e instanceof Error?e.message:"Erro.");}finally{setBusy(false);}}
- return <main className="admin-shell"><AppHeader />
- <section className={`admin-heading ${selected?"editorial-heading-active":""}`}><div className="eyebrow">PUBLICAÇÃO E CONTROLE DE QUALIDADE</div><h1>Central Editorial</h1><p>{selected?"Modo de edição: a fila foi ocultada para manter o foco no estudo selecionado.":"Localize um estudo na fila para revisar o conteúdo, avaliar imagens e mapas e controlar a publicação."}</p></section>
- {message&&<div className="admin-alert success">{message}</div>}{error&&<div className="admin-alert" role="alert">{error}</div>}
- {!selected&&<section className="admin-panel editorial-queue"><div className="admin-panel-head editorial-queue-head"><div><h2>Fila de estudos</h2><p>{filteredRows.length} de {rows.length} estudo(s)</p></div><div className="editorial-queue-controls"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por título, passagem ou autor..." aria-label="Buscar estudos"/><select value={status} onChange={e=>{setStatus(e.target.value);setSelected(null);}}>{["in_review","draft","changes_requested","published","archived","deleted","all"].map(x=><option key={x} value={x}>{statusLabel[x]||"Todos"}</option>)}</select></div></div><div className="admin-user-list">{filteredRows.map(row=><article className="admin-user editorial-study-row" key={row.id}><div className="admin-user-main"><div className="admin-avatar">{row.title.slice(0,1)}</div><div><h3>{row.title}</h3><p>{row.passage_label}</p><small>#{row.id} · {row.author||"Autor indisponível"} · versão {row.version_number||1}</small></div></div><div className="admin-user-meta"><span className="role-chip">{statusLabel[row.deleted_at?"deleted":row.status]||row.status}</span>{row.deleted_at?<>{canManageStudies&&<button type="button" disabled={busy} onClick={()=>manageStudy(row.id,"restore")}>Restaurar</button>}</>:<><button type="button" onClick={()=>openStudy(row.id)}>Abrir revisão</button>{canManageStudies&&<>{row.status==="published"&&<button type="button" disabled={busy} onClick={()=>manageStudy(row.id,"unpublish")}>Despublicar</button>}<button type="button" disabled={busy} onClick={()=>manageStudy(row.id,"delete")}>Excluir</button></>}</>}</div></article>)}{!filteredRows.length&&<p className="admin-empty">{rows.length?"Nenhum estudo corresponde à busca.":"Nenhum estudo nesta fila."}</p>}</div></section>}
- {selected&&<section className="admin-panel" style={{marginTop:24}}><div className="admin-panel-head"><div><h2>{selected.title}</h2><p>{selected.passage_label} · versão {selected.version_number} · {statusLabel[selected.deleted_at?"deleted":selected.status]}</p></div><button className="editorial-back-button" onClick={()=>{setSelected(null);setComment("");setError("");}}>← Voltar à fila</button></div>
- <div className="editorial-preview"><h3>Prévia do estudo</h3><div className="bible-field"><label>Título</label><input value={selected.content?.title||""} onChange={e=>updateContentField("title",e.target.value)}/></div><div className="bible-field"><label>Subtítulo</label><input value={selected.content?.subtitle||""} onChange={e=>updateContentField("subtitle",e.target.value)}/></div><div className="bible-field"><label>Resumo</label><textarea rows={5} value={selected.content?.summary||""} onChange={e=>updateContentField("summary",e.target.value)}/></div><div className="bible-field"><label>Objetivo visual do estudo</label><textarea rows={2} value={selected.content?.visual_purpose||""} onChange={e=>updateContentField("visual_purpose",e.target.value)}/></div><section className="editorial-production-section"><div className="admin-panel-head"><div><h3>Área teológica e história da interpretação</h3><p>Geração independente: contextualização teológica, temas, divergências entre tradições e comentários históricos de autores cristãos.</p></div></div><div className="bible-actions"><button disabled={busy} onClick={generateTheology}>Gerar / atualizar área teológica</button></div><div className="editorial-theology-preview"><h4>Temas teológicos</h4>{(selected.content?.theological_topics||[]).map((item:any,index:number)=><article key={index}><strong>{item.topic}</strong>{(item.interpretations||[]).map((view:any,i:number)=><p key={i}><b>{view.position}:</b> {view.explanation}</p>)}</article>)}{!(selected.content?.theological_topics||[]).length&&<p className="admin-empty">Ainda não há temas teológicos gerados.</p>}<h4>História da interpretação · comentários de teólogos</h4>{(selected.content?.historical_interpretations||[]).map((item:any,index:number)=><article key={index}><strong>{item.author} · {item.work}</strong><p>{item.summary}</p><p>{item.connection_to_passage}</p><small>{item.period} · {item.tradition} · {item.locator||"Localizador a conferir"} · {item.verification_status==="needs_verification"?"Referência pendente de verificação":item.verification_status}</small>{item.research_note&&<p>{item.research_note}</p>}</article>)}{!(selected.content?.historical_interpretations||[]).length&&<p className="admin-empty">Ainda não há comentários de intérpretes gerados.</p>}</div></section><section className="editorial-production-section"><div className="admin-panel-head"><div><h3>Infográficos do estudo</h3><p>Cada formato tem seu próprio resumo, ajustado ao espaço disponível no layout.</p></div></div><div className="bible-actions"><button disabled={busy} onClick={generateSummaryInfographic}>Gerar infográfico de visão geral</button><button disabled={busy} onClick={generateIllustratedInfographic}>Gerar infográfico ilustrado (PDF)</button></div><div className="editorial-infographic-preview"><h4>Visão geral</h4><InfographicSummary study={selected.content} visualizations={selected.content?.visualizations||{}} sceneImages={Object.fromEntries(images.filter(img=>img.status==="approved"&&imagePreviews[img.id]).map(img=>[img.scene_index,{url:imagePreviews[img.id],title:img.title}]))}/></div><div className="editorial-infographic-preview"><h4>Prancha ilustrada · PDF</h4><IllustratedInfographic study={selected.content} sceneImages={Object.fromEntries(images.filter(img=>img.status==="approved"&&imagePreviews[img.id]).map(img=>[img.scene_index,{url:imagePreviews[img.id],title:img.title}]))}/></div></section><div className="editorial-completion-action"><div><strong>Campos ausentes da geração inicial</strong><p>Verifica o estudo inteiro e solicita à IA apenas os campos que ainda estão vazios.</p></div><button type="button" disabled={busy} onClick={completeMissingFields}>Completar campos ausentes</button></div><EditorialStructuredFields content={selected.content||{}} onChange={content=>{setSelected({...selected,content});setEditorDirty(true);}} disabled={busy}/><details className="editorial-section-editor" open><summary>Visualização completa do estudo · mesma apresentação da biblioteca</summary><p>Use as abas abaixo para percorrer o mapa mental, os infográficos, a linha do tempo, a geografia, a teologia e as demais seções do estudo.</p><StudyView result={{study_id:String(selected.id),status:selected.status,study:selected.content,visualizations:selected.content?.visualizations||{},origin:"library",editorialPreview:true}}/></details><details className="editorial-section-editor"><summary>Modo avançado · JSON completo (uso excepcional)</summary><textarea rows={18} defaultValue={JSON.stringify(selected.content,null,2)} onBlur={e=>{try{const parsed=JSON.parse(e.target.value);setSelected({...selected,content:parsed});setEditorDirty(true);setError("");}catch{setError("JSON inválido no modo avançado.");}}} style={{width:"100%",fontFamily:"monospace"}}/></details></div><div className="bible-actions">
- {selected.deleted_at ? (
-  canManageStudies ? <button disabled={busy} onClick={()=>manageStudy(selected.id,"restore")}>Restaurar estudo</button> : null
- ) : (
-  <>
-   {canManageStudies && <>
-    <button disabled={busy} onClick={()=>manageStudy(selected.id,"delete")}>Excluir estudo</button>
-    {selected.status==="published" && <button disabled={busy} onClick={()=>manageStudy(selected.id,"unpublish")}>Despublicar</button>}
-   </>}
-   <button className="primary-action" disabled={busy||selected.status==="published"||selected.status==="archived"} onClick={saveRevision}>Salvar nova versão</button>
-   {(selected.status==="draft"||selected.status==="changes_requested") && <button className="secondary-action" disabled={busy} onClick={()=>action(`/api/v1/editorial/studies/${selected.id}/submit`,{})}>Enviar para revisão</button>}
-  </>
- )}
-</div>
- <h3 style={{marginTop:24}}>Parecer editorial</h3><div className="bible-field"><label>Observações do revisor</label><textarea rows={3} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Registre fontes a conferir, correções ou justificativa..."/></div><div className="bible-actions"><button disabled={busy||selected.status!=="in_review"} onClick={()=>action(`/api/v1/editorial/studies/${selected.id}/review`,{decision:"approved",comments:comment||"Aprovado para publicação."})}>Aprovar conteúdo</button><button disabled={busy||selected.status!=="in_review"} onClick={()=>action(`/api/v1/editorial/studies/${selected.id}/review`,{decision:"changes_requested",comments:comment||"Correções necessárias."})}>Solicitar correções</button><button disabled={busy||selected.status!=="in_review"} onClick={()=>action(`/api/v1/editorial/studies/${selected.id}/review`,{decision:"rejected",comments:comment||"Reprovado."})}>Reprovar</button><button className="primary-action" disabled={busy||selected.status!=="in_review"} onClick={()=>action(`/api/v1/editorial/studies/${selected.id}/publish`,{})}>Publicar versão aprovada</button>{isTestAdmin&&(selected.status==="draft"||selected.status==="changes_requested")&&<button className="primary-action" disabled={busy} onClick={()=>action(`/api/v1/editorial/studies/${selected.id}/publish`,{})}>Publicar direto (modo de testes)</button>}</div>
- <h3 style={{marginTop:28}}>Mapas bíblicos e geográficos</h3><p>A geração do mapa é independente dos comentários teológicos, infográficos e imagens.</p><p>A IA identifica o acontecimento e organiza as referências. A aplicação monta mapas geográficos atuais com localidades antigas resolvidas pelo catálogo editorial compartilhado; mapas de reinos e territórios podem usar camadas históricas específicas. Identificações incertas e rotas esquemáticas são sinalizadas. Cada mapa passa por aprovação independente.</p><div className="bible-actions"><button disabled={busy} onClick={generateMap}>Gerar proposta de mapa</button></div>{maps.length===0&&<p className="admin-empty">Nenhum mapa gerado para esta versão. Se o estudo não tiver um acontecimento geográfico suficientemente definido, a geração será recusada com uma explicação.</p>}<div className="scene-gallery-grid">{maps.map(item=><article className="scene-card scene-map-card" key={item.id}>{item.map_plan?.verified_locations?.length ? <DynamicStudyMap title={item.title} eventDescription={item.event_description} mapPlan={item.map_plan}/> : item.map_plan?.atlas_key === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={item.map_plan}/> : item.map_plan?.atlas_key ? <HistoricalAtlas atlasKey={item.map_plan.atlas_key as any} eventContext={item.map_plan}/> : <p className="notice">Mapa legado sem identificação geográfica. Gere uma nova proposta para esta versão.</p>}<div className="scene-map-meta"><small>Status: {item.status} · {item.model_name}</small>{item.status==="pending"&&canReviewMaps&&(item.created_by!==currentUser?.id||isTestAdmin)&&<div className="bible-actions"><button disabled={busy} onClick={()=>reviewMap(item.id,"approved")}>Aprovar mapa</button><button disabled={busy} onClick={()=>reviewMap(item.id,"rejected")}>Rejeitar mapa</button></div>}</div></article>)}</div>
- <h3 style={{marginTop:28}}>Imagens das cenas</h3><p>Primeiro prepare os textos-chave e briefings das cenas. Depois, cada imagem pode ser gerada individualmente e enviada para aprovação.</p><div className="bible-actions"><button disabled={busy} onClick={generateVisualScenes}>Preparar / atualizar cenas e textos para imagens</button></div>
- {(selected.content?.visual_scenes||[]).map((scene:any,index:number)=><article className="admin-user editorial-scene-row" key={index}><div style={{flex:1,minWidth:0}}><strong>{scene.title||scene.description?.slice(0,90)||`Cena ${index+1} — briefing incompleto`}</strong><p><b>Referência:</b> {scene.reference||selected.passage_label}</p>{scene.description&&<p>{scene.description}</p>}<details><summary>Texto-chave para geração</summary><p>{scene.image_brief||scene.image_prompt||"Briefing ainda não preparado. Clique em “Preparar / atualizar cenas” novamente."}</p></details>{(!scene.image_brief&&!scene.image_prompt)&&<p className="admin-alert">Esta cena ainda não tem briefing suficiente; a geração da imagem ficará bloqueada até atualizar as cenas.</p>}</div><button disabled={busy||(!scene.image_brief&&!scene.image_prompt&&!scene.description)} onClick={()=>generateImage(index)}>Gerar esta imagem</button></article>)}{!(selected.content?.visual_scenes||[]).length&&<p className="admin-empty">As cenas ainda não foram preparadas. Use o botão acima para gerar os textos-chave; isso não gera imagens.</p>}
- <div className="scene-gallery-grid">{images.map(img=><article className="scene-card" key={img.id}><img src={imagePreviews[img.id]||""} alt={img.title} style={{width:"100%",borderRadius:12}}/><h4>{img.title}</h4><small>Status: {img.status}</small>{img.status==="pending"&&<div className="bible-actions"><button disabled={busy} onClick={()=>reviewImage(img.id,"approved")}>Aprovar imagem</button><button disabled={busy} onClick={()=>reviewImage(img.id,"rejected")}>Rejeitar imagem</button></div>}</article>)}</div>
- </section>}
- {!selected&&<section className="admin-section geography-coverage"><h2>Inventário cronológico dos mapas</h2><p>Controle interno da preparação do catálogo. "Parcial" não significa cobertura completa. Os estudos e mapas desta fase são materiais de teste, não conteúdo publicável.</p><div className="geography-coverage-list">{geographyCoverage.map(period=><article className="geography-coverage-item" key={period.id}><div><strong>{period.order}. {period.period}</strong><small>{period.references}</small><p>{period.note}</p></div><div className="geography-coverage-status"><span className={`coverage-${period.status}`}>{period.status==="partial"?"Parcial":period.status==="not_started"?"Não iniciado":"Sem localização cartográfica segura"}</span><small>{period.mapped_places_count} localidades no catálogo</small></div></article>)}</div></section>}
- <p className="admin-note">A aprovação do conteúdo, das imagens e dos mapas é registrada separadamente. Mapas e imagens só aparecem publicamente depois de aprovados e vinculados à versão atual do estudo. A publicação do estudo exige parecer aprovado para a versão atual. O autor não pode revisar o próprio estudo, exceto a conta de teste explicitamente autorizada.</p></main>;
+type ImageRow = { id: number; scene_index: number; title: string; public_url: string; status: string };
+type MapRow = {
+  id: number; title: string; event_description: string; map_type: string; map_plan: any;
+  public_url?: string | null; storage_filename?: string | null; status: string;
+  model_name: string; created_by: number;
+};
+type CurrentUser = { id: number; email: string; roles?: string[] };
+type GeographyPeriod = {
+  id: string; order: number; period: string; references: string; status: string;
+  note: string; mapped_places_count: number; coverage_percent: number; available_maps: string[];
+};
+
+type Proveniencia = {
+  modelo?: string | null;
+  gerado_em?: string | null;
+  duracao_s?: number | null;
+  itens_removidos?: number | null;
+  itens_qualificados?: number | null;
+  discordancias?: number | string | null;
+  erro?: string | null;
+};
+type Bloco = { block: string; label: string; estado: string; itens: number; proveniencia?: Proveniencia | null };
+type Complemento = { tipo: string; label: string; estado: string; detalhe?: string | null };
+type ChecklistItem = { item: string; ok: boolean; detalhe?: string | null };
+type HistoricoItem = { quando?: string | null; acao: string; ator?: string | null; detalhe?: string | null };
+type Maintenance = {
+  nucleo: {
+    pergunta_central?: any; tese?: any; estrutura?: any; entidades?: any;
+    decisoes_interpretativas?: any; pontos_discutidos?: any;
+  } | null;
+  blocos: Bloco[];
+  complementos: Complemento[];
+  checklist: ChecklistItem[];
+  historico: HistoricoItem[];
+  politica?: { nivel?: string | null; descricao?: string | null } | null;
+};
+
+/* ------------------------------------------------------------- constantes */
+
+const statusLabel: Record<string, string> = {
+  draft: "Rascunho", in_review: "Em revisão", changes_requested: "Correções solicitadas",
+  published: "Publicado", archived: "Arquivado", deleted: "Excluído",
+};
+
+const queueFilters: { value: string; label: string }[] = [
+  { value: "waiting", label: "Esperando você" },
+  { value: "all", label: "Todos" },
+  { value: "draft", label: "Rascunhos" },
+  { value: "in_review", label: "Em revisão" },
+  { value: "changes_requested", label: "Correções" },
+  { value: "published", label: "Publicados" },
+  { value: "archived", label: "Arquivados" },
+  { value: "deleted", label: "Excluídos" },
+];
+
+const blockDefinitions: { block: string; label: string; hint: string; fields: string[] }[] = [
+  { block: "contexto_historico", label: "Contexto histórico", hint: "O mundo do texto: época, lugares, costumes e acontecimentos.", fields: ["historical_context"] },
+  { block: "analise_literaria", label: "Análise literária", hint: "Estrutura, gênero e leitura detalhada do texto.", fields: ["exegetical_analysis", "text_observations"] },
+  { block: "teologia", label: "Teologia", hint: "Temas teológicos e história da interpretação.", fields: ["theological_topics", "historical_interpretations"] },
+  { block: "linguas_originais", label: "Línguas originais", hint: "Termos no hebraico/grego só onde mudam a leitura.", fields: ["original_language_notes"] },
+  { block: "tradicoes", label: "Tradições", hint: "Como as tradições leem a passagem, sem tratar uma posição como consenso.", fields: ["traditions_and_evidence"] },
+  { block: "aplicacao", label: "Aplicação", hint: "Reflexão pastoral a partir do texto, separada da interpretação.", fields: ["pastoral_reflections"] },
+];
+
+/* --------------------------------------------------------------- helpers */
+
+function normalizeEstado(estado?: string | null): string {
+  return String(estado || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().trim().replace(/[\s-]+/g, "_");
+}
+
+const estadoLabel: Record<string, string> = {
+  nao_gerado: "Não gerado", nao_gerada: "Não gerada", not_generated: "Não gerado",
+  ausente: "Não gerado", vazio: "Não gerado", pendente: "Pendente",
+  gerando: "Gerando…", generating: "Gerando…",
+  rascunho: "Rascunho", draft: "Rascunho",
+  em_revisao: "Em revisão", in_review: "Em revisão",
+  aguardando_aprovacao: "Aguardando aprovação", aguardando_parecer: "Aguardando parecer",
+  pending: "Aguardando aprovação",
+  aprovado: "Aprovado", aprovada: "Aprovada", approved: "Aprovado",
+  pronto: "Pronto", pronta: "Pronta", ready: "Pronto", publicado: "Publicado",
+  desatualizado: "Desatualizado", desatualizada: "Desatualizada", stale: "Desatualizado",
+  rejeitado: "Rejeitado", rejeitada: "Rejeitada", rejected: "Rejeitado",
+  erro: "Erro na geração", falhou: "Erro na geração", error: "Erro na geração",
+  parcial: "Parcial", changes_requested: "Correções solicitadas",
+};
+
+function estadoTone(estado?: string | null): string {
+  const e = normalizeEstado(estado);
+  if (["aprovado", "aprovada", "approved", "pronto", "pronta", "ready", "publicado"].includes(e)) return "ok";
+  if (["desatualizado", "desatualizada", "stale", "rejeitado", "rejeitada", "rejected", "erro", "falhou", "error", "changes_requested"].includes(e)) return "bad";
+  if (["gerando", "generating"].includes(e)) return "info";
+  if (["rascunho", "draft", "em_revisao", "in_review", "aguardando_aprovacao", "aguardando_parecer", "pending", "parcial", "pendente"].includes(e)) return "warn";
+  return "muted";
+}
+
+function labelEstado(estado?: string | null): string {
+  const e = normalizeEstado(estado);
+  return estadoLabel[e] || (estado ? String(estado) : "Sem estado");
+}
+
+function isDesatualizado(estado?: string | null): boolean {
+  return ["desatualizado", "desatualizada", "stale"].includes(normalizeEstado(estado));
+}
+function isNaoGerado(estado?: string | null): boolean {
+  return ["nao_gerado", "nao_gerada", "not_generated", "ausente", "vazio", ""].includes(normalizeEstado(estado));
+}
+function isAprovado(estado?: string | null): boolean {
+  return ["aprovado", "aprovada", "approved", "publicado"].includes(normalizeEstado(estado));
+}
+
+function formatDateTime(value?: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function formatDuration(seconds?: number | null): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return "";
+  const total = Math.round(Number(seconds));
+  if (total < 60) return `${total}s`;
+  return `${Math.floor(total / 60)}min ${String(total % 60).padStart(2, "0")}s`;
+}
+
+function asArray(value: any): any[] {
+  if (Array.isArray(value)) return value;
+  if (value === null || value === undefined || value === "") return [];
+  return [value];
+}
+
+function countItems(value: any): number {
+  if (Array.isArray(value)) return value.length;
+  if (value && typeof value === "object") return Object.keys(value).length ? 1 : 0;
+  if (typeof value === "string") return value.trim() ? 1 : 0;
+  return value ? 1 : 0;
+}
+
+/** Texto legível de um valor do núcleo (string, lista ou objeto simples). */
+function readableValue(value: any): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(readableValue).filter(Boolean).join("; ");
+  if (typeof value === "object") {
+    const preferred = ["title", "name", "nome", "label", "reference", "referencia", "description", "descricao", "explanation", "explicacao", "summary", "resumo", "text", "texto"];
+    const parts = preferred.map((key) => value[key]).filter((v) => typeof v === "string" && v.trim());
+    if (parts.length) return parts.join(" — ");
+    return Object.entries(value)
+      .filter(([, v]) => typeof v === "string" || typeof v === "number")
+      .map(([k, v]) => `${k}: ${v}`)
+      .join("; ");
+  }
+  return String(value);
+}
+
+function ValueList({ value }: { value: any }) {
+  const items = asArray(value).map(readableValue).filter(Boolean);
+  if (!items.length) return <p className="admin-maint-muted">Nada registrado ainda.</p>;
+  if (items.length === 1) return <p>{items[0]}</p>;
+  return (
+    <ul className="admin-maint-list">
+      {items.map((item, index) => <li key={index}>{item}</li>)}
+    </ul>
+  );
+}
+
+function EstadoBadge({ estado }: { estado?: string | null }) {
+  return <span className={`admin-maint-badge tone-${estadoTone(estado)}`}>{labelEstado(estado)}</span>;
+}
+
+/* ------------------------------------------- degradação sem /maintenance */
+
+/**
+ * Instalação antiga (sem GET .../maintenance): deriva núcleo, blocos,
+ * complementos e checklist do detalhe já carregado, sem inventar aprovação —
+ * o estado da parte acompanha o estado do estudo.
+ */
+function deriveMaintenance(detail: StudyDetail, images: ImageRow[], maps: MapRow[]): Maintenance {
+  const content = detail.content || {};
+  const plan = content.study_plan || {};
+  const parteEstado = (itens: number) =>
+    itens === 0 ? "nao_gerado"
+      : detail.status === "published" ? "aprovado"
+      : detail.status === "in_review" ? "em_revisao"
+      : "rascunho";
+  const modelo = detail.generation_metadata?.model || detail.generation_metadata?.modelo || detail.generated_by_model || null;
+
+  const blocos = blockDefinitions.map((def) => {
+    const itens = def.fields.reduce((sum, field) => sum + countItems(content[field]), 0);
+    return {
+      block: def.block, label: def.label, estado: parteEstado(itens), itens,
+      proveniencia: itens ? { modelo } : null,
+    };
+  });
+
+  const nucleo = {
+    pergunta_central: plan.central_question || content.central_question || null,
+    tese: plan.main_thesis || content.main_thesis || content.summary || null,
+    estrutura: content.structure || plan.structure || null,
+    entidades: content.characters || null,
+    decisoes_interpretativas: plan.interpretive_decisions || content.interpretive_decisions || null,
+    pontos_discutidos: content.traditions_and_evidence || content.limitations || null,
+  };
+
+  const checklist: ChecklistItem[] = [
+    {
+      item: "Núcleo definido (pergunta central e tese)",
+      ok: Boolean(nucleo.pergunta_central && nucleo.tese),
+      detalhe: nucleo.pergunta_central && nucleo.tese ? null : "Falta pergunta central ou tese no plano do estudo.",
+    },
+    {
+      item: "Blocos de texto gerados",
+      ok: blocos.every((b) => b.itens > 0),
+      detalhe: blocos.filter((b) => b.itens === 0).map((b) => b.label).join(", ") || null,
+    },
+    {
+      item: "Imagens aprovadas",
+      ok: images.length > 0 && images.every((img) => img.status === "approved"),
+      detalhe: images.length ? `${images.filter((i) => i.status === "approved").length} de ${images.length} aprovada(s).` : "Nenhuma imagem gerada.",
+    },
+    {
+      item: "Mapa aprovado (quando houver mapa)",
+      ok: maps.length === 0 || maps.some((m) => m.status === "approved"),
+      detalhe: maps.length ? `${maps.filter((m) => m.status === "approved").length} de ${maps.length} aprovado(s).` : "Sem mapa gerado; não bloqueia por si só.",
+    },
+    {
+      item: "Parecer editorial da versão atual",
+      ok: detail.status === "published",
+      detalhe: detail.status === "in_review" ? "Aguardando parecer." : detail.status === "published" ? null : "Envie para revisão para receber o parecer.",
+    },
+  ];
+
+  return {
+    nucleo: nucleo.pergunta_central || nucleo.tese || nucleo.estrutura ? nucleo : null,
+    blocos,
+    complementos: [],
+    checklist,
+    historico: detail.change_summary
+      ? [{ quando: null, acao: `Versão ${detail.version_number}`, ator: detail.author, detalhe: detail.change_summary }]
+      : [],
+    politica: null,
+  };
+}
+
+/* ---------------------------------------------------------------- página */
+
+export default function EditorialPage() {
+  const [status, setStatus] = useState("waiting");
+  const [rows, setRows] = useState<StudyRow[]>([]);
+  const [queueLoading, setQueueLoading] = useState(true);
+  const [selected, setSelected] = useState<StudyDetail | null>(null);
+  const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
+  const [maintenanceFallback, setMaintenanceFallback] = useState(false);
+  const [waitingHint, setWaitingHint] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [images, setImages] = useState<ImageRow[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<Record<number, string>>({});
+  const [maps, setMaps] = useState<MapRow[]>([]);
+  const [mapPreviews, setMapPreviews] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [generatingKey, setGeneratingKey] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [comment, setComment] = useState("");
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [geographyCoverage, setGeographyCoverage] = useState<GeographyPeriod[]>([]);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  const filteredRows = rows.filter((row) =>
+    `${row.title} ${row.passage_label} ${row.author || ""} ${row.id} ${row.esperando_voce || ""}`
+      .toLowerCase().includes(search.trim().toLowerCase()));
+  const isTestAdmin = currentUser?.email?.toLowerCase() === "lrrebello@gmail.com";
+  const canManageStudies = Boolean(currentUser?.roles?.some((role) => role === "editor_admin" || role === "superadmin"));
+  const canReviewMaps = Boolean(
+    currentUser?.roles?.some((role) => role === "reviewer" || role === "editor_admin" || role === "superadmin")
+    || (isTestAdmin && currentUser?.roles?.includes("superadmin")));
+
+  const load = useCallback(async () => {
+    setQueueLoading(true);
+    try {
+      const r = await apiFetch(`/api/v1/editorial/queue?status=${status}`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao carregar fila editorial.");
+      setRows(Array.isArray(d) ? d : []);
+    } finally {
+      setQueueLoading(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (!getAccessToken()) { window.location.replace("/login"); return; }
+    apiFetch("/api/v1/auth/me").then((r) => (r.ok ? r.json() : null)).then(setCurrentUser).catch(() => setCurrentUser(null));
+    apiFetch("/api/v1/editorial/geography/coverage").then((r) => (r.ok ? r.json() : [])).then(setGeographyCoverage).catch(() => setGeographyCoverage([]));
+    load().catch((e) => setError(e.message));
+  }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const urls: string[] = [];
+    (async () => {
+      const entries = await Promise.all(images.map(async (img) => {
+        try {
+          const response = await apiFetch(img.public_url);
+          if (!response.ok) return [img.id, ""] as const;
+          const url = URL.createObjectURL(await response.blob());
+          urls.push(url);
+          return [img.id, url] as const;
+        } catch { return [img.id, ""] as const; }
+      }));
+      if (!cancelled) setImagePreviews(Object.fromEntries(entries.filter(([, url]) => url)));
+    })();
+    return () => { cancelled = true; urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [images]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const urls: string[] = [];
+    (async () => {
+      const entries = await Promise.all(maps.filter((item) => item.storage_filename && item.public_url).map(async (item) => {
+        try {
+          const response = await apiFetch(item.public_url!);
+          if (!response.ok) return [item.id, ""] as const;
+          const url = URL.createObjectURL(await response.blob());
+          urls.push(url);
+          return [item.id, url] as const;
+        } catch { return [item.id, ""] as const; }
+      }));
+      if (!cancelled) setMapPreviews(Object.fromEntries(entries.filter(([, url]) => url)));
+    })();
+    return () => { cancelled = true; urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [maps]);
+
+  async function manageStudy(id: number, operation: "delete" | "restore" | "unpublish") {
+    const prompts = {
+      delete: "Este estudo será retirado do acervo ativo. O conteúdo, as versões e as imagens serão preservados e poderão ser restaurados. Deseja continuar?",
+      restore: "Deseja restaurar este estudo ao estado anterior à exclusão?",
+      unpublish: "Este estudo deixará de aparecer na biblioteca pública e voltará a ser um rascunho privado. Deseja continuar?",
+    };
+    if (!window.confirm(prompts[operation])) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const method = operation === "delete" ? "DELETE" : "POST";
+      const suffix = operation === "delete" ? "" : operation === "restore" ? "/restore" : "/unpublish";
+      const r = await apiFetch(`/api/v1/editorial/studies/${id}${suffix}`, { method });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Não foi possível concluir a ação.");
+      setMessage(operation === "delete"
+        ? "Estudo excluído do acervo ativo. Ele poderá ser restaurado."
+        : operation === "restore" ? "Estudo restaurado com sucesso."
+        : "Estudo despublicado e mantido como rascunho privado.");
+      if (selected?.id === id) { setSelected(null); setMaintenance(null); setWaitingHint(null); }
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao atualizar o estudo.");
+    } finally { setBusy(false); }
+  }
+
+  async function openStudy(id: number, hint?: string | null) {
+    setBusy(true); setError("");
+    if (hint !== undefined) setWaitingHint(hint);
+    try {
+      const [r, ir, mr, maintR] = await Promise.all([
+        apiFetch(`/api/v1/editorial/studies/${id}`),
+        apiFetch(`/api/v1/admin/images/studies/${id}`),
+        apiFetch(`/api/v1/admin/images/studies/${id}/maps`),
+        apiFetch(`/api/v1/editorial/studies/${id}/maintenance`).catch(() => null),
+      ]);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao abrir estudo.");
+      const imageRows: ImageRow[] = ir.ok ? await ir.json() : [];
+      const mapRows: MapRow[] = mr.ok ? await mr.json() : [];
+      setSelected(d);
+      setEditorDirty(false);
+      setImages(imageRows);
+      setMaps(mapRows);
+      setPreviewOpen(false);
+      if (maintR && maintR.ok) {
+        const maint = await maintR.json();
+        const derived = deriveMaintenance(d, imageRows, mapRows);
+        setMaintenance({
+          nucleo: maint.nucleo ?? derived.nucleo,
+          blocos: Array.isArray(maint.blocos) && maint.blocos.length ? maint.blocos : derived.blocos,
+          complementos: Array.isArray(maint.complementos) ? maint.complementos : [],
+          checklist: Array.isArray(maint.checklist) && maint.checklist.length ? maint.checklist : derived.checklist,
+          historico: Array.isArray(maint.historico) ? maint.historico : [],
+          politica: maint.politica ?? null,
+        });
+        setMaintenanceFallback(false);
+      } else {
+        // Instalação antiga sem o endpoint: deriva do detalhe, sem travar a tela.
+        setMaintenance(deriveMaintenance(d, imageRows, mapRows));
+        setMaintenanceFallback(true);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao abrir estudo.");
+    } finally { setBusy(false); }
+  }
+
+  function backToQueue() {
+    if (editorDirty && !window.confirm("Há alterações não salvas neste estudo. Voltar à fila mesmo assim?")) return;
+    setSelected(null); setMaintenance(null); setWaitingHint(null);
+    setComment(""); setError(""); setEditorDirty(false);
+    load().catch((e) => setError(e.message));
+  }
+
+  async function action(path: string, body: any, success = "Ação registrada com sucesso.") {
+    if (!selected) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const r = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Ação não concluída.");
+      setMessage(success);
+      await load();
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro.");
+    } finally { setBusy(false); }
+  }
+
+  function updateContentField(field: string, value: any) {
+    if (!selected) return;
+    setSelected({ ...selected, content: { ...selected.content, [field]: value } });
+    setEditorDirty(true);
+  }
+
+  async function savePendingEdits() {
+    if (!selected || !editorDirty) return;
+    if (selected.status === "published" || selected.status === "archived") {
+      throw new Error("Há alterações não salvas e o estudo está publicado/arquivado. Despublique antes de editar, ou descarte as alterações voltando à fila.");
+    }
+    const saved = await apiFetch("/api/v1/editorial/studies/" + selected.id + "/revision", {
+      method: "PUT",
+      body: JSON.stringify({ content: selected.content, change_summary: "Salvar edições antes da geração editorial" }),
+    });
+    const data = await saved.json();
+    if (!saved.ok) throw new Error(data.detail || "Não foi possível salvar as edições pendentes.");
+    setEditorDirty(false);
+  }
+
+  async function saveRevision() {
+    if (!selected) return;
+    setBusy(true); setError("");
+    try {
+      const r = await apiFetch(`/api/v1/editorial/studies/${selected.id}/revision`, {
+        method: "PUT",
+        body: JSON.stringify({ content: selected.content, change_summary: "Edição editorial do conteúdo" }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao salvar revisão.");
+      setMessage(`Nova versão ${d.version_number} salva como rascunho. Ela ainda precisa passar pela revisão antes de ir ao ar.`);
+      await openStudy(selected.id);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "JSON inválido.");
+    } finally { setBusy(false); }
+  }
+
+  /** Gera/regenera um bloco de texto pelo endpoint de manutenção. */
+  async function generateBlock(bloco: Bloco) {
+    if (!selected) return;
+    if (isAprovado(bloco.estado)
+      && !window.confirm(`Regenerar “${bloco.label}”? A nova versão nasce como rascunho e volta a precisar de aprovação; o que está aprovado/publicado não muda até lá.`)) return;
+    setBusy(true); setGeneratingKey(`bloco:${bloco.block}`); setError(""); setMessage("");
+    try {
+      await savePendingEdits();
+      const r = await apiFetch(`/api/v1/editorial/studies/${selected.id}/blocks/${bloco.block}/generate`, { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `Não foi possível gerar “${bloco.label}”. Nada foi alterado nas outras partes.`);
+      const parts: string[] = [];
+      parts.push(d.message || `“${bloco.label}” gerado.`);
+      if (d.version_number) parts.push(`Nova versão ${d.version_number} salva como rascunho, aguardando revisão.`);
+      if (d.published_unchanged) {
+        parts.push("Atenção: esta parte NÃO foi ao ar. O estudo publicado continua exatamente como estava; ela só aparece para o leitor depois de aprovada e republicada.");
+      }
+      setMessage(parts.join(" "));
+      await openStudy(selected.id);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Falha ao gerar “${bloco.label}”.`);
+    } finally { setBusy(false); setGeneratingKey(null); }
+  }
+
+  async function generateImage(index: number) {
+    if (!selected) return;
+    setBusy(true); setGeneratingKey(`imagem:${index}`); setError("");
+    try {
+      await savePendingEdits();
+      const r = await apiFetch(`/api/v1/admin/images/studies/${selected.id}/generate`, {
+        method: "POST", body: JSON.stringify({ scene_index: index, aspect_ratio: "16:9" }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao gerar imagem.");
+      setMessage("Imagem gerada e enviada para aprovação visual. Ela só fica pública depois de aprovada.");
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha na geração.");
+    } finally { setBusy(false); setGeneratingKey(null); }
+  }
+
+  async function runEditorialGeneration(path: string, success: string, key: string) {
+    if (!selected) return;
+    setBusy(true); setGeneratingKey(key); setError(""); setMessage("");
+    try {
+      await savePendingEdits();
+      const r = await apiFetch(path, { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha na geração editorial.");
+      const counts = d.generated_fields || {};
+      const completed = d.completed_fields || [];
+      const countSummary = completed.length
+        ? ` Campos preenchidos (${completed.length}): ${completed.join(", ")}.`
+        : Object.keys(counts).length
+          ? ` Resultado: ${counts.theological_topics || 0} temas, ${counts.historical_interpretations || 0} comentários históricos e ${counts.historical_context || 0} itens de contexto.`
+          : "";
+      setMessage(d.already_complete
+        ? `${success} Todos os campos previstos já estão preenchidos.`
+        : `${success}${countSummary} A versão ${d.version_number} foi salva como rascunho e precisará ser revisada novamente.`);
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha na geração editorial.");
+    } finally { setBusy(false); setGeneratingKey(null); }
+  }
+
+  const generateTheology = () => selected && runEditorialGeneration(
+    `/api/v1/editorial/studies/${selected.id}/theology/generate`,
+    "Área teológica gerada: temas, perspectivas, contexto e história da interpretação.", "teologia-completa");
+  const generateSummaryInfographic = () => selected && runEditorialGeneration(
+    `/api/v1/editorial/studies/${selected.id}/infographics/summary/generate`,
+    "Infográfico de visão geral gerado.", "infografico-resumo");
+  const generateIllustratedInfographic = () => selected && runEditorialGeneration(
+    `/api/v1/editorial/studies/${selected.id}/infographics/illustrated/generate`,
+    "Infográfico ilustrado para PDF gerado.", "infografico-ilustrado");
+  async function generateVisualScenes() {
+    if (!selected) return;
+    if ((selected.content?.visual_scenes || []).length
+      && !window.confirm("Atualizar as cenas pode alterar a ordem dos briefings. As imagens já geradas serão preservadas na galeria, mas podem não corresponder às novas cenas. Continuar?")) return;
+    await runEditorialGeneration(
+      `/api/v1/editorial/studies/${selected.id}/visual-scenes/generate`,
+      "Roteiro visual e textos-chave para as imagens preparados.", "cenas");
+  }
+  const completeMissingFields = () => selected && runEditorialGeneration(
+    `/api/v1/editorial/studies/${selected.id}/complete-missing`,
+    "Complementação dos campos ausentes concluída.", "completar-campos");
+
+  async function generateMap() {
+    if (!selected) return;
+    setBusy(true); setGeneratingKey("mapa"); setError(""); setMessage("");
+    try {
+      await savePendingEdits();
+      const r = await apiFetch(`/api/v1/admin/images/studies/${selected.id}/maps/generate`, {
+        method: "POST", body: JSON.stringify({ aspect_ratio: "16:9" }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao gerar mapa.");
+      setMessage("Mapa vetorial preparado e enviado para avaliação editorial independente.");
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha na geração do mapa.");
+    } finally { setBusy(false); setGeneratingKey(null); }
+  }
+
+  async function reviewMap(id: number, decision: string) {
+    if (!selected) return;
+    setBusy(true); setError("");
+    try {
+      const r = await apiFetch(`/api/v1/admin/images/maps/${id}/review?decision=${decision}`, { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao avaliar mapa.");
+      setMessage(decision === "approved"
+        ? "Mapa aprovado. Ele poderá acompanhar a publicação do estudo."
+        : "Mapa rejeitado; ele não será exibido na biblioteca.");
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao avaliar mapa.");
+    } finally { setBusy(false); }
+  }
+
+  async function reviewImage(id: number, decision: string) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const r = await apiFetch(`/api/v1/admin/images/${id}/review?decision=${decision}`, { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Falha ao avaliar imagem.");
+      setMessage(decision === "approved" ? "Imagem aprovada." : "Imagem rejeitada; ela não será exibida publicamente.");
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro.");
+    } finally { setBusy(false); }
+  }
+
+  function openPreview() {
+    const preview = document.getElementById("admin-maint-preview") as HTMLDetailsElement | null;
+    if (preview) {
+      preview.open = true;
+      setPreviewOpen(true);
+      preview.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  /* ------------------------------------------------- complementos (cartões) */
+
+  const content = selected?.content || {};
+  const scenes: any[] = content.visual_scenes || [];
+  const approvedImages = images.filter((img) => img.status === "approved").length;
+  const pendingImages = images.filter((img) => img.status === "pending").length;
+  const approvedMaps = maps.filter((m) => m.status === "approved").length;
+  const pendingMaps = maps.filter((m) => m.status === "pending").length;
+  const infographics = content.editorial_infographics || {};
+  const hasSummaryInfographic = Boolean(infographics.summary && Object.keys(infographics.summary).length);
+  const hasIllustratedInfographic = Boolean(infographics.illustrated && Object.keys(infographics.illustrated).length);
+  const parteEstadoAtual = selected?.status === "published" ? "aprovado"
+    : selected?.status === "in_review" ? "em_revisao" : "rascunho";
+
+  type ComplementCard = Complemento & { canonical: string };
+  const knownComplements: ComplementCard[] = selected ? [
+    {
+      canonical: "imagens", tipo: "imagens", label: "Imagens das cenas",
+      estado: pendingImages ? "aguardando_aprovacao" : approvedImages ? "aprovado" : images.length ? "rascunho" : "nao_gerado",
+      detalhe: images.length
+        ? `${approvedImages} aprovada(s), ${pendingImages} aguardando aprovação, ${images.length} no total. Ilustração é representação artística, não evidência histórica.`
+        : scenes.length ? `${scenes.length} cena(s) com briefing, nenhuma imagem gerada ainda.` : "Prepare as cenas para gerar as imagens.",
+    },
+    {
+      canonical: "mapa", tipo: "mapa", label: "Mapa geográfico",
+      estado: pendingMaps ? "aguardando_aprovacao" : approvedMaps ? "aprovado" : maps.length ? "rascunho" : "nao_gerado",
+      detalhe: maps.length
+        ? `${approvedMaps} aprovado(s), ${pendingMaps} aguardando avaliação. Identificações incertas e rotas esquemáticas são sinalizadas.`
+        : "Nenhum mapa gerado para esta versão.",
+    },
+    {
+      canonical: "cenas", tipo: "cenas", label: "Cenas e briefings",
+      estado: scenes.length ? parteEstadoAtual : "nao_gerado",
+      detalhe: scenes.length ? `${scenes.length} cena(s) preparada(s) com texto-chave para as imagens.` : "Roteiro visual ainda não preparado; isso não gera imagens.",
+    },
+    {
+      canonical: "infograficos", tipo: "infograficos", label: "Infográficos",
+      estado: hasSummaryInfographic || hasIllustratedInfographic ? parteEstadoAtual : "nao_gerado",
+      detalhe: `Visão geral: ${hasSummaryInfographic ? "gerado" : "não gerado"} · Prancha ilustrada (PDF): ${hasIllustratedInfographic ? "gerada" : "não gerada"}.`,
+    },
+    {
+      canonical: "linha_do_tempo", tipo: "linha_do_tempo", label: "Linha do tempo",
+      estado: (content.structure || []).length ? "pronto" : "nao_gerado",
+      detalhe: "Montada a partir do catálogo de eventos e da estrutura do estudo. Datas são aproximadas e controvérsias, preservadas.",
+    },
+    {
+      canonical: "mapa_mental", tipo: "mapa_mental", label: "Mapa mental",
+      estado: (content.structure || []).length ? "pronto" : "nao_gerado",
+      detalhe: "Derivado da estrutura e dos temas do estudo, sem geração separada.",
+    },
+  ] : [];
+
+  const complementAliases: Record<string, string> = {
+    imagem: "imagens", image: "imagens", images: "imagens",
+    mapa_geografico: "mapa", maps: "mapa", geografia: "mapa",
+    cena: "cenas", visual_scenes: "cenas", roteiro_visual: "cenas",
+    infografico: "infograficos", infographic: "infograficos", infographics: "infograficos",
+    timeline: "linha_do_tempo", cronologia: "linha_do_tempo",
+    mind_map: "mapa_mental", visualizacoes: "linha_do_tempo", visualizacao: "linha_do_tempo",
+  };
+  const complementCards: ComplementCard[] = (() => {
+    const cards = knownComplements.map((card) => ({ ...card }));
+    for (const item of maintenance?.complementos || []) {
+      const canonical = complementAliases[normalizeEstado(item.tipo)] || normalizeEstado(item.tipo);
+      const existing = cards.find((card) => card.canonical === canonical);
+      if (existing) {
+        if (item.estado) existing.estado = item.estado;
+        if (item.label) existing.label = item.label;
+        if (item.detalhe) existing.detalhe = item.detalhe;
+      } else {
+        cards.push({ ...item, canonical });
+      }
+    }
+    return cards;
+  })();
+
+  const blocos: Bloco[] = maintenance?.blocos?.length
+    ? blockDefinitions.map((def) => maintenance.blocos.find((b) => b.block === def.block)
+      || { block: def.block, label: def.label, estado: "nao_gerado", itens: 0, proveniencia: null })
+      .concat(maintenance.blocos.filter((b) => !blockDefinitions.some((def) => def.block === b.block)))
+    : [];
+  const checklist: ChecklistItem[] = maintenance?.checklist || [];
+  const checklistPendentes = checklist.filter((item) => !item.ok).length;
+
+  const studyStatus = selected?.deleted_at ? "deleted" : selected?.status || "";
+  const canSubmit = studyStatus === "draft" || studyStatus === "changes_requested";
+  const canReview = studyStatus === "in_review";
+  const canPublishDirect = isTestAdmin && canSubmit;
+  const publishBlockReason = !selected ? ""
+    : studyStatus === "published" ? "Este estudo já está publicado. Partes geradas depois da publicação só entram no ar após aprovação e republicação."
+    : studyStatus === "deleted" ? "Estudo excluído: restaure antes de publicar."
+    : studyStatus === "archived" ? "Estudo arquivado: ele não pode ser publicado neste estado."
+    : canReview ? (checklistPendentes
+      ? `Há ${checklistPendentes} item(ns) da lista ainda não atendido(s) — confira acima; o servidor pode recusar a publicação ou deixar partes fora do ar.`
+      : "")
+    : canPublishDirect ? "Publicação direta liberada só para a conta de testes; o fluxo normal exige envio para revisão e parecer aprovado."
+    : "Para publicar, envie o estudo para revisão e aguarde o parecer aprovado da versão atual.";
+  const reviewBlockReason = !selected || canReview ? ""
+    : studyStatus === "published" ? "Já publicado: o parecer desta versão já foi dado."
+    : "O parecer (aprovar, solicitar correções ou reprovar) só pode ser registrado com o estudo em revisão.";
+  const submitBlockReason = !selected || canSubmit ? ""
+    : studyStatus === "in_review" ? "Já está em revisão, aguardando parecer."
+    : studyStatus === "published" ? "Já está publicado."
+    : "Só rascunho ou estudo com correções solicitadas pode ser enviado para revisão.";
+  const saveBlockReason = !selected ? ""
+    : studyStatus === "published" || studyStatus === "archived"
+      ? "Despublique o estudo antes de editar ou salvar uma nova versão."
+      : studyStatus === "deleted" ? "Restaure o estudo antes de editar." : "";
+
+  const sceneImages = Object.fromEntries(
+    images.filter((img) => img.status === "approved" && imagePreviews[img.id])
+      .map((img) => [img.scene_index, { url: imagePreviews[img.id], title: img.title }]));
+
+  /* ------------------------------------------------------------ render */
+
+  return (
+    <main className="admin-shell">
+      <AppHeader />
+      <section className={`admin-heading ${selected ? "editorial-heading-active" : ""}`}>
+        <div className="eyebrow">PUBLICAÇÃO E CONTROLE DE QUALIDADE</div>
+        <h1>{selected ? "Manutenção do estudo" : "Central Editorial"}</h1>
+        <p>{selected
+          ? "Núcleo primeiro, depois cada parte com estado próprio: gerar, revisar e publicar sem mexer no que já está no ar."
+          : "Comece pelo que espera você. Abra um estudo para ver o núcleo, as partes e o que falta para publicar."}</p>
+      </section>
+
+      {message && <div className="admin-alert success" role="status">{message}</div>}
+      {error && <div className="admin-alert" role="alert">{error}</div>}
+
+      {!selected && (
+        <>
+          <section className="admin-panel editorial-queue">
+            <div className="admin-panel-head editorial-queue-head">
+              <div>
+                <h2>Fila de estudos</h2>
+                <p>{queueLoading ? "Carregando…" : `${filteredRows.length} de ${rows.length} estudo(s)`}</p>
+              </div>
+              <div className="editorial-queue-controls">
+                <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por passagem, título ou autor…" aria-label="Buscar estudos" />
+              </div>
+            </div>
+            <div className="admin-maint-filters" role="group" aria-label="Filtrar estudos por estado">
+              {queueFilters.map((filter) => (
+                <button key={filter.value} type="button" className="admin-maint-chip"
+                  aria-pressed={status === filter.value}
+                  onClick={() => setStatus(filter.value)}>
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+            <div className="admin-maint-queue-grid">
+              {filteredRows.map((row) => {
+                const total = row.partes_total ?? null;
+                const aprovadas = row.partes_aprovadas ?? null;
+                const percent = total && aprovadas !== null ? Math.min(100, Math.round((aprovadas / total) * 100)) : 0;
+                return (
+                  <article key={row.id}
+                    className={`admin-maint-study-card ${row.esperando_voce ? "is-waiting" : ""}`}>
+                    <div className="admin-maint-card-top">
+                      <span className="admin-maint-passage">{row.passage_label}</span>
+                      <span className={`admin-maint-badge tone-${row.deleted_at ? "bad" : row.status === "published" ? "ok" : row.status === "in_review" || row.status === "changes_requested" ? "warn" : "muted"}`}>
+                        {statusLabel[row.deleted_at ? "deleted" : row.status] || row.status}
+                      </span>
+                    </div>
+                    <h3>
+                      <button type="button" className="admin-maint-title-button"
+                        onClick={() => openStudy(row.id, row.esperando_voce || null)}>
+                        {row.title}
+                      </button>
+                    </h3>
+                    <p className="admin-maint-meta">
+                      {row.author || "Autor indisponível"} · versão {row.version_number || 1}
+                      {row.updated_at ? ` · atualizado em ${formatDateTime(row.updated_at)}` : ""}
+                    </p>
+                    {row.esperando_voce && (
+                      <p className="admin-maint-waiting">Esperando você: {row.esperando_voce}</p>
+                    )}
+                    {total !== null && total > 0 && aprovadas !== null ? (
+                      <div className="admin-maint-progress">
+                        <span className="admin-maint-progress-bar" aria-hidden="true">
+                          <i style={{ width: `${percent}%` }} />
+                        </span>
+                        <span>{aprovadas} de {total} partes aprovadas</span>
+                      </div>
+                    ) : (
+                      <p className="admin-maint-meta">Partes aprovadas: ainda sem contagem nesta instalação.</p>
+                    )}
+                    <div className="admin-maint-actions">
+                      <button type="button" className="primary-action" disabled={busy}
+                        onClick={() => openStudy(row.id, row.esperando_voce || null)}>
+                        Abrir manutenção
+                      </button>
+                      {row.deleted_at ? (
+                        canManageStudies && (
+                          <button type="button" className="secondary-action" disabled={busy}
+                            onClick={() => manageStudy(row.id, "restore")}>Restaurar</button>
+                        )
+                      ) : canManageStudies && (
+                        <>
+                          {row.status === "published" && (
+                            <button type="button" className="secondary-action" disabled={busy}
+                              onClick={() => manageStudy(row.id, "unpublish")}>Despublicar</button>
+                          )}
+                          <button type="button" className="secondary-action" disabled={busy}
+                            onClick={() => manageStudy(row.id, "delete")}>Excluir</button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            {!queueLoading && !filteredRows.length && (
+              <p className="admin-empty">
+                {rows.length
+                  ? "Nenhum estudo corresponde à busca."
+                  : status === "waiting"
+                    ? "Nada esperando você agora. Use “Todos” para ver o acervo inteiro."
+                    : "Nenhum estudo neste filtro."}
+              </p>
+            )}
+          </section>
+
+          <details className="admin-maint-details admin-maint-inventory">
+            <summary>Inventário cronológico dos mapas (controle interno do catálogo)</summary>
+            <p className="admin-maint-muted">
+              Controle interno da preparação do catálogo de geografia — não faz parte da revisão de um estudo.
+              “Parcial” não significa cobertura completa.
+            </p>
+            <div className="geography-coverage-list">
+              {geographyCoverage.map((period) => (
+                <article className="geography-coverage-item" key={period.id}>
+                  <div>
+                    <strong>{period.order}. {period.period}</strong>
+                    <small>{period.references}</small>
+                    <p>{period.note}</p>
+                  </div>
+                  <div className="geography-coverage-status">
+                    <span className={`coverage-${period.status}`}>
+                      {period.status === "partial" ? "Parcial" : period.status === "not_started" ? "Não iniciado" : "Sem localização cartográfica segura"}
+                    </span>
+                    <small>{period.mapped_places_count} localidades no catálogo</small>
+                  </div>
+                </article>
+              ))}
+              {!geographyCoverage.length && <p className="admin-empty">Inventário indisponível no momento.</p>}
+            </div>
+          </details>
+        </>
+      )}
+
+      {selected && (
+        <section className="admin-maint-detail">
+          <div className="admin-maint-detail-head">
+            <div>
+              <div className="eyebrow">{selected.passage_label}</div>
+              <h2>{selected.title}</h2>
+              <p className="admin-maint-meta">
+                <span className={`admin-maint-badge tone-${studyStatus === "published" ? "ok" : studyStatus === "deleted" ? "bad" : studyStatus === "in_review" || studyStatus === "changes_requested" ? "warn" : "muted"}`}>
+                  {statusLabel[studyStatus] || studyStatus}
+                </span>{" "}
+                {selected.author || "Autor indisponível"} · versão {selected.version_number}
+                {selected.generated_by_model ? ` · modelo ${selected.generated_by_model}` : ""}
+                {editorDirty ? " · alterações não salvas" : ""}
+              </p>
+              {waitingHint && <p className="admin-maint-waiting">Esperando você: {waitingHint}</p>}
+            </div>
+            <button type="button" className="editorial-back-button" onClick={backToQueue}>
+              ← Voltar à fila
+            </button>
+          </div>
+
+          {studyStatus === "published" && (
+            <div className="admin-maint-alert info">
+              Este estudo está no ar. Gerar ou regenerar uma parte aqui <strong>não muda o que o leitor vê</strong>:
+              a nova parte nasce como rascunho e só entra depois de aprovada e republicada.
+            </div>
+          )}
+          {maintenanceFallback && (
+            <div className="admin-maint-alert info">
+              O servidor ainda não oferece o resumo de manutenção deste estudo; os estados abaixo foram
+              derivados do conteúdo atual e podem estar menos precisos.
+            </div>
+          )}
+
+          {/* ------------------------------------------------------ núcleo */}
+          <section className="admin-maint-core" aria-label="Núcleo do estudo">
+            <div className="eyebrow">NÚCLEO — A BASE DE TODAS AS PARTES</div>
+            {maintenance?.nucleo ? (
+              <>
+                {readableValue(maintenance.nucleo.pergunta_central) && (
+                  <p className="admin-maint-question">
+                    <strong>Pergunta central:</strong> {readableValue(maintenance.nucleo.pergunta_central)}
+                  </p>
+                )}
+                {readableValue(maintenance.nucleo.tese) && (
+                  <p><strong>Tese:</strong> {readableValue(maintenance.nucleo.tese)}</p>
+                )}
+                {asArray(maintenance.nucleo.estrutura).length > 0 && (
+                  <>
+                    <h3>Estrutura</h3>
+                    <ValueList value={maintenance.nucleo.estrutura} />
+                  </>
+                )}
+                <details className="admin-maint-details">
+                  <summary>Âncoras de consistência (entidades, decisões e pontos discutidos)</summary>
+                  <h4>Entidades</h4>
+                  <ValueList value={maintenance.nucleo.entidades} />
+                  <h4>Decisões interpretativas</h4>
+                  <ValueList value={maintenance.nucleo.decisoes_interpretativas} />
+                  <h4>Pontos discutidos</h4>
+                  <ValueList value={maintenance.nucleo.pontos_discutidos} />
+                </details>
+              </>
+            ) : (
+              <p className="admin-maint-muted">
+                Núcleo ainda não registrado para este estudo. A pergunta central e a tese podem ser
+                conferidas no plano do estudo, dentro dos campos estruturados recolhidos abaixo.
+              </p>
+            )}
+          </section>
+
+          {/* ------------------------------------------- edição básica */}
+          <details className="admin-maint-details">
+            <summary>
+              Editar título, subtítulo e resumo{editorDirty ? " · alterações não salvas" : ""}
+            </summary>
+            <div className="admin-maint-form">
+              <div className="bible-field">
+                <label htmlFor="maint-title">Título</label>
+                <input id="maint-title" value={content.title || ""}
+                  onChange={(e) => updateContentField("title", e.target.value)} />
+              </div>
+              <div className="bible-field">
+                <label htmlFor="maint-subtitle">Subtítulo</label>
+                <input id="maint-subtitle" value={content.subtitle || ""}
+                  onChange={(e) => updateContentField("subtitle", e.target.value)} />
+              </div>
+              <div className="bible-field">
+                <label htmlFor="maint-summary">Resumo</label>
+                <textarea id="maint-summary" rows={5} value={content.summary || ""}
+                  onChange={(e) => updateContentField("summary", e.target.value)} />
+              </div>
+              <div className="bible-field">
+                <label htmlFor="maint-visual-purpose">Objetivo visual do estudo</label>
+                <textarea id="maint-visual-purpose" rows={2} value={content.visual_purpose || ""}
+                  onChange={(e) => updateContentField("visual_purpose", e.target.value)} />
+              </div>
+              <div className="admin-maint-actions">
+                <button type="button" className="primary-action"
+                  disabled={busy || Boolean(saveBlockReason)} onClick={saveRevision}>
+                  Salvar nova versão
+                </button>
+                {saveBlockReason && <span className="admin-maint-muted">{saveBlockReason}</span>}
+              </div>
+            </div>
+          </details>
+
+          {/* ------------------------------------------------------ blocos */}
+          <h2 className="admin-maint-section-title">Partes do texto</h2>
+          <p className="admin-maint-section-hint">
+            Cada parte é gerada sob demanda, com estado próprio. Falha numa parte não derruba o estudo,
+            e regenerar uma parte aprovada a devolve a rascunho até nova aprovação.
+          </p>
+          <div className="editorial-completion-action">
+            <div>
+              <strong>Completar campos ausentes</strong>
+              <p>Verifica o estudo inteiro e solicita à IA apenas os campos que ainda estão vazios.</p>
+            </div>
+            <button type="button" className="secondary-action" disabled={busy || studyStatus === "deleted"} onClick={completeMissingFields}>
+              {generatingKey === "completar-campos" ? "Gerando…" : "Completar campos ausentes"}
+            </button>
+          </div>
+          <div className="admin-maint-grid">
+            {blocos.map((bloco) => {
+              const def = blockDefinitions.find((d) => d.block === bloco.block);
+              const generating = generatingKey === `bloco:${bloco.block}`;
+              const prov = bloco.proveniencia;
+              return (
+                <article key={bloco.block}
+                  className={`admin-maint-card ${isDesatualizado(bloco.estado) ? "is-stale" : ""}`}>
+                  <div className="admin-maint-card-head">
+                    <h3>{bloco.label || def?.label || bloco.block}</h3>
+                    <EstadoBadge estado={generating ? "gerando" : bloco.estado} />
+                  </div>
+                  {def?.hint && <p className="admin-maint-muted">{def.hint}</p>}
+                  <p className="admin-maint-meta">
+                    {bloco.itens > 0 ? `${bloco.itens} item(ns) nesta parte` : "Nenhum item gerado ainda"}
+                  </p>
+                  {isDesatualizado(bloco.estado) && (
+                    <div className="admin-maint-alert warn">
+                      Esta parte ficou desatualizada em relação ao núcleo atual. Ela não entra numa
+                      publicação até ser regenerada e aprovada de novo.
+                    </div>
+                  )}
+                  {prov?.erro && (
+                    <div className="admin-maint-alert warn">
+                      A última geração falhou: {prov.erro} As outras partes não foram afetadas; tente de novo.
+                    </div>
+                  )}
+                  {generating && (
+                    <p className="admin-maint-generating" role="status">
+                      Gerando “{bloco.label}” com as âncoras do núcleo… pode levar alguns minutos.
+                      Não feche esta tela até terminar.
+                    </p>
+                  )}
+                  <div className="admin-maint-actions">
+                    <button type="button" className="primary-action" disabled={busy || studyStatus === "deleted"}
+                      onClick={() => generateBlock(bloco)}>
+                      {generating ? "Gerando…"
+                        : isNaoGerado(bloco.estado) || bloco.itens === 0 ? "Gerar agora"
+                        : isDesatualizado(bloco.estado) ? "Regenerar com o núcleo atual"
+                        : isAprovado(bloco.estado) ? "Regenerar (volta a rascunho)"
+                        : "Regenerar"}
+                    </button>
+                    {studyStatus === "deleted" && (
+                      <span className="admin-maint-muted">Restaure o estudo para gerar partes.</span>
+                    )}
+                  </div>
+                  {prov && (prov.modelo || prov.gerado_em || prov.duracao_s || prov.itens_removidos
+                    || prov.itens_qualificados || prov.discordancias) ? (
+                    <details className="admin-maint-details admin-maint-prov">
+                      <summary>Proveniência</summary>
+                      <dl>
+                        {prov.modelo && <><dt>Modelo</dt><dd>{prov.modelo}</dd></>}
+                        {prov.gerado_em && <><dt>Gerado em</dt><dd>{formatDateTime(prov.gerado_em)}</dd></>}
+                        {prov.duracao_s ? <><dt>Duração</dt><dd>{formatDuration(prov.duracao_s)}</dd></> : null}
+                        {prov.itens_removidos ? <><dt>Itens removidos na verificação</dt><dd>{prov.itens_removidos}</dd></> : null}
+                        {prov.itens_qualificados ? <><dt>Itens qualificados</dt><dd>{prov.itens_qualificados}</dd></> : null}
+                        {prov.discordancias ? <><dt>Discordâncias registradas</dt><dd>{prov.discordancias}</dd></> : null}
+                      </dl>
+                    </details>
+                  ) : null}
+
+                  {bloco.block === "teologia" && (
+                    <details className="admin-maint-details">
+                      <summary>Conteúdo teológico atual e geração completa</summary>
+                      <p className="admin-maint-muted">
+                        Geração independente da área teológica inteira: contextualização, temas,
+                        divergências entre tradições e comentários históricos de autores cristãos.
+                      </p>
+                      <div className="admin-maint-actions">
+                        <button type="button" className="secondary-action" disabled={busy} onClick={generateTheology}>
+                          {generatingKey === "teologia-completa" ? "Gerando…" : "Gerar / atualizar área teológica completa"}
+                        </button>
+                      </div>
+                      <div className="editorial-theology-preview">
+                        <h4>Temas teológicos</h4>
+                        {(content.theological_topics || []).map((item: any, index: number) => (
+                          <article key={index}>
+                            <strong>{item.topic}</strong>
+                            {(item.interpretations || []).map((view: any, i: number) => (
+                              <p key={i}><b>{view.position}:</b> {view.explanation}</p>
+                            ))}
+                          </article>
+                        ))}
+                        {!(content.theological_topics || []).length && (
+                          <p className="admin-empty">Ainda não há temas teológicos gerados.</p>
+                        )}
+                        <h4>História da interpretação · comentários de teólogos</h4>
+                        {(content.historical_interpretations || []).map((item: any, index: number) => (
+                          <article key={index}>
+                            <strong>{item.author} · {item.work}</strong>
+                            <p>{item.summary}</p>
+                            <p>{item.connection_to_passage}</p>
+                            <small>
+                              {item.period} · {item.tradition} · {item.locator || "Localizador a conferir"} ·{" "}
+                              {item.verification_status === "needs_verification"
+                                ? "Referência pendente de verificação" : item.verification_status}
+                            </small>
+                            {item.research_note && <p>{item.research_note}</p>}
+                          </article>
+                        ))}
+                        {!(content.historical_interpretations || []).length && (
+                          <p className="admin-empty">Ainda não há comentários de intérpretes gerados.</p>
+                        )}
+                      </div>
+                    </details>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          {/* ------------------------------------------------ complementos */}
+          <h2 className="admin-maint-section-title">Complementos</h2>
+          <p className="admin-maint-section-hint">
+            Imagens, mapa, cenas, infográficos, linha do tempo e mapa mental no mesmo padrão das partes:
+            gerar, revisar e aprovar separadamente. Só complemento aprovado acompanha a publicação.
+          </p>
+          <div className="admin-maint-grid">
+            {complementCards.map((card) => (
+              <article key={card.canonical}
+                className={`admin-maint-card ${isDesatualizado(card.estado) ? "is-stale" : ""}`}>
+                <div className="admin-maint-card-head">
+                  <h3>{card.label}</h3>
+                  <EstadoBadge estado={card.estado} />
+                </div>
+                {card.detalhe && <p className="admin-maint-muted">{card.detalhe}</p>}
+                {isDesatualizado(card.estado) && (
+                  <div className="admin-maint-alert warn">
+                    Este complemento ficou desatualizado em relação ao núcleo atual e precisa ser
+                    regenerado/reaprovado antes de acompanhar uma publicação.
+                  </div>
+                )}
+
+                {card.canonical === "imagens" && (
+                  <details className="admin-maint-details" open={pendingImages > 0}>
+                    <summary>Cenas, geração e aprovação de imagens</summary>
+                    <p className="admin-maint-muted">
+                      Cada imagem é gerada a partir do briefing da cena e enviada para aprovação.
+                      Quem gerou não aprova o próprio material.
+                    </p>
+                    {scenes.map((scene: any, index: number) => (
+                      <article className="admin-user editorial-scene-row" key={index}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <strong>{scene.title || scene.description?.slice(0, 90) || `Cena ${index + 1} — briefing incompleto`}</strong>
+                          <p><b>Referência:</b> {scene.reference || selected.passage_label}</p>
+                          {scene.description && <p>{scene.description}</p>}
+                          <details>
+                            <summary>Texto-chave para geração</summary>
+                            <p>{scene.image_brief || scene.image_prompt || "Briefing ainda não preparado. Atualize as cenas no cartão “Cenas e briefings”."}</p>
+                          </details>
+                          {(!scene.image_brief && !scene.image_prompt) && (
+                            <p className="admin-alert">
+                              Esta cena ainda não tem briefing suficiente; a geração da imagem ficará
+                              bloqueada até atualizar as cenas.
+                            </p>
+                          )}
+                        </div>
+                        <button type="button" className="secondary-action"
+                          disabled={busy || (!scene.image_brief && !scene.image_prompt && !scene.description)}
+                          onClick={() => generateImage(index)}>
+                          {generatingKey === `imagem:${index}` ? "Gerando…" : "Gerar esta imagem"}
+                        </button>
+                      </article>
+                    ))}
+                    {!scenes.length && (
+                      <p className="admin-empty">
+                        As cenas ainda não foram preparadas. Use o cartão “Cenas e briefings” para gerar
+                        os textos-chave; isso não gera imagens.
+                      </p>
+                    )}
+                    <div className="scene-gallery-grid">
+                      {images.map((img) => (
+                        <article className="scene-card" key={img.id}>
+                          {imagePreviews[img.id]
+                            ? <img src={imagePreviews[img.id]} alt={img.title} style={{ width: "100%", borderRadius: 12 }} />
+                            : <p className="admin-maint-muted">Pré-visualização indisponível.</p>}
+                          <h4>{img.title}</h4>
+                          <small>Status: {labelEstado(img.status)}</small>
+                          {img.status === "pending" && (
+                            <div className="bible-actions">
+                              <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "approved")}>Aprovar imagem</button>
+                              <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "rejected")}>Rejeitar imagem</button>
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </details>
+                )}
+
+                {card.canonical === "mapa" && (
+                  <details className="admin-maint-details" open={pendingMaps > 0}>
+                    <summary>Geração e avaliação do mapa</summary>
+                    <p className="admin-maint-muted">
+                      A IA identifica o acontecimento e organiza as referências; a aplicação monta o mapa
+                      com localidades do catálogo editorial compartilhado. Identificações incertas e rotas
+                      esquemáticas são sinalizadas, e cada mapa passa por aprovação independente.
+                    </p>
+                    <div className="admin-maint-actions">
+                      <button type="button" className="secondary-action" disabled={busy} onClick={generateMap}>
+                        {generatingKey === "mapa" ? "Gerando…" : maps.length ? "Gerar nova proposta de mapa" : "Gerar proposta de mapa"}
+                      </button>
+                    </div>
+                    {maps.length === 0 && (
+                      <p className="admin-empty">
+                        Nenhum mapa gerado para esta versão. Se o estudo não tiver um acontecimento
+                        geográfico suficientemente definido, a geração será recusada com uma explicação.
+                      </p>
+                    )}
+                    <div className="scene-gallery-grid">
+                      {maps.map((item) => (
+                        <article className="scene-card scene-map-card" key={item.id}>
+                          {item.map_plan?.verified_locations?.length
+                            ? <DynamicStudyMap title={item.title} eventDescription={item.event_description} mapPlan={item.map_plan} />
+                            : item.map_plan?.atlas_key === "abraham-journey"
+                              ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={item.map_plan} />
+                              : item.map_plan?.atlas_key
+                                ? <HistoricalAtlas atlasKey={item.map_plan.atlas_key as any} eventContext={item.map_plan} />
+                                : mapPreviews[item.id]
+                                  ? <img src={mapPreviews[item.id]} alt={item.title} style={{ width: "100%", borderRadius: 12 }} />
+                                  : <p className="notice">Mapa legado sem identificação geográfica. Gere uma nova proposta para esta versão.</p>}
+                          <div className="scene-map-meta">
+                            <small>Status: {labelEstado(item.status)} · {item.model_name}</small>
+                            {item.status === "pending" && canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin) && (
+                              <div className="bible-actions">
+                                <button type="button" disabled={busy} onClick={() => reviewMap(item.id, "approved")}>Aprovar mapa</button>
+                                <button type="button" disabled={busy} onClick={() => reviewMap(item.id, "rejected")}>Rejeitar mapa</button>
+                              </div>
+                            )}
+                            {item.status === "pending" && !(canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin)) && (
+                              <small>Aguardando avaliação de outra pessoa: quem gerou o mapa não aprova o próprio material.</small>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </details>
+                )}
+
+                {card.canonical === "cenas" && (
+                  <div className="admin-maint-actions">
+                    <button type="button" className="secondary-action" disabled={busy} onClick={generateVisualScenes}>
+                      {generatingKey === "cenas" ? "Gerando…"
+                        : scenes.length ? "Preparar / atualizar cenas e textos" : "Preparar cenas e textos para imagens"}
+                    </button>
+                  </div>
+                )}
+
+                {card.canonical === "infograficos" && (
+                  <details className="admin-maint-details">
+                    <summary>Geração e pré-visualização dos infográficos</summary>
+                    <p className="admin-maint-muted">
+                      Cada formato tem seu próprio resumo, ajustado ao espaço disponível no layout.
+                    </p>
+                    <div className="admin-maint-actions">
+                      <button type="button" className="secondary-action" disabled={busy} onClick={generateSummaryInfographic}>
+                        {generatingKey === "infografico-resumo" ? "Gerando…" : "Gerar infográfico de visão geral"}
+                      </button>
+                      <button type="button" className="secondary-action" disabled={busy} onClick={generateIllustratedInfographic}>
+                        {generatingKey === "infografico-ilustrado" ? "Gerando…" : "Gerar infográfico ilustrado (PDF)"}
+                      </button>
+                    </div>
+                    <div className="editorial-infographic-preview">
+                      <h4>Visão geral</h4>
+                      <InfographicSummary study={content} visualizations={content.visualizations || {}} sceneImages={sceneImages} />
+                    </div>
+                    <div className="editorial-infographic-preview">
+                      <h4>Prancha ilustrada · PDF</h4>
+                      <IllustratedInfographic study={content} sceneImages={sceneImages} />
+                    </div>
+                  </details>
+                )}
+
+                {(card.canonical === "linha_do_tempo" || card.canonical === "mapa_mental") && (
+                  <div className="admin-maint-actions">
+                    <button type="button" className="secondary-action" onClick={openPreview}>
+                      Ver na prévia completa
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+
+          {/* -------------------------------------------------- publicação */}
+          <h2 className="admin-maint-section-title">Publicação</h2>
+          <p className="admin-maint-section-hint">
+            O que já está pronto, o que falta e o que fica fora do ar — antes de apertar qualquer botão.
+          </p>
+          <section className="admin-maint-card admin-maint-publish">
+            {checklist.length ? (
+              <ul className="admin-maint-checklist">
+                {checklist.map((item, index) => (
+                  <li key={index} className={item.ok ? "is-ok" : "is-pending"}>
+                    <span className="admin-maint-check-mark" aria-hidden="true">{item.ok ? "✓" : "!"}</span>
+                    <span>
+                      {item.item}
+                      {item.detalhe && <small>{item.detalhe}</small>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="admin-maint-muted">Lista de verificação indisponível para este estudo.</p>
+            )}
+            {maintenance?.politica && (maintenance.politica.nivel || maintenance.politica.descricao) && (
+              <p className="admin-maint-muted">
+                <strong>Política editorial{maintenance.politica.nivel ? ` (${maintenance.politica.nivel})` : ""}:</strong>{" "}
+                {maintenance.politica.descricao}
+              </p>
+            )}
+
+            <div className="bible-field">
+              <label htmlFor="maint-comment">Observações do revisor</label>
+              <textarea id="maint-comment" rows={3} value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Registre fontes a conferir, correções ou justificativa…" />
+            </div>
+
+            <div className="admin-maint-actions">
+              <button type="button" className="secondary-action" disabled={busy || !canSubmit}
+                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/submit`, {}, "Estudo enviado para revisão. Agora ele aguarda o parecer de um revisor.")}>
+                Enviar para revisão
+              </button>
+              <button type="button" className="secondary-action" disabled={busy || !canReview}
+                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/review`,
+                  { decision: "approved", comments: comment || "Aprovado para publicação." },
+                  "Conteúdo aprovado. A publicação continua sendo um passo separado.")}>
+                Aprovar conteúdo
+              </button>
+              <button type="button" className="secondary-action" disabled={busy || !canReview}
+                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/review`,
+                  { decision: "changes_requested", comments: comment || "Correções necessárias." },
+                  "Correções solicitadas e registradas para o autor.")}>
+                Solicitar correções
+              </button>
+              <button type="button" className="secondary-action" disabled={busy || !canReview}
+                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/review`,
+                  { decision: "rejected", comments: comment || "Reprovado." },
+                  "Estudo reprovado no parecer editorial.")}>
+                Reprovar
+              </button>
+              <button type="button" className="primary-action" disabled={busy || !(canReview || canPublishDirect)}
+                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/publish`, {},
+                  "Estudo publicado. Só as partes aprovadas acompanham a publicação.")}>
+                {canPublishDirect && !canReview ? "Publicar direto (modo de testes)" : "Publicar versão aprovada"}
+              </button>
+            </div>
+            {(submitBlockReason || reviewBlockReason || publishBlockReason) && (
+              <ul className="admin-maint-block-reasons">
+                {submitBlockReason && <li><strong>Enviar para revisão:</strong> {submitBlockReason}</li>}
+                {reviewBlockReason && <li><strong>Parecer:</strong> {reviewBlockReason}</li>}
+                {publishBlockReason && <li><strong>Publicar:</strong> {publishBlockReason}</li>}
+              </ul>
+            )}
+            <p className="admin-maint-muted">
+              A aprovação do conteúdo, das imagens e dos mapas é registrada separadamente. O autor não pode
+              revisar o próprio estudo, exceto a conta de teste explicitamente autorizada.
+            </p>
+
+            <div className="admin-maint-actions admin-maint-danger-zone">
+              <button type="button" className="secondary-action" disabled={busy || Boolean(saveBlockReason)}
+                onClick={saveRevision}>
+                Salvar nova versão
+              </button>
+              {studyStatus === "deleted" ? (
+                canManageStudies && (
+                  <button type="button" className="secondary-action" disabled={busy}
+                    onClick={() => manageStudy(selected.id, "restore")}>Restaurar estudo</button>
+                )
+              ) : canManageStudies && (
+                <>
+                  {studyStatus === "published" && (
+                    <button type="button" className="secondary-action" disabled={busy}
+                      onClick={() => manageStudy(selected.id, "unpublish")}>Despublicar</button>
+                  )}
+                  <button type="button" className="secondary-action" disabled={busy}
+                    onClick={() => manageStudy(selected.id, "delete")}>Excluir estudo</button>
+                </>
+              )}
+            </div>
+          </section>
+
+          {/* --------------------------------------- edição avançada recolhida */}
+          <h2 className="admin-maint-section-title">Conteúdo completo e edição detalhada</h2>
+          <details className="admin-maint-details">
+            <summary>Campos estruturados{editorDirty ? " · alterações não salvas" : ""}</summary>
+            <EditorialStructuredFields
+              content={content}
+              onChange={(nextContent) => { setSelected({ ...selected, content: nextContent }); setEditorDirty(true); }}
+              disabled={busy}
+            />
+            <div className="admin-maint-actions">
+              <button type="button" className="primary-action" disabled={busy || Boolean(saveBlockReason)}
+                onClick={saveRevision}>
+                Salvar nova versão
+              </button>
+              {saveBlockReason && <span className="admin-maint-muted">{saveBlockReason}</span>}
+            </div>
+          </details>
+
+          <details className="admin-maint-details" id="admin-maint-preview"
+            onToggle={(e) => setPreviewOpen(e.currentTarget.open)}>
+            <summary>Prévia completa do estudo · mesma apresentação da biblioteca</summary>
+            <p className="admin-maint-muted">
+              Use as abas da prévia para percorrer mapa mental, infográficos, linha do tempo, geografia,
+              teologia e as demais seções como o leitor as vê.
+            </p>
+            {previewOpen ? (
+              <StudyView result={{
+                study_id: String(selected.id), status: selected.status, study: content,
+                visualizations: content.visualizations || {}, origin: "library", editorialPreview: true,
+              }} />
+            ) : (
+              <p className="admin-maint-muted">Abrindo a prévia…</p>
+            )}
+          </details>
+
+          <details className="admin-maint-details">
+            <summary>Modo avançado · JSON completo (uso excepcional)</summary>
+            <p className="admin-maint-muted">
+              Edite com cuidado: o JSON só é aplicado ao sair do campo e ainda precisa ser salvo como nova versão.
+            </p>
+            <textarea
+              key={`${selected.id}-${selected.revision_id}-${selected.version_number}`}
+              rows={18}
+              defaultValue={JSON.stringify(content, null, 2)}
+              onBlur={(e) => {
+                try {
+                  const parsed = JSON.parse(e.target.value);
+                  setSelected({ ...selected, content: parsed });
+                  setEditorDirty(true);
+                  setError("");
+                  setMessage("JSON aplicado à edição. Salve uma nova versão para registrar a alteração.");
+                } catch {
+                  setError("JSON inválido no modo avançado; nada foi aplicado.");
+                }
+              }}
+              className="admin-maint-json"
+            />
+          </details>
+
+          {/* ---------------------------------------------------- histórico */}
+          <details className="admin-maint-details">
+            <summary>Histórico do estudo</summary>
+            {maintenance?.historico?.length ? (
+              <ul className="admin-maint-history">
+                {maintenance.historico.map((item, index) => (
+                  <li key={index}>
+                    {item.quando && <time>{formatDateTime(item.quando)}</time>}
+                    <span>
+                      <strong>{item.acao}</strong>
+                      {item.ator ? ` · ${item.ator}` : ""}
+                      {item.detalhe && <small>{item.detalhe}</small>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="admin-maint-muted">Nenhum registro de histórico disponível para este estudo.</p>
+            )}
+          </details>
+        </section>
+      )}
+
+      <p className="admin-note">
+        Nada é editado em silêncio no que já foi publicado: gerar, regenerar e salvar criam rascunho ou nova
+        versão, e só a aprovação seguida de publicação leva a parte ao ar.
+      </p>
+    </main>
+  );
 }

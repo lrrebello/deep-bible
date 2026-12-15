@@ -2419,3 +2419,195 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
     }
     _notify(progress_callback, "concluido", "Estudo por blocos concluído")
     return study
+
+
+# ---------------------------------------------------------------------------
+# Regeneração de UM bloco (manutenção de estudos)
+# ---------------------------------------------------------------------------
+
+BLOCK_LABELS = {name: spec["label"] for name, spec in BLOCK_SPECS.items()}
+
+
+def regenerate_block(base_url, api_key, model, block_name, passage_label,
+                     version_name, passage_text, anchors,
+                     audience_age_group="adult", progress_callback=None):
+    """Gera/regenera um único bloco reutilizando o pipeline de blocos.
+
+    Mesmas garantias de ``generate_block_study`` para o bloco: prompt restrito
+    à dimensão, âncoras respeitadas (discordâncias registradas), verificação
+    adversarial contra o texto integral e validador de referências em código.
+
+    Nunca levanta por falha do bloco/verificação: devolve ``estado`` em
+    ``{"verificado", "nao_verificado", "falhou"}`` para quem chama decidir
+    (falha isolada não derruba o estudo nem apaga o conteúdo anterior).
+    Levanta ``ValueError`` apenas para bloco desconhecido ou texto vazio.
+
+    Retorno: dict com ``mapped`` (campos do estudo vindos de ``_map_blocks``
+    só com este bloco), contagens, discordâncias, limites, proveniência,
+    limitações/fontes em linguagem editorial e duração.
+    """
+    if block_name not in BLOCK_SPECS:
+        raise ValueError(
+            "Bloco desconhecido: "
+            f"{block_name!r}. Blocos válidos: {', '.join(BLOCK_ORDER)}."
+        )
+    if not _clean(passage_text):
+        raise ValueError("Texto da passagem vazio; não é possível gerar o bloco.")
+    spec = BLOCK_SPECS[block_name]
+    started = time.monotonic()
+    audience = AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])
+    system = BASE_SYSTEM + "\n\n" + audience
+    header = f"Passagem: {passage_label}"
+    if _clean(version_name):
+        header += f" (versão {version_name})"
+    passage_block = f"{header}.\n\nTexto integral da passagem:\n{passage_text}"
+    anchors = anchors if isinstance(anchors, dict) else {}
+    anchors_json = json.dumps(anchors, ensure_ascii=False)
+    stages_log, provenance, limitations, sources = [], [], [], []
+    format_adjustments = []
+    validator_state = {}
+    result = {
+        "block": block_name,
+        "label": spec["label"],
+        "estado": "falhou",
+        "model": model,
+        "itens_gerados": 0,
+        "itens_mantidos": 0,
+        "itens_removidos": 0,
+        "itens_qualificados": 0,
+        "itens_removidos_validador": 0,
+        "discordancias": [],
+        "limites": [],
+        "erro": None,
+        "mapped": {},
+        "limitations": limitations,
+        "sources_to_verify": sources,
+        "provenance": provenance,
+        "stages": stages_log,
+        "format_adjustments": format_adjustments,
+        "validator_available": _validator_available(),
+        "duration_s": 0.0,
+    }
+
+    _notify(progress_callback, f"bloco:{block_name}",
+            f"Gerando bloco de {spec['label']}")
+    user = (
+        f"ETAPA: bloco:{block_name}\n\n{passage_block}\n\n"
+        f"Âncoras do estudo (respeite-as):\n{anchors_json}\n\n"
+        f"{spec['instruction']}{_BLOCK_COMMON}"
+    )
+    try:
+        block = _call_stage(
+            base_url, api_key, model, f"bloco:{block_name}",
+            f"bloco {spec['label']}", system, user,
+            BLOCK_SCHEMAS[block_name], spec["max_tokens"], stages_log,
+            format_adjustments,
+        )
+    except Exception as exc:
+        result["erro"] = _scrub(exc, api_key)
+        result["duration_s"] = round(time.monotonic() - started, 3)
+        return result
+
+    items = [
+        item for item in block.get(spec["items_key"]) or []
+        if isinstance(item, dict) and _item_text(block_name, item)
+    ]
+    discordancias = _clean_list(block.get("discordancia_das_ancoras"))
+    limites = _clean_list(block.get("limites"))
+    result.update({
+        "itens_gerados": len(items),
+        "discordancias": discordancias,
+        "limites": limites,
+    })
+    for discordancia in discordancias:
+        limitations.append(
+            f"Ponto de leitura em aberto ({spec['label']}): "
+            + re.sub(r"\bâncoras\b", "leitura inicial", discordancia,
+                     flags=re.IGNORECASE)
+        )
+    limitations.extend(f"Limite de {spec['label']}: {limite}" for limite in limites)
+
+    if not items:
+        result["erro"] = (
+            f"O bloco de {spec['label']} voltou sem itens aproveitáveis; "
+            "o conteúdo anterior foi preservado."
+        )
+        result["duration_s"] = round(time.monotonic() - started, 3)
+        return result
+
+    _notify(progress_callback, f"verificacao:{block_name}",
+            f"Verificando afirmações do bloco de {spec['label']}")
+    indexed = [
+        {"indice": index, **{k: v for k, v in item.items() if not k.startswith("_")}}
+        for index, item in enumerate(items)
+    ]
+    verification_user = (
+        f"ETAPA: verificacao:{block_name}\n\n{passage_block}\n\n"
+        f"Âncoras do estudo:\n{anchors_json}\n\n"
+        f"Bloco {block_name} ({spec['label']}), afirmações numeradas:\n"
+        + json.dumps(indexed, ensure_ascii=False)
+        + '\n\nJSON: {"vereditos": [{"indice": int, '
+          '"veredito": "mantem|qualifica|remove", "motivo": str, '
+          '"texto_qualificado": str, "nova_confianca": str}]}'
+    )
+    try:
+        verification = _call_verification_with_retry(
+            base_url, api_key, model, f"verificacao:{block_name}",
+            f"verificação do bloco {spec['label']}",
+            VERIFICATION_SYSTEM + "\n\n" + audience, verification_user,
+            3600, stages_log, format_adjustments,
+        )
+    except Exception as exc:
+        # Falha da verificação nunca descarta o bloco: itens seguem marcados
+        # como não verificados (ainda passam pelo validador de referências).
+        result["estado"] = "nao_verificado"
+        result["erro"] = f"verificação falhou: {_scrub(exc, api_key)}"
+        provenance.append({
+            "bloco": block_name, "evento": "verificacao_falhou_itens_mantidos",
+            "motivo": _scrub(exc, api_key), "itens_mantidos": len(items),
+        })
+        limitations.append(
+            f"As afirmações de {spec['label']} merecem conferência "
+            "cuidadosa no texto; trate-as com cautela e revise antes "
+            "de publicar."
+        )
+        sources.append(
+            f"Conferir no texto as afirmações de {spec['label']} "
+            "antes de publicar."
+        )
+        kept, removed_by_validator = _apply_reference_validator(
+            block_name, list(items), provenance, limitations, validator_state,
+        )
+        result["itens_removidos_validador"] = removed_by_validator
+    else:
+        kept, stats = _apply_verification(
+            block_name, items, verification.get("vereditos"),
+            provenance, sources, limitations,
+        )
+        kept, removed_by_validator = _apply_reference_validator(
+            block_name, kept, provenance, limitations, validator_state,
+        )
+        result["estado"] = "verificado"
+        result["itens_removidos"] = stats["removidos"]
+        result["itens_qualificados"] = stats["qualificados"]
+        result["itens_removidos_validador"] = removed_by_validator
+
+    result["itens_mantidos"] = len(kept)
+    if not kept:
+        # Tudo removido na verificação/validador: não apaga o conteúdo
+        # anterior do estudo; quem chama registra a falha isolada.
+        result["estado"] = "falhou"
+        result["erro"] = (
+            f"Nenhuma afirmação do bloco de {spec['label']} sobreviveu à "
+            "verificação; o conteúdo anterior foi preservado."
+        )
+        result["duration_s"] = round(time.monotonic() - started, 3)
+        return result
+
+    result["mapped"] = _map_blocks({block_name: kept}, limitations, sources)
+    result["limitations"] = _reader_clean(limitations)
+    result["sources_to_verify"] = _reader_clean(sources)
+    result["duration_s"] = round(time.monotonic() - started, 3)
+    _notify(progress_callback, f"bloco:{block_name}:concluido",
+            f"Bloco de {spec['label']} concluído")
+    return result

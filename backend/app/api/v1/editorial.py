@@ -21,6 +21,14 @@ from app.services.geography.atlas import select_historical_atlas
 from app.services.studies.visualizations import build_visualizations
 from app.services.geography.geocoder import geocode_modern_equivalent
 from app.services.geography.coverage import get_geography_coverage
+from app.services.ai.block_pipeline import BLOCK_LABELS, BLOCK_ORDER, regenerate_block
+from app.services.studies.maintenance import (
+    apply_block_to_content,
+    build_maintenance_summary,
+    extract_generation_metadata,
+    merge_block_metadata,
+    queue_parts,
+)
 from app.api.v1.bible import bible_chapter
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
@@ -123,21 +131,66 @@ def _can_manage_editorial(user):
 def editorial_queue(status: str = "in_review", user=Depends(get_current_user), db: Session=Depends(get_db)):
     if not _can_manage_editorial(user):
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
-    allowed={"draft","in_review","changes_requested","published","archived","deleted","all"}
+    # "waiting" = Esperando você: em revisão, correções solicitadas, revisão
+    # nova de estudo publicado aguardando republicação ou bloco
+    # desatualizado/falho/não verificado detectável nos metadados.
+    allowed={"draft","in_review","changes_requested","published","archived","deleted","all","waiting"}
     if status not in allowed:
         raise HTTPException(422,"Filtro de status inválido.")
     rows=db.execute(text("""
       SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_at,s.updated_at,s.deleted_at,
-             u.display_name AS author, r.version_number, r.generated_by_model
+             s.published_revision_id,
+             u.display_name AS author, r.id AS revision_id, r.version_number, r.generated_by_model,
+             (r.content - 'generation_metadata' - 'visualizations') AS content,
+             jsonb_build_object(
+               'maintenance', r.generation_metadata->'maintenance',
+               'generation', jsonb_build_object(
+                 'blocks', r.generation_metadata->'generation'->'blocks',
+                 'anchors', r.generation_metadata->'generation'->'anchors',
+                 'model', r.generation_metadata->'generation'->'model'),
+               'model', r.generation_metadata->'model') AS generation_metadata,
+             COALESCE(img.counts,'{}'::jsonb) AS image_counts,
+             COALESCE(mp.counts,'{}'::jsonb) AS map_counts
       FROM shared_studies s
       LEFT JOIN app_users u ON u.id=s.created_by
-      LEFT JOIN LATERAL (SELECT version_number,generated_by_model FROM study_revisions
+      LEFT JOIN LATERAL (SELECT id,version_number,generated_by_model,content,generation_metadata
+                         FROM study_revisions
                          WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
-      WHERE ((:status='deleted' AND s.deleted_at IS NOT NULL) OR (:status<>'deleted' AND s.deleted_at IS NULL AND (:status='all' OR s.status=:status)))
+      LEFT JOIN LATERAL (SELECT jsonb_object_agg(status,cnt) AS counts FROM
+                         (SELECT status,COUNT(*) AS cnt FROM study_images
+                          WHERE study_id=s.id GROUP BY status) grouped) img ON TRUE
+      LEFT JOIN LATERAL (SELECT jsonb_object_agg(status,cnt) AS counts FROM
+                         (SELECT status,COUNT(*) AS cnt FROM study_maps
+                          WHERE study_id=s.id AND revision_id=r.id GROUP BY status) grouped) mp ON TRUE
+      WHERE ((:status='deleted' AND s.deleted_at IS NOT NULL)
+             OR (:status='waiting' AND s.deleted_at IS NULL AND (
+                   s.status IN ('in_review','changes_requested')
+                   OR (s.status='published' AND s.published_revision_id IS NOT NULL
+                       AND r.id IS NOT NULL AND r.id<>s.published_revision_id)
+                   OR r.generation_metadata @? '$.maintenance.blocks.*.estado ? (@ == "falhou" || @ == "desatualizado" || @ == "nao_verificado")'
+                   OR r.generation_metadata @? '$.generation.blocks.*.estado ? (@ == "falhou" || @ == "desatualizado" || @ == "nao_verificado")'))
+             OR (:status NOT IN ('deleted','waiting') AND s.deleted_at IS NULL AND (:status='all' OR s.status=:status)))
       ORDER BY CASE s.status WHEN 'in_review' THEN 0 WHEN 'changes_requested' THEN 1 ELSE 2 END,
                s.updated_at DESC LIMIT 200
     """),{"status":status}).mappings().all()
-    return [dict(x) for x in rows]
+    result=[]
+    for row in rows:
+        item=dict(row)
+        content=item.pop("content") or {}
+        metadata=item.pop("generation_metadata") or {}
+        # jsonb_build_object com chaves nulas: normaliza para o extrator.
+        metadata={key:value for key,value in metadata.items() if value is not None}
+        if isinstance(metadata.get("generation"),dict):
+            metadata["generation"]={key:value for key,value in metadata["generation"].items() if value is not None}
+        image_counts=item.pop("image_counts") or {}
+        map_counts=item.pop("map_counts") or {}
+        aprovadas,total,esperando=queue_parts(item,content,metadata,
+                                              images=image_counts,maps=map_counts)
+        item["partes_aprovadas"]=aprovadas
+        item["partes_total"]=total
+        item["esperando_voce"]=esperando
+        result.append(item)
+    return result
 
 @router.get("/studies/{study_id}")
 def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
@@ -145,6 +198,7 @@ def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depen
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
     row=db.execute(text("""
       SELECT s.id,s.title,s.passage_label,s.status,s.visibility,s.created_by,s.deleted_at,
+             s.published_revision_id,
              u.display_name AS author,r.id AS revision_id,r.version_number,r.content,
              r.generated_by_model,r.generation_metadata,r.change_summary,r.created_at AS revision_created_at
       FROM shared_studies s LEFT JOIN app_users u ON u.id=s.created_by
@@ -234,12 +288,34 @@ def save_revision(study_id:int,payload:RevisionPayload,user=Depends(require_perm
     db.commit()
     return {"revision_id":revision_id,"version_number":version,"status":"draft"}
 
+def _latest_revision_id(db, study_id):
+    return db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
+
+
+def _has_pending_published_revision(db, study_id, status, published_revision_id):
+    """Estudo publicado com revisão mais nova fora do ar (aguardando revisão/republicação)."""
+    if status!="published" or published_revision_id is None:
+        return False
+    latest=_latest_revision_id(db,study_id)
+    return latest is not None and int(latest)!=int(published_revision_id)
+
+
 @router.post("/studies/{study_id}/submit")
 def submit(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
-    row=db.execute(text("SELECT id,created_by,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
+    row=db.execute(text("SELECT id,created_by,status,published_revision_id FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     if row["created_by"] != user["id"] and not _can_manage_editorial(user):
         raise HTTPException(403,"Somente o autor ou a equipe editorial pode enviar o estudo.")
+    if row["status"]=="published":
+        # Revisão nova fora do ar: enviar para revisão NÃO despublica o estudo;
+        # o que está no ar continua sendo published_revision_id.
+        if not _has_pending_published_revision(db,study_id,row["status"],row["published_revision_id"]):
+            raise HTTPException(409,"Este estudo já está publicado e não há revisão nova aguardando revisão.")
+        _audit(db,user["id"],"study.submitted_for_review","shared_study",study_id,
+               {"pending_revision_id":_latest_revision_id(db,study_id),"published_unchanged":True})
+        db.commit()
+        return {"study_id":study_id,"status":"published","pending_revision":True,
+                "message":"Revisão nova enviada para revisão; o estudo publicado continua no ar sem alterações."}
     if row["status"] not in ("draft","changes_requested"):
         raise HTTPException(409,"Este estudo não pode ser enviado para revisão neste estado.")
     db.execute(text("UPDATE shared_studies SET status='in_review',updated_at=NOW() WHERE id=:id"),{"id":study_id})
@@ -249,9 +325,11 @@ def submit(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db
 
 @router.post("/studies/{study_id}/review")
 def review(study_id:int,payload:ReviewPayload,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):
-    study=db.execute(text("SELECT id,status,created_by FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
+    study=db.execute(text("SELECT id,status,created_by,published_revision_id FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
     if not study: raise HTTPException(404,"Estudo não encontrado.")
-    if study["status"]!="in_review": raise HTTPException(409,"Somente estudos em revisão podem receber parecer.")
+    pending_published=_has_pending_published_revision(db,study_id,study["status"],study["published_revision_id"])
+    if study["status"]!="in_review" and not pending_published:
+        raise HTTPException(409,"Somente estudos em revisão podem receber parecer.")
     test_admin = user["email"].strip().lower() == "lrrebello@gmail.com" and "superadmin" in user["roles"]
     if study["created_by"]==user["id"] and not test_admin: raise HTTPException(403,"O autor não pode revisar o próprio estudo.")
     specialty_id=None
@@ -267,9 +345,11 @@ def review(study_id:int,payload:ReviewPayload,user=Depends(require_permission("s
       INSERT INTO study_reviews(study_id,revision_id,reviewer_id,specialty_id,decision,comments)
       VALUES(:study,:revision,:reviewer,:specialty,:decision,:comments)
     """),{"study":study_id,"revision":revision,"reviewer":user["id"],"specialty":specialty_id,"decision":payload.decision,"comments":payload.comments})
-    if payload.decision=="changes_requested":
+    # Parecer sobre revisão nova de estudo publicado nunca despublica nem
+    # arquiva o que está no ar; só a republicação troca a revisão publicada.
+    if payload.decision=="changes_requested" and not pending_published:
         db.execute(text("UPDATE shared_studies SET status='changes_requested',updated_at=NOW() WHERE id=:id"),{"id":study_id})
-    elif payload.decision=="rejected":
+    elif payload.decision=="rejected" and not pending_published:
         db.execute(text("UPDATE shared_studies SET status='archived',updated_at=NOW() WHERE id=:id"),{"id":study_id})
     _audit(db,user["id"],f"study.review_{payload.decision}","shared_study",study_id,{"specialty":payload.specialty_slug})
     db.commit()
@@ -277,11 +357,15 @@ def review(study_id:int,payload:ReviewPayload,user=Depends(require_permission("s
 
 @router.post("/studies/{study_id}/publish")
 def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:Session=Depends(get_db)):
-    row=db.execute(text("SELECT id,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
+    row=db.execute(text("SELECT id,status,published_revision_id FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     test_admin = user["email"].strip().lower() == "lrrebello@gmail.com" and "superadmin" in user["roles"]
     allowed_statuses = ("in_review", "draft", "changes_requested") if test_admin else ("in_review",)
-    if row["status"] not in allowed_statuses: raise HTTPException(409,"O estudo precisa estar em revisão para ser publicado.")
+    # Republicação: estudo publicado com revisão nova fora do ar pode ser
+    # republicado (fixa a revisão mais recente como publicada).
+    pending_published=_has_pending_published_revision(db,study_id,row["status"],row["published_revision_id"])
+    if row["status"] not in allowed_statuses and not pending_published:
+        raise HTTPException(409,"O estudo precisa estar em revisão para ser publicado.")
     revision=db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
     approved=db.execute(text("SELECT EXISTS(SELECT 1 FROM study_reviews WHERE study_id=:s AND revision_id=:r AND decision='approved')"),{"s":study_id,"r":revision}).scalar_one()
     if not approved and test_admin:
@@ -292,10 +376,10 @@ def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:
         approved=True
         _audit(db,user["id"],"study.test_admin_review_bypass","shared_study",study_id,{"revision_id":revision})
     if not approved: raise HTTPException(409,"É necessário um parecer de aprovação para a versão atual.")
-    db.execute(text("UPDATE shared_studies SET status='published',visibility='shared',published_by=:u,published_at=NOW(),updated_at=NOW() WHERE id=:id"),{"u":user["id"],"id":study_id})
-    _audit(db,user["id"],"study.published","shared_study",study_id,{"revision_id":revision})
+    db.execute(text("UPDATE shared_studies SET status='published',visibility='shared',published_by=:u,published_at=NOW(),published_revision_id=:revision,updated_at=NOW() WHERE id=:id"),{"u":user["id"],"id":study_id,"revision":revision})
+    _audit(db,user["id"],"study.published","shared_study",study_id,{"revision_id":revision,"republished":pending_published})
     db.commit()
-    return {"study_id":study_id,"status":"published","visibility":"shared"}
+    return {"study_id":study_id,"status":"published","visibility":"shared","published_revision_id":revision}
 
 def _pack_credentials(provider: str, api_key: str, account_id: str | None) -> str:
     """Cloudflare precisa de Account ID + token; ambos ficam juntos no mesmo campo criptografado."""
@@ -387,9 +471,11 @@ def test_image_provider(user=Depends(require_permission("ai.manage")),db:Session
 
 def _get_editorial_study(study_id: int, user, db: Session):
     row=db.execute(text("""
-      SELECT s.id,s.created_by,s.passage_label,s.status,s.title,
+      SELECT s.id,s.created_by,s.passage_label,s.status,s.title,s.visibility,
+             s.published_revision_id,v.name AS version_name,
              r.id AS revision_id,r.version_number,r.content,r.generation_metadata
       FROM shared_studies s
+      LEFT JOIN bible_versions v ON v.id=s.version_id
       JOIN LATERAL(SELECT id,version_number,content,generation_metadata FROM study_revisions
                   WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
       WHERE s.id=:id AND s.deleted_at IS NULL
@@ -568,7 +654,9 @@ def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_token
 
 def _save_editorial_generation(study, content: dict, user, db: Session, provider, stage: str, changed_fields: list[str]):
     metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
-    working_revision=study["status"]=="draft" and metadata.get("editorial_working_revision") is True
+    # Nunca editar no lugar a revisão que está no ar.
+    working_revision=(study["status"]=="draft" and metadata.get("editorial_working_revision") is True
+                      and study.get("published_revision_id")!=study["revision_id"])
     content_meta=dict(content.get("generation_metadata") or {}) if isinstance(content.get("generation_metadata"),dict) else {}
     content_meta[stage]={"generated":True,"provider":provider["provider_slug"],"model":provider["model_name"]}
     content["generation_metadata"]=content_meta
@@ -593,13 +681,190 @@ def _save_editorial_generation(study, content: dict, user, db: Session, provider
         """),{"study":study["id"],"version":version,"content":json.dumps(content,ensure_ascii=False),
               "model":model_label,"metadata":json.dumps(metadata,ensure_ascii=False),"user":user["id"],
               "summary":f"Complemento editorial: {stage}"}).scalar_one()
-    db.execute(text("UPDATE shared_studies SET status='draft',title=:title,updated_at=NOW() WHERE id=:id"),
-               {"title":str(content.get("title") or study["passage_label"])[:250],"id":study["id"]})
+    if study["status"]=="published":
+        # Complemento gerado depois da publicação nasce fora do ar: status e
+        # revisão publicada não mudam (legado sem published_revision_id fixa
+        # a revisão anterior como a que está no ar).
+        db.execute(text("""
+          UPDATE shared_studies
+          SET published_revision_id=COALESCE(published_revision_id,:previous_revision),
+              updated_at=NOW()
+          WHERE id=:id
+        """),{"previous_revision":study["revision_id"],"id":study["id"]})
+        new_status="published"
+    else:
+        db.execute(text("UPDATE shared_studies SET status='draft',title=:title,updated_at=NOW() WHERE id=:id"),
+                   {"title":str(content.get("title") or study["passage_label"])[:250],"id":study["id"]})
+        new_status="draft"
     _audit(db,user["id"],f"study.editorial_{stage}","shared_study",study["id"],
-           {"revision_id":revision_id,"version":version,"fields":changed_fields})
+           {"revision_id":revision_id,"version":version,"fields":changed_fields,
+            "published_unchanged":study["status"]=="published"})
     db.commit()
-    return revision_id,version
+    return revision_id,version,new_status
 
+
+
+@router.get("/studies/{study_id}/maintenance")
+def study_maintenance(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    """Resumo da tela de manutenção: núcleo, blocos, complementos, checklist,
+    histórico e política editorial. Mesmo acesso das gerações editoriais
+    (autor ou equipe editorial)."""
+    study,content=_get_editorial_study(study_id,user,db)
+    image_counts={row["status"]:row["cnt"] for row in db.execute(text(
+        "SELECT status,COUNT(*) AS cnt FROM study_images WHERE study_id=:id GROUP BY status"
+    ),{"id":study_id}).mappings().all()}
+    map_counts={row["status"]:row["cnt"] for row in db.execute(text(
+        "SELECT status,COUNT(*) AS cnt FROM study_maps WHERE study_id=:id AND revision_id=:revision GROUP BY status"
+    ),{"id":study_id,"revision":study["revision_id"]}).mappings().all()}
+    approved_current=bool(db.execute(text(
+        "SELECT EXISTS(SELECT 1 FROM study_reviews WHERE study_id=:s AND revision_id=:r AND decision='approved')"
+    ),{"s":study_id,"r":study["revision_id"]}).scalar_one())
+    historico_rows=db.execute(text("""
+      SELECT a.action,a.details,a.created_at,u.display_name AS actor
+      FROM audit_logs a LEFT JOIN app_users u ON u.id=a.actor_user_id
+      WHERE (a.entity_type='shared_study' AND a.entity_id=:id)
+         OR a.details->>'study_id'=:id
+      ORDER BY a.created_at DESC,a.id DESC LIMIT 50
+    """),{"id":str(study_id)}).mappings().all()
+    return build_maintenance_summary(
+        dict(study),content,study["generation_metadata"],
+        images=image_counts,maps=map_counts,
+        historico_rows=[dict(row) for row in historico_rows],
+        approved_current=approved_current,
+    )
+
+
+@router.post("/studies/{study_id}/blocks/{block}/generate")
+def generate_study_block(study_id:int,block:str,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    """Gera/regenera UM bloco do estudo reusando o pipeline de blocos.
+
+    Permissão igual à das gerações editoriais (autor ou equipe editorial).
+    Sempre cria revisão nova com somente os campos do bloco atualizados.
+    Estudo publicado: a revisão nova nasce fora do ar (rascunho aguardando
+    revisão/republicação) e o que está publicado não muda.
+    """
+    if block not in BLOCK_ORDER:
+        raise HTTPException(422,"Seção inválida. Seções disponíveis: "
+                            + ", ".join(BLOCK_LABELS[name] for name in BLOCK_ORDER) + ".")
+    study,content=_get_editorial_study(study_id,user,db)
+    if study["status"]=="archived":
+        raise HTTPException(409,"Este estudo está arquivado; restaure-o antes de gerar seções.")
+    label=BLOCK_LABELS[block]
+    extracted=extract_generation_metadata(study["generation_metadata"],content)
+    anchors=extracted["anchors"] or {}
+    anchors_source=extracted["anchors_source"] or "derivadas_do_conteudo"
+    passage_text=_load_editorial_bible_text(db,study_id)
+    if not passage_text:
+        passage_text=str(content.get("biblical_text") or content.get("passage_text")
+                         or content.get("full_text") or "").strip()
+    if not passage_text:
+        raise HTTPException(422,"Não foi possível recuperar o texto bíblico desta passagem para gerar a seção. Confira a passagem e a tradução do estudo.")
+    providers=db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC,updated_at DESC")).mappings().all()
+    providers=[provider for provider in providers if provider["encrypted_api_key"]]
+    if not providers:
+        raise HTTPException(503,"Nenhum provedor de IA ativo está configurado. Peça ao administrador para configurar um provedor antes de gerar seções.")
+    audience=str(content.get("audience_age_group") or "adult")
+    version_name=study.get("version_name") or content.get("translation") or ""
+    block_result=None
+    provider=None
+    for candidate in providers:
+        try:
+            result=regenerate_block(
+                candidate["base_url"],decrypt_secret(candidate["encrypted_api_key"]),
+                candidate["model_name"],block,study["passage_label"],version_name,
+                passage_text,anchors,audience_age_group=audience,
+            )
+        except Exception as exc:
+            result={"block":block,"estado":"falhou","erro":str(exc)[:700],
+                    "itens_gerados":0,"itens_mantidos":0,"itens_removidos":0,
+                    "itens_qualificados":0,"itens_removidos_validador":0,
+                    "discordancias":[],"duration_s":None,"model":candidate["model_name"]}
+        block_result,provider=result,candidate
+        if result.get("estado")!="falhou":
+            break
+    model_label=f"{provider['display_name']} / {provider['model_name']}"
+    published=study["status"]=="published"
+
+    if block_result.get("estado")=="falhou":
+        # Falha isolada: conteúdo anterior preservado, erro registrado nos
+        # metadados da revisão atual para o cartão mostrar e permitir tentar
+        # de novo. Nenhuma revisão nova é criada.
+        metadata,_=merge_block_metadata(
+            study["generation_metadata"],content,block,block_result,
+            anchors,anchors_source,model_label,study["version_number"],
+        )
+        db.execute(text("UPDATE study_revisions SET generation_metadata=CAST(:metadata AS jsonb) WHERE id=:revision"),
+                   {"metadata":json.dumps(metadata,ensure_ascii=False),"revision":study["revision_id"]})
+        _audit(db,user["id"],"study.block_generation_failed","shared_study",study_id,
+               {"block":block,"revision_id":study["revision_id"],
+                "version":study["version_number"],"erro":str(block_result.get("erro") or "")[:500],
+                "published_unchanged":published})
+        db.commit()
+        return {"study_id":study_id,"block":block,"estado":"falhou",
+                "version_number":study["version_number"],"revision_id":study["revision_id"],
+                "status":study["status"],"published_unchanged":published,
+                "message":(f"Não foi possível gerar a seção de {label} agora. "
+                           "O conteúdo anterior foi preservado"
+                           + (" e o estudo publicado continua no ar sem alterações." if published else ".")
+                           + " Tente novamente em alguns minutos.")}
+
+    new_content=apply_block_to_content(
+        content,block,block_result.get("mapped") or {},
+        block_result.get("limitations") or [],
+        block_result.get("sources_to_verify") or [],
+    )
+    new_content["visualizations"]=build_visualizations(new_content)
+    version=int(db.execute(text("SELECT COALESCE(MAX(version_number),0)+1 FROM study_revisions WHERE study_id=:id"),
+                           {"id":study_id}).scalar_one())
+    metadata,new_content=merge_block_metadata(
+        study["generation_metadata"],new_content,block,block_result,
+        anchors,anchors_source,model_label,version,
+    )
+    metadata["editorial_working_revision"]=True
+    revision_id=db.execute(text("""
+      INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,generation_metadata,created_by,change_summary)
+      VALUES(:study,:version,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),:user,:summary)
+      RETURNING id
+    """),{"study":study_id,"version":version,
+          "content":json.dumps(new_content,ensure_ascii=False),
+          "model":model_label,"metadata":json.dumps(metadata,ensure_ascii=False),
+          "user":user["id"],"summary":f"Seção regenerada: {label}"}).scalar_one()
+    if published:
+        # A revisão nova fica fora do ar; status e revisão publicada intactos
+        # (legado sem published_revision_id fixa a revisão anterior no ar).
+        db.execute(text("""
+          UPDATE shared_studies
+          SET published_revision_id=COALESCE(published_revision_id,:previous_revision),
+              updated_at=NOW()
+          WHERE id=:id
+        """),{"previous_revision":study["revision_id"],"id":study_id})
+        new_status="published"
+    else:
+        db.execute(text("UPDATE shared_studies SET status='draft',updated_at=NOW() WHERE id=:id"),
+                   {"id":study_id})
+        new_status="draft"
+    estado="nao_verificado" if block_result.get("estado")=="nao_verificado" else "rascunho"
+    _audit(db,user["id"],"study.block_regenerated","shared_study",study_id,
+           {"block":block,"revision_id":revision_id,"version":version,
+            "estado":block_result.get("estado"),"modelo":model_label,
+            "anchors_source":anchors_source,"published_unchanged":published,
+            "itens_mantidos":block_result.get("itens_mantidos"),
+            "itens_removidos":int(block_result.get("itens_removidos") or 0)+int(block_result.get("itens_removidos_validador") or 0),
+            "itens_qualificados":block_result.get("itens_qualificados")})
+    db.commit()
+    if published:
+        message=(f"Seção de {label} regenerada como rascunho fora do ar. "
+                 "O estudo publicado continua no ar sem alterações; a seção nova "
+                 "só aparece após revisão e republicação.")
+    elif estado=="nao_verificado":
+        message=(f"Seção de {label} gerada, mas a verificação contra o texto não "
+                 "concluiu; confira as afirmações com cautela antes de publicar.")
+    else:
+        message=f"Seção de {label} gerada e verificada; ela está como rascunho aguardando revisão."
+    return {"study_id":study_id,"block":block,"estado":estado,
+            "version_number":version,"revision_id":revision_id,
+            "status":new_status,"published_unchanged":published,
+            "message":message}
 
 
 def _editorial_field_missing(value):
@@ -763,9 +1028,9 @@ def complete_missing_study_fields(study_id:int,user=Depends(get_current_user),db
         raise HTTPException(502,"A IA não conseguiu preencher os campos ausentes. O conteúdo existente foi preservado; tente novamente ou gere a área correspondente separadamente.")
     if "geography" in completed or "interpretive_context" in completed:
         content["visualizations"]=build_visualizations(content)
-    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"complete_missing",completed)
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"complete_missing",completed)
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
-            "completed_fields":completed,"requested_fields":[key for key,_ in missing],"status":"draft"}
+            "completed_fields":completed,"requested_fields":[key for key,_ in missing],"status":new_status}
 
 
 @router.post("/studies/{study_id}/theology/generate")
@@ -834,11 +1099,11 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
                 merged_context[key]=str(value).strip()
         content["interpretive_context"]=merged_context
     content["visualizations"]=build_visualizations(content)
-    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
             "generated_fields":{key:len(content.get(key,[])) if isinstance(content.get(key),list) else sum(bool(str(v).strip()) for v in (content.get(key) or {}).values()) for key in THEOLOGY_KEYS},
             "warnings":["A IA não apresentou tradições históricas com evidências suficientes; essa seção foi mantida sem novos itens."] if traditions_warning else [],
-            "status":"draft"}
+            "status":new_status}
 
 
 @router.post("/studies/{study_id}/infographics/summary/generate")
@@ -852,8 +1117,8 @@ def generate_summary_infographic(study_id: int, user=Depends(get_current_user), 
     infographics=dict(content.get("editorial_infographics") or {})
     infographics["summary"]={key:parsed.get(key) for key in ("summary","key_ideas","structure","visual_purpose")}
     content["editorial_infographics"]=infographics
-    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"infographic_summary",["editorial_infographics.summary"])
-    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":"draft"}
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"infographic_summary",["editorial_infographics.summary"])
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":new_status}
 
 
 @router.post("/studies/{study_id}/infographics/illustrated/generate")
@@ -867,8 +1132,8 @@ def generate_illustrated_infographic(study_id: int, user=Depends(get_current_use
     infographics=dict(content.get("editorial_infographics") or {})
     infographics["illustrated"]=parsed
     content["editorial_infographics"]=infographics
-    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"infographic_illustrated",["editorial_infographics.illustrated"])
-    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":"draft"}
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"infographic_illustrated",["editorial_infographics.illustrated"])
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":new_status}
 
 
 @router.post("/studies/{study_id}/visual-scenes/generate")
@@ -908,8 +1173,8 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
         raise HTTPException(502,"A IA não conseguiu preparar briefings visuais completos. Nenhuma cena foi salva. Tente novamente depois de conferir se o texto bíblico da passagem está disponível.")
     content["visual_scenes"]=scenes
     content["visualizations"]=build_visualizations(content)
-    revision_id,version=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"])
-    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes[:5]),"status":"draft"}
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"])
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes[:5]),"status":new_status}
 
 
 @image_router.post("/studies/{study_id}/generate")
@@ -1038,7 +1303,7 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
 def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(get_current_user), db: Session=Depends(get_db)):
     """Gera uma proposta de mapa histórico; ela começa pendente e nunca é publicada automaticamente."""
     study=db.execute(text("""
-      SELECT s.id,s.created_by,s.status,s.passage_label,r.id AS revision_id,r.version_number,
+      SELECT s.id,s.created_by,s.status,s.passage_label,s.published_revision_id,r.id AS revision_id,r.version_number,
              r.content,r.generation_metadata,r.generated_by_model
       FROM shared_studies s
       JOIN LATERAL(SELECT id,version_number,content,generation_metadata,generated_by_model FROM study_revisions
@@ -1050,7 +1315,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     if study["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Você não pode gerar mapas para este estudo.")
     current_revision_metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
-    current_working_revision=study["status"]=="draft" and current_revision_metadata.get("editorial_working_revision") is True
+    current_working_revision=(study["status"]=="draft" and current_revision_metadata.get("editorial_working_revision") is True
+                              and study["published_revision_id"]!=study["revision_id"])
     pending=db.execute(text("SELECT id,title,model_name FROM study_maps WHERE revision_id=:revision AND status='pending' ORDER BY created_at DESC,id DESC LIMIT 1"),
                        {"revision":study["revision_id"]}).mappings().first()
     if pending and not payload.force and (current_working_revision or study["status"]=="published"):
@@ -1236,7 +1502,8 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     model_name="Atlas vetorial editorial"
     map_revision_id=study["revision_id"]
     revision_metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
-    working_revision=study["status"]=="draft" and revision_metadata.get("editorial_working_revision") is True
+    working_revision=(study["status"]=="draft" and revision_metadata.get("editorial_working_revision") is True
+                          and study["published_revision_id"]!=study["revision_id"])
     if study["status"]!="published":
         content["geography_map"]=plan
         content["visualizations"]=build_visualizations(content)

@@ -283,9 +283,19 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": cache_key})
     existing = db.execute(text("""
         SELECT s.id,s.title,s.passage_label,s.status,s.created_by,sr.content,sr.version_number
-        FROM shared_studies s LEFT JOIN LATERAL (SELECT content,version_number FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) sr ON TRUE
+        FROM shared_studies s LEFT JOIN LATERAL (
+            SELECT content,version_number FROM study_revisions
+            WHERE study_id=s.id AND id=CASE
+              WHEN s.status='published' AND s.created_by<>:user
+              THEN COALESCE(s.published_revision_id,
+                            (SELECT id FROM study_revisions WHERE study_id=s.id
+                             ORDER BY version_number DESC LIMIT 1))
+              ELSE (SELECT id FROM study_revisions WHERE study_id=s.id
+                    ORDER BY version_number DESC LIMIT 1)
+            END
+        ) sr ON TRUE
         WHERE s.cache_key=:key
-    """), {"key": cache_key}).mappings().first()
+    """), {"key": cache_key, "user": user["id"]}).mappings().first()
     if existing:
         if existing["status"] == "published" or existing["created_by"] == user["id"]:
             content = existing["content"] or {}

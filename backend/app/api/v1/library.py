@@ -59,7 +59,10 @@ def list_published_studies(
         LEFT JOIN bible_versions v ON v.id=s.version_id
         LEFT JOIN LATERAL (
             SELECT version_number, content FROM study_revisions
-            WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
+            WHERE study_id=s.id
+              AND id=COALESCE(s.published_revision_id,
+                              (SELECT id FROM study_revisions WHERE study_id=s.id
+                               ORDER BY version_number DESC LIMIT 1))
         ) sr ON TRUE
         WHERE s.status='published' AND s.visibility='shared'
           AND (CAST(:q AS text) IS NULL OR s.title ILIKE '%' || CAST(:q AS text) || '%' OR s.passage_label ILIKE '%' || CAST(:q AS text) || '%')
@@ -160,7 +163,10 @@ def get_published_study(study_id: int, db: Session = Depends(get_db)):
         FROM shared_studies s
         JOIN LATERAL (
             SELECT version_number, content, generated_by_model, generation_metadata
-            FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1
+            FROM study_revisions WHERE study_id=s.id
+              AND id=COALESCE(s.published_revision_id,
+                              (SELECT id FROM study_revisions WHERE study_id=s.id
+                               ORDER BY version_number DESC LIMIT 1))
         ) sr ON TRUE
         WHERE s.id=:id AND s.status='published' AND s.visibility='shared'
     """), {"id": study_id}).mappings().first()
@@ -208,7 +214,9 @@ def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
         SELECT m.id,m.title,m.event_description,m.map_type,m.map_plan,m.model_name,m.storage_filename,m.reviewed_at
         FROM study_maps m
         WHERE m.study_id=:id AND m.status='approved'
-          AND m.revision_id=(SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1)
+          AND m.revision_id=COALESCE(
+                (SELECT published_revision_id FROM shared_studies WHERE id=:id),
+                (SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1))
         ORDER BY m.reviewed_at DESC NULLS LAST,m.id DESC LIMIT 1
     """),{"id":study_id}).mappings().all()
     return [{**dict(row),"public_url":(f"/api/v1/library/maps/{row['storage_filename']}" if row["storage_filename"] else None)} for row in rows]
@@ -378,7 +386,7 @@ def publish_study(study_id: int, user=Depends(require_permission("studies.publis
     approved = db.execute(text("SELECT EXISTS(SELECT 1 FROM study_reviews WHERE study_id=:study AND revision_id=:revision AND decision='approved')"), {"study": study_id, "revision": latest_revision}).scalar_one()
     if not approved:
         raise HTTPException(status_code=409, detail="É necessário ao menos um parecer de aprovação para esta versão antes da publicação.")
-    db.execute(text("UPDATE shared_studies SET status='published', visibility='shared', published_by=:user, published_at=NOW(), updated_at=NOW() WHERE id=:id"), {"user": user["id"], "id": study_id})
+    db.execute(text("UPDATE shared_studies SET status='published', visibility='shared', published_by=:user, published_at=NOW(), published_revision_id=:revision, updated_at=NOW() WHERE id=:id"), {"user": user["id"], "id": study_id, "revision": latest_revision})
     _audit(db, user["id"], "study.published", "shared_study", study_id, {"revision_id": latest_revision})
     db.commit()
     return {"study_id": study_id, "status": "published", "visibility": "shared"}

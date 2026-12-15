@@ -121,6 +121,17 @@ Na raiz do repositório:
 
 O atualizador exige uma árvore Git sem alterações locais, usa somente atualização fast-forward, preserva imagens locais, atualiza dependências quando encontra os ambientes instalados e aplica as migrações. Não sobrescreve arquivos `.env` nem apaga imagens geradas.
 
+## Manutenção de estudos (Central Editorial)
+
+A tela `/admin/editorial` abre na fila **"Esperando você"** (estudos em revisão, com correções ou partes desatualizadas/falhas), com busca, filtros e a barra de partes aprovadas de cada estudo. Ao abrir um estudo: o núcleo (pergunta central, tese e estrutura) fica no topo; os seis blocos do estudo e os complementos (imagens, mapa, cenas, infográficos, linha do tempo e mapa mental) aparecem como cartões com estado próprio, ação contextual e proveniência recolhida; a publicação é uma lista de verificação em linguagem humana, com o motivo de cada bloqueio visível; o histórico fica recolhido no fim. Edição de campos, prévia completa e JSON avançado continuam disponíveis recolhidos.
+
+Regras principais:
+
+- Cada bloco pode ser gerado/regenerado individualmente (`POST /api/v1/editorial/studies/{id}/blocks/{block}/generate`), com verificação e validadores, sem refazer o estudo inteiro. Falha de um bloco não derruba os demais.
+- Bloco regenerado em estudo publicado **não vai ao ar sozinho**: nasce como revisão nova fora do ar, aguardando revisão e republicação. A revisão publicada fica fixada (`shared_studies.published_revision_id`, migração `009`) e é ela que a biblioteca serve.
+- A política editorial é de rigor proporcional ao alcance (pessoal / biblioteca compartilhada / público), registrada por estudo e informativa: não trava o fluxo de quem trabalha sozinho.
+- A migração `009_revisao_publicada.sql` deve ser aplicada junto com o backend novo (o atualizador já aplica as migrações).
+
 ## Testes
 
 Os testes do backend ficam em `backend/tests`. Com o ambiente virtual e banco de testes configurados:
