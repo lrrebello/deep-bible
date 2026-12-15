@@ -110,8 +110,10 @@ def start_job(token: str, fn) -> dict:
         except Exception as exc:  # erro humano já vem no detail quando houver
             detail = getattr(exc, "detail", None) or str(exc)
             with _PROGRESS_LOCK:
-                _JOBS[token].update(status="error", error=str(detail)[:700])
-            record_progress(token, "erro", str(detail)[:300])
+                # Limite folgado: motivo por provedor + próxima ação não
+                # podem ser cortados no meio da frase.
+                _JOBS[token].update(status="error", error=str(detail)[:2000])
+            record_progress(token, "erro", str(detail)[:1000])
 
     threading.Thread(target=_run, daemon=True, name=f"generation-job-{token[:12]}").start()
     return {"job_token": token, "status": "running"}
