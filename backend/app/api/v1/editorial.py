@@ -124,6 +124,26 @@ IMAGE_ART_DIRECTION_EN = (
   "3D, CGI, photography, modern objects, fantasy armor, invented symbols. "
   "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks in the image."
 )
+# Direção de arte infantil MODERNA (só estudo para crianças): ilustração
+# contemporânea de livro infantil de qualidade atual, nada de desenho antigo.
+IMAGE_ART_DIRECTION_CHILD_PT = (
+  "Ilustração infantil contemporânea de livro infantil de qualidade atual: aquarela moderna ou "
+  "flat illustration refinada, formas limpas e arredondadas, cores vivas e harmoniosas, luz suave "
+  "e acolhedora, personagens expressivos e fofos com proporções estilizadas atuais, sem caricatura "
+  "datada, cenário bíblico reverente com roupas e arquitetura coerentes com o antigo Oriente Próximo, "
+  "sem violência gráfica. PROIBIDO: estilo retrô anos 70/80, desenho animado antigo, traço datado, "
+  "cores lavadas de TV antiga, estética de desenho de televisão antiga, 3D, CGI, fotografia, objetos "
+  "modernos. PROIBIDO qualquer texto, letra, número, legenda, placa escrita, moldura ou marca d'água."
+)
+IMAGE_ART_DIRECTION_CHILD_EN = (
+  "Contemporary children's-book illustration of current high quality: modern watercolor or refined "
+  "flat illustration, clean rounded shapes, vivid harmonious colors, soft welcoming light, expressive "
+  "cute characters with current stylized proportions, no dated caricature, reverent biblical setting "
+  "with clothing and architecture coherent with the ancient Near East, no graphic violence. "
+  "FORBIDDEN: 1970s/1980s retro style, old cartoon look, dated linework, washed-out old-TV colors, "
+  "vintage television animation aesthetic, 3D, CGI, photography, modern objects. "
+  "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks."
+)
 # Composição da cena central do infográfico: pensada para a prancha, com o
 # título enorme sobreposto na parte superior pelo sistema.
 INFOGRAPHIC_SCENE_COMPOSITION_PT = (
@@ -1263,14 +1283,10 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
         raise HTTPException(422,"Esta cena não possui descrição visual suficiente. Revise o estudo antes de gerar a imagem.")
     audience_age_group=str(content.get("audience_age_group") or "adult")
     # A direção de arte adulta é o padrão; estudo infantil é a única exceção consciente.
-    art_pt = IMAGE_ART_DIRECTION_PT if audience_age_group != "child" else (
-        "Aquarela rica e detalhada, acolhedora, sem violência gráfica. "
-        "PROIBIDO qualquer texto, letra, número, legenda, placa escrita, moldura ou marca d'água na imagem.")
-    art_en = IMAGE_ART_DIRECTION_EN if audience_age_group != "child" else (
-        "Rich, detailed, welcoming watercolor, no graphic violence. "
-        "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks in the image.")
+    art_pt = IMAGE_ART_DIRECTION_CHILD_PT if audience_age_group == "child" else IMAGE_ART_DIRECTION_PT
+    art_en = IMAGE_ART_DIRECTION_CHILD_EN if audience_age_group == "child" else IMAGE_ART_DIRECTION_EN
     audience_art_guidance = {
-        "child": "Ilustração infantil acolhedora, formas simples e cores alegres; sem violência gráfica.",
+        "child": "Ilustração infantil contemporânea de livro infantil atual, formas limpas, cores vivas, luz suave; nunca desenho antigo anos 70/80; sem violência gráfica.",
         "youth": "Ilustração editorial contemporânea para adolescentes, expressiva e não infantilizada; sem violência gráfica.",
         "adult": "Ilustração editorial histórica para adultos, madura e detalhada, proporções humanas naturais, expressões realistas e composição sóbria; não infantil, sem aparência de livro para crianças."
     }.get(audience_age_group, "Ilustração editorial histórica madura para adultos, com proporções naturais e composição sóbria.")
