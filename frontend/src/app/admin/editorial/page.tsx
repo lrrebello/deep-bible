@@ -1251,7 +1251,7 @@ export default function EditorialPage() {
           <div className="admin-maint-grid">
             {complementCards.map((card) => (
               <article key={card.canonical}
-                className={`admin-maint-card ${isDesatualizado(card.estado) ? "is-stale" : ""}`}>
+                className={`admin-maint-card ${["mapa", "infograficos", "imagens"].includes(card.canonical) ? "is-wide" : ""} ${isDesatualizado(card.estado) ? "is-stale" : ""}`}>
                 <div className="admin-maint-card-head">
                   <h3>{card.label}</h3>
                   <EstadoBadge estado={card.estado} />
