@@ -17,12 +17,17 @@ os.environ.setdefault("SECRET_KEY", "chave-de-teste-chave-de-teste-chave-de-test
 pytestmark = pytest.mark.skipif(not TEST_URL, reason="Defina TEST_DATABASE_URL para rodar os testes de integração.")
 
 
+# Testes unitários puros (sem banco) rodam mesmo sem TEST_DATABASE_URL.
+PURE_UNIT_TEST_FILES = {"test_validators.py", "test_block_pipeline.py", "test_ai_provider_defaults.py", "test_study_pipeline.py", "test_ai_client_retry.py"}
+
+
 def pytest_collection_modifyitems(config, items):
     if TEST_URL:
         return
     skip = pytest.mark.skip(reason="Defina TEST_DATABASE_URL para rodar os testes de integração.")
     for item in items:
-        item.add_marker(skip)
+        if item.path.name not in PURE_UNIT_TEST_FILES:
+            item.add_marker(skip)
 
 
 @pytest.fixture(scope="session")
