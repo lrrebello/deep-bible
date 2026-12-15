@@ -116,10 +116,12 @@ Os arquivos ficam localmente em `backend/storage/study-images/`, pasta ignorada 
 Na raiz do repositório:
 
 ```bash
-./atualizar.sh
+bash atualizar.sh
 ```
 
-O atualizador exige uma árvore Git sem alterações locais, usa somente atualização fast-forward, preserva imagens locais, atualiza dependências quando encontra os ambientes instalados e aplica as migrações. Não sobrescreve arquivos `.env` nem apaga imagens geradas.
+Esse é o caminho garantido: funciona mesmo se o arquivo tiver perdido a permissão de execução ("Permissão negada" ao rodar `./atualizar.sh`), e o próprio script devolve o `+x` a si mesmo, então da próxima vez `./atualizar.sh` também funciona. Mudança só de permissão do atualizador não bloqueia a atualização.
+
+O atualizador exige uma árvore Git sem alterações locais de conteúdo, usa somente atualização fast-forward, preserva imagens locais, atualiza dependências quando encontra os ambientes instalados e aplica as migrações. Não sobrescreve arquivos `.env` nem apaga imagens geradas.
 
 ## Manutenção de estudos (Central Editorial)
 
