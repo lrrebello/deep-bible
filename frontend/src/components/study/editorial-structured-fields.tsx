@@ -3,10 +3,29 @@
 type AnyRecord = Record<string, any>;
 type Field = { key: string; label: string; rows?: number; list?: boolean };
 
+// Estudos antigos/novos podem trazer campo de lista como objeto único, string
+// ou null. Normaliza para array sem perder o dado: ao editar, grava de volta
+// como array (formato esperado pelo backend).
+function asList(value: any): any[] {
+  if (Array.isArray(value)) return value;
+  if (value === null || value === undefined || value === "") return [];
+  return [value];
+}
+function asRecord(value: any): AnyRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+function asText(value: any): string {
+  if (Array.isArray(value)) return value.map(asText).filter(Boolean).join(", ");
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return String(value.reflection || value.text || value.content || value.description || value.title || value.name || "");
+  return String(value);
+}
+
 function ObjectList({ title, items, fields, onChange, disabled }: {
   title: string; items: AnyRecord[]; fields: Field[];
   onChange: (next: AnyRecord[]) => void; disabled?: boolean;
 }) {
+  items = asList(items).map(asRecord);
   const update = (index:number,key:string,value:any) => {
     const next=[...items]; next[index]={...(next[index]||{}),[key]:value}; onChange(next);
   };
@@ -18,8 +37,8 @@ function ObjectList({ title, items, fields, onChange, disabled }: {
         {fields.map(field=><div className="bible-field" key={field.key}>
           <label>{field.label}</label>
           {(field.rows||0)>1
-            ? <textarea rows={field.rows} value={Array.isArray(item?.[field.key])?item[field.key].join(", "):item?.[field.key]||""} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>
-            : <input value={Array.isArray(item?.[field.key])?item[field.key].join(", "):item?.[field.key]||""} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>}
+            ? <textarea rows={field.rows} value={asText(item?.[field.key])} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>
+            : <input value={asText(item?.[field.key])} onChange={e=>update(index,field.key,field.list?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value)}/>}
         </div>)}
       </article>)}
       <button type="button" disabled={disabled} onClick={()=>{const blank:AnyRecord={};fields.forEach(field=>{blank[field.key]=field.list?[]:"";});onChange([...items,blank]);}}>Adicionar item</button>
@@ -28,8 +47,9 @@ function ObjectList({ title, items, fields, onChange, disabled }: {
   </details>;
 }
 
-function StringList({title,items,onChange,disabled}:{title:string;items:any[];onChange:(next:any[])=>void;disabled?:boolean}) {
- const textOf=(item:any)=>typeof item==="string"?item:item&&typeof item==="object"?(item.reflection||item.text||item.content||item.description||""):"";
+function StringList({title,items:rawItems,onChange,disabled}:{title:string;items:any;onChange:(next:any[])=>void;disabled?:boolean}) {
+ const items=asList(rawItems);
+ const textOf=(item:any)=>asText(item);
  const update=(index:number,value:string)=>{const next=[...items];const current=next[index];if(current&&typeof current==="object"&&!Array.isArray(current)){const key=["reflection","text","content","description"].find(k=>typeof current[k]==="string")||"reflection";next[index]={...current,[key]:value};}else{next[index]=value;}onChange(next);};
  return <details className="editorial-section-editor"><summary>{title} · {items.length}</summary><div className="editorial-form-list">
   {items.map((item,index)=><div className="bible-field" key={index}><label>{title} {index+1}</label><div className="editorial-inline-edit"><textarea rows={2} value={textOf(item)} onChange={e=>update(index,e.target.value)}/><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div></div>)}
@@ -37,44 +57,47 @@ function StringList({title,items,onChange,disabled}:{title:string;items:any[];on
  </div></details>;
 }
 
-function TheologicalTopicsEditor({items,onChange,disabled}:{items:AnyRecord[];onChange:(next:AnyRecord[])=>void;disabled?:boolean}) {
+function TheologicalTopicsEditor({items:rawItems,onChange,disabled}:{items:any;onChange:(next:AnyRecord[])=>void;disabled?:boolean}) {
+ const items:AnyRecord[]=asList(rawItems).map((item:any)=>{const record=asRecord(item);return {...record,interpretations:asList(record.interpretations).map(asRecord)};});
  const updateTopic=(index:number,key:string,value:any)=>{const next=[...items];next[index]={...next[index],[key]:value};onChange(next);};
  const updateInterpretation=(topicIndex:number,index:number,key:string,value:string)=>{const next=[...items];const interpretations=[...(next[topicIndex].interpretations||[])];interpretations[index]={...(interpretations[index]||{}),[key]:value};next[topicIndex]={...next[topicIndex],interpretations};onChange(next);};
  return <details className="editorial-section-editor"><summary>Temas teológicos · {items.length}</summary><div className="editorial-form-list">
   {items.map((item,index)=><article className="editorial-form-card" key={index}><div className="admin-panel-head"><strong>Tema {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover tema</button></div>
-   <div className="bible-field"><label>Tema</label><input value={item.topic||""} onChange={e=>updateTopic(index,"topic",e.target.value)}/></div>
-   {(item.interpretations||[]).map((view:any,i:number)=><div className="editorial-form-card" key={i}><div className="bible-field"><label>Perspectiva / posição</label><input value={view.position||""} onChange={e=>updateInterpretation(index,i,"position",e.target.value)}/></div><div className="bible-field"><label>Explicação</label><textarea rows={3} value={view.explanation||""} onChange={e=>updateInterpretation(index,i,"explanation",e.target.value)}/></div><button type="button" disabled={disabled} onClick={()=>updateTopic(index,"interpretations",(item.interpretations||[]).filter((_:any,n:number)=>n!==i))}>Remover perspectiva</button></div>)}
+   <div className="bible-field"><label>Tema</label><input value={asText(item.topic)} onChange={e=>updateTopic(index,"topic",e.target.value)}/></div>
+   {(item.interpretations||[]).map((view:any,i:number)=><div className="editorial-form-card" key={i}><div className="bible-field"><label>Perspectiva / posição</label><input value={asText(view.position)} onChange={e=>updateInterpretation(index,i,"position",e.target.value)}/></div><div className="bible-field"><label>Explicação</label><textarea rows={3} value={asText(view.explanation)} onChange={e=>updateInterpretation(index,i,"explanation",e.target.value)}/></div><button type="button" disabled={disabled} onClick={()=>updateTopic(index,"interpretations",(item.interpretations||[]).filter((_:any,n:number)=>n!==i))}>Remover perspectiva</button></div>)}
    <button type="button" disabled={disabled} onClick={()=>updateTopic(index,"interpretations",[...(item.interpretations||[]),{position:"",explanation:""}])}>Adicionar perspectiva</button>
   </article>)}
   <button type="button" disabled={disabled} onClick={()=>onChange([...items,{topic:"",interpretations:[]}])}>Adicionar tema teológico</button>
  </div></details>;
 }
 
-function TraditionsEditor({items,onChange,disabled}:{items:AnyRecord[];onChange:(next:AnyRecord[])=>void;disabled?:boolean}) {
+function TraditionsEditor({items:rawItems,onChange,disabled}:{items:any;onChange:(next:AnyRecord[])=>void;disabled?:boolean}) {
+ const items:AnyRecord[]=asList(rawItems).map((item:any)=>{const record=asRecord(item);return {...record,references:asList(record.references).map(asRecord)};});
  const update=(index:number,key:string,value:any)=>{const next=[...items];next[index]={...next[index],[key]:value};onChange(next);};
  const updateRef=(index:number,refIndex:number,key:string,value:string)=>{const next=[...items];const refs=[...(next[index].references||[])];refs[refIndex]={...(refs[refIndex]||{}),[key]:value};next[index]={...next[index],references:refs};onChange(next);};
  const fields=[["tradition_or_claim","Tradição ou afirmação"],["description","Descrição"],["earliest_attestation","Atestação mais antiga"],["source_type","Tipo de fonte"],["evidence","Evidências"],["assessment","Avaliação"],["confidence","Grau de confiança"]];
  return <details className="editorial-section-editor"><summary>Tradições e evidências · {items.length}</summary><div className="editorial-form-list">
   {items.map((item,index)=><article className="editorial-form-card" key={index}><div className="admin-panel-head"><strong>Registro {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div>
-   {fields.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="description"||key==="evidence"||key==="assessment"?3:1} value={item[key]||""} onChange={e=>update(index,key,e.target.value)}/></div>)}
-   <h4>Referências</h4>{(item.references||[]).map((ref:any,refIndex:number)=><div className="editorial-form-card" key={refIndex}>{[["source","Fonte"],["locator","Localizador"],["url","URL"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><input value={ref[key]||""} onChange={e=>updateRef(index,refIndex,key,e.target.value)}/></div>)}<button type="button" disabled={disabled} onClick={()=>update(index,"references",(item.references||[]).filter((_:any,n:number)=>n!==refIndex))}>Remover referência</button></div>)}
+   {fields.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="description"||key==="evidence"||key==="assessment"?3:1} value={asText(item[key])} onChange={e=>update(index,key,e.target.value)}/></div>)}
+   <h4>Referências</h4>{(item.references||[]).map((ref:any,refIndex:number)=><div className="editorial-form-card" key={refIndex}>{[["source","Fonte"],["locator","Localizador"],["url","URL"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><input value={asText(ref[key])} onChange={e=>updateRef(index,refIndex,key,e.target.value)}/></div>)}<button type="button" disabled={disabled} onClick={()=>update(index,"references",(item.references||[]).filter((_:any,n:number)=>n!==refIndex))}>Remover referência</button></div>)}
    <button type="button" disabled={disabled} onClick={()=>update(index,"references",[...(item.references||[]),{source:"",locator:"",url:""}])}>Adicionar referência</button>
   </article>)}
   <button type="button" disabled={disabled} onClick={()=>onChange([...items,{tradition_or_claim:"",description:"",earliest_attestation:"",source_type:"modern_scholarship",evidence:"",assessment:"",confidence:"unverified",references:[]}])}>Adicionar tradição ou evidência</button>
  </div></details>;
 }
 
-export function EditorialStructuredFields({content,onChange,disabled=false}:{content:AnyRecord;onChange:(next:AnyRecord)=>void;disabled?:boolean}) {
+export function EditorialStructuredFields({content:rawContent,onChange,disabled=false}:{content:any;onChange:(next:AnyRecord)=>void;disabled?:boolean}) {
+ const content=asRecord(rawContent);
  const set=(key:string,value:any)=>onChange({...content,[key]:value});
- const setNested=(root:string,key:string,value:any)=>set(root,{...(content[root]||{}),[key]:value});
+ const setNested=(root:string,key:string,value:any)=>set(root,{...asRecord(content[root]),[key]:value});
  const contexts=[
   ["literary_context","Contexto literário"],["book_context","Contexto do livro"],["speaker_and_audience","Autor, interlocutores e público original"],
   ["historical_cultural_context","Contexto histórico e cultural"],["geographical_context","Contexto geográfico"],["biblical_canonical_context","Contexto bíblico e canônico"],
   ["theological_context","Contexto teológico"],["original_meaning","Sentido original"],["interpretive_limits","Limites da interpretação"]
  ];
- const exe=content.exegetical_analysis||{};
- const near=content.near_context||{};
- const plan=content.study_plan||{};
+ const exe=asRecord(content.exegetical_analysis);
+ const near=asRecord(content.near_context);
+ const plan=asRecord(content.study_plan);
  const nearGroups=[
   ["preceding_events","Acontecimentos anteriores",[["reference","Referência"],["event","Acontecimento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
   ["later_developments","Desdobramentos posteriores",[["reference","Referência"],["development","Desdobramento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
@@ -84,11 +107,11 @@ export function EditorialStructuredFields({content,onChange,disabled=false}:{con
  return <section className="editorial-production-section editorial-structured-editor">
   <div className="admin-panel-head"><div><h3>Edição estruturada do conteúdo</h3><p>Edite os campos diretamente. As alterações ficam no rascunho até salvar a versão.</p></div></div>
   <details className="editorial-section-editor" open><summary>Contextualização interpretativa</summary><div className="editorial-form-list">
-   {contexts.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={3} value={content.interpretive_context?.[key]||""} onChange={e=>setNested("interpretive_context",key,e.target.value)}/></div>)}
+   {contexts.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={3} value={asText(asRecord(content.interpretive_context)[key])} onChange={e=>setNested("interpretive_context",key,e.target.value)}/></div>)}
   </div></details>
   <details className="editorial-section-editor" open><summary>Análise exegética</summary>
-   <div className="bible-field"><label>Pergunta exegética central</label><textarea rows={2} value={exe.central_question||""} onChange={e=>set("exegetical_analysis",{...exe,central_question:e.target.value})}/></div>
-   <div className="bible-field"><label>Tese principal do estudo</label><textarea rows={3} value={exe.main_thesis||""} onChange={e=>set("exegetical_analysis",{...exe,main_thesis:e.target.value})}/></div>
+   <div className="bible-field"><label>Pergunta exegética central</label><textarea rows={2} value={asText(exe.central_question)} onChange={e=>set("exegetical_analysis",{...exe,central_question:e.target.value})}/></div>
+   <div className="bible-field"><label>Tese principal do estudo</label><textarea rows={3} value={asText(exe.main_thesis)} onChange={e=>set("exegetical_analysis",{...exe,main_thesis:e.target.value})}/></div>
    <ObjectList title="Desenvolvimento exegético" items={exe.development||[]} fields={[{key:"reference",label:"Referência"},{key:"observation",label:"Observação textual",rows:3},{key:"reasoning",label:"Raciocínio",rows:3},{key:"interpretation",label:"Interpretação",rows:3},{key:"limits",label:"Limites",rows:2}]} disabled={disabled} onChange={items=>set("exegetical_analysis",{...exe,development:items})}/>
    <ObjectList title="Leituras alternativas" items={exe.alternative_readings||[]} fields={[{key:"reading",label:"Leitura"},{key:"arguments",label:"Argumentos",rows:3},{key:"assessment",label:"Avaliação",rows:3}]} disabled={disabled} onChange={items=>set("exegetical_analysis",{...exe,alternative_readings:items})}/>
   </details>
@@ -116,7 +139,7 @@ export function EditorialStructuredFields({content,onChange,disabled=false}:{con
   ]} onChange={items=>set("visual_scenes",items)}/>
   <ObjectList title="Estrutura do texto" items={content.structure||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"reference",label:"Referência"},{key:"explanation",label:"Explicação",rows:3}]} onChange={items=>set("structure",items)}/>
   <details className="editorial-section-editor"><summary>Plano global do estudo</summary>
-   {[["selection_scope","Escopo da seleção"],["title","Título planejado"],["subtitle","Subtítulo planejado"],["summary","Resumo global"],["main_thesis","Tese global"],["primary_focus","Foco principal"],["central_question","Pergunta central"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="summary"||key==="main_thesis"?3:1} value={plan[key]||""} onChange={e=>set("study_plan",{...plan,[key]:e.target.value})}/></div>)}
+   {[["selection_scope","Escopo da seleção"],["title","Título planejado"],["subtitle","Subtítulo planejado"],["summary","Resumo global"],["main_thesis","Tese global"],["primary_focus","Foco principal"],["central_question","Pergunta central"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="summary"||key==="main_thesis"?3:1} value={asText(plan[key])} onChange={e=>set("study_plan",{...plan,[key]:e.target.value})}/></div>)}
    <StringList title="Gêneros dominantes" items={plan.dominant_genres||[]} disabled={disabled} onChange={items=>set("study_plan",{...plan,dominant_genres:items})}/>
    <StringList title="Foco metodológico" items={plan.method_focus||[]} disabled={disabled} onChange={items=>set("study_plan",{...plan,method_focus:items})}/>
    <StringList title="Aspectos a não enfatizar" items={plan.deemphasize||[]} disabled={disabled} onChange={items=>set("study_plan",{...plan,deemphasize:items})}/>
