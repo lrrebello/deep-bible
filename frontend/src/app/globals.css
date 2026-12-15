@@ -2823,3 +2823,30 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
  .poster-infographic{border-width:3px}
  .poster-steps{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))!important}
 }
+
+/* Desktop de verdade: Central Editorial e telas irmãs aproveitam a largura.
+   O cartão do mapa/infográfico/imagens ocupa a grade inteira em vez de
+   espremer uma grade de três colunas num cartão de ~350px. */
+.admin-shell { width: min(1600px, 100%); }
+.admin-maint-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+.admin-maint-card.is-wide { grid-column: 1 / -1; }
+.admin-maint-card.is-wide .scene-gallery-grid { grid-template-columns: 1fr; }
+.admin-maint-card.is-wide .editorial-infographic-preview { overflow-x: visible; }
+.scene-map-card { min-width: 0; }
+@media (min-width: 1100px) {
+  .admin-maint-queue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-maint-core { columns: 2; column-gap: 44px; }
+  .admin-maint-core > * { break-inside: avoid; }
+  .narrative-map-layout { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+  .narrative-map-frame { height: 620px; }
+  .timeline-public-panel { max-width: 1500px; }
+}
+@media (max-width: 1099px) {
+  .narrative-map-layout { grid-template-columns: 250px minmax(0, 1fr); }
+  .narrative-map-panel { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .narrative-map-layout { grid-template-columns: minmax(0, 1fr); }
+  .narrative-map-frame { height: 420px; }
+  .admin-maint-card.is-wide { grid-column: auto; }
+}
