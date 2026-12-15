@@ -679,20 +679,130 @@ def _compact_editorial_input(ai_input: dict, stage: str) -> dict:
     return base
 
 
-def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_tokens: int):
+# Limites conhecidos de tokens por minuto (plano gratuito). Só entram aqui
+# limites documentados/observados; provedor fora da tabela é tentado normal.
+_KNOWN_TPM_LIMITS = {
+    ("api.groq.com", "openai/gpt-oss-120b"): 8000,
+}
+
+
+def _known_tpm_limit(provider):
+    host = str(provider["base_url"] or "").lower()
+    model = str(provider["model_name"] or "").strip().lower()
+    for (known_host, known_model), limit in _KNOWN_TPM_LIMITS.items():
+        if known_host in host and model == known_model:
+            return limit
+    return None
+
+
+def _estimate_request_tokens(messages, max_tokens):
+    """Estimativa conservadora (pt-BR/JSON ~3 caracteres por token) do total
+    que o provedor reserva: entrada + teto de saída."""
+    chars = sum(len(str(m.get("content") or "")) for m in messages)
+    return chars // 3 + int(max_tokens or 0) + 200
+
+
+def _classify_ai_error(exc):
+    text = str(exc).lower()
+    if "413" in text or "request too large" in text or "tokens per minute" in text:
+        return "pedido_grande_demais"
+    if "429" in text or "quota" in text or "rate_limit" in text or "resource_exhausted" in text:
+        return "cota_esgotada"
+    if "401" in text or "403" in text or "api key" in text or "unauthorized" in text:
+        return "credencial_recusada"
+    if any(code in text for code in ("500", "502", "503", "504")) or "high demand" in text or "unavailable" in text:
+        return "provedor_indisponivel"
+    return "falha_provedor"
+
+
+_HUMAN_REASONS = {
+    "pedido_grande_demais": "o pedido é maior do que o limite desse provedor comporta",
+    "cota_esgotada": "a cota gratuita desse provedor acabou por hoje",
+    "credencial_recusada": "a chave desse provedor foi recusada",
+    "provedor_indisponivel": "esse provedor está indisponível no momento",
+    "falha_provedor": "esse provedor falhou ao responder",
+    "nao_tentado_limite": "não foi tentado porque o pedido não cabe no limite conhecido dele",
+}
+
+
+def _human_ai_failure(attempts):
+    parts = []
+    for attempt in attempts:
+        reason = _HUMAN_REASONS.get(attempt.get("motivo"), _HUMAN_REASONS["falha_provedor"])
+        parts.append(f"{attempt.get('provedor')} ({attempt.get('modelo')}): {reason}")
+    detail = "; ".join(parts)
+    return ("Não foi possível gerar este complemento agora. "
+            + (detail + ". " if detail else "")
+            + "O conteúdo existente foi preservado. "
+            "Se foi cota, ela renova no dia seguinte; não adianta tentar várias vezes hoje.")
+
+
+def _compact_complete_missing_input(ai_input, requested):
+    """Versão enxuta para provedor com limite apertado: resumo do estudo,
+    não o estudo inteiro. A estrutura e o desenvolvimento resumidos cobrem a
+    passagem toda mesmo com o texto bíblico cortado."""
+    def short_items(items, keys, limit, chars):
+        out = []
+        for item in (items or [])[:limit]:
+            if isinstance(item, dict):
+                out.append({k: str(item.get(k) or "")[:chars] for k in keys})
+        return out
+    return {
+        "passage": ai_input.get("passage", ""),
+        "title": ai_input.get("title", ""),
+        "summary": str(ai_input.get("summary") or "")[:520],
+        "central_question": str(ai_input.get("central_question") or "")[:260],
+        "main_thesis": str(ai_input.get("main_thesis") or "")[:520],
+        "biblical_text_excerpt": str(ai_input.get("biblical_text") or "")[:3500],
+        "structure": short_items(ai_input.get("structure"), ("title", "reference"), 8, 160),
+        "development": short_items(ai_input.get("development"), ("reference", "observation"), 6, 220),
+        "characters": short_items(ai_input.get("characters"), ("name", "role"), 8, 120),
+        "historical_context_titles": [str(x.get("title") or "")[:120]
+                                      for x in (ai_input.get("historical_context") or [])[:6]
+                                      if isinstance(x, dict)],
+        "interpretive_context": {k: str(v)[:200]
+                                 for k, v in (ai_input.get("interpretive_context") or {}).items()},
+        "audience_age_group": ai_input.get("audience_age_group", "adult"),
+        "only_complete_these_missing_fields": requested,
+        "note": "Contexto resumido para caber no limite do provedor; não invente o que não estiver aqui.",
+    }
+
+
+def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_tokens: int,
+                      reduced_messages: list[dict] | None = None,
+                      reduced_max_tokens: int | None = None):
+    """Tenta o provedor principal e, no máximo, um reserva que comporte o
+    pedido. Provedor com limite conhecido menor que o pedido não é tentado
+    (ou recebe a versão enxuta); cota esgotada não vira tentativa em todos.
+    Retorna (parsed, provider, attempts) — attempts vai para a proveniência."""
     providers=db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC,updated_at DESC")).mappings().all()
+    providers=[p for p in providers if p["encrypted_api_key"]]
     if not providers:
         raise HTTPException(503,"Nenhum provedor de IA ativo está configurado.")
-    last_error=None
+    attempts=[]
+    tried=0
     for provider in providers:
+        if tried>=2:
+            break
+        use_messages, use_max = messages, max_tokens
+        limit=_known_tpm_limit(provider)
+        if limit and _estimate_request_tokens(use_messages,use_max)>limit:
+            if reduced_messages and _estimate_request_tokens(
+                    reduced_messages, reduced_max_tokens or max_tokens)<=limit:
+                use_messages, use_max = reduced_messages, (reduced_max_tokens or max_tokens)
+            else:
+                attempts.append({"provedor":provider["display_name"],"modelo":provider["model_name"],
+                                 "resultado":"nao_tentado","motivo":"nao_tentado_limite",
+                                 "limite_tpm_conhecido":limit,
+                                 "tokens_estimados":_estimate_request_tokens(messages,max_tokens)})
+                continue
+        tried+=1
         try:
             raw=chat_completion(provider["base_url"],decrypt_secret(provider["encrypted_api_key"]),provider["model_name"],
-                                messages,timeout=150,response_schema=schema,max_completion_tokens=max_tokens)
+                                use_messages,timeout=150,response_schema=schema,max_completion_tokens=use_max)
             cleaned=raw.strip()
             if cleaned.startswith("```"):
                 cleaned=cleaned.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-            # Alguns modelos respeitam o conteúdo do schema, mas devolvem a lista
-            # diretamente em vez do objeto com a chave obrigatória.
             try:
                 parsed=json.loads(cleaned)
             except json.JSONDecodeError:
@@ -709,7 +819,6 @@ def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_token
                 if len(array_keys)==1:
                     parsed={array_keys[0]:parsed}
             if isinstance(parsed,dict):
-                # Compatibilidade com nomes alternativos comuns na etapa de cenas.
                 if "visual_scenes" in schema.get("properties",{}) and "visual_scenes" not in parsed:
                     for alias in ("scenes","cenas","visualScenes"):
                         if isinstance(parsed.get(alias),list):
@@ -717,19 +826,22 @@ def _run_editorial_ai(db: Session, messages: list[dict], schema: dict, max_token
                             break
             if not isinstance(parsed,dict):
                 raise RuntimeError("A IA retornou JSON válido, mas não no formato de objeto esperado para esta etapa.")
-            return parsed,provider
+            attempts.append({"provedor":provider["display_name"],"modelo":provider["model_name"],
+                             "resultado":"sucesso",
+                             "versao_enxuta":use_messages is reduced_messages})
+            return parsed,provider,attempts
         except Exception as exc:
-            last_error=exc
-    raise HTTPException(502,f"Não foi possível gerar este complemento. Último erro: {str(last_error)[:700]}") from last_error
+            attempts.append({"provedor":provider["display_name"],"modelo":provider["model_name"],
+                             "resultado":"falhou","motivo":_classify_ai_error(exc)})
+    raise HTTPException(502,_human_ai_failure(attempts))
 
-
-def _save_editorial_generation(study, content: dict, user, db: Session, provider, stage: str, changed_fields: list[str]):
+def _save_editorial_generation(study, content: dict, user, db: Session, provider, stage: str, changed_fields: list[str], attempts=None):
     metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
     # Nunca editar no lugar a revisão que está no ar.
     working_revision=(study["status"]=="draft" and metadata.get("editorial_working_revision") is True
                       and study.get("published_revision_id")!=study["revision_id"])
     content_meta=dict(content.get("generation_metadata") or {}) if isinstance(content.get("generation_metadata"),dict) else {}
-    content_meta[stage]={"generated":True,"provider":provider["provider_slug"],"model":provider["model_name"]}
+    content_meta[stage]={"generated":True,"provider":provider["provider_slug"],"model":provider["model_name"],"provider_attempts":attempts or []}
     content["generation_metadata"]=content_meta
     metadata.update({"editorial_working_revision":True,"last_editorial_stage":stage,"last_editorial_fields":changed_fields})
     model_label=f"{provider['display_name']} / {provider['model_name']}"
@@ -1064,9 +1176,11 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
             "Em visual_scenes, produza briefings específicos e fundamentados, não imagens. Em historical_interpretations, "
             "não invente obras nem localizadores e marque needs_verification. Retorne JSON válido conforme o esquema.")
     messages=[{"role":"system","content":system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
+    reduced_messages=[{"role":"system","content":system},
+                      {"role":"user","content":json.dumps(_compact_complete_missing_input(ai_input,requested),ensure_ascii=False)}]
     record_progress(progress_token,"gerar_campos",
                     "Campos: "+", ".join(key for key,_ in missing))
-    parsed,provider=_run_editorial_ai(db,messages,requested_schema,4000)
+    parsed,provider,attempts=_run_editorial_ai(db,messages,requested_schema,4000,reduced_messages=reduced_messages,reduced_max_tokens=3000)
     record_progress(progress_token,"conferir_resultado")
     completed=[]
     newly_checked=[]
@@ -1134,10 +1248,10 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
     if "geography" in completed or "interpretive_context" in completed:
         content["visualizations"]=build_visualizations(content)
     record_progress(progress_token,"salvar")
-    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"complete_missing",completed)
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"complete_missing",completed,attempts)
     record_progress(progress_token,"concluido")
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
-            "completed_fields":completed,"requested_fields":[key for key,_ in missing],"status":new_status}
+            "completed_fields":completed,"requested_fields":[key for key,_ in missing],"status":new_status,"provider_attempts":attempts}
 
 
 @router.post("/studies/{study_id}/theology/generate")
@@ -1158,7 +1272,7 @@ PADRÃO MÍNIMO DE CONTEÚDO — NÃO DEVOLVA APENAS TÍTULOS:
 Não use strings vazias para completar estruturas. Não crie itens cujo conteúdo não possa ser explicado. Priorize profundidade e precisão em vez de quantidade. Use o texto bíblico selecionado fornecido na entrada e não invente citações ou localizadores.
 """
     messages=[{"role":"system","content":theology_system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,2400)
+    parsed,provider,attempts=_run_editorial_ai(db,messages,THEOLOGY_SCHEMA,2400)
     topics=parsed.get("theological_topics") if isinstance(parsed.get("theological_topics"),list) else []
     topics=[item for item in topics if isinstance(item,dict) and str(item.get("topic") or "").strip()
             and isinstance(item.get("interpretations"),list)
@@ -1206,7 +1320,7 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
                 merged_context[key]=str(value).strip()
         content["interpretive_context"]=merged_context
     content["visualizations"]=build_visualizations(content)
-    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS))
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"theology",list(THEOLOGY_KEYS),attempts)
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
             "generated_fields":{key:len(content.get(key,[])) if isinstance(content.get(key),list) else sum(bool(str(v).strip()) for v in (content.get(key) or {}).values()) for key in THEOLOGY_KEYS},
             "warnings":["A IA não apresentou tradições históricas com evidências suficientes; essa seção foi mantida sem novos itens."] if traditions_warning else [],
@@ -1218,13 +1332,13 @@ def generate_summary_infographic(study_id: int, user=Depends(get_current_user), 
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":SUMMARY_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,SUMMARY_INFOGRAPHIC_SCHEMA,1100)
+    parsed,provider,attempts=_run_editorial_ai(db,messages,SUMMARY_INFOGRAPHIC_SCHEMA,1100)
     if not parsed.get("summary") or not parsed.get("structure"):
         raise HTTPException(502,"A IA não produziu conteúdo suficiente para o infográfico de visão geral.")
     infographics=dict(content.get("editorial_infographics") or {})
     infographics["summary"]={key:parsed.get(key) for key in ("summary","key_ideas","structure","visual_purpose")}
     content["editorial_infographics"]=infographics
-    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"infographic_summary",["editorial_infographics.summary"])
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"infographic_summary",["editorial_infographics.summary"],attempts)
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":new_status}
 
 
@@ -1233,13 +1347,13 @@ def generate_illustrated_infographic(study_id: int, user=Depends(get_current_use
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":ILLUSTRATED_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,ILLUSTRATED_INFOGRAPHIC_SCHEMA,2400)
+    parsed,provider,attempts=_run_editorial_ai(db,messages,ILLUSTRATED_INFOGRAPHIC_SCHEMA,2400)
     if not parsed.get("summary") or not parsed.get("steps"):
         raise HTTPException(502,"A IA não produziu conteúdo suficiente para o infográfico ilustrado.")
     infographics=dict(content.get("editorial_infographics") or {})
     infographics["illustrated"]=parsed
     content["editorial_infographics"]=infographics
-    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"infographic_illustrated",["editorial_infographics.illustrated"])
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"infographic_illustrated",["editorial_infographics.illustrated"],attempts)
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"status":new_status}
 
 
@@ -1263,7 +1377,7 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
 - Se o estudo não fornecer base suficiente para 2 cenas, produza somente as cenas que puder fundamentar; nunca preencha campos com frases genéricas.
 """
     messages=[{"role":"system","content":visual_system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
-    parsed,provider=_run_editorial_ai(db,messages,VISUAL_SCENES_SCHEMA,2000)
+    parsed,provider,attempts=_run_editorial_ai(db,messages,VISUAL_SCENES_SCHEMA,2000)
     raw_scenes=parsed.get("visual_scenes") if isinstance(parsed.get("visual_scenes"),list) else []
     scenes=[]
     for scene in raw_scenes[:5]:
@@ -1280,7 +1394,7 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
         raise HTTPException(502,"A IA não conseguiu preparar briefings visuais completos. Nenhuma cena foi salva. Tente novamente depois de conferir se o texto bíblico da passagem está disponível.")
     content["visual_scenes"]=scenes
     content["visualizations"]=build_visualizations(content)
-    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"])
+    revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"],attempts)
     return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes[:5]),"status":new_status}
 
 

@@ -375,6 +375,11 @@ def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict
             if exc.code == 429 and not is_tpm_limit and attempt < 3:
                 delay_match = re.search(r'"retryDelay"\s*:\s*"([0-9.]+)s"', detail)
                 wait_seconds = float(delay_match.group(1)) if delay_match else 10.0
+                # Cota diária esgotada (retry em horas): repetir só queima
+                # tempo e tentativas; devolve o erro na hora para o chamador
+                # decidir (avisar o usuário / provedor reserva que caiba).
+                if wait_seconds > 120 or "per day" in message.lower() or "quota" in message.lower():
+                    raise RuntimeError(f"O provedor de IA respondeu com HTTP {exc.code}: {detail}") from exc
                 time.sleep(min(max(wait_seconds + 1.0, 2.0), 60.0))
                 continue
             if is_tpm_limit and request_fits and attempt < 3:
