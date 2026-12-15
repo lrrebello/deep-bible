@@ -143,6 +143,15 @@ Os mapas novos têm visual de atlas e rigor de estudo: o lugar antigo **não** �
 - **Camada "hoje" opcional**: tiles modernos do OpenStreetMap, **desligados por padrão**, só para comparação então/hoje sobre a base antiga.
 - **Edição e aprovação**: na Central Editorial, o painel de edição arrasta o pino/área e ajusta nome e confiança. Salvar chama `PATCH /api/v1/admin/images/maps/{map_id}/locations/{location_id}` (permissão `studies.review`, confiança no vocabulário acima e coordenadas dentro da área plausível do mundo bíblico) e cria uma **nova proposta de mapa pendente**, com a correção registrada na proveniência (`manual_corrections`) e na auditoria. O mapa aprovado/publicado não é tocado: em estudo publicado a proposta nasce numa revisão de trabalho fora do ar, a revisão publicada continua fixada e, mesmo depois da aprovação separada (outra pessoa; quem corrigiu não aprova a própria proposta), ela só entra no ar na republicação.
 
+## Infográfico do estudo (texto sobreposto, nunca na imagem)
+
+Na aba **Infográfico** do estudo há o modelo ilustrado em prancha única, no espírito do infográfico de capítulo que originou o projeto: Onde estamos, Dados importantes, Propósito, Personagens, Resumo, etapas numeradas, Temas, Lições, Versículos-chave e Para refletir.
+
+- **A IA não escreve na imagem**: ilustrações e fundos são sem texto (o briefing das cenas proíbe texto); todo o texto é texto de verdade sobreposto pelo sistema nos quadros — selecionável, legível e com referências exatas.
+- **Fonte do texto**: conteúdo já verificado do estudo (resumo, estrutura, personagens, temas, reflexões, referências). Se o estudo não tiver um campo, o quadro declara isso ("Não informado neste estudo") em vez de inventar; gerar o infográfico na Central Editorial é opcional e só reorganiza o conteúdo existente.
+- **Cabe nos quadros**: textos longos são cortados com elegância e ganham "ver mais/ver menos" na tela; no celular os quadros empilham.
+- **Exportação**: botão "Exportar / salvar em PDF" imprime a prancha em paisagem (A3) com as cores.
+
 ## Testes
 
 Os testes do backend ficam em `backend/tests`. Com o ambiente virtual e banco de testes configurados:
