@@ -43,54 +43,14 @@ class GenerateStudyRequest(BaseModel):
     progress_token: str | None = Field(default=None, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
 
 
-# Progresso da geração por etapas (âncoras -> blocos -> verificação -> síntese).
-# Registro em memória: a geração é síncrona numa requisição; o frontend consulta
-# este registro com o token que ele mesmo gerou. Entradas velhas são descartadas.
-_GENERATION_PROGRESS: dict[str, dict] = {}
-_PROGRESS_LOCK = threading.Lock()
-_STAGE_LABELS = {
-    "ancoras": "Lendo a passagem e definindo as âncoras do estudo",
-    "sintese": "Costurando a síntese a partir dos blocos verificados",
-    "concluido": "Estudo concluído",
-}
-_BLOCK_LABELS = {
-    "contexto_historico": "contexto histórico e cultural",
-    "analise_literaria": "análise literária",
-    "teologia": "teologia",
-    "linguas_originais": "línguas originais",
-    "tradicoes": "tradições e divergências",
-    "aplicacao": "aplicação pastoral",
-}
-
-
-def _stage_label(stage: str, detail: str = "") -> str:
-    if stage.startswith("bloco:"):
-        return "Gerando o bloco de " + _BLOCK_LABELS.get(stage.split(":", 1)[1], stage.split(":", 1)[1])
-    if stage.startswith("verificacao:"):
-        return "Verificando o bloco de " + _BLOCK_LABELS.get(stage.split(":", 1)[1], stage.split(":", 1)[1])
-    return _STAGE_LABELS.get(stage, detail or stage)
-
-
-def _record_progress(token: str | None, stage: str, detail: str = ""):
-    if not token:
-        return
-    now = time.time()
-    with _PROGRESS_LOCK:
-        for key in [k for k, v in _GENERATION_PROGRESS.items() if now - v["updated_at"] > 3600]:
-            _GENERATION_PROGRESS.pop(key, None)
-        entry = _GENERATION_PROGRESS.setdefault(token, {"stages": [], "updated_at": now})
-        entry["stages"].append({"stage": stage, "label": _stage_label(stage, detail), "detail": detail, "at": now})
-        entry["current"] = entry["stages"][-1]
-        entry["updated_at"] = now
+# Progresso da geração por etapas: registro compartilhado com a Central
+# Editorial em app.services.ai.progress.
+from app.services.ai.progress import get_progress, record_progress as _record_progress
 
 
 @router.get("/generate/progress/{token}")
 def generation_progress(token: str, user=Depends(require_permission("studies.request_generation"))):
-    with _PROGRESS_LOCK:
-        entry = _GENERATION_PROGRESS.get(token)
-        if not entry:
-            return {"found": False, "stages": [], "current": None}
-        return {"found": True, "stages": list(entry["stages"]), "current": entry.get("current")}
+    return get_progress(token)
 
 
 def _parse_json_response(content: str) -> dict:

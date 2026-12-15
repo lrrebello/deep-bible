@@ -131,6 +131,7 @@ Regras principais:
 - Bloco regenerado em estudo publicado **não vai ao ar sozinho**: nasce como revisão nova fora do ar, aguardando revisão e republicação. A revisão publicada fica fixada (`shared_studies.published_revision_id`, migração `009`) e é ela que a biblioteca serve.
 - A política editorial é de rigor proporcional ao alcance (pessoal / biblioteca compartilhada / público), registrada por estudo e informativa: não trava o fluxo de quem trabalha sozinho.
 - A migração `009_revisao_publicada.sql` deve ser aplicada junto com o backend novo (o atualizador já aplica as migrações).
+- **Gerações em segundo plano com progresso**: completar campos ausentes e gerar/regenerar parte rodam como job no backend (`progress_token`); a tela só dispara e acompanha por etapas em texto humano, com tempo decorrido. Fechar ou recarregar a tela não mata a geração — ao voltar, o acompanhamento é retomado. Isso evita o erro de conexão ("Load failed") de requisição longa aberta, comum no celular.
 
 ## Mapas (atlas desenhado, estudo e épocas)
 
