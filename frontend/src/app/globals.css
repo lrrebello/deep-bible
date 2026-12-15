@@ -2850,3 +2850,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .narrative-map-frame { height: 420px; }
   .admin-maint-card.is-wide { grid-column: auto; }
 }
+
+/* Véu de atlas sobre a imagem Natural Earth ampliada no zoom fechado:
+   suaviza o borrão da fonte sem esconder o terreno. */
+.atlas-base-image { filter: sepia(.18) saturate(.82) brightness(1.04); }
