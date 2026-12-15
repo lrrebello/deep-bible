@@ -1,21 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
-import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
-import type { BiblicalRoute, MapPoint } from "@/types/geography";
+/**
+ * Mapa como narrativa da passagem (visual de atlas, rigor de estudo).
+ *
+ * - Etapas numeradas na ordem do texto (visit_order), lista clicável,
+ *   anterior/seguinte e painel do lugar (versículo, nota, selo de confiança,
+ *   base da identificação e fontes).
+ * - Incerteza honesta: confiança "high" é pino firme numerado;
+ *   approximate/disputed é ÁREA provável (círculo tracejado), nunca um ponto
+ *   exato; symbolic é marcador de região rotulado como simbólico.
+ * - BASE DESENHADA, não mapa moderno: a base é a base de atlas ÚNICA
+ *   compartilhada (atlas-base.tsx, a mesma do atlas por épocas e da edição)
+ *   em modo narrativo — terra/costa, mar, rios, lagos, relevo sombreado e
+ *   nomes da época por faixa de zoom (Mar Grande, Mar Salgado, Mar de
+ *   Quinerete, Jordão, Judeia, Samaria, Galileia...). Costa/rios são
+ *   simplificados e rotulados como esquemáticos na legenda. Nenhum tile
+ *   moderno entra por padrão.
+ * - Camadas ligáveis: relevo sombreado da base, linha das etapas (ordem dos
+ *   acontecimentos, NÃO estrada) e então/hoje — só aí entram os tiles
+ *   modernos do OpenStreetMap, com opacidade, desligados por padrão.
+ * - Distância e tempo a pé entre etapas (do dado, quando vier; senão
+ *   haversine no cliente, rotulado como linha reta/estimativa). Deslocamento
+ *   acima de 40 km é nomeado como salto de região.
+ *
+ * Sincronia com o texto: quem monta o mapa pode controlar a etapa via
+ * `selectedPointId` e ouvir seleções via `onSelectPoint` (ver study-view).
+ */
 
-function FitRoute({ points }: { points: MapPoint[] }) {
-  const map = useMap();
-  useEffect(() => {
-    if (points.length) {
-      map.fitBounds(
-        points.map((point) => [point.latitude, point.longitude] as [number, number]),
-        { padding: [28, 28], maxZoom: 8 },
-      );
-    }
-  }, [map, points]);
-  return null;
-}
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import L from "leaflet";
+import { Circle, CircleMarker, MapContainer, Polyline, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { addAtlasBase, type AtlasBaseHandle } from "@/components/maps/atlas-base";
+import type { BiblicalRoute, LocationConfidence, MapPoint } from "@/types/geography";
 
 const basisLabels: Record<string, string> = {
   biblical_text: "Lugar citado no texto bíblico",
@@ -50,93 +66,645 @@ const sourceTypeLabels: Record<string, string> = {
   not_classified: "Natureza não classificada",
 };
 
-const confidence: Record<MapPoint["location_confidence"], string> = {
+const confidenceLabels: Record<LocationConfidence, string> = {
   high: "Localização bem estabelecida",
-  approximate: "Localização aproximada",
-  disputed: "Localização debatida",
-  symbolic: "Representação simbólica",
+  approximate: "Localização aproximada — área provável",
+  disputed: "Localização debatida — área provável",
+  symbolic: "Representação simbólica — região, não ponto",
 };
 
-export function BibleMapLeaflet({ routeData }: { routeData: BiblicalRoute }) {
-  const points = routeData.points ?? [];
-  if (!points.length) return <p className="notice">Não há coordenadas verificadas para exibir.</p>;
+/** Raio padrão da área provável quando o dado não traz uncertainty_radius_m. */
+const defaultUncertaintyRadiusM: Record<LocationConfidence, number> = {
+  high: 0,
+  approximate: 3000,
+  disputed: 8000,
+  symbolic: 15000,
+};
 
-  const hasVisitOrder = points.some((point) => Number.isInteger(point.visit_order) && Number(point.visit_order) > 0);
+const REGION_JUMP_KM = 40;
+const WALKING_KM_PER_HOUR = 4.5;
+const WALKING_HOURS_PER_DAY = 8;
 
-  const positions = points.map(
-    (point) => [point.latitude, point.longitude] as [number, number],
+function uncertaintyRadiusM(point: MapPoint): number {
+  if (point.location_confidence === "high") return 0;
+  const fromData = Number(point.uncertainty_radius_m);
+  return Number.isFinite(fromData) && fromData > 0
+    ? fromData
+    : defaultUncertaintyRadiusM[point.location_confidence];
+}
+
+function haversineKm(a: MapPoint, b: MapPoint): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+type Leg = { km: number; hours: number; fromData: boolean; regionJump: boolean };
+
+function legFromPrevious(previous: MapPoint, point: MapPoint): Leg {
+  const kmFromData = Number(point.distance_from_previous_km);
+  const hoursFromData = Number(point.walking_hours_from_previous);
+  const km = Number.isFinite(kmFromData) && kmFromData >= 0 ? kmFromData : haversineKm(previous, point);
+  const hours =
+    Number.isFinite(hoursFromData) && hoursFromData >= 0 ? hoursFromData : km / WALKING_KM_PER_HOUR;
+  return { km, hours, fromData: Number.isFinite(kmFromData), regionJump: km > REGION_JUMP_KM };
+}
+
+function formatKm(km: number): string {
+  if (km < 0.05) return "no mesmo lugar";
+  if (km < 1) return `≈ ${Math.round(km * 1000)} m`;
+  return `≈ ${km < 10 ? km.toFixed(1).replace(".", ",") : Math.round(km)} km`;
+}
+
+function formatWalkingTime(hours: number): string {
+  if (hours < 1 / 60) return "minutos a pé";
+  if (hours < 1) return `≈ ${Math.max(1, Math.round(hours * 60))} min a pé`;
+  if (hours < WALKING_HOURS_PER_DAY * 1.5) {
+    const rounded = Math.round(hours * 2) / 2;
+    return `≈ ${String(rounded).replace(".", ",")} h a pé`;
+  }
+  const days = hours / WALKING_HOURS_PER_DAY;
+  return `≈ ${days < 10 ? days.toFixed(1).replace(".", ",") : Math.round(days)} dias a pé`;
+}
+
+// ---------------------------------------------------------------------------
+// Base de atlas: a base ÚNICA compartilhada (atlas-base.tsx), a mesma do
+// atlas por épocas e do modo edição — não há mais uma segunda base desenhada
+// aqui. O modo "narrative" preserva o comportamento deste mapa: nomes de
+// região/rio por faixa de zoom; relevo e então/hoje são camadas ligáveis.
+// ---------------------------------------------------------------------------
+function SharedAtlasBase({
+  relief,
+  modern,
+  zoom,
+}: {
+  relief: boolean;
+  modern: boolean;
+  zoom: number;
+}) {
+  const map = useMap();
+  const handleRef = useRef<AtlasBaseHandle | null>(null);
+  const reliefRef = useRef(relief);
+  reliefRef.current = relief;
+  const modernRef = useRef(modern);
+  modernRef.current = modern;
+
+  useEffect(() => {
+    const handle = addAtlasBase(L, map, {
+      labelMode: "narrative",
+      reliefVisible: reliefRef.current,
+      modernOpacity: 0.85,
+    });
+    handle.setZoom(map.getZoom());
+    handle.setModernLayerVisible(modernRef.current);
+    handleRef.current = handle;
+    return () => {
+      handle.remove();
+      handleRef.current = null;
+    };
+  }, [map]);
+
+  useEffect(() => { handleRef.current?.setReliefVisible(relief); }, [relief]);
+  useEffect(() => { handleRef.current?.setModernLayerVisible(modern); }, [modern]);
+  useEffect(() => { handleRef.current?.setZoom(zoom); }, [zoom]);
+  return null;
+}
+
+function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
+  const map = useMapEvents({ zoomend: () => onZoom(map.getZoom()) });
+  useEffect(() => {
+    onZoom(map.getZoom());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+  return null;
+}
+
+function FitStages({ points }: { points: MapPoint[] }) {
+  const map = useMap();
+  const fittedFor = useRef<string>("");
+  useEffect(() => {
+    const key = points.map((point) => point.id).join("|");
+    if (!points.length || fittedFor.current === key) return;
+    fittedFor.current = key;
+    map.fitBounds(
+      points.map((point) => [point.latitude, point.longitude] as [number, number]),
+      { padding: [36, 36], maxZoom: 10 },
+    );
+  }, [map, points]);
+  return null;
+}
+
+/** Ao trocar de etapa (clique, anterior/seguinte ou seleção vinda do texto), leva o mapa até ela. */
+function FocusStage({
+  point,
+  previous,
+  leg,
+  nonce,
+}: {
+  point: MapPoint;
+  previous: MapPoint | null;
+  leg: Leg | null;
+  nonce: number;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (nonce === 0) return; // montagem: quem enquadra é o FitStages
+    if (previous && leg?.regionJump) {
+      // Salto de região: mostra a origem e o destino para o deslocamento ser sentido.
+      map.flyToBounds(
+        [
+          [previous.latitude, previous.longitude],
+          [point.latitude, point.longitude],
+        ],
+        { padding: [48, 48], maxZoom: 9, duration: 0.7 },
+      );
+      return;
+    }
+    const targetZoom =
+      point.location_confidence === "symbolic"
+        ? 9
+        : point.location_confidence === "disputed"
+          ? 11
+          : point.location_confidence === "approximate"
+            ? 12
+            : 13;
+    map.flyTo([point.latitude, point.longitude], Math.max(map.getZoom(), targetZoom), {
+      duration: 0.6,
+    });
+    // Só reage à troca de etapa (nonce), não a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, nonce]);
+  return null;
+}
+
+export type BibleMapLeafletProps = {
+  routeData: BiblicalRoute;
+  /** Etapa selecionada vinda de fora (ex.: clique numa referência do estudo). */
+  selectedPointId?: string | null;
+  /** Avisa quem monta o mapa quando o leitor troca de etapa aqui dentro. */
+  onSelectPoint?: (point: MapPoint) => void;
+};
+
+export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: BibleMapLeafletProps) {
+  const stages = useMemo(() => {
+    const points = routeData.points ?? [];
+    // Ordem do texto: visit_order quando existe; sem ele, a ordem recebida.
+    return points
+      .map((point, index) => ({ point, index }))
+      .sort((a, b) => {
+        const orderA = Number.isInteger(a.point.visit_order) ? Number(a.point.visit_order) : null;
+        const orderB = Number.isInteger(b.point.visit_order) ? Number(b.point.visit_order) : null;
+        if (orderA !== null && orderB !== null) return orderA - orderB || a.index - b.index;
+        if (orderA !== null) return -1;
+        if (orderB !== null) return 1;
+        return a.index - b.index;
+      })
+      .map(({ point }) => point);
+  }, [routeData.points]);
+
+  const hasVisitOrder = stages.some(
+    (point) => Number.isInteger(point.visit_order) && Number(point.visit_order) > 0,
+  );
+  const legs = useMemo(
+    () => stages.map((point, index) => (index === 0 ? null : legFromPrevious(stages[index - 1], point))),
+    [stages],
   );
 
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [layers, setLayers] = useState({ relief: true, route: true, modern: false });
+  const [mapZoom, setMapZoom] = useState(7);
+  const selectedIndexRef = useRef(0);
+  selectedIndexRef.current = selectedIndex;
+
+  // Seleção vinda do texto (study-view). Não chama onSelectPoint: evita eco.
+  useEffect(() => {
+    if (!selectedPointId) return;
+    const index = stages.findIndex((point) => point.id === selectedPointId);
+    if (index >= 0 && index !== selectedIndexRef.current) {
+      setSelectedIndex(index);
+      setFocusNonce((nonce) => nonce + 1);
+    }
+  }, [selectedPointId, stages]);
+
+  if (!stages.length) return <p className="notice">Não há coordenadas verificadas para exibir.</p>;
+
+  const safeIndex = Math.min(selectedIndex, stages.length - 1);
+  const selected = stages[safeIndex];
+  const selectedLeg = legs[safeIndex];
+  const previous = safeIndex > 0 ? stages[safeIndex - 1] : null;
+  const displayNumber = (point: MapPoint, index: number) =>
+    Number.isInteger(point.visit_order) && Number(point.visit_order) > 0
+      ? Number(point.visit_order)
+      : index + 1;
+
+  const selectStage = (index: number) => {
+    const clamped = Math.max(0, Math.min(stages.length - 1, index));
+    setSelectedIndex(clamped);
+    setFocusNonce((nonce) => nonce + 1);
+    onSelectPoint?.(stages[clamped]);
+  };
+
+  const toggleLayer = (layer: keyof typeof layers) =>
+    setLayers((current) => ({ ...current, [layer]: !current[layer] }));
+
   return (
-    <div className="map-section">
+    <div className="map-section narrative-map">
       <div className="map-caption">
         <strong>{routeData.title}</strong>
         <span>{routeData.period}</span>
         <p>{routeData.description}</p>
       </div>
 
-      <div className="map-frame">
-        <MapContainer
-          center={positions[0]}
-          zoom={6}
-          scrollWheelZoom={false}
-          touchZoom
-          doubleClickZoom
-          dragging
-          className="leaflet-map"
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <FitRoute points={points} />
-          {routeData.route_is_schematic && points.length > 1 && (
-            <Polyline
-              positions={positions}
-              pathOptions={{ color: "#b7791f", weight: 4, dashArray: "8 7" }}
-            />
-          )}
-          {points.map((point) => (
-            <CircleMarker
-              key={point.id}
-              center={[point.latitude, point.longitude]}
-              radius={point.visit_order ? 12 : 7}
-              pathOptions={{ color: "#7c2d12", fillColor: "#f59e0b", fillOpacity: 0.9 }}
+      <div className="narrative-map-layout">
+        <aside className="narrative-map-stages" aria-label="Etapas na ordem do texto">
+          <h4 className="narrative-map-heading">Etapas na ordem do texto</h4>
+          <ol className="narrative-map-stage-list">
+            {stages.map((point, index) => {
+              const leg = legs[index];
+              return (
+                <li key={point.id}>
+                  <button
+                    type="button"
+                    className={`narrative-map-stage${index === safeIndex ? " is-active" : ""}`}
+                    aria-current={index === safeIndex ? "step" : undefined}
+                    onClick={() => selectStage(index)}
+                  >
+                    <span
+                      className={`narrative-map-stage-number confidence-${point.location_confidence}`}
+                      aria-hidden="true"
+                    >
+                      {displayNumber(point, index)}
+                    </span>
+                    <span className="narrative-map-stage-text">
+                      <strong>{point.name}</strong>
+                      <small>
+                        {point.passage ? `${point.passage} · ` : ""}
+                        {index === 0
+                          ? "primeira etapa"
+                          : leg
+                            ? `${formatKm(leg.km)} · ${formatWalkingTime(leg.hours)}`
+                            : ""}
+                      </small>
+                      {leg?.regionJump && (
+                        <small className="narrative-map-jump-badge">
+                          Salto de região{previous && index > 0 ? `: ${stages[index - 1].name} → ${point.name}` : ""}
+                        </small>
+                      )}
+                      {point.location_confidence !== "high" && (
+                        <small className={`narrative-map-confidence confidence-${point.location_confidence}`}>
+                          {confidenceLabels[point.location_confidence]}
+                        </small>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="narrative-map-nav">
+            <button type="button" disabled={safeIndex === 0} onClick={() => selectStage(safeIndex - 1)}>
+              ← Anterior
+            </button>
+            <span aria-live="polite">
+              {safeIndex + 1} de {stages.length}
+            </span>
+            <button
+              type="button"
+              disabled={safeIndex === stages.length - 1}
+              onClick={() => selectStage(safeIndex + 1)}
             >
-              {point.visit_order && <Tooltip permanent direction="center" className="map-visit-number" opacity={1}>{point.visit_order}</Tooltip>}
-              <Popup>
-                <strong>{point.visit_order ? `${point.visit_order}. ` : ""}{point.modern_name || point.name}</strong>
-                <p><em>Identificação bíblica: {point.name}</em></p>
-                {point.modern_region && <p>{point.modern_region}</p>}
-                {point.passage && <p>Referência: {point.passage}</p>}
-                {point.note && <p>{point.note}</p>}
-                {point.identification_basis && <p><strong>{basisLabels[point.identification_basis] || point.identification_basis}</strong></p>}
-                <em>{confidence[point.location_confidence]}</em>
-              </Popup>
-            </CircleMarker>
-          ))}
-        </MapContainer>
+              Seguinte →
+            </button>
+          </div>
+
+          <fieldset className="narrative-map-layers">
+            <legend className="narrative-map-heading">Camadas</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={layers.relief}
+                onChange={() => toggleLayer("relief")}
+              />
+              <span>
+                Relevo sombreado
+                <small>Colinas, planaltos, vales e desertos da base de atlas desenhada.</small>
+              </span>
+            </label>
+            {hasVisitOrder && stages.length > 1 && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={layers.route}
+                  onChange={() => toggleLayer("route")}
+                />
+                <span>
+                  Linha das etapas
+                  <small>Ordem dos acontecimentos — não é o traçado de uma estrada.</small>
+                </span>
+              </label>
+            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={layers.modern}
+                onChange={() => toggleLayer("modern")}
+              />
+              <span>
+                Então / hoje
+                <small>Ruas e nomes atuais (OpenStreetMap) sobre o cenário antigo.</small>
+              </span>
+            </label>
+          </fieldset>
+        </aside>
+
+        <div className="narrative-map-main">
+          <div className="map-frame narrative-map-frame">
+            <MapContainer
+              center={[stages[0].latitude, stages[0].longitude]}
+              zoom={7}
+              scrollWheelZoom={false}
+              touchZoom
+              doubleClickZoom
+              dragging
+              className="leaflet-map"
+            >
+              <SharedAtlasBase relief={layers.relief} modern={layers.modern} zoom={mapZoom} />
+              <ZoomWatcher onZoom={setMapZoom} />
+              <FitStages points={stages} />
+              <FocusStage point={selected} previous={previous} leg={selectedLeg} nonce={focusNonce} />
+
+              {layers.route && hasVisitOrder && stages.length > 1 && (
+                <>
+                  <Polyline
+                    positions={stages.map(
+                      (point) => [point.latitude, point.longitude] as [number, number],
+                    )}
+                    pathOptions={{ color: "#b7791f", weight: 3.5, dashArray: "8 7", opacity: 0.9 }}
+                  />
+                  {stages.map((point, index) => {
+                    const leg = legs[index];
+                    if (index === 0 || !leg || leg.km < 5) return null;
+                    const from = stages[index - 1];
+                    return (
+                      <CircleMarker
+                        key={`segment-${point.id}`}
+                        center={[
+                          (from.latitude + point.latitude) / 2,
+                          (from.longitude + point.longitude) / 2,
+                        ]}
+                        radius={1}
+                        pathOptions={{ opacity: 0, fillOpacity: 0 }}
+                        interactive={false}
+                      >
+                        <Tooltip
+                          permanent
+                          direction="center"
+                          className="narrative-map-segment-label"
+                          opacity={1}
+                        >
+                          {leg.regionJump
+                            ? `${formatKm(leg.km)} · salto de região`
+                            : formatKm(leg.km)}
+                        </Tooltip>
+                      </CircleMarker>
+                    );
+                  })}
+                </>
+              )}
+
+              {stages.map((point, index) => {
+                const isSelected = index === safeIndex;
+                const radiusM = uncertaintyRadiusM(point);
+                const center: [number, number] = [point.latitude, point.longitude];
+                const areaColor =
+                  point.location_confidence === "symbolic"
+                    ? "#6d5ba8"
+                    : point.location_confidence === "disputed"
+                      ? "#b03a2e"
+                      : "#b7791f";
+                return (
+                  <Fragment key={point.id}>
+                    {radiusM > 0 && (
+                      <Circle
+                        center={center}
+                        radius={radiusM}
+                        pathOptions={{
+                          color: areaColor,
+                          weight: isSelected ? 2.5 : 1.8,
+                          dashArray: "6 5",
+                          fillColor: areaColor,
+                          fillOpacity: isSelected ? 0.22 : 0.13,
+                        }}
+                        eventHandlers={{ click: () => selectStage(index) }}
+                      >
+                        {point.location_confidence === "symbolic" && (
+                          <Tooltip
+                            permanent
+                            direction="top"
+                            offset={[0, -14]}
+                            className="narrative-map-region-label"
+                            opacity={1}
+                          >
+                            {point.name} · região simbólica
+                          </Tooltip>
+                        )}
+                      </Circle>
+                    )}
+                    {isSelected && (
+                      <CircleMarker
+                        center={center}
+                        radius={21}
+                        pathOptions={{ color: "#7c2d12", weight: 2, fillOpacity: 0 }}
+                        interactive={false}
+                      />
+                    )}
+                    <CircleMarker
+                      center={center}
+                      radius={isSelected ? 14 : 12}
+                      pathOptions={
+                        point.location_confidence === "high"
+                          ? {
+                              color: "#7c2d12",
+                              weight: 2,
+                              fillColor: isSelected ? "#7c2d12" : "#f59e0b",
+                              fillOpacity: 0.95,
+                            }
+                          : {
+                              // Centro vazado e tracejado: o número orienta a leitura,
+                              // mas não afirma um ponto exato dentro da área provável.
+                              color: areaColor,
+                              weight: 2,
+                              dashArray: "3 3",
+                              fillColor: isSelected ? areaColor : "#fffdf8",
+                              fillOpacity: isSelected ? 0.9 : 0.75,
+                            }
+                      }
+                      eventHandlers={{ click: () => selectStage(index) }}
+                    >
+                      <Tooltip
+                        permanent
+                        direction="center"
+                        className={`narrative-map-pin-number${point.location_confidence !== "high" && !isSelected ? " is-uncertain" : ""}`}
+                        opacity={1}
+                      >
+                        {displayNumber(point, index)}
+                      </Tooltip>
+                    </CircleMarker>
+                    {isSelected && point.location_confidence !== "symbolic" && (
+                      <CircleMarker
+                        center={center}
+                        radius={1}
+                        pathOptions={{ opacity: 0, fillOpacity: 0 }}
+                        interactive={false}
+                      >
+                        <Tooltip
+                          permanent
+                          direction="top"
+                          offset={[0, -18]}
+                          className="narrative-map-place-label"
+                          opacity={1}
+                        >
+                          {point.name}
+                        </Tooltip>
+                      </CircleMarker>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </MapContainer>
+          </div>
+
+          <p className="map-warning narrative-map-legend">
+            Pino firme numerado = localização bem estabelecida. Área tracejada = localização
+            provável ou debatida, não um ponto exato. Marcador de região = representação
+            simbólica.
+            {hasVisitOrder && stages.length > 1
+              ? " A linha tracejada liga as etapas na ordem dos acontecimentos; não representa estrada nem o traçado do deslocamento."
+              : ""}
+            {selectedLeg && !selectedLeg.fromData
+              ? " Distâncias calculadas em linha reta entre as etapas; tempos a pé são estimativas."
+              : ""}{" "}
+            Base de atlas desenhada para este estudo (costa, rios e relevo simplificados,
+            nomes da época — esquemática, não é mapa moderno nem afirma fronteiras).
+            {layers.modern
+              ? " Camada de hoje ligada: ruas atuais do OpenStreetMap sobre a base antiga, para comparação."
+              : " Ligue “Então / hoje” para comparar com as ruas atuais (OpenStreetMap)."}
+          </p>
+        </div>
+
+        <aside className="narrative-map-panel" aria-label="Detalhes do lugar selecionado" aria-live="polite">
+          <h4 className="narrative-map-heading">
+            Etapa {displayNumber(selected, safeIndex)} de {stages.length}
+          </h4>
+          <h5 className="narrative-map-panel-title">{selected.name}</h5>
+          {(selected.modern_name || selected.modern_region) && (
+            <p className="narrative-map-panel-modern">
+              Hoje: {[selected.modern_name, selected.modern_region].filter(Boolean).join(" · ")}
+            </p>
+          )}
+          <p className="narrative-map-badges">
+            <span className={`narrative-map-badge confidence-${selected.location_confidence}`}>
+              {confidenceLabels[selected.location_confidence]}
+            </span>
+            {selected.passage && <span className="narrative-map-badge">{selected.passage}</span>}
+          </p>
+
+          {selected.verse_text ? (
+            <blockquote className="narrative-map-verse">
+              {selected.verse_text}
+              {selected.passage && <cite>{selected.passage}</cite>}
+            </blockquote>
+          ) : selected.passage ? (
+            <p className="narrative-map-verse narrative-map-verse-reference">
+              Referência da etapa: <strong>{selected.passage}</strong>
+            </p>
+          ) : null}
+
+          {selected.note && <p className="narrative-map-panel-note">{selected.note}</p>}
+
+          {selectedLeg && previous ? (
+            <p className="narrative-map-panel-distance">
+              {selectedLeg.regionJump ? (
+                <>
+                  <strong>Salto de região:</strong> de {previous.name} para {selected.name},{" "}
+                  {formatKm(selectedLeg.km)} — {formatWalkingTime(selectedLeg.hours)}.
+                  A narrativa muda de região entre estas etapas.
+                </>
+              ) : (
+                <>
+                  <strong>Da etapa anterior</strong> ({previous.name}): {formatKm(selectedLeg.km)},{" "}
+                  {formatWalkingTime(selectedLeg.hours)}.
+                </>
+              )}
+              {!selectedLeg.fromData && (
+                <small> Distância em linha reta; tempo estimado a pé.</small>
+              )}
+            </p>
+          ) : (
+            <p className="narrative-map-panel-distance">Primeira etapa da narrativa.</p>
+          )}
+
+          {selected.location_confidence !== "high" && (
+            <p className="narrative-map-panel-uncertainty">
+              {selected.location_confidence === "symbolic"
+                ? "O marcador indica uma região simbólica, não um local que se possa apontar no terreno."
+                : `A área tracejada (raio de ${formatKm(uncertaintyRadiusM(selected) / 1000)}) mostra onde o lugar provavelmente ficava. O centro é apenas referência visual — não é um ponto exato.`}
+            </p>
+          )}
+
+          {selected.identification_basis && (
+            <p className="narrative-map-panel-basis">
+              <strong>Base da identificação:</strong>{" "}
+              {basisLabels[selected.identification_basis] || selected.identification_basis}
+              {selected.identification_basis === "religious_tradition" ||
+              selected.identification_basis === "local_tradition"
+                ? " — tradição é registrada como tradição, sem autoridade arqueológica emprestada."
+                : ""}
+            </p>
+          )}
+
+          {selected.sources && selected.sources.length > 0 && (
+            <div className="map-source-list narrative-map-sources">
+              <strong>Fontes e identificação</strong>
+              <ul>
+                {selected.sources.map((source) => (
+                  <li key={source.url}>
+                    <a href={source.url} target="_blank" rel="noreferrer">
+                      {source.label}
+                    </a>
+                    {source.note && <small> — {source.note}</small>}
+                    {source.source_type && (
+                      <small> · Natureza: {sourceTypeLabels[source.source_type] || source.source_type}</small>
+                    )}
+                    {source.evidence_role && (
+                      <small> · Papel: {sourceRoleLabels[source.evidence_role] || source.evidence_role}</small>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="narrative-map-nav">
+            <button type="button" disabled={safeIndex === 0} onClick={() => selectStage(safeIndex - 1)}>
+              ← Anterior
+            </button>
+            <button
+              type="button"
+              disabled={safeIndex === stages.length - 1}
+              onClick={() => selectStage(safeIndex + 1)}
+            >
+              Seguinte →
+            </button>
+          </div>
+        </aside>
       </div>
-
-      <p className="map-warning">
-        As coordenadas são aproximadas quando indicado. {routeData.route_is_schematic ? "A linha tracejada é apenas esquemática e não representa estradas antigas comprovadas." : "Os marcadores não estão conectados por linhas."} Mapa-base: OpenStreetMap.
-      </p>
-
-      {hasVisitOrder && <p className="map-warning">A numeração indica a ordem das visitas conforme a sequência narrativa identificada; não representa uma rota física nem o traçado do deslocamento.</p>}
-      <ol className="stop-list">
-        {points.map((point) => (
-          <li key={point.id}>
-            <b>{point.visit_order ? `${point.visit_order}. ` : ""}{point.modern_name || point.name}</b>
-            <span>Referência antiga: {point.name}</span>
-            {point.modern_region && <span>Localização atual: {point.modern_region}</span>}
-            {point.passage && <span>{point.passage}</span>}
-            {point.note && <p>{point.note}</p>}
-            {point.identification_basis && <small><strong>{basisLabels[point.identification_basis] || point.identification_basis}</strong></small>}
-            <small>{confidence[point.location_confidence]}</small>
-            {point.sources && point.sources.length > 0 && <div className="map-source-list"><strong>Fontes e identificação</strong><ul>{point.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{source.note && <small> — {source.note}</small>}{source.source_type && <small> · Natureza: {sourceTypeLabels[source.source_type] || source.source_type}</small>}{source.evidence_role && <small> · Papel: {sourceRoleLabels[source.evidence_role] || source.evidence_role}</small>}</li>)}</ul></div>}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

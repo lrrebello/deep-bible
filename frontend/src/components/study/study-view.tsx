@@ -45,6 +45,42 @@ function isCompositionTimelineItem(item: any) { return String(item?.id ?? "").st
 function isHistoricalContextTimelineItem(item: any) { return item?.record_type === "historical_context"; }
 function timelineEventMarkerClass(item: any) { return isCompositionTimelineItem(item) ? "is-composition" : isHistoricalContextTimelineItem(item) ? "is-historical-context" : "is-biblical-event"; }
 
+// --- Sincronia mapa narrativo <-> texto do estudo ---------------------------
+// O estudo não tem âncoras de versículo no DOM; as referências aparecem como
+// textos curtos (span/strong/small/li) nas seções. O casamento é pela
+// referência completa ou pelo par capítulo:versículo com livro compatível
+// ("João 18:1" casa com "Jo 18,1", mas não com "Sl 18:1"). Limite conhecido:
+// referência citada só dentro de parágrafo longo não é destacada nem clicável.
+function normalizeReferenceText(value: string): string {
+  return value
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function referenceMatchesText(passage: string, text: string): boolean {
+  if (!passage) return false;
+  const normalizedPassage = normalizeReferenceText(passage);
+  const normalizedText = normalizeReferenceText(text);
+  if (normalizedPassage.length >= 4 && normalizedText.includes(normalizedPassage)) return true;
+  const passageMatch = normalizedPassage.match(/([a-z]{2,})\.?\s*(\d+)\s*[:.,]\s*(\d+)/);
+  const passageToken = passageMatch
+    ? `${passageMatch[2]}:${passageMatch[3]}`
+    : (normalizedPassage.match(/(\d+)\s*[:.,]\s*(\d+)/) ?? []).slice(1).join(":");
+  if (!passageToken || passageToken === ":") return false;
+  const passageBook = passageMatch?.[1] ?? "";
+  for (const match of normalizedText.matchAll(/(\d+)\s*[:.,]\s*(\d+)/g)) {
+    if (`${match[1]}:${match[2]}` !== passageToken) continue;
+    const before = normalizedText.slice(Math.max(0, (match.index ?? 0) - 14), match.index ?? 0);
+    const textBook = before.match(/([a-z]{2,})\.?\s*$/)?.[1] ?? "";
+    if (!textBook || !passageBook) return true;
+    // "jo" ~ "joao", "mt" !~ "joao": um é prefixo do outro.
+    if (passageBook.startsWith(textBook) || textBook.startsWith(passageBook)) return true;
+  }
+  return false;
+}
+
 function statusLabel(status: string | undefined, origin?: string) {
   const label = STATUS_LABELS[status ?? ""] ?? (status ?? "").toUpperCase();
   return origin === "library" ? label : `ESTUDO GERADO · ${label}`;
@@ -67,6 +103,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const study = result?.study;
   const [sceneImages, setSceneImages] = useState<Record<number, { url: string; title: string }>>({});
   const [publishedMaps, setPublishedMaps] = useState<any[]>([]);
+  const [selectedNarrativeStageId, setSelectedNarrativeStageId] = useState<string | null>(null);
   const [globalTimeline, setGlobalTimeline] = useState<any>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
@@ -242,6 +279,65 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   ].filter((group:any)=>group.items.length>0);
 
   const geography = visualizations.geography;
+  // Etapas do mapa aprovado, com o MESMO id que dynamic-study-map deriva
+  // (item.id || item.name || índice) — é essa chave que liga texto e mapa.
+  const narrativeStages: { id: string; name: string; passage: string }[] = (
+    publishedMaps[0]?.map_plan?.verified_locations ?? []
+  ).map((item: any, index: number) => ({
+    id: String(item.id || item.name || index),
+    name: String(item.name || ""),
+    passage: String(item.passage || item.reference || ""),
+  }));
+  const selectedNarrativeStage =
+    narrativeStages.find((stage) => stage.id === selectedNarrativeStageId) ?? null;
+  // Etapa selecionada no mapa destaca a referência correspondente no texto
+  // (elementos curtos fora do próprio mapa), enquanto a aba de geografia
+  // estiver ativa.
+  useEffect(() => {
+    const root = document.getElementById("estudo-gerado");
+    if (!root) return;
+    const clear = () =>
+      root
+        .querySelectorAll(".narrative-map-text-highlight")
+        .forEach((el) => el.classList.remove("narrative-map-text-highlight"));
+    clear();
+    if (activeTab !== "geography" || !selectedNarrativeStage) return;
+    let highlighted = 0;
+    root.querySelectorAll("span, strong, small, h4, li").forEach((el) => {
+      if (highlighted >= 6 || el.closest(".narrative-map")) return;
+      const text = (el.textContent || "").trim();
+      if (text.length < 3 || text.length > 140) return;
+      const matches = selectedNarrativeStage.passage
+        ? referenceMatchesText(selectedNarrativeStage.passage, text)
+        : selectedNarrativeStage.name.length >= 4 &&
+          normalizeReferenceText(text).includes(normalizeReferenceText(selectedNarrativeStage.name));
+      if (matches) {
+        el.classList.add("narrative-map-text-highlight");
+        highlighted += 1;
+      }
+    });
+    return clear;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, selectedNarrativeStageId, publishedMaps]);
+  // Clicar numa referência curta do estudo que corresponda a uma etapa
+  // seleciona a etapa e abre a aba do mapa. Botões/links/inputs ficam de fora
+  // para não sequestrar a navegação existente.
+  const handleNarrativeReferenceClick = (event: any) => {
+    if (!narrativeStages.length) return;
+    const target = event.target as HTMLElement;
+    if (target.closest(".narrative-map, button, a, input, select, textarea, label, summary")) return;
+    let element: HTMLElement | null = target;
+    for (let depth = 0; element && depth < 4; depth += 1, element = element.parentElement) {
+      const text = (element.textContent || "").trim();
+      if (text.length < 3 || text.length > 140) continue;
+      const stage = narrativeStages.find((item) => referenceMatchesText(item.passage, text));
+      if (stage) {
+        setSelectedNarrativeStageId(stage.id);
+        setActiveTab("geography");
+        return;
+      }
+    }
+  };
   async function submitStudyForReview() {
     if (!result?.study_id) return;
     setWorkflowBusy(true);
@@ -260,7 +356,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   }
 
   return (
-        <section id="estudo-gerado" className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
+        <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
           <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2><p>{study.summary}</p><div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setTimelineEraFilter("auto");setInfographicMode("current");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
           {study.subtitle && <p className="study-subtitle">{study.subtitle}</p>}
           {study.interpretive_context && <section className="panel interpretive-context-panel"><div className="panel-heading"><div><h3>Leitura contextual obrigatória</h3><p>A interpretação começa pelo contexto original do texto; esta leitura orienta todas as demais partes do estudo.</p></div><span className="panel-hint">BASE EXEGÉTICA</span></div><div className="context-grid">{[["Contexto literário",study.interpretive_context.literary_context],["Contexto do livro",study.interpretive_context.book_context],["Quem fala e a quem",study.interpretive_context.speaker_and_audience],["Cenário histórico e cultural",study.interpretive_context.historical_cultural_context],["Contexto geográfico",study.interpretive_context.geographical_context],["Relações bíblicas",study.interpretive_context.biblical_canonical_context],["Contexto teológico",study.interpretive_context.theological_context],["Sentido no contexto original",study.interpretive_context.original_meaning],["Limites da interpretação",study.interpretive_context.interpretive_limits]].filter((entry)=>entry[1]).map(([title,content])=><article className="context-card" key={title as string}><h4>{title}</h4><p>{content as string}</p></article>)}</div></section>}
@@ -460,7 +556,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             </>}
           </section>}
 
-          {(activeTab === "geography" || exportingStudyPdf) && <section className="panel"><div className="panel-heading"><div><h3>Mapas bíblicos e geográficos</h3><p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p></div><span className="panel-hint">MAPA DE ÉPOCA</span></div>{publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card"><div className="panel-heading"><div><h4>{publishedMaps[0].title}</h4><p>{publishedMaps[0].event_description}</p></div><span className="panel-hint">MAPA APROVADO</span></div>{publishedMaps[0].map_plan?.verified_locations?.length ? <DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">Este mapa foi criado em um formato anterior e ainda não possui uma camada geográfica identificada.</p>}</article></div> : <div className="notice"><strong>Este estudo ainda não possui um mapa histórico aprovado.</strong><p>{result.map_generation?.status === "queued" ? "A proposta de mapa está sendo preparada em segundo plano e ficará pendente de avaliação na Central Editorial. Ela só será exibida aqui depois de aprovada." : result.map_generation?.status === "provider_unavailable" ? "Este estudo tem um acontecimento geográfico relevante, mas a geração automática de mapas não está configurada ou ativa. A equipe poderá gerar a proposta depois de configurar o provedor de imagens." : result.map_generation?.status === "not_available" ? "Este estudo tem um acontecimento geográfico relevante, mas ainda não existe uma proposta de mapa disponível para esta versão. A equipe editorial poderá prepará-la." : "Quando houver um acontecimento geográfico relevante, a equipe editorial poderá gerar uma proposta com IA. O mapa só será exibido aqui depois de aprovado, e suas localidades e hipóteses serão apresentadas separadamente."}</p></div>}</section>}
+          {(activeTab === "geography" || exportingStudyPdf) && <section className="panel"><div className="panel-heading"><div><h3>Mapas bíblicos e geográficos</h3><p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p></div><span className="panel-hint">MAPA DE ÉPOCA</span></div>{publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card"><div className="panel-heading"><div><h4>{publishedMaps[0].title}</h4><p>{publishedMaps[0].event_description}</p></div><span className="panel-hint">MAPA APROVADO</span></div>{publishedMaps[0].map_plan?.verified_locations?.length ? <><DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} selectedPointId={selectedNarrativeStageId} onStageSelect={(point) => setSelectedNarrativeStageId(point.id)} /><p className="narrative-map-reference-hint">Mapa e texto caminham juntos: percorra as etapas na ordem da narrativa e a referência correspondente é destacada no estudo; clicar numa referência do estudo que corresponda a uma etapa seleciona essa etapa aqui.</p></> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">Este mapa foi criado em um formato anterior e ainda não possui uma camada geográfica identificada.</p>}</article></div> : <div className="notice"><strong>Este estudo ainda não possui um mapa histórico aprovado.</strong><p>{result.map_generation?.status === "queued" ? "A proposta de mapa está sendo preparada em segundo plano e ficará pendente de avaliação na Central Editorial. Ela só será exibida aqui depois de aprovada." : result.map_generation?.status === "provider_unavailable" ? "Este estudo tem um acontecimento geográfico relevante, mas a geração automática de mapas não está configurada ou ativa. A equipe poderá gerar a proposta depois de configurar o provedor de imagens." : result.map_generation?.status === "not_available" ? "Este estudo tem um acontecimento geográfico relevante, mas ainda não existe uma proposta de mapa disponível para esta versão. A equipe editorial poderá prepará-la." : "Quando houver um acontecimento geográfico relevante, a equipe editorial poderá gerar uma proposta com IA. O mapa só será exibido aqui depois de aprovado, e suas localidades e hipóteses serão apresentadas separadamente."}</p></div>}</section>}
 
           {(activeTab === "commentary" || exportingStudyPdf) && <section className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>As posições abaixo são sínteses geradas a partir do estudo, não citações literais de autores.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div><div className="commentary-grid">{(study.theological_topics ?? []).filter((item:any)=>item?.topic&&item?.interpretations?.some((position:any)=>position?.explanation?.trim())).map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).filter((position:any)=>position?.explanation?.trim()).map((position: any, i: number) => <p key={i}><strong>{position.position||"Perspectiva"}:</strong> {position.explanation}</p>)}</article>)}</div>{!study.theological_topics?.some((item:any)=>item?.topic&&item?.interpretations?.some((position:any)=>position?.explanation?.trim())) && <p className="notice">Ainda não há análises teológicas desenvolvidas para este estudo. Gere novamente a área teológica na Central Editorial.</p>}
             {(study.historical_interpretations ?? []).some((item:any)=>item?.author&&item?.summary?.trim()&&item?.connection_to_passage?.trim()) && <section className="historical-commentary"><div className="panel-heading"><div><h3>História da interpretação cristã</h3><p>Leituras de autores de diferentes períodos da história da Igreja, apresentadas como sínteses e não como citações literais.</p></div><span className="panel-hint">REFERÊNCIAS A CONFERIR</span></div>{study.historical_interpretations.filter((item:any)=>item?.author&&item?.summary?.trim()&&item?.connection_to_passage?.trim()).map((item: any, i: number) => <article className="historical-commentary-card" key={i}><div><span>{[item.period,item.tradition].filter(Boolean).join(" · ")}</span><h4>{item.author}</h4><small>{item.work}{item.locator ? ` · ${item.locator}` : ""}</small></div><p>{item.summary}</p><p><strong>Relação com a passagem:</strong> {item.connection_to_passage}</p>{item.research_note&&<p className="historical-research-note"><strong>Conferência editorial:</strong> {item.research_note} A referência ainda não foi verificada na obra original.</p>}</article>)}</section>}

@@ -1,9 +1,67 @@
 """Converte o estudo aprovado pela IA em dados visuais sem inventar geografia."""
+import math
 import re
 import unicodedata
 from app.services.geography.catalog import list_routes, list_known_points
 from app.services.geography.atlas import select_historical_atlas
 from app.services.geography.context import inherited_geography_context
+
+# Raio editorial da "área provável" desenhada ao redor de cada ponto, conforme
+# a confiança da identificação no catálogo. É um recurso visual de honestidade
+# (incerteza não vira pino exato — ver MAPAS.md), NÃO uma margem de erro
+# estatística nem um levantamento: "high" é pino firme (raio 0); os demais
+# valores são ordens de grandeza para o leitor perceber a incerteza na escala
+# do mapa. Confiança desconhecida cai no padrão "approximate".
+UNCERTAINTY_RADIUS_M = {
+    "high": 0,
+    "approximate": 3000,
+    "disputed": 8000,
+    "symbolic": 15000,
+}
+
+# Velocidade média de caminhada usada só para dar noção de deslocamento entre
+# etapas consecutivas. A distância é em linha reta (haversine) entre os
+# marcadores: ignora relevo, estradas antigas e desvios, portanto o tempo é
+# um piso esquemático, não o tempo histórico da viagem.
+WALKING_SPEED_KMH = 4.0
+
+
+def _haversine_km(lat1, lng1, lat2, lng2) -> float:
+    """Distância em linha reta (km) entre dois pontos lat/lng."""
+    radius_km = 6371.0088
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lambda = math.radians(lng2 - lng1)
+    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
+    return 2 * radius_km * math.asin(math.sqrt(a))
+
+
+def _enrich_map_points(map_points: list) -> None:
+    """Acrescenta raio de incerteza e distância/tempo da etapa anterior.
+
+    Compatível com o formato atual: só adiciona campos a cada ponto.
+    ``distance_from_previous_km``/``walking_hours_from_previous`` só são
+    preenchidos quando há ``visit_order`` sequencial (existe o ponto com
+    ``visit_order - 1``); nos demais casos ficam ``None`` — sem ordem
+    narrativa não se inventa deslocamento.
+    """
+    by_order = {}
+    for point in map_points:
+        order = point.get("visit_order")
+        if isinstance(order, int) and order > 0 and order not in by_order:
+            by_order[order] = point
+    for point in map_points:
+        point["uncertainty_radius_m"] = UNCERTAINTY_RADIUS_M.get(
+            point.get("location_confidence"), UNCERTAINTY_RADIUS_M["approximate"])
+        point["distance_from_previous_km"] = None
+        point["walking_hours_from_previous"] = None
+        order = point.get("visit_order")
+        previous = by_order.get(order - 1) if isinstance(order, int) and order > 1 else None
+        if previous is not None and previous is not point:
+            distance_km = _haversine_km(previous["latitude"], previous["longitude"],
+                                        point["latitude"], point["longitude"])
+            point["distance_from_previous_km"] = round(distance_km, 1)
+            point["walking_hours_from_previous"] = round(distance_km / WALKING_SPEED_KMH, 2)
 
 
 def _clean(value, limit=500):
@@ -248,6 +306,8 @@ def build_visualizations(study: dict) -> dict:
                                "note": _clean(item.get("note"), 300),
                                "status": "not_verified", "message": "Ainda não há coordenadas verificadas na base geográfica do aplicativo."})
 
+    _enrich_map_points(map_points)
+
     # Só apresenta mapa quando há coordenadas de uma base editorial conhecida.
     geography = {
         "status": "available" if map_points else ("unverified" if unresolved else "no_places_identified"),
@@ -256,6 +316,11 @@ def build_visualizations(study: dict) -> dict:
         "route_is_schematic": bool(map_points) and not unresolved and map_plan.get("map_type") in {"itinerary", "migration"},
 
         "points": map_points,
+        "walking_speed_kmh": WALKING_SPEED_KMH,
+        "distance_notice": "Distâncias entre etapas são em linha reta entre os marcadores; o tempo a pé "
+                           f"(~{WALKING_SPEED_KMH:.0f} km/h) é uma noção esquemática de deslocamento, "
+                           "não o tempo histórico da viagem. O raio ao redor de um ponto indica "
+                           "incerteza da identificação, não uma área levantada.",
         "historical_atlas": historical_atlas,
         "event_map": historical_atlas,
         "map_plan": map_plan,

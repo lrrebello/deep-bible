@@ -9,6 +9,7 @@ import { StudyView } from "@/components/study/study-view";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
+import { MapEditPanel } from "@/components/maps/era-atlas-map";
 import { EditorialStructuredFields } from "@/components/study/editorial-structured-fields";
 
 /* ------------------------------------------------------------------ tipos */
@@ -313,6 +314,9 @@ export default function EditorialPage() {
   const [editorDirty, setEditorDirty] = useState(false);
   const [geographyCoverage, setGeographyCoverage] = useState<GeographyPeriod[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [editingMapId, setEditingMapId] = useState<number | null>(null);
+
+  useEffect(() => { setEditingMapId(null); }, [selected?.id]);
 
   const filteredRows = rows.filter((row) =>
     `${row.title} ${row.passage_label} ${row.author || ""} ${row.id} ${row.esperando_voce || ""}`
@@ -1219,6 +1223,14 @@ export default function EditorialPage() {
                       com localidades do catálogo editorial compartilhado. Identificações incertas e rotas
                       esquemáticas são sinalizadas, e cada mapa passa por aprovação independente.
                     </p>
+                    <p className="map-edit-rule" role="note">
+                      {selected.status === "published"
+                        ? "Estudo publicado: corrigir ou regenerar o mapa não vai ao ar sozinho. "
+                          + "A revisão publicada continua fixada; a correção/regeneração nasce como "
+                          + "proposta e só entra depois de aprovação separada e republicação."
+                        : "Correção ou regeneração do mapa não vai ao ar sozinha: vira proposta e "
+                          + "precisa da aprovação separada de outra pessoa antes de acompanhar a publicação."}
+                    </p>
                     <div className="admin-maint-actions">
                       <button type="button" className="secondary-action" disabled={busy} onClick={generateMap}>
                         {generatingKey === "mapa" ? "Gerando…" : maps.length ? "Gerar nova proposta de mapa" : "Gerar proposta de mapa"}
@@ -1253,7 +1265,25 @@ export default function EditorialPage() {
                             {item.status === "pending" && !(canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin)) && (
                               <small>Aguardando avaliação de outra pessoa: quem gerou o mapa não aprova o próprio material.</small>
                             )}
+                            {item.map_plan?.verified_locations?.length > 0 && (
+                              <div className="bible-actions">
+                                <button type="button" className="secondary-action"
+                                  aria-expanded={editingMapId === item.id}
+                                  onClick={() => setEditingMapId(editingMapId === item.id ? null : item.id)}>
+                                  {editingMapId === item.id ? "Fechar edição do mapa" : "Editar pontos do mapa"}
+                                </button>
+                              </div>
+                            )}
                           </div>
+                          {editingMapId === item.id && item.map_plan?.verified_locations?.length > 0 && (
+                            <MapEditPanel
+                              key={item.id}
+                              mapId={item.id}
+                              locations={item.map_plan.verified_locations}
+                              studyPublished={selected.status === "published"}
+                              mapStatus={item.status}
+                            />
+                          )}
                         </article>
                       ))}
                     </div>

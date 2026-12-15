@@ -1,0 +1,212 @@
+"""Atlas por épocas + enriquecimento do mapa do estudo (sem banco, sem IA).
+
+Este arquivo está em PURE_UNIT_TEST_FILES no conftest.py, então roda mesmo
+sem TEST_DATABASE_URL.
+"""
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.api.v1.geography import router as geography_router
+from app.services.geography.catalog import list_known_points
+from app.services.geography.eras import ATLAS_ERAS_VERSION, get_atlas_era, list_atlas_eras
+from app.services.studies.visualizations import (
+    UNCERTAINTY_RADIUS_M,
+    _haversine_km,
+    build_visualizations,
+)
+from app.services.timeline_data import ERAS as TIMELINE_ERAS
+
+# Época geográfica -> era da linha do tempo que ela complementa.
+EXPECTED_TIMELINE_ERA = {
+    "patriarcas": "patriarcas",
+    "exodo-conquista": "exodo",
+    "juizes": "juizes",
+    "monarquia-unida": "juizes",
+    "reinos-divididos": "reinos",
+    "exilio": "reinos",
+    "persa": "persa",
+    "helenistico": "helenistico",
+    "romano-nt": "romano",
+    "igreja-primitiva": "igreja_antiga",
+}
+
+
+@pytest.fixture(scope="module")
+def client():
+    """TestClient só com o router de geografia: nenhum banco envolvido."""
+    app = FastAPI()
+    app.include_router(geography_router, prefix="/api/v1")
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture(scope="module")
+def catalog_by_id():
+    catalog = {}
+    for point in list_known_points():
+        catalog.setdefault(point.id, point)
+    return catalog
+
+
+def test_eras_cover_expected_timeline_eras():
+    summary = list_atlas_eras()
+    assert summary["version"] == ATLAS_ERAS_VERSION
+    by_id = {era["id"]: era for era in summary["eras"]}
+    assert set(by_id) == set(EXPECTED_TIMELINE_ERA)
+    timeline_ids = {era["id"] for era in TIMELINE_ERAS}
+    for era_id, timeline_era_id in EXPECTED_TIMELINE_ERA.items():
+        assert by_id[era_id]["timeline_era_id"] == timeline_era_id
+        assert timeline_era_id in timeline_ids
+        assert by_id[era_id]["territory_count"] >= 1
+        assert by_id[era_id]["city_count"] >= 1
+        assert by_id[era_id]["label_count"] >= 1
+
+
+def test_era_detail_shape_polygons_and_labels():
+    for era_id in EXPECTED_TIMELINE_ERA:
+        era = get_atlas_era(era_id)
+        assert era is not None
+        for field in ("id", "timeline_era_id", "title", "period_label", "summary",
+                      "uncertainty_note", "sources", "territories", "labels",
+                      "cities", "routes", "version"):
+            assert field in era, (era_id, field)
+        assert era["sources"] and all(source["label"] for source in era["sources"])
+        for territory in era["territories"]:
+            assert territory["kind"] in {"reino", "provincia", "regiao", "povo"}
+            assert territory["confidence"] in {"high", "approximate", "disputed"}
+            assert territory["color"].startswith("#")
+            assert territory["note"]
+            polygon = territory["polygon"]
+            assert len(polygon) >= 3
+            assert len({tuple(vertex) for vertex in polygon}) == len(polygon)
+            for lat, lng in polygon:
+                assert -90 <= lat <= 90 and -180 <= lng <= 180
+        for label in era["labels"]:
+            assert label["name"]
+            assert label["kind"] in {"mar", "rio", "regiao", "reino", "provincia"}
+            assert -90 <= label["latitude"] <= 90
+            assert -180 <= label["longitude"] <= 180
+
+
+def test_cities_and_routes_come_only_from_catalog(catalog_by_id):
+    for era_id in EXPECTED_TIMELINE_ERA:
+        era = get_atlas_era(era_id)
+        for city in era["cities"]:
+            if city["status"] == "unresolved":
+                assert city["latitude"] is None and city["longitude"] is None
+                continue
+            assert city["status"] == "resolved"
+            point = catalog_by_id[city["id"]]  # KeyError = cidade fora do catálogo
+            assert city["latitude"] == point.latitude
+            assert city["longitude"] == point.longitude
+            assert city["name"] == point.name
+            assert city["location_confidence"] == point.location_confidence
+        for route in era["routes"]:
+            assert route["confidence"] in {"high", "approximate", "disputed"}
+            assert route["schematic"] is True
+            assert len(route["points"]) == len(route["place_ids"]) >= 2
+            for place_id, (lat, lng) in zip(route["place_ids"], route["points"]):
+                point = catalog_by_id[place_id]
+                assert (lat, lng) == (point.latitude, point.longitude)
+
+
+def test_unresolved_places_have_no_invented_coordinates():
+    era = get_atlas_era("exodo-conquista")
+    sinai = next(city for city in era["cities"] if "Sinai" in city["name"])
+    assert sinai["status"] == "unresolved"
+    assert sinai["latitude"] is None and sinai["longitude"] is None
+
+
+def test_unknown_era_returns_none():
+    assert get_atlas_era("epoca-inexistente") is None
+
+
+def test_atlas_endpoints(client):
+    response = client.get("/api/v1/geography/atlas/eras")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["version"] == ATLAS_ERAS_VERSION
+    assert [era["id"] for era in body["eras"]] == list(EXPECTED_TIMELINE_ERA)
+
+    response = client.get("/api/v1/geography/atlas/eras/romano-nt")
+    assert response.status_code == 200
+    era = response.json()
+    assert era["timeline_era_id"] == "romano"
+    assert any(label["name"] == "Judéia" for label in era["labels"])
+    jerusalem = next(city for city in era["cities"] if city["id"] == "jerusalem")
+    assert jerusalem["status"] == "resolved"
+    assert jerusalem["latitude"] == pytest.approx(31.778)
+
+    response = client.get("/api/v1/geography/atlas/eras/nao-existe")
+    assert response.status_code == 404
+
+
+def _study_with_itinerary():
+    return {
+        "passage_label": "João 18–21",
+        "title": "Da prisão à Galileia",
+        "geography_map": {
+            "event": "Prisão, ressurreição e aparição na Galileia",
+            "map_type": "itinerary",
+            "route_stages": [
+                {"place": "Jerusalém", "reference": "João 18", "visit_order": 1},
+                {"place": "Betânia", "reference": "João 11", "visit_order": 2},
+                {"place": "Cafarnaum", "reference": "João 21", "visit_order": 3},
+                {"place": "Caná da Galileia", "reference": "João 2", "visit_order": 5},
+            ],
+        },
+        "geography": [
+            {"place_name": "Egito", "reference": "Mateus 2", "geographic_role": "narrative_setting"},
+        ],
+    }
+
+
+def test_map_points_gain_uncertainty_radius():
+    geography = build_visualizations(_study_with_itinerary())["geography"]
+    by_id = {point["id"]: point for point in geography["points"]}
+    assert by_id["jerusalem"]["uncertainty_radius_m"] == UNCERTAINTY_RADIUS_M["high"] == 0
+    # Caná é identificação debatida no catálogo -> área provável maior.
+    assert by_id["canah-galilee"]["location_confidence"] == "disputed"
+    assert by_id["canah-galilee"]["uncertainty_radius_m"] == 8000
+    # Egito é marcador regional simbólico -> maior raio.
+    egypt = next(p for p in geography["points"] if p["location_confidence"] == "symbolic")
+    assert egypt["uncertainty_radius_m"] == 15000
+
+
+def test_map_points_gain_distance_and_walking_hours():
+    geography = build_visualizations(_study_with_itinerary())["geography"]
+    by_id = {point["id"]: point for point in geography["points"]}
+
+    first = by_id["jerusalem"]
+    assert first["distance_from_previous_km"] is None
+    assert first["walking_hours_from_previous"] is None
+
+    bethany = by_id["bethany"]
+    expected_km = _haversine_km(first["latitude"], first["longitude"],
+                                bethany["latitude"], bethany["longitude"])
+    assert bethany["distance_from_previous_km"] == pytest.approx(expected_km, abs=0.1)
+    assert 0 < bethany["distance_from_previous_km"] < 10  # Jerusalém–Betânia é perto
+    assert bethany["walking_hours_from_previous"] == pytest.approx(expected_km / 4.0, abs=0.01)
+
+    capernaum = by_id["capernaum"]
+    # Salto Betânia -> Cafarnaum: mais de 100 km em linha reta.
+    assert capernaum["distance_from_previous_km"] > 100
+    assert capernaum["walking_hours_from_previous"] > 25
+
+    # visit_order 5 sem o 4: sem sequência, sem distância inventada.
+    assert by_id["canah-galilee"]["distance_from_previous_km"] is None
+    assert by_id["canah-galilee"]["walking_hours_from_previous"] is None
+    # Ponto sem visit_order também não ganha distância.
+    egypt = next(p for p in geography["points"] if p["location_confidence"] == "symbolic")
+    assert egypt["distance_from_previous_km"] is None
+
+    assert geography["walking_speed_kmh"] == 4.0
+    assert "linha reta" in geography["distance_notice"]
+
+
+def test_haversine_known_distance():
+    # Jerusalém -> Cafarnaum: ~125 km em linha reta.
+    distance = _haversine_km(31.7780, 35.2354, 32.8803, 35.5753)
+    assert 115 < distance < 135
+    assert _haversine_km(31.7780, 35.2354, 31.7780, 35.2354) == 0

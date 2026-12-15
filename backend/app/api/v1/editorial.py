@@ -1,6 +1,7 @@
 import json
 import hashlib
 import time
+from datetime import datetime, timezone
 from copy import deepcopy
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
@@ -117,6 +118,18 @@ class ImageGeneratePayload(BaseModel):
 class MapGeneratePayload(BaseModel):
     aspect_ratio: str = Field(default="16:9", pattern=r"^(1:1|3:2|2:3|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$")
     force: bool = False
+
+class MapPointCorrectionPayload(BaseModel):
+    """Correção manual de um ponto do mapa (nome, confiança e posição).
+
+    A confiança usa o mesmo vocabulário dos pontos do catálogo geográfico
+    (LocationConfidence): high = bem estabelecida (pino firme);
+    approximate/disputed = área provável; symbolic = região, não ponto.
+    """
+    name: str = Field(min_length=1, max_length=120)
+    confidence: str = Field(pattern=r"^(high|approximate|disputed|symbolic)$")
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 def _audit(db, actor, action, entity_type, entity_id, details=None):
     db.execute(text("""
@@ -1587,6 +1600,189 @@ def review_study_map(map_id:int,decision:str,user=Depends(require_permission("st
     _audit(db,user["id"],f"study.map_{decision}","study_map",map_id,{"study_id":row["study_id"]})
     db.commit()
     return {"map_id":map_id,"status":decision}
+
+
+# Mundo bíblico plausível para um ponto de mapa do estudo: do Egito/Etiópia
+# à Pérsia/Índia de Ester, da Ibéria de Társis ao norte da Ásia Menor/Roma.
+# Fora disso, quase certamente é erro de arrasto ou coordenada trocada.
+_MAP_POINT_LAT_RANGE = (5.0, 55.0)
+_MAP_POINT_LNG_RANGE = (-15.0, 65.0)
+
+
+@image_router.patch("/maps/{map_id}/locations/{location_id}")
+def correct_study_map_point(map_id: int, location_id: str, payload: MapPointCorrectionPayload,
+                            user=Depends(require_permission("studies.review")), db: Session=Depends(get_db)):
+    """Corrige um ponto do mapa SEM tocar no mapa de origem.
+
+    Cria uma NOVA proposta de mapa em estado pendente, com a correção
+    registrada na proveniência (map_plan.manual_corrections) e na auditoria.
+    A aprovação continua separada (endpoint de review; quem corrigiu não
+    aprova a própria proposta). Se o estudo está publicado e ainda não há
+    revisão de trabalho fora do ar, a proposta nasce numa revisão nova
+    copiada da publicada: a revisão publicada fixada continua valendo e nem
+    a aprovação do mapa, sozinha, o coloca no ar — é preciso republicar.
+
+    Exceção de encadeamento: corrigir de novo a própria proposta pendente de
+    correção (vários pontos salvos em sequência pelo painel) altera essa
+    proposta ainda pendente, em vez de empilhar propostas parciais.
+
+    location_id casa com verified_locations pelo id do ponto, ou pelo nome
+    quando o ponto não tem id (mesma derivação do frontend), ou pelo índice.
+    """
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(422, "Informe o nome do lugar corrigido.")
+    if not (_MAP_POINT_LAT_RANGE[0] <= payload.latitude <= _MAP_POINT_LAT_RANGE[1]
+            and _MAP_POINT_LNG_RANGE[0] <= payload.longitude <= _MAP_POINT_LNG_RANGE[1]):
+        raise HTTPException(
+            422,
+            "Coordenadas fora da área plausível do mundo bíblico "
+            f"(latitude {_MAP_POINT_LAT_RANGE[0]:.0f} a {_MAP_POINT_LAT_RANGE[1]:.0f}, "
+            f"longitude {_MAP_POINT_LNG_RANGE[0]:.0f} a {_MAP_POINT_LNG_RANGE[1]:.0f}). "
+            "Confira se o ponto não foi arrastado para fora do mapa ou se latitude/longitude não foram trocadas.")
+    row = db.execute(text("""
+      SELECT m.id,m.study_id,m.revision_id,m.title,m.event_description,m.map_type,
+             m.map_plan,m.status,m.created_by,
+             s.status AS study_status,s.published_revision_id
+      FROM study_maps m JOIN shared_studies s ON s.id=m.study_id
+      WHERE m.id=:id AND s.deleted_at IS NULL
+    """), {"id": map_id}).mappings().first()
+    if not row:
+        raise HTTPException(404, "Mapa não encontrado.")
+    if row["study_status"] == "archived":
+        raise HTTPException(409, "Estudo arquivado não recebe correção de mapa.")
+    plan = deepcopy(row["map_plan"]) if isinstance(row["map_plan"], dict) else {}
+    locations = plan.get("verified_locations")
+    if not isinstance(locations, list) or not locations:
+        raise HTTPException(422, "Este mapa não tem pontos com coordenadas verificadas para corrigir.")
+    matches = [index for index, loc in enumerate(locations)
+               if isinstance(loc, dict) and loc.get("id") is not None and str(loc["id"]) == location_id]
+    if not matches:
+        matches = [index for index, loc in enumerate(locations)
+                   if isinstance(loc, dict) and loc.get("id") is None
+                   and str(loc.get("name") or "") == location_id]
+    if not matches and location_id.isdigit() and int(location_id) < len(locations) \
+            and isinstance(locations[int(location_id)], dict):
+        matches = [int(location_id)]
+    if not matches:
+        raise HTTPException(404, "Ponto não encontrado neste mapa.")
+    if len(matches) > 1:
+        raise HTTPException(409, "Há mais de um ponto com essa identificação neste mapa; "
+                                 "gere uma nova proposta de mapa para desempatar os pontos.")
+    location = locations[matches[0]]
+    previous = {
+        "name": location.get("name"),
+        "confidence": location.get("confidence") or location.get("location_confidence"),
+        "latitude": location.get("latitude"),
+        "longitude": location.get("longitude"),
+    }
+    corrected = {"name": name, "confidence": payload.confidence,
+                 "latitude": payload.latitude, "longitude": payload.longitude}
+    location.update(corrected)
+    if "location_confidence" in location:
+        location["location_confidence"] = payload.confidence
+    # route_stages/context_places casam com o ponto pelo nome: acompanha a
+    # renomeação para a etapa não se desligar do ponto corrigido.
+    if previous["name"] and previous["name"] != name:
+        for stage in plan.get("route_stages") or []:
+            if isinstance(stage, dict) and stage.get("place") == previous["name"]:
+                stage["place"] = name
+        for place in plan.get("context_places") or []:
+            if isinstance(place, dict) and place.get("name") == previous["name"]:
+                place["name"] = name
+    correction = {
+        "location_id": location_id,
+        "previous": previous,
+        "corrected": corrected,
+        "corrected_by": user["id"],
+        "corrected_at": datetime.now(timezone.utc).isoformat(),
+        "source_map_id": map_id,
+    }
+    corrections = plan.get("manual_corrections")
+    corrections = list(corrections) if isinstance(corrections, list) else []
+    corrections.append(correction)
+    plan["manual_corrections"] = corrections
+    provenance = dict(plan.get("provenance") or {}) if isinstance(plan.get("provenance"), dict) else {}
+    provenance.update({
+        "origin": "manual_point_correction",
+        "source_map_id": corrections[0].get("source_map_id", map_id),
+        "correction_count": len(corrections),
+        "last_corrected_by": user["id"],
+        "last_corrected_at": correction["corrected_at"],
+    })
+    plan["provenance"] = provenance
+
+    amend_own_pending = (
+        row["status"] == "pending"
+        and row["created_by"] == user["id"]
+        and len(corrections) > 1
+        and provenance.get("origin") == "manual_point_correction"
+    )
+    if amend_own_pending:
+        # Proposta de correção ainda pendente, do próprio corretor: acumula
+        # nela. Nada aprovado/publicado é tocado — ela nunca foi ao ar.
+        db.execute(text("UPDATE study_maps SET map_plan=CAST(:plan AS jsonb) WHERE id=:id"),
+                   {"plan": json.dumps(plan, ensure_ascii=False), "id": map_id})
+        proposal_id, revision_id, amended = map_id, row["revision_id"], True
+    else:
+        revision_id = _latest_revision_id(db, row["study_id"])
+        if revision_id is None:
+            raise HTTPException(409, "O estudo não tem revisão para receber a proposta de mapa.")
+        if row["study_status"] == "published" and (
+                row["published_revision_id"] is None
+                or int(revision_id) == int(row["published_revision_id"])):
+            # Publicado sem revisão de trabalho: a proposta nasce fora do ar,
+            # numa revisão nova copiada da que está publicada (que fica
+            # fixada; legado sem published_revision_id fixa a atual).
+            latest = db.execute(text("""
+              SELECT version_number,content,generated_by_model,generation_metadata
+              FROM study_revisions WHERE id=:id
+            """), {"id": revision_id}).mappings().first()
+            metadata = dict(latest["generation_metadata"] or {}) \
+                if isinstance(latest["generation_metadata"], dict) else {}
+            metadata.update({"editorial_working_revision": True,
+                             "last_editorial_stage": "map_point_correction",
+                             "last_editorial_fields": ["geography_map"]})
+            published_revision_id = row["published_revision_id"] or revision_id
+            revision_id = db.execute(text("""
+              INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,
+                                          generation_metadata,created_by,change_summary)
+              VALUES(:study,:version,CAST(:content AS jsonb),:model,CAST(:metadata AS jsonb),
+                     :user,'Correção manual de ponto do mapa (proposta fora do ar)')
+              RETURNING id
+            """), {"study": row["study_id"], "version": int(latest["version_number"] or 0) + 1,
+                   "content": json.dumps(latest["content"] or {}, ensure_ascii=False),
+                   "model": latest["generated_by_model"],
+                   "metadata": json.dumps(metadata, ensure_ascii=False),
+                   "user": user["id"]}).scalar_one()
+            db.execute(text("""
+              UPDATE shared_studies
+              SET published_revision_id=:published,updated_at=NOW()
+              WHERE id=:id
+            """), {"published": published_revision_id, "id": row["study_id"]})
+        proposal_id = db.execute(text("""
+          INSERT INTO study_maps(study_id,revision_id,title,event_description,map_type,map_plan,
+                                 prompt,storage_filename,model_name,status,created_by)
+          VALUES(:study,:revision,:title,:event,:type,CAST(:plan AS jsonb),:prompt,NULL,
+                 'Correção manual editorial','pending',:user)
+          RETURNING id
+        """), {"study": row["study_id"], "revision": revision_id, "title": row["title"],
+               "event": row["event_description"], "type": row["map_type"],
+               "plan": json.dumps(plan, ensure_ascii=False),
+               "prompt": f"Correção manual de ponto sobre o mapa #{map_id}; "
+                         "proposta pendente de aprovação separada.",
+               "user": user["id"]}).scalar_one()
+        amended = False
+    _audit(db, user["id"], "study.map_point_corrected", "study_map", proposal_id, {
+        "study_id": row["study_id"], "source_map_id": map_id,
+        "source_map_status": row["status"], "location_id": location_id,
+        "previous": previous, "corrected": corrected, "amended_pending_proposal": amended,
+    })
+    db.commit()
+    return {"map_id": proposal_id, "source_map_id": map_id, "study_id": row["study_id"],
+            "revision_id": revision_id, "status": "pending", "location_id": location_id,
+            "location": corrected, "amended_pending_proposal": amended,
+            "requires_separate_approval": True}
 
 
 @router.get("/geography/coverage")
