@@ -5,6 +5,12 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
+# Auto-correção: se o script perdeu a permissão de execução (ex.: veio de um
+# push sem o bit executável), devolve o +x a si mesmo. Rodar com
+# `bash atualizar.sh` funciona mesmo sem permissão e já deixa o arquivo pronto
+# para a próxima vez com `./atualizar.sh`.
+chmod +x "$ROOT_DIR/atualizar.sh" 2>/dev/null || true
+
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "ERRO: este diretório não é um repositório Git."
   exit 1
@@ -12,6 +18,13 @@ fi
 
 # Imagens e cache de geocodificação são dados locais; não exigem commit.
 DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? frontend/public/maps/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
+# Mudança só de permissão (bit executável) do próprio atualizador não é
+# alteração de conteúdo e não deve bloquear a atualização: o `chmod +x`
+# acima (ou um checkout que perdeu o bit) aparece como ` M atualizar.sh`
+# mesmo com o texto idêntico. Se o diff de conteúdo estiver vazio, ignora.
+if [[ -n "$DIRTY" ]] && ! git diff -- atualizar.sh 2>/dev/null | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---) '; then
+  DIRTY="$(printf '%s\n' "$DIRTY" | grep -v -e '^ M atualizar\.sh$' -e '^M  atualizar\.sh$' || true)"
+fi
 if [[ -n "$DIRTY" ]]; then
   echo "ERRO: existem alterações locais fora das pastas de dados preservadas."
   echo "Salve/commite suas alterações antes de atualizar. Nenhum arquivo foi alterado."
@@ -78,6 +91,10 @@ fi
 echo "Atualizando branch: $BRANCH"
 git fetch origin
 git pull --ff-only origin "$BRANCH"
+
+# A versão que veio do pull pode não trazer o bit executável; garante o +x
+# para a próxima atualização poder ser `./atualizar.sh` direto.
+chmod +x "$ROOT_DIR/atualizar.sh" 2>/dev/null || true
 
 restore_local_data
 trap - EXIT
