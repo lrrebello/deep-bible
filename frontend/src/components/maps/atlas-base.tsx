@@ -240,6 +240,35 @@ const NARRATIVE_LABELS: {
   { text: "Rio Tigre", at: [35.6, 43.35], kind: "river", tier: 2 },
 ];
 
+/**
+ * Terra local do Levante, com costa mais detalhada que a massa principal.
+ * Existe como garantia de leitura no zoom fechado (ex.: Jerusalém, zoom
+ * 10–13): é um polígono pequeno e simples, desenhado por cima do mar e da
+ * massa principal, então terra firme nunca aparece como mar azul vazio —
+ * mesmo se a imagem Natural Earth falhar/não existir na instalação.
+ */
+const LEVANT_LAND: LatLng[] = [
+  [29.4, 34.9], [30.4, 34.35], [31.25, 34.22], [31.55, 34.55],
+  [31.85, 34.65], [32.05, 34.75], [32.5, 34.9], [32.83, 35.0],
+  [33.27, 35.2], [33.9, 35.5], [34.45, 35.83], [35.5, 35.9],
+  [36.35, 36.05], [36.6, 36.15], [37.2, 37.5], [37.2, 40.5],
+  [33.5, 40.5], [31.5, 39.5], [29.4, 38.5],
+];
+
+/**
+ * Estradas antigas esquemáticas do Levante (traçado de atlas, não estrada
+ * moderna nem levantamento): aparecem no zoom fechado para dar leitura de
+ * terreno/caminho onde a imagem de fundo já não resolve detalhe.
+ */
+const ANCIENT_ROADS: { name: string; points: LatLng[] }[] = [
+  { name: "Via Maris", points: [[31.35, 34.3], [31.8, 34.65], [32.5, 34.9], [32.83, 35.0], [33.0, 35.35], [33.5, 36.0], [34.2, 36.2]] },
+  { name: "Estrada Real", points: [[30.3, 35.65], [31.0, 35.75], [31.75, 35.93], [32.35, 36.05], [33.1, 36.25]] },
+  { name: "Jerusalém–Jope", points: [[31.78, 35.22], [31.82, 34.95], [32.05, 34.75]] },
+  { name: "Jerusalém–Jericó", points: [[31.78, 35.22], [31.82, 35.42], [31.87, 35.46]] },
+  { name: "Jerusalém–Hebrom", points: [[31.78, 35.22], [31.7, 35.2], [31.53, 35.1]] },
+  { name: "Jerusalém–Siquém", points: [[31.78, 35.22], [32.0, 35.25], [32.21, 35.28]] },
+];
+
 export const ATLAS_BASE_BOUNDS: [LatLng, LatLng] = [[23.5, 7.5], [43.5, 51.5]];
 
 function escapeHtml(value: string): string {
@@ -296,6 +325,18 @@ export function addAtlasBase(
   };
   L.polygon(MAINLAND, landOptions).addTo(group);
   for (const island of ISLANDS) L.polygon(island.polygon, landOptions).addTo(group);
+  // Garantia de terra firme no zoom fechado (ver LEVANT_LAND).
+  L.polygon(LEVANT_LAND, { ...landOptions, weight: 1 }).addTo(group);
+
+  // Estradas antigas esquemáticas: só no zoom fechado, por cima da terra e
+  // da imagem de fundo (pane de rótulos da base, abaixo dos dados).
+  const roadsGroup = L.layerGroup();
+  for (const road of ANCIENT_ROADS) {
+    L.polyline(road.points, {
+      pane: "eraAtlasBaseLabels", color: "#a5814f", weight: 2, opacity: 0.75,
+      dashArray: "5 5", interactive: false, className: "atlas-base-road",
+    }).addTo(roadsGroup);
+  }
 
   // Desertos, planícies e relevo (manchas translúcidas, sem borda dura) num
   // grupo próprio: é a camada ligável "Relevo sombreado" do mapa do estudo.
@@ -342,9 +383,14 @@ export function addAtlasBase(
 
   // Fundo real: Natural Earth II (relevo sombreado e água, domínio
   // público, feito para mapeamento histórico sem influência moderna),
-  // recortado e alinhado por coordenadas sobre a base vetorial — que fica
-  // por baixo como fallback se a imagem falhar e assume no zoom fechado,
-  // onde a resolução da fonte (30 px/grau) borraria (ex.: Jerusalém).
+  // recortado e alinhado por coordenadas sobre a base vetorial. As imagens
+  // vivem em frontend/public/maps/ (geradas por scripts/fetch_atlas_base.py)
+  // e são servidas em /maps/atlas-*.jpg. A base vetorial fica por baixo
+  // como fallback se a imagem falhar/não existir. No zoom fechado a imagem
+  // do Levante NÃO some: fica ampliada com véu (opacidade menor sobre o
+  // pergaminho vetorial) + estradas antigas esquemáticas por cima — terra
+  // firme nunca vira mar azul vazio, que era o defeito visto em Jerusalém
+  // (zoom >= 10 desligava as duas imagens e só restava o vetor).
   const imageAttribution =
     'Base: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (domínio público)';
   const wideImage = L.imageOverlay(
@@ -357,12 +403,18 @@ export function addAtlasBase(
     [[29, 32], [37, 40]],
     { pane, interactive: false, opacity: 0, attribution: imageAttribution, className: "atlas-base-image" },
   ).addTo(group);
-  for (const overlay of [wideImage, levanteImage]) {
-    overlay.on("error", () => overlay.remove());
-  }
+  const failedImages = new Set<string>();
+  wideImage.on("error", () => { failedImages.add("wide"); wideImage.remove(); });
+  levanteImage.on("error", () => { failedImages.add("levante"); levanteImage.remove(); });
   const syncImageOpacity = (zoom: number) => {
-    wideImage.setOpacity(zoom <= 7 ? 1 : 0);
-    levanteImage.setOpacity(zoom === 8 ? 1 : zoom === 9 ? 0.55 : 0);
+    if (!failedImages.has("wide")) wideImage.setOpacity(zoom <= 7 ? 1 : 0);
+    if (!failedImages.has("levante")) {
+      // Zoom fechado: imagem ampliada com véu sobre o pergaminho, nunca 0.
+      levanteImage.setOpacity(zoom < 8 ? 0 : zoom === 8 ? 1 : zoom === 9 ? 0.85 : 0.7);
+    }
+    const showRoads = zoom >= 9;
+    if (showRoads && !map.hasLayer(roadsGroup)) roadsGroup.addTo(map);
+    if (!showRoads && map.hasLayer(roadsGroup)) roadsGroup.remove();
   };
   syncImageOpacity(map.getZoom());
   const onZoomEnd = () => syncImageOpacity(map.getZoom());
@@ -439,6 +491,7 @@ export function addAtlasBase(
       modernLayer?.remove();
       modernLayer = null;
       reliefGroup.remove();
+      roadsGroup.remove();
       tier1Labels.remove();
       tier2Labels.remove();
       group.remove();
