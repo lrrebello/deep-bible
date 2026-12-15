@@ -89,7 +89,7 @@ ILLUSTRATED_INFOGRAPHIC_SCHEMA = {
     "required": ["where", "purpose", "author", "period", "context", "main_topic", "key_verse_reference", "key_verse_text", "summary", "original_meaning", "people", "steps", "topics", "lessons", "verses", "observations", "limits"],
     "additionalProperties": False,
 }
-ILLUSTRATED_INFOGRAPHIC_SYSTEM = """Prepare the text for the one-page illustrated infographic. Respect the fixed layout: where 125 characters; purpose 150; author 105; period 88; context 115; main_topic 88; key_verse_reference 42; key_verse_text 90; summary 560; original_meaning 260; up to 5 people (name 40, role 95); up to 7 steps (period 28, reference 38, title 52, description 145); up to 4 topics (title 48, body 115); up to 4 lessons of 145 characters; up to 4 verses (reference 42, body 105); up to 3 observations (title 42, body 125); limits 150.
+ILLUSTRATED_INFOGRAPHIC_SYSTEM = """Prepare the text for the one-page illustrated infographic. Respect the fixed layout: where 125 characters; purpose 150; author 105; period 88; context 115; main_topic 88; key_verse_reference 42; key_verse_text 90; summary 560; original_meaning 260; up to 5 people (name 40, role 95); up to 9 steps (period 24, reference 30, title 52, description 145); up to 5 topics (title 34, body 60); up to 4 lessons of 145 characters; up to 4 verses (reference 42, body 105); up to 3 observations (title 42, body 125); limits 150.
 Summarize intelligently to fit each field without cutting a sentence mid-thought. Choose the most important information; do not fill every slot if there is not enough evidence. Preserve the passage's meaning and distinguish explicit text from inference. Do not invent author, date, key verse wording or details; when unknown, say so briefly or leave the text blank. This is a graphic summary, not the complete study. Return only JSON."""
 VISUAL_SCENES_SCHEMA = {
     "type": "object",
@@ -97,8 +97,45 @@ VISUAL_SCENES_SCHEMA = {
     "required": ["visual_scenes"],
     "additionalProperties": False,
 }
-VISUAL_SCENES_SYSTEM = """Crie de 2 a 5 propostas de cenas visuais para este estudo, em quantidade proporcional ao conteúdo. Cada cena deve ter título, descrição, referência bíblica precisa, tipo e image_brief autossuficiente para o gerador de imagens.
-Escolha acontecimentos ou ambientes visualmente distintos e centrais. O image_brief deve descrever pessoas, ação, cenário, composição, roupas e objetos sustentados pelo texto. Não acrescente personagens, gestos, falas, objetos ou detalhes históricos sem base. Não inclua texto na imagem. Evite violência gráfica e não transforme símbolos em acontecimentos literais. Retorne somente JSON."""
+VISUAL_SCENES_SYSTEM = """Crie de 2 a 9 propostas de cenas visuais, uma por etapa principal da passagem quando houver etapas distintas, para este estudo, em quantidade proporcional ao conteúdo. Cada cena deve ter título, descrição, referência bíblica precisa, tipo e image_brief autossuficiente para o gerador de imagens.
+Escolha acontecimentos ou ambientes visualmente distintos e centrais. O image_brief deve descrever pessoas, ação, cenário, composição, roupas e objetos sustentados pelo texto. Não acrescente personagens, gestos, falas, objetos ou detalhes históricos sem base. Não inclua texto, letras, números, legendas, placas escritas nem marcas d'água na imagem — o texto do infográfico é sobreposto pelo sistema. Evite violência gráfica e não transforme símbolos em acontecimentos literais. Retorne somente JSON."""
+
+
+# Direção de arte das ilustrações (a da prévia do infográfico aprovada):
+# aquarela rica e detalhada, cena adulta e reverente, nada infantil/cartoon,
+# nenhum texto — o texto é sobreposto pelo sistema.
+IMAGE_ART_DIRECTION_PT = (
+  "Aquarela rica e detalhada desenhada à mão, com nanquim fino, camadas translúcidas de pigmento, "
+  "luz dourada de amanhecer ou entardecer, atmosfera reverente e contemplativa. Cena bíblica adulta: "
+  "proporções humanas naturais e anatomicamente corretas, rostos maduros e expressivos sem exagero, "
+  "roupas e arquitetura historicamente coerentes com o antigo Oriente Próximo, paisagem viva e detalhada "
+  "(oliveiras, colinas, pedra, água, céu amplo). Cores vivas porém harmoniosas, textura sutil de papel. "
+  "PROIBIDO: estilo infantil, cartoon, desenho animado, chibi, traço de livro para crianças, personagens "
+  "fofos ou caricatos, 3D, CGI, fotografia, objetos modernos, armaduras fantasiosas, símbolos inventados. "
+  "PROIBIDO qualquer texto, letra, número, legenda, placa escrita, moldura ou marca d'água na imagem."
+)
+IMAGE_ART_DIRECTION_EN = (
+  "Rich, detailed hand-painted watercolor with fine ink linework, translucent pigment layers, golden "
+  "dawn or dusk light, reverent and contemplative atmosphere. Adult biblical scene: natural, anatomically "
+  "correct human proportions, mature expressive faces without exaggeration, historically coherent clothing "
+  "and architecture of the ancient Near East, living detailed landscape (olive trees, hills, stone, water, "
+  "wide sky). Vivid yet harmonious colors, subtle paper texture. "
+  "FORBIDDEN: childish style, cartoon, animation, chibi, children's-book look, cute or caricatured characters, "
+  "3D, CGI, photography, modern objects, fantasy armor, invented symbols. "
+  "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks in the image."
+)
+# Composição da cena central do infográfico: pensada para a prancha, com o
+# título enorme sobreposto na parte superior pelo sistema.
+INFOGRAPHIC_SCENE_COMPOSITION_PT = (
+  "Composição panorâmica para a cena central de um infográfico: céu amplo e luminoso ocupando a metade "
+  "superior (espaço livre para o título ser sobreposto depois pelo sistema), paisagem bíblica detalhada "
+  "na metade inferior, ponto focal claro sem rostos em primeiro plano competindo com o título."
+)
+INFOGRAPHIC_SCENE_COMPOSITION_EN = (
+  "Panoramic composition for the central scene of an infographic poster: wide luminous sky filling the "
+  "upper half (free space for the title to be overlaid later by the system), detailed biblical landscape "
+  "in the lower half, clear focal point with no close-up faces competing with the title."
+)
 
 IMAGE_PROVIDERS = {"google_gemini": "Google Gemini Nano Banana", "cloudflare": "Cloudflare Workers AI (FLUX)"}
 
@@ -111,7 +148,7 @@ class ImageConfigPayload(BaseModel):
     clear_api_key: bool = False
 
 class ImageGeneratePayload(BaseModel):
-    scene_index: int = Field(ge=0, le=50)
+    scene_index: int = Field(ge=-1, le=50)  # -1 = cena central própria do infográfico
     prompt_override: str | None = Field(default=None, max_length=6000)
     aspect_ratio: str = Field(default="16:9", pattern=r"^(1:1|3:2|2:3|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$")
 
@@ -1202,8 +1239,22 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
         raise HTTPException(403,"Você não pode gerar imagens para este estudo.")
     content=study["content"] or {}
     scenes=content.get("visual_scenes") or content.get("visualizations",{}).get("visual_scenes") or []
-    if payload.scene_index>=len(scenes): raise HTTPException(422,"Cena não encontrada no estudo.")
-    scene=scenes[payload.scene_index]
+    is_infographic_scene = payload.scene_index == -1
+    if is_infographic_scene:
+        # Cena central própria do infográfico: nasce do estudo (passagem, título,
+        # resumo), não da imagem principal; gerável e aprovável separadamente.
+        scene={
+            "title": f"Cena central do infográfico — {content.get('passage_label') or content.get('title') or 'estudo'}",
+            "reference": content.get("passage_label") or "",
+            "description": str(content.get("summary") or content.get("subtitle") or "")[:900],
+            "image_brief": (
+                f"Paisagem e ambiente centrais de {content.get('passage_label') or 'passagem bíblica'}"
+                f" ({content.get('title') or ''}): {str(content.get('summary') or '')[:700]}"
+            ),
+        }
+    else:
+        if payload.scene_index>=len(scenes): raise HTTPException(422,"Cena não encontrada no estudo.")
+        scene=scenes[payload.scene_index]
     title=str(scene.get("title") or "Cena bíblica").strip()
     reference=str(scene.get("reference") or content.get("passage_label") or "").strip()
     brief=str(scene.get("image_brief") or scene.get("image_prompt") or "").strip()
@@ -1211,6 +1262,13 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     if not brief and not base_description and not payload.prompt_override:
         raise HTTPException(422,"Esta cena não possui descrição visual suficiente. Revise o estudo antes de gerar a imagem.")
     audience_age_group=str(content.get("audience_age_group") or "adult")
+    # A direção de arte adulta é o padrão; estudo infantil é a única exceção consciente.
+    art_pt = IMAGE_ART_DIRECTION_PT if audience_age_group != "child" else (
+        "Aquarela rica e detalhada, acolhedora, sem violência gráfica. "
+        "PROIBIDO qualquer texto, letra, número, legenda, placa escrita, moldura ou marca d'água na imagem.")
+    art_en = IMAGE_ART_DIRECTION_EN if audience_age_group != "child" else (
+        "Rich, detailed, welcoming watercolor, no graphic violence. "
+        "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks in the image.")
     audience_art_guidance = {
         "child": "Ilustração infantil acolhedora, formas simples e cores alegres; sem violência gráfica.",
         "youth": "Ilustração editorial contemporânea para adolescentes, expressiva e não infantilizada; sem violência gráfica.",
@@ -1233,11 +1291,9 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
           "The exact biblical action and visual details described below are the highest priority. "
           "Depict the named people doing the stated actions; preserve the described setting, objects, clothing, "
           "spatial relationships and composition. Do not replace the event with a generic biblical scene. "
-          "Mature hand-drawn watercolor and ink illustration, nuanced natural expressions, accurate human proportions, "
-          "rich but restrained colors, fine architectural and environmental detail, subtle paper texture. "
-          "Ancient Near Eastern material culture; no modern objects, no fantasy armor, no invented symbols. "
-          "No text, letters, captions, labels, borders, maps or watermarks. "
-          f"Audience direction: {audience_art_guidance} "
+          + art_en + " "
+          + (INFOGRAPHIC_SCENE_COMPOSITION_EN + " " if is_infographic_scene else "")
+          + f"Audience direction: {audience_art_guidance} "
           f"Specific scene: {scene_description}"
         )[:2000]
     else:
@@ -1245,11 +1301,9 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
           "Crie uma ilustração editorial histórica para estudo bíblico. A ação e os detalhes específicos descritos "
           "abaixo têm prioridade absoluta: represente as pessoas nomeadas realizando as ações indicadas e preserve "
           "o cenário, os objetos, as roupas, as relações espaciais e a composição descrita. Não substitua o episódio "
-          "por uma cena bíblica genérica. Aquarela e nanquim desenhados à mão, proporções humanas naturais, "
-          "expressões maduras, arquitetura e ambiente historicamente coerentes, cores ricas porém equilibradas "
-          "e textura sutil de papel. Cultura material do antigo Oriente Próximo; sem objetos modernos, armaduras "
-          "fantasiosas ou símbolos inventados. Sem texto, letras, legendas, rótulos, molduras, mapas ou marcas d'água. "
-          f"Direção para o público: {audience_art_guidance} Cena específica: {scene_description}"
+          "por uma cena bíblica genérica. " + art_pt + " "
+          + (INFOGRAPHIC_SCENE_COMPOSITION_PT + " " if is_infographic_scene else "")
+          + f"Direção para o público: {audience_art_guidance} Cena específica: {scene_description}"
         )
     try:
         image_bytes=_run_provider(provider,decrypt_secret(config["encrypted_api_key"]),config["model_name"],prompt,payload.aspect_ratio)
