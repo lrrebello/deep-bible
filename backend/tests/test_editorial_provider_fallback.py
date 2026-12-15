@@ -94,3 +94,30 @@ def test_compact_complete_missing_e_muito_menor():
     assert len(json.dumps(compact)) < 9000
     assert editorial._estimate_request_tokens(
         [{"content": json.dumps(compact)}], 3000) <= 8000
+
+
+def test_mensagem_de_falha_traz_motivo_e_proxima_acao():
+    attempts = [
+        {"provedor": "Google Gemini", "modelo": "gemini-3.5-flash",
+         "resultado": "falhou", "motivo": "cota_esgotada"},
+        {"provedor": "Groq", "modelo": "openai/gpt-oss-120b",
+         "resultado": "nao_tentado", "motivo": "nao_tentado_limite"},
+    ]
+    msg = editorial._human_ai_failure(attempts)
+    assert "Motivo:" in msg
+    assert "cota gratuita desse provedor acabou por hoje" in msg
+    assert "não foi tentado porque o pedido não cabe" in msg
+    assert "Espere a cota renovar" in msg
+
+
+def test_resposta_vazia_explica_quem_respondeu_e_o_que_fazer():
+    attempts = [
+        {"provedor": "Google Gemini", "modelo": "gemini-3.5-flash",
+         "resultado": "falhou", "motivo": "cota_esgotada"},
+        {"provedor": "Groq", "modelo": "openai/gpt-oss-120b",
+         "resultado": "sucesso", "versao_enxuta": True},
+    ]
+    msg = editorial._empty_completion_message(attempts, [("limitations", []), ("near_context", [])])
+    assert "sem conteúdo aproveitável" in msg
+    assert "Groq" in msg and "limitations" in msg
+    assert "Espere a cota renovar" in msg

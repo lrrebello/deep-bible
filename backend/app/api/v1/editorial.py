@@ -725,16 +725,57 @@ _HUMAN_REASONS = {
 }
 
 
-def _human_ai_failure(attempts):
+_NEXT_ACTIONS = {
+    "cota_esgotada": "Espere a cota renovar (normalmente no dia seguinte) antes de tentar de novo; repetir hoje só gasta tempo.",
+    "credencial_recusada": "Confira a chave desse provedor em Admin → Inteligência artificial e salve de novo.",
+    "pedido_grande_demais": "Gere a área correspondente separadamente, em partes menores, ou use um provedor com limite maior.",
+    "nao_tentado_limite": "Gere a área correspondente separadamente, em partes menores, ou use um provedor com limite maior.",
+    "provedor_indisponivel": "Tente novamente em alguns minutos; costuma ser congestionamento temporário do provedor.",
+    "falha_provedor": "Tente novamente em alguns minutos; se repetir, gere a área correspondente separadamente.",
+}
+
+
+def _attempts_detail(attempts):
     parts = []
-    for attempt in attempts:
+    for attempt in attempts or []:
+        if attempt.get("resultado") == "sucesso":
+            parts.append(f"{attempt.get('provedor')} ({attempt.get('modelo')}): respondeu, "
+                         "mas sem conteúdo aproveitável para os campos pedidos")
+            continue
         reason = _HUMAN_REASONS.get(attempt.get("motivo"), _HUMAN_REASONS["falha_provedor"])
         parts.append(f"{attempt.get('provedor')} ({attempt.get('modelo')}): {reason}")
-    detail = "; ".join(parts)
+    return "; ".join(parts)
+
+
+def _next_action(attempts):
+    # A ação segue o motivo mais acionável; cota manda esperar, não repetir.
+    motivos = [a.get("motivo") for a in attempts or [] if a.get("resultado") != "sucesso"]
+    for motivo in ("cota_esgotada", "credencial_recusada", "pedido_grande_demais",
+                   "nao_tentado_limite", "provedor_indisponivel", "falha_provedor"):
+        if motivo in motivos:
+            return _NEXT_ACTIONS[motivo]
+    return ("Gere a área correspondente separadamente ou tente novamente; "
+            "se repetir, o provedor pode não estar dando conta destes campos.")
+
+
+def _human_ai_failure(attempts):
+    detail = _attempts_detail(attempts)
     return ("Não foi possível gerar este complemento agora. "
-            + (detail + ". " if detail else "")
+            + (f"Motivo: {detail}. " if detail else "")
             + "O conteúdo existente foi preservado. "
-            "Se foi cota, ela renova no dia seguinte; não adianta tentar várias vezes hoje.")
+            + _next_action(attempts))
+
+
+def _empty_completion_message(attempts, missing):
+    """Provedor respondeu, mas nada aproveitável entrou nos campos: dizer
+    isso, com quem respondeu e o que fazer, em vez de mensagem genérica."""
+    campos = ", ".join(str(key).replace("_", " ") for key, _ in missing)
+    detail = _attempts_detail(attempts)
+    return ("A IA respondeu, mas não trouxe conteúdo aproveitável para preencher "
+            f"os campos ausentes ({campos}). "
+            + (f"Motivo: {detail}. " if detail else "")
+            + "O conteúdo existente foi preservado. "
+            + _next_action(attempts))
 
 
 def _compact_complete_missing_input(ai_input, requested):
@@ -1244,7 +1285,7 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
         generation_meta["editorial_empty_fields_checked"]=sorted(checked_empty)
         content["generation_metadata"]=generation_meta
     if not completed:
-        raise HTTPException(502,"A IA não conseguiu preencher os campos ausentes. O conteúdo existente foi preservado; tente novamente ou gere a área correspondente separadamente.")
+        raise HTTPException(502,_empty_completion_message(attempts,missing))
     if "geography" in completed or "interpretive_context" in completed:
         content["visualizations"]=build_visualizations(content)
     record_progress(progress_token,"salvar")
