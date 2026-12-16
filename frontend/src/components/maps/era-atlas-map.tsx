@@ -440,7 +440,7 @@ export function EraAtlasMap({
               <i className="era-atlas-swatch is-area" /> área provável (identificação incerta)
             </span>
             <span className="era-atlas-legend-item">
-              fundo de relevo Natural Earth (domínio público); fronteiras e lugares são camada editorial aproximada
+              fundo contínuo de relevo sombreado (Esri, com véu de atlas; sem internet, imagens locais Natural Earth); fronteiras e lugares são camada editorial aproximada
             </span>
           </div>
           {cityPlanOn && cityPlan && (
