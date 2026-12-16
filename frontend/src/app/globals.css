@@ -2623,7 +2623,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
    Atlas por épocas na linha do tempo + edição do mapa na Central Editorial.
    Apenas classes novas prefixadas era-atlas- / map-edit-.
 ------------------------------------------------------------------------- */
-.era-atlas-panel { margin: 18px 0 22px; padding: 18px; border: 1px solid var(--line); background: rgba(255,255,255,.45); }
+.era-atlas-panel { position: relative; z-index: 2; margin: 18px 0 22px; padding: 18px; border: 1px solid var(--line); background: rgba(255,253,248,.92); scroll-margin-top: 16px; }
 .era-atlas-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .era-atlas-panel-head h2 { margin: 0 0 4px; font: 600 20px "Playfair Display", serif; color: var(--ink); }
 .era-atlas-panel-head p { margin: 0; max-width: 640px; color: var(--muted); font-size: 12px; line-height: 1.6; }
@@ -2641,7 +2641,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .era-atlas-head h3 { margin: 0; font: 600 18px "Playfair Display", serif; color: var(--ink); }
 .era-atlas-head small { color: var(--gold); font-size: 11px; letter-spacing: .08em; }
 .era-atlas-head p { margin: 0; max-width: 620px; color: var(--muted); font-size: 12px; line-height: 1.65; }
-.era-atlas-frame { position: relative; height: 420px; border: 1px solid var(--line); overflow: hidden; background: #efe9da; }
+.era-atlas-frame { position: relative; z-index: 0; isolation: isolate; height: 420px; border: 1px solid var(--line); overflow: hidden; background: #efe9da; }
 .era-atlas-map { height: 100%; width: 100%; }
 .era-atlas-overlay { position: absolute; inset: auto 14px 14px 14px; z-index: 600; margin: 0; padding: 11px 14px; border: 1px solid var(--line); background: rgba(255,253,248,.95); color: var(--ink); font-size: 12px; line-height: 1.6; }
 .era-atlas-empty { margin: 14px 0 0; padding: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; line-height: 1.65; }
@@ -2655,6 +2655,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .era-atlas-sources a { color: #7c2d12; }
 .era-atlas-focused-era { box-shadow: inset 0 0 0 2px var(--gold); }
 .era-atlas-era-action { margin-top: 8px; padding: 6px 12px; border: 1px solid #bca77e; border-radius: 999px; background: transparent; color: #72552b; font-size: 11px; font-weight: 700; cursor: pointer; }
+/* No detalhe do evento, o botão de fechar é absoluto; o de atlas não. */
+.timeline-public-detail > .era-atlas-era-action { position: static; font-size: 11px; }
+.timeline-graph-focus-tools .era-atlas-era-action { margin-top: 0; }
 /* Rótulos sobre o Leaflet */
 .era-atlas-territory-label, .era-atlas-route-label { border: 0; background: transparent; box-shadow: none; color: #3d2c14; font: 600 12px "Playfair Display", serif; text-align: center; text-shadow: 0 1px 2px rgba(255,253,248,.95), 0 0 6px rgba(255,253,248,.9); pointer-events: none; }
 .era-atlas-territory-label small { display: block; font: 500 9px "DM Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #6d5a38; }
