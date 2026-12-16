@@ -129,7 +129,6 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   const [selectedGraphicalItem, setSelectedGraphicalItem] = useState<{type:"span"|"event";id:string}|null>(null);
   const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
-  const [timelineEraFilter, setTimelineEraFilter] = useState("auto");
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
   const timelineGraphScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -212,7 +211,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     const markerRect = marker.getBoundingClientRect();
     const targetLeft = markerRect.left - containerRect.left + container.scrollLeft + markerRect.width / 2 - container.clientWidth / 2;
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-  }, [timelineView, selectedGraphicalItem, timelineEraFilter, globalTimeline]);
+  }, [timelineView, selectedGraphicalItem, globalTimeline]);
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const mindMap = useMemo(() => buildMindMap(study), [study]);
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
@@ -220,8 +219,12 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const timelineEvents = globalTimeline?.events ?? [];
   const visibleTimelineEvents = timelineCategories.events ? timelineEvents : [];
   const timelineSpans = globalTimeline?.spans ?? [];
-  // Mesma escala segmentada da cronologia pública: cada era conserva sua própria base histórica.
-  const studyTimelineSegments = (globalTimeline?.eras ?? []).filter((era: any) => era.id !== "genealogias").map((era: any, index: number, rows: any[]) => ({
+  // Dentro do estudo, só o período da passagem: a cronologia inteira mora
+  // na página própria (/linha-do-tempo), acessível pelo link do painel.
+  const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
+  const activeTimelineEraId = highlightedEraId ?? "";
+  const studyEraIds = activeTimelineEraId === "origens" || activeTimelineEraId === "genealogias" ? ["origens", "genealogias"] : [activeTimelineEraId];
+  const studyTimelineSegments = (globalTimeline?.eras ?? []).filter((era: any) => era.id !== "genealogias" && studyEraIds.includes(era.id)).map((era: any, index: number, rows: any[]) => ({
     id: era.id,
     title: era.id === "origens" && (globalTimeline?.eras ?? []).some((item: any) => item.id === "genealogias") ? "Mundo primevo e genealogias" : era.title,
     period: era.id === "origens" && (globalTimeline?.eras ?? []).some((item: any) => item.id === "genealogias") ? "Gênesis 1–11" : era.period,
@@ -252,15 +255,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     const local = (value - scale.min) / Math.max(1, scale.max - scale.min);
     return segment.left + Math.max(0, Math.min(1, local)) * segment.width;
   };
-  const studyCompactEvents = [...timelineEvents].sort((a: any, b: any) => studyTimelinePositionOf(a) - studyTimelinePositionOf(b));
+  const studyCompactEvents = timelineEvents.filter((event: any) => studyEraIds.includes(event.era_id)).sort((a: any, b: any) => studyTimelinePositionOf(a) - studyTimelinePositionOf(b));
   const compactCursorEvent = studyCompactEvents.find((item: any) => item.id === selectedCompactEventId) ?? studyCompactEvents.find((item: any) => highlightedTimelineIds.has(item.id));
   const compactCursorPosition = compactCursorEvent ? studyTimelinePositionOf(compactCursorEvent) : null;
-  const erasWithSpans = new Set<string>(timelineSpans.map((span: any) => span.era_id));
-  const highlightedEraId = timelineSpans.find((span: any) => highlightedTimelineSpanIds.has(span.id))?.era_id ?? timelineEvents.find((event: any) => highlightedTimelineIds.has(event.id))?.era_id;
-  const selectedEventEraId = selectedGraphicalItem?.type === "event" ? timelineEvents.find((event: any) => event.id === selectedGraphicalItem.id)?.era_id : null;
-  const activeTimelineEraId = timelineEraFilter === "auto"
-    ? (exportingStudyPdf && !selectedEventEraId && !highlightedEraId ? "" : (selectedEventEraId ?? highlightedEraId ?? globalTimeline?.eras?.[0]?.id ?? ""))
-    : timelineEraFilter;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
   const allEraSpans = timelineSpans.filter((span: any) => span.era_id === activeTimelineEraId);
   const activeEraAxisMode = activeTimelineEra?.axis_mode ?? "year";
@@ -406,7 +403,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
 
   return (
         <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
-          <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2>{hasText(study.summary) && <p>{study.summary}</p>}<div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setTimelineEraFilter("auto");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
+          <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2>{hasText(study.summary) && <p>{study.summary}</p>}<div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
           {study.subtitle && <p className="study-subtitle">{study.subtitle}</p>}
           <nav className="tabbar" aria-label="Seções do estudo">{TAB_LABELS.map(([id, label, number]) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} className={activeTab === id ? "tab active" : "tab"} onClick={() => setActiveTab(id)}><span className="tab-number">{number}</span>{" "}{label}</button>)}</nav>
           <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as cinco áreas do estudo.</p>
@@ -416,25 +413,22 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
           {(activeTab === "infographic" || exportingStudyPdf) && <IllustratedInfographic study={study} sceneImages={sceneImages} />}
 
           {(activeTab === "timeline" || exportingStudyPdf) && <section className="panel global-history-timeline">
-            <div className="panel-heading"><div><h3>Linha do tempo bíblica e história da Igreja</h3><p>Uma cronologia compartilhada por todos os estudos. O período relacionado à passagem atual aparece destacado.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">CRONOLOGIA GLOBAL</span></div>
+            <div className="panel-heading"><div><h3>Linha do tempo do período do estudo</h3><p>Só o período da passagem, com os marcos relacionados destacados. A cronologia completa fica na página própria.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">PERÍODO DO ESTUDO</span></div>
             {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
             {timelineError && <p className="notice">{timelineError}</p>}
             {!timelineLoading && !timelineError && globalTimeline && <>
-              {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
+              {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia completa continua disponível na página própria, pelo link acima.</p></div>}
               <div className="timeline-view-switch" role="group" aria-label="Modo de visualização da linha do tempo">
                 <button type="button" className={timelineView === "graphical" ? "is-active" : ""} onClick={() => setTimelineView("graphical")}>Gráfica</button>
                 <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Resumida</button>
                 <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
               </div>
               {timelineView === "graphical" && <>
-                <div className="timeline-graph-controls">
-                  <label className="timeline-era-select"><span>Período em foco</span><select value={timelineEraFilter} onChange={(event) => {setTimelineEraFilter(event.target.value); setSelectedGraphicalItem(null);}}><option value="auto">Automático — relacionado ao estudo</option>{(globalTimeline.eras ?? []).filter((era: any) => erasWithSpans.has(era.id)).map((era: any) => <option key={era.id} value={era.id}>{era.title}</option>)}</select></label>
-                </div>
                 <div className="timeline-public-filters study-timeline-filters">
                   {([["events","Acontecimentos"],["rulers","Reis e governantes"],["prophets","Profetas"],["empires","Impérios"],["other","Outras figuras"]] as const).map(([key,label])=><label key={key}><input type="checkbox" checked={timelineCategories[key]} onChange={(event)=>setTimelineCategories((current)=>({...current,[key]:event.target.checked}))}/>{label}</label>)}
                 </div>
                 {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há marcos catalogados para este período.</p>}
-                {!activeTimelineEraId && <p className="timeline-no-spans">Selecione um período para explorar a cronologia.</p>}
+                {!activeTimelineEraId && <p className="timeline-no-spans">Sem marco associado a esta passagem, não há período para focar aqui. Use “Abrir cronologia completa” acima para explorar todos os períodos.</p>}
                 {activeTimelineEraId && <section className="timeline-graphical" aria-label="Linha do tempo histórica em faixas paralelas">
                   <div className="timeline-graphical-heading"><div><h4>{activeTimelineEra?.title ?? "Período selecionado"}</h4><p>{activeEraAxisMode==="sequence"?"A ordem é narrativa e não representa anos, idades ou durações históricas. Toque em um nome para consultar suas referências.":"O mesmo eixo cronológico é compartilhado por todas as faixas. Toque em um nome para consultar suas referências."}</p></div></div>
                   <div className="timeline-graphical-legend" aria-label="Legenda">
@@ -566,7 +560,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     {selected.chronology_steps?.length>0 && <ol>{selected.chronology_steps.map((step:any,index:number)=><li key={index}><strong>{step.label}</strong><span>{step.duration}</span><small><b>Base bíblica:</b> {step.basis}</small><p>{step.note}</p></li>)}</ol>}
                   </article>;
                 })()}
-              </> : timelineView === "detailed" && timelineCategories.events ? <div className="global-timeline-eras">{(globalTimeline.eras ?? []).map((era:any, eraIndex:number) => {
+              </> : timelineView === "detailed" && timelineCategories.events ? <div className="global-timeline-eras">{(globalTimeline.eras ?? []).filter((era:any) => studyEraIds.includes(era.id)).map((era:any, eraIndex:number) => {
                 const events=visibleTimelineEvents.filter((event:any)=>event.era_id===era.id);
                 const hasMatch=events.some((event:any)=>highlightedTimelineIds.has(event.id));
                 return <details className={`global-timeline-era ${hasMatch ? "has-current-event" : ""}`} key={era.id} open={hasMatch || eraIndex===0}>
@@ -591,7 +585,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                     </article>;
                   })}</div>
                 </details>;
-              })}</div> : timelineView === "detailed" && !timelineCategories.events ? <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para consultar a cronologia completa.</p> : null}
+              })}</div> : timelineView === "detailed" && !timelineCategories.events ? <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para consultar os marcos do período.</p> : null}
               <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
             </>}
           </section>}
