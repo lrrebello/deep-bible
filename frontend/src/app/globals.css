@@ -2854,3 +2854,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 /* Véu de atlas sobre a imagem Natural Earth ampliada no zoom fechado:
    suaviza o borrão da fonte sem esconder o terreno. */
 .atlas-base-image { filter: sepia(.18) saturate(.82) brightness(1.04); }
+
+/* Fundo contínuo de tiles de relevo (Esri World Shaded Relief): véu
+   sépia/pergaminho para o relevo real ler como prancha de atlas, não
+   como mapa moderno. No tema escuro do mapa narrativo, escurece junto. */
+.atlas-base-tiles { filter: sepia(.38) saturate(.72) brightness(1.06) contrast(.94); }
+:root[data-theme="dark"] .narrative-map .atlas-base-tiles { filter: sepia(.3) saturate(.6) brightness(.72) contrast(.95); }

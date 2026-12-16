@@ -22,6 +22,18 @@
  * como fronteira nem como costa exata. Cobertura: do Egito e da Itália ao
  * golfo Pérsico (lat ~24–43, lng ~8–50); fora disso, só o mar de fundo.
  *
+ * O fundo contínuo (pedido do Lucas: um único mapa que aproxima do
+ * regional até a cidade, como Google Maps, sem borrar) é uma camada de
+ * TILES de relevo sombreado (Esri World Shaded Relief) por baixo de tudo,
+ * com véu sépia/pergaminho via CSS. A base vetorial desenhada fica por
+ * cima no zoom regional (costa, rios, nomes antigos, translúcida para o
+ * relevo aparecer) e some no zoom de cidade, onde quem desenha é a
+ * planta esquemática da época. Se os tiles falharem (sem internet), cai
+ * para as imagens locais recortadas de antes (Natural Earth/Esri em
+ * frontend/public/maps/, geradas por scripts/fetch_atlas_base.py) sobre a
+ * base vetorial opaca. Atribuição Esri/USGS é obrigatória pelos termos do
+ * serviço e vai no controle de atribuição do mapa.
+ *
  * O mapa moderno (tiles OpenStreetMap) existe apenas como camada opcional
  * "hoje", DESLIGADA por padrão, para comparação então/hoje:
  *   const base = addAtlasBase(L, map);
@@ -289,8 +301,11 @@ export function addAtlasBase(
 ): AtlasBaseHandle {
   const labelMode = options.labelMode ?? "physical";
   const modernOpacity = options.modernOpacity ?? 0.55;
+  const tilesPane = map.createPane("eraAtlasTiles");
+  tilesPane.style.zIndex = "205";
   const basePane = map.createPane("eraAtlasBase");
   basePane.style.zIndex = "210";
+  basePane.style.transition = "opacity .35s ease";
   const modernPane = map.createPane("eraAtlasModern");
   modernPane.style.zIndex = "260";
   const labelPane = map.createPane("eraAtlasBaseLabels");
@@ -381,58 +396,70 @@ export function addAtlasBase(
     }).addTo(group);
   }
 
-  // Fundo real: Natural Earth II (relevo sombreado e água, domínio
-  // público, feito para mapeamento histórico sem influência moderna),
-  // recortado e alinhado por coordenadas sobre a base vetorial. As imagens
-  // vivem em frontend/public/maps/ (geradas por scripts/fetch_atlas_base.py)
-  // e são servidas em /maps/atlas-*.jpg. A base vetorial fica por baixo
-  // como fallback se a imagem falhar/não existir. No zoom fechado a imagem
-  // do Levante NÃO some: fica ampliada com véu (opacidade menor sobre o
-  // pergaminho vetorial) + estradas antigas esquemáticas por cima — terra
-  // firme nunca vira mar azul vazio, que era o defeito visto em Jerusalém
-  // (zoom >= 10 desligava as duas imagens e só restava o vetor).
+  // Fundo contínuo: tiles de relevo sombreado (Esri World Shaded Relief)
+  // por baixo de tudo — um único mapa do regional até a cidade, sem o
+  // borrão dos recortes de imagem única. O serviço é público, sem chave,
+  // com zoom nativo até 13 (relevo SRTM de ~90 m fora dos EUA); além
+  // disso o Leaflet amplia o tile do zoom 13 — relevo suave amplia sem
+  // virar borrão de texto/rua, e a planta da cidade (vetor) continua
+  // nítida por cima. Véu de atlas (sépia/pergaminho) via CSS na classe
+  // atlas-base-tiles. Atribuição obrigatória pelos termos da Esri
+  // ("Powered by Esri" + fontes de dados USGS), no controle do mapa.
+  const tilesAttribution =
+    'Relevo: <a href="https://goto.arcgisonline.com/maps/World_Shaded_Relief">Esri World Shaded Relief</a> · Powered by Esri · dados USGS (GTOPO30, SRTM, NED)';
+  let tilesFailed = false;
+  let tileLoads = 0;
+  let tileErrors = 0;
+  const reliefTiles = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}",
+    {
+      pane: "eraAtlasTiles",
+      maxNativeZoom: 13,
+      maxZoom: 18,
+      opacity: reliefVisible ? 1 : 0.35,
+      attribution: tilesAttribution,
+      className: "atlas-base-tiles",
+    },
+  ).addTo(map);
+
+  // Fallback sem internet: as imagens locais recortadas de antes
+  // (Natural Earth II domínio público + recortes Esri, geradas por
+  // scripts/fetch_atlas_base.py em frontend/public/maps/), criadas só se
+  // os tiles falharem de vez — nenhum tile carregou e vários erroraram.
+  // Aí a base vetorial volta a ser opaca e as imagens entram sobre ela,
+  // como era antes dos tiles.
   const imageAttribution =
     'Base: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (domínio público) · Relevo detalhado: Esri World Shaded Relief';
-  const wideImage = L.imageOverlay(
-    "/maps/atlas-base-natural-earth.jpg",
-    [[24, 8], [43, 50]],
-    { pane, interactive: false, attribution: imageAttribution, className: "atlas-base-image" },
-  ).addTo(group);
-  const levanteImage = L.imageOverlay(
-    "/maps/atlas-levante-natural-earth.jpg",
-    [[29, 32], [37, 40]],
-    { pane, interactive: false, opacity: 0, attribution: imageAttribution, className: "atlas-base-image" },
-  ).addTo(group);
-  // Recorte ainda mais fechado (Jerusalém/Judeia) em alta resolução para o
-  // zoom máximo; fora da área dele, o Levante continua por baixo.
-  const judeiaImage = L.imageOverlay(
-    "/maps/atlas-judeia-natural-earth.jpg",
-    [[31.2, 34.8], [32.0, 35.8]],
-    { pane, interactive: false, opacity: 0, attribution: imageAttribution, className: "atlas-base-image" },
-  ).addTo(group);
+  const fallbackImages: { key: string; layer: Leaflet.ImageOverlay }[] = [];
   const failedImages = new Set<string>();
-  wideImage.on("error", () => { failedImages.add("wide"); wideImage.remove(); });
-  levanteImage.on("error", () => { failedImages.add("levante"); levanteImage.remove(); });
-  judeiaImage.on("error", () => { failedImages.add("judeia"); judeiaImage.remove(); });
-  const syncImageOpacity = (zoom: number) => {
-    if (!failedImages.has("wide")) wideImage.setOpacity(zoom <= 7 ? 1 : 0);
-    if (!failedImages.has("levante")) {
-      // Zoom fechado: imagem com véu sobre o pergaminho, nunca 0.
-      levanteImage.setOpacity(zoom < 8 ? 0 : zoom === 8 ? 1 : zoom === 9 ? 0.9 : 0.8);
+  const activateFallback = () => {
+    if (tilesFailed) return;
+    tilesFailed = true;
+    reliefTiles.remove();
+    const defs: [string, string, [LatLng, LatLng]][] = [
+      ["wide", "/maps/atlas-base-natural-earth.jpg", [[24, 8], [43, 50]]],
+      ["levante", "/maps/atlas-levante-natural-earth.jpg", [[29, 32], [37, 40]]],
+      ["judeia", "/maps/atlas-judeia-natural-earth.jpg", [[31.2, 34.8], [32.0, 35.8]]],
+    ];
+    for (const [key, url, bounds] of defs) {
+      const layer = L.imageOverlay(url, bounds, {
+        pane, interactive: false, opacity: 0,
+        attribution: imageAttribution, className: "atlas-base-image",
+      }).addTo(group);
+      layer.on("error", () => { failedImages.add(key); layer.remove(); });
+      fallbackImages.push({ key, layer });
     }
-    if (!failedImages.has("judeia")) {
-      judeiaImage.setOpacity(zoom >= 11 ? 0.9 : 0);
-    }
-    const showRoads = zoom >= 9;
-    if (showRoads && !map.hasLayer(roadsGroup)) roadsGroup.addTo(map);
-    if (!showRoads && map.hasLayer(roadsGroup)) roadsGroup.remove();
+    syncBaseForZoom(map.getZoom());
   };
-  syncImageOpacity(map.getZoom());
-  const onZoomEnd = () => syncImageOpacity(map.getZoom());
-  map.on("zoomend", onZoomEnd);
+  reliefTiles.on("tileload", () => { tileLoads += 1; });
+  reliefTiles.on("tileerror", () => {
+    tileErrors += 1;
+    if (tileLoads === 0 && tileErrors >= 3) activateFallback();
+  });
 
-  // Rótulos da base, discretos e sem interação. No modo físico ficam sempre
-  // visíveis; no narrativo entram/saem por faixa de zoom (tier 1/tier 2).
+  // Rótulos da base, discretos e sem interação. No modo físico ficam
+  // visíveis no zoom regional e somem no de cidade; no narrativo
+  // entram/saem por faixa de zoom (tier 1/tier 2).
   const labelMarker = (
     text: string, at: LatLng, kind: string, rotate?: number,
   ) => L.marker(at, {
@@ -449,6 +476,7 @@ export function addAtlasBase(
   });
   const tier1Labels = L.layerGroup();
   const tier2Labels = L.layerGroup();
+  const physicalLabels = L.layerGroup();
   if (labelMode === "narrative") {
     for (const label of NARRATIVE_LABELS) {
       labelMarker(label.text, label.at, label.kind)
@@ -456,20 +484,61 @@ export function addAtlasBase(
     }
   } else {
     for (const label of BASE_LABELS) {
-      labelMarker(label.text, label.at, label.kind, label.rotate).addTo(group);
+      labelMarker(label.text, label.at, label.kind, label.rotate).addTo(physicalLabels);
     }
   }
   let currentZoom = map.getZoom();
   const syncLabelTiers = () => {
-    if (labelMode !== "narrative") return;
-    const showTier1 = currentZoom <= 8;
-    const showTier2 = currentZoom > 7 && currentZoom <= 10;
-    if (showTier1 && !map.hasLayer(tier1Labels)) tier1Labels.addTo(map);
-    if (!showTier1 && map.hasLayer(tier1Labels)) tier1Labels.remove();
-    if (showTier2 && !map.hasLayer(tier2Labels)) tier2Labels.addTo(map);
-    if (!showTier2 && map.hasLayer(tier2Labels)) tier2Labels.remove();
+    if (labelMode === "narrative") {
+      const showTier1 = currentZoom <= 8;
+      const showTier2 = currentZoom > 7 && currentZoom <= 10;
+      if (showTier1 && !map.hasLayer(tier1Labels)) tier1Labels.addTo(map);
+      if (!showTier1 && map.hasLayer(tier1Labels)) tier1Labels.remove();
+      if (showTier2 && !map.hasLayer(tier2Labels)) tier2Labels.addTo(map);
+      if (!showTier2 && map.hasLayer(tier2Labels)) tier2Labels.remove();
+    } else {
+      const showPhysical = currentZoom <= 10;
+      if (showPhysical && !map.hasLayer(physicalLabels)) physicalLabels.addTo(map);
+      if (!showPhysical && map.hasLayer(physicalLabels)) physicalLabels.remove();
+    }
   };
-  syncLabelTiers();
+
+  // Quem manda em cada faixa de zoom:
+  // - regional (<= 10): base vetorial desenhada por cima dos tiles,
+  //   translúcida para o relevo real aparecer sob o pergaminho (costa,
+  //   rios e nomes antigos continuam legíveis);
+  // - cidade (>= 11): vetor some, sobra o relevo contínuo dos tiles e,
+  //   por cima de tudo (panes de dados), a planta esquemática da época;
+  // - fallback (tiles mortos): vetor opaco + imagens locais, como antes.
+  // Estradas antigas esquemáticas só na faixa 9–12: no zoom de cidade
+  // virariam linhas soltas cruzando a planta.
+  const syncBaseForZoom = (zoom: number) => {
+    currentZoom = zoom;
+    syncLabelTiers();
+    if (tilesFailed) {
+      basePane.style.opacity = "1";
+      basePane.style.visibility = "visible";
+      for (const { key, layer } of fallbackImages) {
+        if (failedImages.has(key)) continue;
+        layer.setOpacity(
+          key === "wide" ? (zoom <= 7 ? 1 : 0)
+            : key === "levante" ? (zoom < 8 ? 0 : zoom === 8 ? 1 : zoom === 9 ? 0.9 : 0.8)
+              : (zoom >= 11 ? 0.9 : 0),
+        );
+      }
+    } else {
+      const vectorOpacity =
+        zoom <= 7 ? 0.55 : zoom === 8 ? 0.45 : zoom === 9 ? 0.32 : zoom === 10 ? 0.18 : 0;
+      basePane.style.opacity = String(vectorOpacity);
+      basePane.style.visibility = vectorOpacity === 0 ? "hidden" : "visible";
+    }
+    const showRoads = zoom >= 9 && zoom <= 12;
+    if (showRoads && !map.hasLayer(roadsGroup)) roadsGroup.addTo(map);
+    if (!showRoads && map.hasLayer(roadsGroup)) roadsGroup.remove();
+  };
+  syncBaseForZoom(map.getZoom());
+  const onZoomEnd = () => syncBaseForZoom(map.getZoom());
+  map.on("zoomend", onZoomEnd);
 
   // Camada "hoje": criada só quando ligada, translúcida sobre a base.
   let modernLayer: Leaflet.TileLayer | null = null;
@@ -491,20 +560,23 @@ export function addAtlasBase(
       reliefVisible = visible;
       if (visible) reliefGroup.addTo(map);
       else reliefGroup.remove();
+      // A camada "Relevo sombreado" também manda nos tiles: desligada,
+      // o relevo contínuo esmaece em vez de continuar dominando a cena.
+      if (!tilesFailed) reliefTiles.setOpacity(visible ? 1 : 0.35);
     },
     setZoom(zoom: number) {
-      currentZoom = zoom;
-      syncLabelTiers();
-      syncImageOpacity(zoom);
+      syncBaseForZoom(zoom);
     },
     remove() {
       map.off("zoomend", onZoomEnd);
       modernLayer?.remove();
       modernLayer = null;
+      reliefTiles.remove();
       reliefGroup.remove();
       roadsGroup.remove();
       tier1Labels.remove();
       tier2Labels.remove();
+      physicalLabels.remove();
       group.remove();
     },
   };

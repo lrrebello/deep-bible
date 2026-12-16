@@ -418,7 +418,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
               />
               <span>
                 Relevo sombreado
-                <small>Colinas, planaltos, vales e desertos da base de atlas desenhada.</small>
+                <small>Relevo contínuo do regional à cidade, com véu de atlas sobre a base desenhada.</small>
               </span>
             </label>
             {hasVisitOrder && stages.length > 1 && (
@@ -703,8 +703,9 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
             {selectedLeg && !selectedLeg.fromData
               ? " Distâncias calculadas em linha reta entre as etapas; tempos a pé são estimativas."
               : ""}{" "}
-            Base de atlas desenhada para este estudo (costa, rios e relevo simplificados,
-            nomes da época — esquemática, não é mapa moderno nem afirma fronteiras).
+            Fundo contínuo de relevo sombreado com véu de atlas, do regional à cidade;
+            por cima, no zoom regional, a base desenhada do estudo (costa, rios e nomes
+            da época — esquemática, não é mapa moderno nem afirma fronteiras).
             {layers.modern
               ? " Camada de hoje ligada: ruas atuais do OpenStreetMap sobre a base antiga, para comparação."
               : " Ligue “Então / hoje” para comparar com as ruas atuais (OpenStreetMap)."}
