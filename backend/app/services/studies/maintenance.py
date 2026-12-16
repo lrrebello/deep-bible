@@ -391,14 +391,6 @@ def derive_complementos(content, images=None, maps=None):
         f"{len(timeline)} etapa(s) a partir da estrutura do estudo."
         if timeline else "Sem estrutura para montar a linha do tempo.",
     )
-    mind_map = _as_dict(visualizations.get("mind_map"))
-    nodes = len(_as_list(mind_map.get("nodes")))
-    add(
-        "mapa_mental", "Mapa mental",
-        "rascunho" if nodes > 1 else "nao_gerado",
-        f"{nodes} nó(s) a partir da estrutura e dos temas."
-        if nodes > 1 else "Ainda não montado.",
-    )
     return complementos
 
 
