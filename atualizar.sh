@@ -18,13 +18,16 @@ fi
 
 # Imagens e cache de geocodificação são dados locais; não exigem commit.
 DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? frontend/public/maps/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
-# Mudança só de permissão (bit executável) do próprio atualizador não é
+# Mudança só de permissão (bit executável) dos próprios atualizadores não é
 # alteração de conteúdo e não deve bloquear a atualização: o `chmod +x`
 # acima (ou um checkout que perdeu o bit) aparece como ` M atualizar.sh`
 # mesmo com o texto idêntico. Se o diff de conteúdo estiver vazio, ignora.
-if [[ -n "$DIRTY" ]] && ! git diff -- atualizar.sh 2>/dev/null | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---) '; then
-  DIRTY="$(printf '%s\n' "$DIRTY" | grep -v -e '^ M atualizar\.sh$' -e '^M  atualizar\.sh$' || true)"
-fi
+# Vale também para o atualizar-producao.sh, que devolve o +x a si mesmo.
+for script in atualizar.sh atualizar-producao.sh; do
+  if [[ -n "$DIRTY" ]] && ! git diff -- "$script" 2>/dev/null | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---) '; then
+    DIRTY="$(printf '%s\n' "$DIRTY" | grep -v -e "^ M ${script//./\\.}$" -e "^M  ${script//./\\.}$" || true)"
+  fi
+done
 if [[ -n "$DIRTY" ]]; then
   echo "ERRO: existem alterações locais fora das pastas de dados preservadas."
   echo "Salve/commite suas alterações antes de atualizar. Nenhum arquivo foi alterado."
