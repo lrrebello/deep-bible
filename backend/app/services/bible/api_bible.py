@@ -112,28 +112,108 @@ def resolve_bible_id(db: Session, api_key: str, version_code: str, opener=urlope
     return bible_id
 
 
+def _verse_number(verse_id: str) -> int | None:
+    """JHN.18.1 -> 1; aceita versículo parcial (JHN.18.1a) e intervalo."""
+    match = re.search(r"[.:](\d+)[a-z]?(?:-|$)", str(verse_id or ""))
+    return int(match.group(1)) if match else None
+
+
+# Estilos USX que não são texto do versículo: título, referência cruzada,
+# nota de rodapé e o marcador do número do versículo.
+_SKIP_STYLES = {"v", "f", "fe", "x", "r", "mr", "ms", "ms1", "ms2",
+                "s", "s1", "s2", "s3", "s4", "sr", "d", "sp", "cl", "cp"}
+
+
 def parse_verse_content(content) -> list[dict]:
-    """Aceita content-type=json (itens) ou texto com números de versículo."""
-    verses: list[dict] = []
+    """Extrai versículos do content da API.Bible.
+
+    Formato real de content-type=json (documentado): content é uma lista de
+    tags (para/char/span) aninhadas via "items"; cada fragmento de texto é
+    {"text": ..., "type": "text", "attrs": {"verseId": "JHN.18.1",
+    "verseOrgIds": [...]}} — ou seja, o verseId vem NO fragmento de texto,
+    não numa tag "verse" separada. Com include-verse-spans/números, vêm
+    também spans de número (style "v") que devem ser ignorados.
+    Também aceita content-type=text ("[1] ..." ou linhas numeradas) e o
+    HTML padrão (span class="v" data-sid="JHN 18:1") como reserva.
+    """
     if isinstance(content, list):
-        current = None
-        for item in content:
-            if not isinstance(item, dict):
-                continue
-            for child in item.get("items") or [item]:
-                if not isinstance(child, dict):
-                    continue
-                attrs = child.get("attrs") or {}
-                verse_id = str(attrs.get("verseId") or "")
-                if child.get("name") == "verse" or verse_id:
-                    match = re.search(r"\.(\d+)$", verse_id)
-                    current = int(match.group(1)) if match else (current or 0) + 1
-                    verses.append({"number": current, "text": ""})
-                elif child.get("type") == "text" and verses:
-                    verses[-1]["text"] += str(child.get("text") or "")
-        return [{"number": v["number"], "text": v["text"].strip()}
-                for v in verses if v["text"].strip()]
+        fragments: dict[int, list[str]] = {}
+        order: list[int] = []
+        current: int | None = None
+
+        def add(number: int | None, piece: str) -> None:
+            if number is None or not piece:
+                return
+            if number not in fragments:
+                fragments[number] = []
+                order.append(number)
+            fragments[number].append(piece)
+
+        def walk(node, skip: bool = False) -> None:
+            nonlocal current
+            if isinstance(node, list):
+                for child in node:
+                    walk(child, skip)
+                return
+            if not isinstance(node, dict):
+                return
+            attrs = node.get("attrs") or {}
+            style = str(attrs.get("style") or "")
+            name = str(node.get("name") or "")
+            node_skip = skip or style in _SKIP_STYLES or name in ("note", "verse")
+            if node.get("type") == "text" or "text" in node:
+                piece = str(node.get("text") or "")
+                number = _verse_number(attrs.get("verseId") or "")
+                if number is None:
+                    org_ids = attrs.get("verseOrgIds") or []
+                    if org_ids:
+                        number = _verse_number(org_ids[0])
+                if number is not None:
+                    current = number
+                if not node_skip and piece:
+                    # Fragmento sem verseId continua o versículo corrente
+                    # (ex.: ênfase dentro do versículo); antes do primeiro
+                    # versículo é título/introdução e é descartado.
+                    add(number if number is not None else current, piece)
+                return
+            # Tag de versículo/número só marca onde estamos; o texto vem
+            # nos fragmentos seguintes.
+            marker = _verse_number(attrs.get("verseId") or attrs.get("sid") or "")
+            if marker is None and style == "v":
+                number_attr = str(attrs.get("number") or "")
+                marker = int(number_attr) if number_attr.isdigit() else None
+            if marker is not None:
+                current = marker
+            for child in node.get("items") or []:
+                walk(child, node_skip)
+
+        walk(content)
+        verses = []
+        for number in order:
+            body = " ".join("".join(fragments[number]).split())
+            if body:
+                verses.append({"number": number, "text": body})
+        return verses
+
     text_content = str(content or "")
+    if "<" in text_content and ">" in text_content:
+        # Reserva HTML: <span data-number="1" data-sid="JHN 18:1" class="v">1</span>texto
+        import html as html_lib
+        parts = re.split(
+            r'<span(?=[^>]*class="v")(?=[^>]*data-number="(\d+)")[^>]*>.*?</span>',
+            text_content, flags=re.DOTALL)
+        if len(parts) > 2:
+            verses = []
+            for i in range(1, len(parts), 2):
+                raw = parts[i + 1] if i + 1 < len(parts) else ""
+                raw = re.sub(r"<[^>]+>", " ", raw)
+                body = " ".join(html_lib.unescape(raw).split())
+                if body:
+                    verses.append({"number": int(parts[i]), "text": body})
+            if verses:
+                return verses
+        text_content = re.sub(r"<[^>]+>", "\n", text_content)
+    verses = []
     parts = re.split(r"\[(\d+)\]\s*", text_content)
     if len(parts) > 2:
         for i in range(1, len(parts), 2):
@@ -174,9 +254,11 @@ def fetch_chapter(db: Session, version_code: str, abbreviation: str,
     payload = _request(
         api_key,
         f"/bibles/{quote(bible_id, safe='')}/chapters/{usfm}.{chapter}",
+        # Sem números/spans embutidos: cada fragmento de texto já traz
+        # attrs.verseId, que é de onde o parser tira o número.
         {"content-type": "json", "include-notes": "false",
          "include-titles": "false", "include-chapter-numbers": "false",
-         "include-verse-numbers": "true", "include-verse-spans": "true"},
+         "include-verse-numbers": "false", "include-verse-spans": "false"},
         opener,
     )
     data = payload.get("data") or {}
