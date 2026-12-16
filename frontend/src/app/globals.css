@@ -2857,6 +2857,21 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 /* Fundo contínuo de tiles de relevo (Esri World Shaded Relief): véu
    sépia/pergaminho para o relevo real ler como prancha de atlas, não
-   como mapa moderno. No tema escuro do mapa narrativo, escurece junto. */
-.atlas-base-tiles { filter: sepia(.38) saturate(.72) brightness(1.06) contrast(.94); }
+   como mapa moderno. O véu afrouxa conforme o zoom aproxima (faixa em
+   data-atlas-zoom no pane, ver atlas-base.tsx): no regional manda a
+   cara de atlas; na cidade, o terreno precisa de contraste de verdade
+   sob a planta esquemática — com o véu cheio ele lavava até sumir.
+   Valores conferidos compondo tiles reais de Jerusalém (z13/z15). */
+.atlas-base-tiles { filter: sepia(.38) saturate(.72) brightness(1.06) contrast(.94); transition: filter .35s ease; }
+[data-atlas-zoom="aproximacao"] .atlas-base-tiles { filter: sepia(.25) saturate(.9) brightness(1) contrast(1.12); }
+[data-atlas-zoom="cidade"] .atlas-base-tiles { filter: sepia(.15) saturate(1.05) brightness(.99) contrast(1.25); }
+[data-atlas-zoom="detalhe"] .atlas-base-tiles { filter: sepia(.12) saturate(1.15) brightness(.98) contrast(1.28); }
+/* Sombra de relevo (Esri World Hillshade) multiplicada sobre o relevo:
+   é ela que desenha colinas e vales no zoom de cidade. A força por
+   faixa de zoom vem da opacidade da camada (0,15 → 0,45). */
+.atlas-hillshade-pane { mix-blend-mode: multiply; }
+.atlas-hillshade-tiles { filter: grayscale(1) brightness(1.08) contrast(1.25); }
 :root[data-theme="dark"] .narrative-map .atlas-base-tiles { filter: sepia(.3) saturate(.6) brightness(.72) contrast(.95); }
+:root[data-theme="dark"] .narrative-map [data-atlas-zoom="aproximacao"] .atlas-base-tiles { filter: sepia(.22) saturate(.75) brightness(.74) contrast(1.08); }
+:root[data-theme="dark"] .narrative-map [data-atlas-zoom="cidade"] .atlas-base-tiles,
+:root[data-theme="dark"] .narrative-map [data-atlas-zoom="detalhe"] .atlas-base-tiles { filter: sepia(.14) saturate(.9) brightness(.76) contrast(1.2); }

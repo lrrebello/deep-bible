@@ -303,6 +303,13 @@ export function addAtlasBase(
   const modernOpacity = options.modernOpacity ?? 0.55;
   const tilesPane = map.createPane("eraAtlasTiles");
   tilesPane.style.zIndex = "205";
+  // Pane próprio para o hillshade: o mix-blend-mode: multiply precisa
+  // ficar no pane (o contêiner de tiles do Leaflet isolaria a mistura
+  // se ela ficasse em cada imagem).
+  const hillshadePane = map.createPane("eraAtlasHillshade");
+  hillshadePane.style.zIndex = "206";
+  hillshadePane.style.transition = "opacity .35s ease";
+  hillshadePane.classList.add("atlas-hillshade-pane");
   const basePane = map.createPane("eraAtlasBase");
   basePane.style.zIndex = "210";
   basePane.style.transition = "opacity .35s ease";
@@ -400,13 +407,16 @@ export function addAtlasBase(
   // por baixo de tudo — um único mapa do regional até a cidade, sem o
   // borrão dos recortes de imagem única. O serviço é público, sem chave,
   // com zoom nativo até 13 (relevo SRTM de ~90 m fora dos EUA); além
-  // disso o Leaflet amplia o tile do zoom 13 — relevo suave amplia sem
-  // virar borrão de texto/rua, e a planta da cidade (vetor) continua
-  // nítida por cima. Véu de atlas (sépia/pergaminho) via CSS na classe
-  // atlas-base-tiles. Atribuição obrigatória pelos termos da Esri
-  // ("Powered by Esri" + fontes de dados USGS), no controle do mapa.
+  // disso o Leaflet amplia o tile do zoom 13. Sozinho, esse relevo é
+  // claro demais na escala da cidade e o véu de atlas o lavava de vez
+  // (print do Lucas em Jerusalém): por isso o véu afrouxa conforme o
+  // zoom aproxima (CSS por faixa, via data-atlas-zoom no pane) e entra
+  // uma segunda camada, Esri World Hillshade (nativa até 16 na região),
+  // multiplicada sobre o relevo para dar sombra de verdade às colinas
+  // e vales sob a planta esquemática. Atribuição obrigatória pelos
+  // termos da Esri ("Powered by Esri" + fontes), no controle do mapa.
   const tilesAttribution =
-    'Relevo: <a href="https://goto.arcgisonline.com/maps/World_Shaded_Relief">Esri World Shaded Relief</a> · Powered by Esri · dados USGS (GTOPO30, SRTM, NED)';
+    'Relevo: <a href="https://goto.arcgisonline.com/maps/World_Shaded_Relief">Esri World Shaded Relief</a> · <a href="https://goto.arcgisonline.com/maps/World_Hillshade">Esri World Hillshade</a> · Powered by Esri · dados USGS (GTOPO30, SRTM, NED) e Esri, Vantor, Airbus DS, NGA, NASA, CGIAR, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen, Rijkswaterstaat, GSA, Geoland, FEMA, Intermap e a comunidade GIS';
   let tilesFailed = false;
   let tileLoads = 0;
   let tileErrors = 0;
@@ -419,6 +429,20 @@ export function addAtlasBase(
       opacity: reliefVisible ? 1 : 0.35,
       attribution: tilesAttribution,
       className: "atlas-base-tiles",
+    },
+  ).addTo(map);
+  // Sombra de relevo multiplicada (mix-blend-mode no CSS). A opacidade
+  // por faixa de zoom é aplicada em syncBaseForZoom: quase nada no
+  // regional (a cara de atlas manda), 0,45 na cidade — valor conferido
+  // compondo tiles reais de Jerusalém: sombra legível sem competir com
+  // muralhas e rótulos da planta.
+  const hillshadeTiles = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
+    {
+      pane: "eraAtlasHillshade",
+      maxNativeZoom: 16,
+      maxZoom: 18,
+      className: "atlas-hillshade-tiles",
     },
   ).addTo(map);
 
@@ -436,6 +460,8 @@ export function addAtlasBase(
     if (tilesFailed) return;
     tilesFailed = true;
     reliefTiles.remove();
+    hillshadeTiles.remove();
+    hillshadePane.style.opacity = "0";
     const defs: [string, string, [LatLng, LatLng]][] = [
       ["wide", "/maps/atlas-base-natural-earth.jpg", [[24, 8], [43, 50]]],
       ["levante", "/maps/atlas-levante-natural-earth.jpg", [[29, 32], [37, 40]]],
@@ -531,6 +557,17 @@ export function addAtlasBase(
         zoom <= 7 ? 0.55 : zoom === 8 ? 0.45 : zoom === 9 ? 0.32 : zoom === 10 ? 0.18 : 0;
       basePane.style.opacity = String(vectorOpacity);
       basePane.style.visibility = vectorOpacity === 0 ? "hidden" : "visible";
+      // Faixa de zoom manda no véu dos tiles (CSS) e na força do
+      // hillshade: regional = prancha de atlas; cidade = terreno com
+      // contraste sob a planta. Com o relevo desligado, tudo esmaece.
+      tilesPane.dataset.atlasZoom =
+        zoom <= 8 ? "regional" : zoom <= 10 ? "aproximacao" : zoom <= 12 ? "cidade" : "detalhe";
+      const hillshadeOpacity =
+        zoom <= 8 ? 0.15 : zoom <= 10 ? 0.3 : 0.45;
+      hillshadePane.style.opacity = String(
+        reliefVisible ? hillshadeOpacity : hillshadeOpacity * 0.35,
+      );
+      reliefTiles.setOpacity(reliefVisible ? 1 : 0.35);
     }
     const showRoads = zoom >= 9 && zoom <= 12;
     if (showRoads && !map.hasLayer(roadsGroup)) roadsGroup.addTo(map);
@@ -560,9 +597,9 @@ export function addAtlasBase(
       reliefVisible = visible;
       if (visible) reliefGroup.addTo(map);
       else reliefGroup.remove();
-      // A camada "Relevo sombreado" também manda nos tiles: desligada,
-      // o relevo contínuo esmaece em vez de continuar dominando a cena.
-      if (!tilesFailed) reliefTiles.setOpacity(visible ? 1 : 0.35);
+      // A camada "Relevo sombreado" também manda nos tiles (relevo +
+      // hillshade): desligada, o terreno esmaece em vez de dominar.
+      if (!tilesFailed) syncBaseForZoom(map.getZoom());
     },
     setZoom(zoom: number) {
       syncBaseForZoom(zoom);
@@ -572,6 +609,7 @@ export function addAtlasBase(
       modernLayer?.remove();
       modernLayer = null;
       reliefTiles.remove();
+      hillshadeTiles.remove();
       reliefGroup.remove();
       roadsGroup.remove();
       tier1Labels.remove();
