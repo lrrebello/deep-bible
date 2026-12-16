@@ -2948,3 +2948,84 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-explorer .timeline-unified-event.is-church-history > span { border-left-color: #547c63; }
 :root[data-theme="dark"] .timeline-explorer .is-church-history .timeline-kind-label,
 :root[data-theme="dark"] .timeline-events-list > button.is-church-history .timeline-kind-label { background: rgba(120,170,140,.2); color: #b9d6c2; }
+
+
+/* Tema escuro: superfícies dos cartões/caixas escuras, texto legível.
+   Nada de placa clara destoando do fundo; fundos ilustrados recebem véu. */
+:root[data-theme="dark"] .ambient { opacity: .07; }
+:root[data-theme="dark"] .hero-art {
+  background: linear-gradient(180deg, rgba(10,16,13,.38), rgba(10,16,13,.78)),
+    url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85") center 48%/cover;
+}
+:root[data-theme="dark"] .art-label { text-shadow: 0 1px 10px rgba(0,0,0,.75); }
+:root[data-theme="dark"] .art-label small,
+:root[data-theme="dark"] .art-label span { opacity: .95; }
+:root[data-theme="dark"] .library-hero p,
+:root[data-theme="dark"] .study-heading p { color: #cfc5ae; }
+
+/* Pôster ilustrado no escuro: fundo e painéis escuros, tinta clara. */
+:root[data-theme="dark"] .infographic-illustrated {
+  background-color: #1d241e;
+  background-image: linear-gradient(135deg, #222b23, #1a201b);
+  color: #eee9df;
+}
+:root[data-theme="dark"] .illustrated-ref-panel,
+:root[data-theme="dark"] .illustrated-card,
+:root[data-theme="dark"] .illustrated-summary,
+:root[data-theme="dark"] .illustrated-people,
+:root[data-theme="dark"] .illustrated-bottom-topics,
+:root[data-theme="dark"] .illustrated-bottom-lessons,
+:root[data-theme="dark"] .illustrated-bottom-verses,
+:root[data-theme="dark"] .illustrated-bottom-reflect {
+  background: linear-gradient(135deg, #2a332a, #232b24);
+  color: #eee9df;
+  box-shadow: inset 0 0 0 1px rgba(222,211,190,.08);
+}
+:root[data-theme="dark"] .illustrated-ref-steps {
+  background: linear-gradient(180deg, #243028, #20281f);
+  color: #eee9df;
+}
+:root[data-theme="dark"] .illustrated-ref-step-grid article {
+  background: linear-gradient(180deg, #2e382e, #273027);
+  border-color: rgba(222,211,190,.22);
+  color: #eee9df;
+}
+:root[data-theme="dark"] .infographic-illustrated p,
+:root[data-theme="dark"] .infographic-illustrated li { color: #e3dac7; }
+:root[data-theme="dark"] .infographic-illustrated h4 { color: #f4efe3; }
+:root[data-theme="dark"] .illustrated-data-list p b { color: #e8c98f; }
+:root[data-theme="dark"] .illustrated-ref-step-grid article > span { color: #c9bfa9; }
+:root[data-theme="dark"] .illustrated-ref-footer { color: #c9bfa9; }
+:root[data-theme="dark"] .illustrated-ref-title {
+  background: rgba(24,31,25,.94);
+  border-color: rgba(212,166,92,.55);
+}
+:root[data-theme="dark"] .illustrated-ref-title span { color: #d4a65c; }
+:root[data-theme="dark"] .illustrated-ref-title h2 { color: #f4efe3; }
+:root[data-theme="dark"] .illustrated-ref-title p { color: #d8d0bf; }
+:root[data-theme="dark"] .illustrated-people-icon,
+:root[data-theme="dark"] .illustrated-bottom-icon,
+:root[data-theme="dark"] .illustrated-ref-icon { opacity: .3; }
+
+/* Demais caixas claras do estudo/biblioteca no escuro. */
+:root[data-theme="dark"] .info-card,
+:root[data-theme="dark"] .info-1,
+:root[data-theme="dark"] .info-2,
+:root[data-theme="dark"] .info-3 {
+  background: #263027;
+  color: #eee9df;
+}
+:root[data-theme="dark"] .info-card p { color: #d8d0bf; }
+:root[data-theme="dark"] .historical-atlas {
+  background: #20281f;
+  color: #eee9df;
+  border-color: rgba(222,211,190,.2);
+}
+:root[data-theme="dark"] .historical-atlas-heading h3 { color: #f4efe3; }
+:root[data-theme="dark"] .historical-atlas-heading p,
+:root[data-theme="dark"] .historical-atlas-subtitle { color: #cfc5ae; }
+:root[data-theme="dark"] .infographic-composition { background-color: #232b24; background-image: none; }
+:root[data-theme="dark"] .infographic-note-card { background: rgba(38,46,39,.97); }
+:root[data-theme="dark"] .notice { background: #2e2a1e; color: #e8d9b8; }
+:root[data-theme="dark"] .stop-list li { background: #222b25; color: #eee9df; }
+:root[data-theme="dark"] .bible-reading { background: #202922; color: #eee9df; }
