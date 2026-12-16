@@ -74,7 +74,7 @@ export function TimelineExplorer() {
   const [data, setData] = useState<TimelineData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [mode, setMode] = useState<TimelineMode>("compact");
+  const [mode, setMode] = useState<TimelineMode>("graphical");
   const [selected, setSelected] = useState<TimelineItem | null>(null);
   const [eventsSegmentId, setEventsSegmentId] = useState<string | null>(null);
   const [focusedEraId, setFocusedEraId] = useState<string | null>(null);
@@ -371,9 +371,9 @@ export function TimelineExplorer() {
         <section className="panel timeline-public-panel">
           <div className="timeline-public-controls">
             <div className="timeline-view-switch" role="group" aria-label="Modo de visualização">
+              <button type="button" className={mode === "graphical" ? "is-active" : ""} onClick={() => setMode("graphical")}>Gráfica</button>
               <button type="button" className={mode === "compact" ? "is-active" : ""} onClick={() => setMode("compact")}>Resumida</button>
               <button type="button" className={mode === "detailed" ? "is-active" : ""} onClick={() => setMode("detailed")}>Completa</button>
-              <button type="button" className={mode === "graphical" ? "is-active" : ""} onClick={() => setMode("graphical")}>Gráfica</button>
             </div>
             <div className="timeline-global-scale-note">Escala contínua por blocos cronológicos: cada bloco preserva a escala interna adequada às suas fontes.</div>
           </div>

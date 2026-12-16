@@ -175,3 +175,33 @@ export const CITY_PLAN_CONFIDENCE_LABEL: Record<CityPlanConfidence, string> = {
   provavel: "provável",
   discutido: "discutido",
 };
+
+/** Planta de uma cidade pelo nome (ex.: etapa "Jerusalém" do mapa do estudo). */
+export function cityPlansForCity(city: string): CityPlan[] {
+  const norm = city.trim().toLocaleLowerCase("pt-BR");
+  return CITY_PLANS.filter((plan) => plan.city.toLocaleLowerCase("pt-BR") === norm);
+}
+
+/**
+ * Escolhe a planta pela datação do estudo quando houver sinal: ano a.C./d.C.
+ * ou nomes de época no texto (título/período/descrição). Sem sinal, devolve a
+ * planta mais recente e o seletor manual decide.
+ */
+export function suggestCityPlan(plans: CityPlan[], hintText: string): CityPlan | null {
+  if (!plans.length) return null;
+  const text = hintText.toLocaleLowerCase("pt-BR");
+  const byEra = (eraId: string) => plans.find((plan) => plan.eraId === eraId) ?? null;
+  const yearMatch = text.match(/(\d{1,4})\s*(a\.c\.|d\.c\.)/);
+  if (yearMatch) {
+    const year = Number(yearMatch[1]);
+    if (yearMatch[2] === "d.c." || year <= 63) return byEra("romano-nt") ?? plans[plans.length - 1];
+    if (year >= 930) return byEra("monarquia-unida") ?? plans[0];
+    if (year >= 586) return byEra("reinos-divididos") ?? plans[0];
+    return byEra("helenistico") ?? plans[plans.length - 1];
+  }
+  if (/herodes|jesus|cristo|século i|seculo i|novo testamento|romano|antônia|antonia|gólgota|golgota/.test(text)) return byEra("romano-nt") ?? plans[plans.length - 1];
+  if (/ezequias|isaías|isaias|muralha larga|reinos divididos|judá|juda/.test(text)) return byEra("reinos-divididos") ?? plans[0];
+  if (/davi|salomão|salomao|monarquia unida/.test(text)) return byEra("monarquia-unida") ?? plans[0];
+  if (/persa|hasmoneu|helenístic|helenistic|macabeu|esdras|neemias/.test(text)) return byEra("helenistico") ?? plans[plans.length - 1];
+  return plans[plans.length - 1];
+}

@@ -29,7 +29,8 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { Circle, CircleMarker, MapContainer, Polyline, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Polygon, Polyline, Popup, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { CITY_PLAN_CONFIDENCE_LABEL, cityPlansForCity, suggestCityPlan, type CityPlan } from "@/components/maps/city-plans";
 import { addAtlasBase, type AtlasBaseHandle } from "@/components/maps/atlas-base";
 import type { BiblicalRoute, LocationConfidence, MapPoint } from "@/types/geography";
 
@@ -183,6 +184,16 @@ function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
   return null;
 }
 
+const cityPlanColors: Record<string, string> = { muralha: "#7c2d12", bairro: "#b7791f", templo: "#92400e", palacio: "#6d28d9", agua: "#0369a1", vale: "#4d7c0f", discutida: "#be123c" };
+
+function FlyToCityPlan({ plan }: { plan: CityPlan | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (plan) map.flyTo(plan.center, plan.zoom);
+  }, [map, plan]);
+  return null;
+}
+
 function FitStages({ points }: { points: MapPoint[] }) {
   const map = useMap();
   const fittedFor = useRef<string>("");
@@ -277,6 +288,20 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [focusNonce, setFocusNonce] = useState(0);
   const [layers, setLayers] = useState({ relief: true, route: true, modern: false });
+  // Planta da cidade por época (Jerusalém) quando o estudo a tem como etapa.
+  const cityPlans = useMemo(() => {
+    const jerusalem = stages.some((point) =>
+      /jerusal/i.test(point.name) ||
+      (Math.abs(point.latitude - 31.7767) < 0.05 && Math.abs(point.longitude - 35.2345) < 0.05));
+    return jerusalem ? cityPlansForCity("Jerusalém") : [];
+  }, [stages]);
+  const suggestedPlan = useMemo(
+    () => suggestCityPlan(cityPlans, `${routeData.title} ${routeData.period} ${routeData.description}`),
+    [cityPlans, routeData.title, routeData.period, routeData.description],
+  );
+  const [cityPlanOn, setCityPlanOn] = useState(false);
+  const [cityPlanEraId, setCityPlanEraId] = useState<string | null>(null);
+  const cityPlan = cityPlans.find((plan) => plan.eraId === cityPlanEraId) ?? suggestedPlan;
   const [mapZoom, setMapZoom] = useState(7);
   const selectedIndexRef = useRef(0);
   selectedIndexRef.current = selectedIndex;
@@ -420,6 +445,37 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                 <small>Ruas e nomes atuais (OpenStreetMap) sobre o cenário antigo.</small>
               </span>
             </label>
+            {cityPlans.length > 0 && (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={cityPlanOn}
+                    onChange={() => setCityPlanOn((value) => !value)}
+                  />
+                  <span>
+                    Planta da cidade nesta época
+                    <small>Jerusalém desenhada como nas Bíblias de estudo: muralhas, bairros e marcos da época, com o discutido marcado.</small>
+                  </span>
+                </label>
+                {cityPlanOn && cityPlan && (
+                  <label className="narrative-map-cityplan-era">
+                    <span>Época da planta</span>
+                    <select
+                      value={cityPlan.eraId}
+                      onChange={(event) => setCityPlanEraId(event.target.value)}
+                      aria-label="Época da planta da cidade"
+                    >
+                      {cityPlans.map((plan) => (
+                        <option key={plan.eraId} value={plan.eraId}>
+                          {plan.title} · {plan.periodLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
           </fieldset>
         </aside>
 
@@ -475,6 +531,63 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                       </CircleMarker>
                     );
                   })}
+                </>
+              )}
+
+              {cityPlanOn && cityPlan && (
+                <>
+                  <FlyToCityPlan plan={cityPlan} />
+                  {cityPlan.areas.map((area) => (
+                    <Polygon
+                      key={`cityplan-area-${area.name}`}
+                      positions={area.polygon}
+                      pathOptions={{
+                        color: cityPlanColors[area.kind],
+                        weight: area.kind === "muralha" ? 3 : 2,
+                        dashArray: area.confidence === "estabelecido" ? undefined : "6 5",
+                        fillColor: cityPlanColors[area.kind],
+                        fillOpacity: area.kind === "vale" ? 0.1 : 0.22,
+                      }}
+                    >
+                      <Tooltip permanent direction="center" className="era-atlas-territory-label" opacity={1}>
+                        {area.name}
+                      </Tooltip>
+                      <Popup>
+                        <strong>{area.name}</strong>
+                        <p>Planta esquemática · {CITY_PLAN_CONFIDENCE_LABEL[area.confidence]}</p>
+                        <p>{area.note}</p>
+                      </Popup>
+                    </Polygon>
+                  ))}
+                  {cityPlan.marks.map((mark) => (
+                    <Fragment key={`cityplan-mark-${mark.name}`}>
+                      {mark.confidence !== "estabelecido" && (
+                        <Circle
+                          center={[mark.lat, mark.lng]}
+                          radius={mark.radiusM ?? 150}
+                          pathOptions={{ color: "#be123c", weight: 2, dashArray: "5 5", fillColor: "#f43f5e", fillOpacity: 0.15 }}
+                        />
+                      )}
+                      <CircleMarker
+                        center={[mark.lat, mark.lng]}
+                        radius={5}
+                        pathOptions={{
+                          color: "#7c2d12", weight: 2,
+                          fillColor: mark.confidence === "estabelecido" ? "#7c2d12" : "#fffdf8",
+                          fillOpacity: 0.95,
+                        }}
+                      >
+                        <Tooltip permanent direction="right" offset={[8, 0]} className="era-atlas-city-label" opacity={1}>
+                          {mark.name}
+                        </Tooltip>
+                        <Popup>
+                          <strong>{mark.name}</strong>
+                          <p>{CITY_PLAN_CONFIDENCE_LABEL[mark.confidence]}{mark.confidence !== "estabelecido" ? " — área provável, não ponto exato" : ""}</p>
+                          <p>{mark.note}</p>
+                        </Popup>
+                      </CircleMarker>
+                    </Fragment>
+                  ))}
                 </>
               )}
 
@@ -595,6 +708,9 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
             {layers.modern
               ? " Camada de hoje ligada: ruas atuais do OpenStreetMap sobre a base antiga, para comparação."
               : " Ligue “Então / hoje” para comparar com as ruas atuais (OpenStreetMap)."}
+            {cityPlanOn && cityPlan
+              ? ` Planta ligada: ${cityPlan.title} (${cityPlan.periodLabel}). ${cityPlan.summary} Planta esquemática aproximada, baseada em arqueologia publicada — tracejado é reconstrução, área rosada é localização discutida. Fontes: ${cityPlan.sources.join("; ")}.`
+              : ""}
           </p>
         </div>
 
