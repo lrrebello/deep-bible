@@ -107,7 +107,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [globalTimeline, setGlobalTimeline] = useState<any>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
-  const [timelineView, setTimelineView] = useState<"detailed" | "compact" | "graphical">("compact");
+  const [timelineView, setTimelineView] = useState<"detailed" | "compact" | "graphical">("graphical");
   const [selectedCompactEventId, setSelectedCompactEventId] = useState<string>("");
   const [selectedGraphicalItem, setSelectedGraphicalItem] = useState<{type:"span"|"event";id:string}|null>(null);
   const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
@@ -382,9 +382,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             {!timelineLoading && !timelineError && globalTimeline && <>
               {highlightedTimelineIds.size > 0 ? <div className="timeline-current-study"><strong>Seu estudo nesta linha do tempo</strong><p>{study.passage_label}</p><small>{highlightedTimelineIds.size} marco(s) relacionado(s) à referência bíblica foram destacados. A associação é feita por livro e capítulo, não por uma data inventada pela IA.</small></div> : <div className="timeline-current-study"><strong>Referência atual: {study.passage_label}</strong><p>Não encontramos um marco diretamente associado a este livro e capítulo na base atual. A cronologia geral continua disponível abaixo.</p></div>}
               <div className="timeline-view-switch" role="group" aria-label="Modo de visualização da linha do tempo">
+                <button type="button" className={timelineView === "graphical" ? "is-active" : ""} onClick={() => setTimelineView("graphical")}>Gráfica</button>
                 <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Resumida</button>
                 <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
-                <button type="button" className={timelineView === "graphical" ? "is-active" : ""} onClick={() => setTimelineView("graphical")}>Gráfica</button>
               </div>
               {timelineView === "graphical" && <>
                 <div className="timeline-graph-controls">
