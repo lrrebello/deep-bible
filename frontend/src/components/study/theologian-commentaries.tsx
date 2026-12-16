@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { CommentaryEntry } from "@/types/commentary";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
+import { resolveApiUrl } from "@/lib/api";
 
 export function TheologianCommentaries({ passage }: { passage: string }) {
   const [entries, setEntries] = useState<CommentaryEntry[]>([]);
@@ -14,7 +13,7 @@ export function TheologianCommentaries({ passage }: { passage: string }) {
     async function load() {
       try {
         const response = await fetch(
-          `${API_URL}/api/v1/commentaries?passage=${encodeURIComponent(passage)}`
+          resolveApiUrl(`/api/v1/commentaries?passage=${encodeURIComponent(passage)}`)
         );
         if (!response.ok) throw new Error("Não foi possível carregar os comentários.");
         const data = (await response.json()) as CommentaryEntry[];

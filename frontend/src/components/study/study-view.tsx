@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { apiFetch, getApiBaseUrl } from "@/lib/api";
+import { apiFetch, resolveApiUrl } from "@/lib/api";
 import { Background, Controls, MiniMap, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { InfographicSummary } from "@/components/study/infographic-summary";
@@ -119,10 +119,10 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     const id = result?.study_id;
     if (!id || result?.status !== "published") { setSceneImages({}); return; }
     let cancelled = false;
-    fetch(`${getApiBaseUrl()}/api/v1/library/studies/${id}/images`).then((r) => (r.ok ? r.json() : [])).then((rows: any[]) => {
+    fetch(resolveApiUrl(`/api/v1/library/studies/${id}/images`)).then((r) => (r.ok ? r.json() : [])).then((rows: any[]) => {
       if (cancelled) return;
       const map: Record<number, { url: string; title: string }> = {};
-      rows.forEach((row) => { map[row.scene_index] = { url: `${getApiBaseUrl()}${row.public_url}`, title: row.title }; });
+      rows.forEach((row) => { map[row.scene_index] = { url: resolveApiUrl(row.public_url), title: row.title }; });
       setSceneImages(map);
     }).catch(() => undefined);
     return () => { cancelled = true; };
@@ -131,9 +131,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     const id = result?.study_id;
     if (!id || result?.status !== "published") { setPublishedMaps([]); return; }
     let cancelled = false;
-    fetch(`${getApiBaseUrl()}/api/v1/library/studies/${id}/maps`)
+    fetch(resolveApiUrl(`/api/v1/library/studies/${id}/maps`))
       .then((response) => response.ok ? response.json() : [])
-      .then((rows: any[]) => { if (!cancelled) setPublishedMaps(rows.map((row) => ({...row, image_url: `${getApiBaseUrl()}${row.public_url}`}))); })
+      .then((rows: any[]) => { if (!cancelled) setPublishedMaps(rows.map((row) => ({...row, image_url: resolveApiUrl(row.public_url)}))); })
       .catch(() => { if (!cancelled) setPublishedMaps([]); });
     return () => { cancelled = true; };
   }, [result?.study_id, result?.status]);

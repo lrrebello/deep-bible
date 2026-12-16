@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { getApiBaseUrl, saveSession } from "@/lib/api";
+import { resolveApiUrl, saveSession } from "@/lib/api";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 type AuthMode = "login" | "register";
@@ -24,7 +24,7 @@ export default function LoginPage() {
       const payload = mode === "login"
         ? { email, password }
         : { email, password, display_name: displayName };
-      const response = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+      const response = await fetch(resolveApiUrl(endpoint), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
