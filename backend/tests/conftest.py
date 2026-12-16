@@ -12,13 +12,20 @@ import pytest
 TEST_URL = os.environ.get("TEST_DATABASE_URL")
 if TEST_URL:
     os.environ["DATABASE_URL"] = TEST_URL
+else:
+    # A config agora recusa subir sem DATABASE_URL/SECRET_KEY (P0); para os
+    # testes unitários puros basta um valor sintático, sem conectar.
+    os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://teste:teste@localhost:5432/biblia_teste")
 os.environ.setdefault("SECRET_KEY", "chave-de-teste-chave-de-teste-chave-de-teste")
+# A suíte cria muitos usuários do mesmo IP; o rate limit de cadastro não
+# deve interferir nos testes de integração.
+os.environ.setdefault("AUTH_REGISTER_MAX_ATTEMPTS", "100000")
 
 pytestmark = pytest.mark.skipif(not TEST_URL, reason="Defina TEST_DATABASE_URL para rodar os testes de integração.")
 
 
 # Testes unitários puros (sem banco) rodam mesmo sem TEST_DATABASE_URL.
-PURE_UNIT_TEST_FILES = {"test_validators.py", "test_block_pipeline.py", "test_ai_provider_defaults.py", "test_study_pipeline.py", "test_ai_client_retry.py", "test_editorial_maintenance.py", "test_atlas_eras.py", "test_infographic_art_direction.py", "test_generation_progress_jobs.py", "test_editorial_provider_fallback.py"}
+PURE_UNIT_TEST_FILES = {"test_validators.py", "test_block_pipeline.py", "test_ai_provider_defaults.py", "test_study_pipeline.py", "test_ai_client_retry.py", "test_editorial_maintenance.py", "test_atlas_eras.py", "test_infographic_art_direction.py", "test_generation_progress_jobs.py", "test_editorial_provider_fallback.py", "test_security_p0.py"}
 
 
 def pytest_collection_modifyitems(config, items):

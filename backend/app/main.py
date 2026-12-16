@@ -14,16 +14,19 @@ from app.api.v1.editorial import router as editorial_router, image_router
 from app.api.v1.timeline import router as timeline_router
 
 app = FastAPI(title=settings.app_name, description="Estudos bíblicos, biblioteca e central editorial.", version="0.5.0")
-# TEMPORÁRIO: origem externa liberada para a revisão visual e funcional.
-# Remover esta entrada ao concluir a inspeção externa e voltar ao acesso restrito.
-origins = [
-    settings.frontend_origin,
-    "http://127.0.0.1:3000",
-    "http://adjesuspn.hopto.org:3000",
-]
+# CORS fechado por padrão (P0): só FRONTEND_ORIGIN + localhost, mais as
+# origens listadas em CORS_ORIGINS no backend/.env (ex.: domínio HTTPS de
+# produção). A antiga origem externa temporária em HTTP saiu do código; para
+# manter um acesso externo específico, declare-o em CORS_ORIGINS. A regex de
+# rede local (celular em casa) só entra com CORS_ALLOW_LAN=true.
+_lan_regex = (
+    r"^https?://(?:localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):3000$"
+    if settings.cors_allow_lan
+    else None
+)
 app.add_middleware(
-    CORSMiddleware, allow_origins=origins,
-    allow_origin_regex=r"^https?://(?:localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):3000$",
+    CORSMiddleware, allow_origins=settings.allowed_cors_origins,
+    allow_origin_regex=_lan_regex,
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
 )
 app.include_router(studies_router, prefix=settings.api_v1_prefix)
