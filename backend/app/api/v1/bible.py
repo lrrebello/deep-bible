@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.services.bible.api_bible import ApiBibleError, fetch_chapter as fetch_api_bible_chapter
 
 router = APIRouter(prefix="/bible", tags=["Bíblia"])
 
@@ -40,7 +41,8 @@ def bible_catalog(db: Session = Depends(get_db)):
         FROM bible_books ORDER BY canonical_order
     """)).mappings().all()
     versions = db.execute(text("""
-        SELECT code, name, language_code, can_display_full_text, license_name
+        SELECT code, name, language_code, can_display_full_text, license_name,
+               source_provider, attribution
         FROM bible_versions WHERE is_active = TRUE ORDER BY id
     """)).mappings().all()
     return {
@@ -71,11 +73,28 @@ def bible_chapter(
         raise HTTPException(status_code=400, detail="O versículo final não pode ser anterior ao inicial.")
 
     version_row = db.execute(text("""
-        SELECT code, name, license_name, can_display_full_text
+        SELECT code, name, license_name, can_display_full_text, source_provider, attribution
         FROM bible_versions WHERE code=:code AND is_active=TRUE
     """), {"code": version.upper()}).mappings().first()
     if not version_row or not version_row["can_display_full_text"]:
         raise HTTPException(status_code=400, detail="Tradução indisponível para exibição integral.")
+    if version_row["source_provider"] == "api_bible":
+        try:
+            result = fetch_api_bible_chapter(db, version_row["code"], book["abbreviation"], chapter)
+        except ApiBibleError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        verses = [v for v in result["verses"]
+                  if (verse_start is None or v["number"] >= verse_start)
+                  and (verse_end is None or v["number"] <= verse_end)]
+        if not verses:
+            raise HTTPException(status_code=404, detail="Não há versículos nesse intervalo.")
+        return {
+            "book": book["name"], "abbreviation": book["abbreviation"], "chapter": chapter,
+            "version": version_row["code"], "version_name": version_row["name"],
+            "verses": verses,
+            "copyright": result.get("copyright") or version_row["attribution"] or version_row["license_name"],
+            "source": "API.Bible",
+        }
     version_slug = VERSION_SLUGS.get(version.upper())
     book_slug = BOOK_SLUGS.get(book["abbreviation"])
     if not version_slug or not book_slug:

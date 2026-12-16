@@ -112,6 +112,32 @@ durações por etapa). O progresso por etapa é consultável durante a geração
 - Cloudflare Workers AI: Account ID e token com permissão Workers AI.
 - Google Gemini: chave da API e modelo habilitado na conta.
 
+## Traduções modernas (API.Bible)
+
+Além das traduções de domínio público locais (BPM, Almeida 1911, NVA), o sistema
+busca traduções modernas licenciadas na [API.Bible](https://api.bible):
+**NVT, ARA e NAA** (licença padrão) e **BLT e ONBV** (acesso aberto). A **NVI**
+está cadastrada como aguardando licença especial da Biblica e fica inativa até
+a licença sair. O plano gratuito é para uso **não comercial**, com 5.000
+chamadas/mês e até 3 traduções licenciadas escolhidas na conta; o texto fica em
+cache local renovado a cada 14 dias (os termos exigem renovação em no máximo
+30 dias), sempre com a atribuição da editora exibida junto ao texto, e nunca é
+usado para treinar IA.
+
+Passo a passo para o administrador:
+
+1. Crie a conta gratuita em <https://api.bible> e declare o uso não comercial
+   (e o uso de IA para gerar estudos sobre o trecho, sem treinar modelo com ele).
+2. No painel da API.Bible, escolha as 3 traduções licenciadas (recomendado:
+   **NVT, ARA e NAA**). BLT e ONBV são abertas e não consomem a escolha.
+3. Copie a chave de API do painel.
+4. No Bereia, abra **Admin → Inteligência artificial**, seção
+   "Traduções modernas (API.Bible)", cole a chave, marque ativo, salve e
+   clique em "Testar conexão". A chave fica cifrada no banco, como as dos
+   provedores de IA, e nunca volta ao navegador.
+5. As traduções passam a aparecer no seletor de passagem. Sem chave cadastrada,
+   escolhê-las mostra um aviso claro e as de domínio público continuam normais.
+
 ## Imagens geradas e armazenamento
 
 Os arquivos ficam localmente em `backend/storage/study-images/`, pasta ignorada pelo Git. O diretório não é exposto como conteúdo estático: a rota pública verifica se a imagem foi aprovada e se o estudo está publicado e compartilhado. A prévia de imagens pendentes/rejeitadas exige autenticação e autorização do autor ou da equipe editorial. Quem gerou uma imagem não pode aprová-la.

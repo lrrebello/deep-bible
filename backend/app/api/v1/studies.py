@@ -109,8 +109,16 @@ logger = logging.getLogger(__name__)
 
 
 
-def _fetch_context_chapter(book: dict, chapter: int, version_code: str) -> list[dict]:
+def _fetch_context_chapter(book: dict, chapter: int, version_code: str, db: Session | None = None) -> list[dict]:
     """Busca um capítulo de contexto na mesma fonte/tradução usada pelo leitor bíblico."""
+    if version_code.upper() not in VERSION_SLUGS and db is not None:
+        # Tradução moderna via API.Bible (cache renovável de 14 dias).
+        try:
+            from app.services.bible.api_bible import fetch_chapter as fetch_api_bible_chapter
+            return fetch_api_bible_chapter(db, version_code.upper(), book["abbreviation"], chapter)["verses"]
+        except Exception:
+            logger.warning("Não foi possível carregar contexto da API.Bible de %s %s.", book["name"], chapter)
+            return []
     version_slug = VERSION_SLUGS.get(version_code.upper())
     book_slug = BOOK_SLUGS.get(book["abbreviation"])
     if not version_slug or not book_slug:
@@ -168,7 +176,7 @@ def _load_narrative_context(db: Session, payload: GenerateStudyRequest) -> list[
             if key in seen:
                 continue
             seen.add(key)
-            verses = _fetch_context_chapter(book, chapter, payload.version_code)
+            verses = _fetch_context_chapter(book, chapter, payload.version_code, db)
             if not verses:
                 continue
             selected_ranges = [item for item in passages if item.chapter_start <= chapter <= item.chapter_end]

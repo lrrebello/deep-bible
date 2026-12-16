@@ -107,3 +107,50 @@ def test_provider(provider_slug: str, actor=Depends(require_permission("ai.manag
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)[:1200]) from exc
     return {"connected": True, "provider": row["display_name"], "model": row["model_name"], "response_received": bool(answer)}
+
+
+class BibleApiUpdate(BaseModel):
+    api_key: str | None = Field(default=None, max_length=500)
+    is_active: bool = True
+    clear_api_key: bool = False
+
+
+@router.get("/bible-api")
+def get_bible_api(user=Depends(require_permission("ai.manage")), db: Session = Depends(get_db)):
+    row = db.execute(text("SELECT encrypted_api_key,is_active,updated_at FROM bible_api_configs WHERE id=1")).mappings().first()
+    return {"has_api_key": bool(row and row["encrypted_api_key"]),
+            "masked_api_key": "••••••••" if row and row["encrypted_api_key"] else "",
+            "is_active": bool(row and row["is_active"]),
+            "updated_at": row["updated_at"] if row else None}
+
+
+@router.put("/bible-api")
+def update_bible_api(payload: BibleApiUpdate, actor=Depends(require_permission("ai.manage")), db: Session = Depends(get_db)):
+    current = db.execute(text("SELECT encrypted_api_key FROM bible_api_configs WHERE id=1")).mappings().first()
+    if payload.clear_api_key:
+        encrypted_key = None
+    elif payload.api_key and payload.api_key.strip():
+        encrypted_key = encrypt_secret(payload.api_key.strip())
+    else:
+        encrypted_key = current["encrypted_api_key"] if current else None
+    if payload.is_active and not encrypted_key:
+        raise HTTPException(status_code=422, detail="Informe a chave da API.Bible antes de ativar.")
+    db.execute(text("""
+        INSERT INTO bible_api_configs (id, encrypted_api_key, is_active, updated_by, updated_at)
+        VALUES (1,:key,:active,:actor,NOW())
+        ON CONFLICT (id) DO UPDATE SET encrypted_api_key=EXCLUDED.encrypted_api_key,
+          is_active=EXCLUDED.is_active, updated_by=EXCLUDED.updated_by, updated_at=NOW()
+    """), {"key": encrypted_key, "active": payload.is_active, "actor": actor["id"]})
+    db.execute(text("INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, details) VALUES (:actor,'bible_api.updated','bible_api','api_bible',jsonb_build_object('active',CAST(:active AS text)))"),
+               {"actor": actor["id"], "active": str(payload.is_active)})
+    db.commit()
+    return {"saved": True, "has_api_key": bool(encrypted_key)}
+
+
+@router.post("/bible-api/test")
+def test_bible_api(actor=Depends(require_permission("ai.manage")), db: Session = Depends(get_db)):
+    from app.services.bible.api_bible import ApiBibleError, test_connection
+    try:
+        return test_connection(db)
+    except ApiBibleError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
