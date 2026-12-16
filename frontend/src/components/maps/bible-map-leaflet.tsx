@@ -295,13 +295,14 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
       (Math.abs(point.latitude - 31.7767) < 0.05 && Math.abs(point.longitude - 35.2345) < 0.05));
     return jerusalem ? cityPlansForCity("Jerusalém") : [];
   }, [stages]);
+  // No estudo, só a planta do período do estudo — sem seletor de época;
+  // comparar plantas de épocas diferentes é papel do atlas da linha do tempo.
   const suggestedPlan = useMemo(
     () => suggestCityPlan(cityPlans, `${routeData.title} ${routeData.period} ${routeData.description}`),
     [cityPlans, routeData.title, routeData.period, routeData.description],
   );
   const [cityPlanOn, setCityPlanOn] = useState(false);
-  const [cityPlanEraId, setCityPlanEraId] = useState<string | null>(null);
-  const cityPlan = cityPlans.find((plan) => plan.eraId === cityPlanEraId) ?? suggestedPlan;
+  const cityPlan = suggestedPlan?.plan ?? null;
   const [mapZoom, setMapZoom] = useState(7);
   const selectedIndexRef = useRef(0);
   selectedIndexRef.current = selectedIndex;
@@ -445,36 +446,18 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                 <small>Ruas e nomes atuais (OpenStreetMap) sobre o cenário antigo.</small>
               </span>
             </label>
-            {cityPlans.length > 0 && (
-              <>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={cityPlanOn}
-                    onChange={() => setCityPlanOn((value) => !value)}
-                  />
-                  <span>
-                    Planta da cidade nesta época
-                    <small>Jerusalém desenhada como nas Bíblias de estudo: muralhas, bairros e marcos da época, com o discutido marcado.</small>
-                  </span>
-                </label>
-                {cityPlanOn && cityPlan && (
-                  <label className="narrative-map-cityplan-era">
-                    <span>Época da planta</span>
-                    <select
-                      value={cityPlan.eraId}
-                      onChange={(event) => setCityPlanEraId(event.target.value)}
-                      aria-label="Época da planta da cidade"
-                    >
-                      {cityPlans.map((plan) => (
-                        <option key={plan.eraId} value={plan.eraId}>
-                          {plan.title} · {plan.periodLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </>
+            {cityPlan && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={cityPlanOn}
+                  onChange={() => setCityPlanOn((value) => !value)}
+                />
+                <span>
+                  Planta da cidade nesta época
+                  <small>Jerusalém desenhada como nas Bíblias de estudo: muralhas, bairros e marcos do período do estudo, com o discutido marcado.</small>
+                </span>
+              </label>
             )}
           </fieldset>
         </aside>
@@ -710,7 +693,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
               ? " Camada de hoje ligada: ruas atuais do OpenStreetMap sobre a base antiga, para comparação."
               : " Ligue “Então / hoje” para comparar com as ruas atuais (OpenStreetMap)."}
             {cityPlanOn && cityPlan
-              ? ` Planta ligada: ${cityPlan.title} (${cityPlan.periodLabel}). ${cityPlan.summary} Planta esquemática aproximada, baseada em arqueologia publicada — tracejado é reconstrução, área rosada é localização discutida. Fontes: ${cityPlan.sources.join("; ")}.`
+              ? ` Planta ligada: ${cityPlan.title} (${cityPlan.periodLabel}). ${cityPlan.summary}${suggestedPlan && !suggestedPlan.inferred ? " Sem sinal de datação no estudo, é mostrada a planta mais recente disponível; as plantas das demais épocas ficam no atlas da linha do tempo." : ""} Planta esquemática aproximada, baseada em arqueologia publicada — tracejado é reconstrução, área rosada é localização discutida. Fontes: ${cityPlan.sources.join("; ")}.`
               : ""}
           </p>
         </div>
