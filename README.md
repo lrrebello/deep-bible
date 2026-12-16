@@ -154,7 +154,18 @@ bash atualizar.sh
 
 Esse é o caminho garantido: funciona mesmo se o arquivo tiver perdido a permissão de execução ("Permissão negada" ao rodar `./atualizar.sh`), e o próprio script devolve o `+x` a si mesmo, então da próxima vez `./atualizar.sh` também funciona. Mudança só de permissão do atualizador não bloqueia a atualização.
 
-O atualizador exige uma árvore Git sem alterações locais de conteúdo, usa somente atualização fast-forward, preserva imagens locais, atualiza dependências quando encontra os ambientes instalados e aplica as migrações. Não sobrescreve arquivos `.env` nem apaga imagens geradas.
+O atualizador exige uma árvore Git sem alterações locais de conteúdo, usa somente atualização fast-forward, preserva imagens locais, atualiza dependências quando encontra os ambientes instalados e aplica as migrações. Não sobrescreve arquivos `.env` nem apaga imagens geradas. Ele **não** recompila o frontend nem reinicia serviços — numa base de teste isso é de propósito.
+
+### Produção (Bereia): um comando só
+
+No servidor de produção (`/opt/bereia`, branch `main`, serviços systemd `bereia-backend` e `bereia-frontend` atrás do Caddy):
+
+```bash
+cd /opt/bereia
+bash atualizar-producao.sh
+```
+
+Ele faz tudo de uma vez, nesta ordem: puxa a `main` reaproveitando as proteções do `atualizar.sh` (alterações locais bloqueiam, dados preservados, dependências do backend, migrações, dependências do frontend), recompila o frontend com `NEXT_PUBLIC_API_URL=/api`, reinicia os dois serviços e testa a saúde local (backend em `127.0.0.1:8001/health` e frontend em `127.0.0.1:3000`). Parada segura: se o pull, as migrações ou o build falharem, ele para **antes** de reiniciar e os serviços seguem na versão anterior; se algo não responder depois do restart, ele aponta os comandos de diagnóstico (`systemctl status`, `journalctl`).
 
 ## Manutenção de estudos (Central Editorial)
 
