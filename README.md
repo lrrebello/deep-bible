@@ -33,13 +33,20 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Crie `backend/.env` usando `backend/.env.example` como referência. Configure ao menos uma URL válida do PostgreSQL e uma chave secreta forte.
+Crie `backend/.env` usando `backend/.env.example` como referência. Configure ao menos uma URL válida do PostgreSQL e uma chave secreta forte — sem `DATABASE_URL` e `SECRET_KEY` válidas (mínimo 32 caracteres, nunca o valor de exemplo), a API recusa subir com erro claro.
 
 ```env
 DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@localhost:5432/biblia_em_profundidade
-SECRET_KEY=gere-uma-chave-aleatoria-longa-e-exclusiva
+# Gere com: python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+SECRET_KEY=
 ACCESS_TOKEN_MINUTES=720
 ```
+
+Segurança da configuração:
+
+- **CORS fechado por padrão**: só `FRONTEND_ORIGIN` e localhost acessam a API. Domínio de produção entra em `CORS_ORIGINS` (origens separadas por vírgula). Acesso pelo IP da rede local (celular em casa) só com `CORS_ALLOW_LAN=true`.
+- **Rate limit de autenticação**: login bloqueia temporariamente após 5 senhas erradas em 15 minutos (por IP+e-mail, resposta 429); cadastro tem limite por IP. Contador em memória, pensado para instância única.
+- **Trocar a `SECRET_KEY`** invalida os logins atuais e, se `AI_ENCRYPTION_KEY` estiver vazia, as chaves de IA cadastradas (criptografadas com ela) deixam de ser lidas: copie antes a chave antiga para `AI_ENCRYPTION_KEY` ou recadastre os provedores depois.
 
 Aplique as migrações e inicie a API:
 
