@@ -806,11 +806,6 @@ export default function EditorialPage() {
       estado: (content.structure || []).length ? "pronto" : "nao_gerado",
       detalhe: "Montada a partir do catálogo de eventos e da estrutura do estudo. Datas são aproximadas e controvérsias, preservadas.",
     },
-    {
-      canonical: "mapa_mental", tipo: "mapa_mental", label: "Mapa mental",
-      estado: (content.structure || []).length ? "pronto" : "nao_gerado",
-      detalhe: "Derivado da estrutura e dos temas do estudo, sem geração separada.",
-    },
   ] : [];
 
   const complementAliases: Record<string, string> = {
@@ -819,7 +814,7 @@ export default function EditorialPage() {
     cena: "cenas", visual_scenes: "cenas", roteiro_visual: "cenas",
     infografico: "infograficos", infographic: "infograficos", infographics: "infograficos",
     timeline: "linha_do_tempo", cronologia: "linha_do_tempo",
-    mind_map: "mapa_mental", visualizacoes: "linha_do_tempo", visualizacao: "linha_do_tempo",
+    visualizacoes: "linha_do_tempo", visualizacao: "linha_do_tempo",
   };
   const complementCards: ComplementCard[] = (() => {
     const cards = knownComplements.map((card) => ({ ...card }));
@@ -1245,7 +1240,7 @@ export default function EditorialPage() {
           {/* ------------------------------------------------ complementos */}
           <h2 className="admin-maint-section-title">Complementos</h2>
           <p className="admin-maint-section-hint">
-            Imagens, mapa, cenas, infográficos, linha do tempo e mapa mental no mesmo padrão das partes:
+            Imagens, mapa, cenas, infográficos e linha do tempo no mesmo padrão das partes:
             gerar, revisar e aprovar separadamente. Só complemento aprovado acompanha a publicação.
           </p>
           <div className="admin-maint-grid">
@@ -1440,7 +1435,7 @@ export default function EditorialPage() {
                   </details>
                 )}
 
-                {(card.canonical === "linha_do_tempo" || card.canonical === "mapa_mental") && (
+                {card.canonical === "linha_do_tempo" && (
                   <div className="admin-maint-actions">
                     <button type="button" className="secondary-action" onClick={openPreview}>
                       Ver na prévia completa
@@ -1572,7 +1567,7 @@ export default function EditorialPage() {
             onToggle={(e) => setPreviewOpen(e.currentTarget.open)}>
             <summary>Prévia completa do estudo · mesma apresentação da biblioteca</summary>
             <p className="admin-maint-muted">
-              Use as abas da prévia para percorrer mapa mental, infográficos, linha do tempo, geografia,
+              Use as abas da prévia para percorrer infográficos, linha do tempo, geografia,
               teologia e as demais seções como o leitor as vê.
             </p>
             {previewOpen ? (

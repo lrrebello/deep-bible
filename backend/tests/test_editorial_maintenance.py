@@ -435,7 +435,7 @@ def test_fila_partes_e_esperando_voce():
         content, make_study_row()["generation_metadata"],
         images={"pending": 2}, maps={"approved": 1},
     )
-    assert total == 13  # 6 blocos + 7 complementos
+    assert total == 12  # 6 blocos + 6 complementos
     assert aprovadas == 1  # mapa aprovado
     assert esperando.startswith("Esperando você:")
     assert "aguardando seu parecer" in esperando
@@ -465,7 +465,7 @@ def test_fila_endpoint_ganha_campos_sem_quebrar():
     editor = {"id": 5, "email": "ed@example.com", "roles": ["editor_admin"]}
     rows = editorial.editorial_queue(status="waiting", user=editor, db=db)
     assert rows[0]["title"] == "Título"
-    assert rows[0]["partes_total"] == 13
+    assert rows[0]["partes_total"] == 12  # 6 blocos + 6 complementos (sem mapa mental)
     assert "partes_aprovadas" in rows[0]
     assert rows[0]["esperando_voce"].startswith("Esperando você:")
     assert "content" not in rows[0]

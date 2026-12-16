@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, resolveApiUrl } from "@/lib/api";
-import { Background, Controls, MiniMap, ReactFlow, type Edge, type Node } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
-type Tab = "map" | "infographic" | "timeline" | "geography" | "commentary";
+type Tab = "infographic" | "timeline" | "geography" | "commentary";
 
 function editorialText(value: any): string {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -40,21 +38,8 @@ const EVIDENCE_LEVEL_LABELS: Record<string, string> = {
   explicit: "Explícito no texto", strong_narrative_link: "Conexão narrativa forte",
   inference: "Inferência interpretativa", uncertain: "Incerto",
 };
-const TAB_LABELS: [Tab, string, string][] = [["infographic", "Infográfico", "01"], ["geography", "Mapa geográfico", "02"], ["timeline", "Linha do tempo", "03"], ["map", "Mapa mental", "04"], ["commentary", "Teologia", "05"]];
+const TAB_LABELS: [Tab, string, string][] = [["infographic", "Infográfico", "01"], ["geography", "Mapa geográfico", "02"], ["timeline", "Linha do tempo", "03"], ["commentary", "Teologia", "04"]];
 
-function buildMindMap(study: any) {
-  const visual = study?.visualizations?.mind_map;
-  if (visual?.nodes?.length) return visual;
-  const nodes: Node[] = [{ id: "root", position: { x: 360, y: 20 }, data: { label: study?.title ?? "Estudo bíblico", description: study?.summary ?? "" } }];
-  const edges: Edge[] = [];
-  const items = [...(study?.structure ?? []).map((x: any) => ({ label: x.title, description: x.explanation })), ...(study?.theological_topics ?? []).map((x: any) => ({ label: x.topic, description: (x.interpretations ?? []).map((p: any) => p.explanation).join(" ") }))].slice(0, 15);
-  items.forEach((item: any, i: number) => {
-    const id = `node-${i}`;
-    nodes.push({ id, position: { x: 30 + (i % 3) * 280, y: 180 + Math.floor(i / 3) * 180 }, data: { label: item.label, description: item.description } });
-    edges.push({ id: `edge-${i}`, source: "root", target: id });
-  });
-  return { nodes, edges };
-}
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "RASCUNHO PRIVADO", in_review: "AGUARDANDO REVISÃO", changes_requested: "DEVOLVIDO PARA CORREÇÃO",
@@ -105,7 +90,7 @@ function statusLabel(status: string | undefined, origin?: string) {
   return origin === "library" ? label : `ESTUDO GERADO · ${label}`;
 }
 
-/** Exibe um estudo completo (abas, mapa mental, infográfico, linha do tempo, geografia, teologia). */
+/** Exibe um estudo completo (abas, infográfico, linha do tempo, geografia, teologia). */
 export function StudyView({ result, onStatusChange }: { result: StudyResult; onStatusChange?: (status: string) => void }) {
   const [activeTab, setActiveTab] = useState<Tab>("infographic");
   const [workflowBusy, setWorkflowBusy] = useState(false);
@@ -213,7 +198,6 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [timelineView, selectedGraphicalItem, globalTimeline]);
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
-  const mindMap = useMemo(() => buildMindMap(study), [study]);
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
   const highlightedTimelineSpanIds = new Set<string>(globalTimeline?.highlighted_span_ids ?? []);
   const timelineEvents = globalTimeline?.events ?? [];
@@ -406,9 +390,8 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
           <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2>{hasText(study.summary) && <p>{study.summary}</p>}<div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
           {study.subtitle && <p className="study-subtitle">{study.subtitle}</p>}
           <nav className="tabbar" aria-label="Seções do estudo">{TAB_LABELS.map(([id, label, number]) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} className={activeTab === id ? "tab active" : "tab"} onClick={() => setActiveTab(id)}><span className="tab-number">{number}</span>{" "}{label}</button>)}</nav>
-          <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as cinco áreas do estudo.</p>
+          <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as quatro áreas do estudo.</p>
 
-          {(activeTab === "map" || exportingStudyPdf) && <section className="panel"><div className="panel-heading"><div><h3>Mapa mental interativo</h3><p>Os tópicos foram organizados a partir da estrutura, dos temas e dos personagens do estudo.</p></div><span className="panel-hint">INTERATIVO</span></div>{mindMap.nodes.length > 1 ? <div className="flow-wrap"><ReactFlow nodes={mindMap.nodes} edges={mindMap.edges} fitView fitViewOptions={{ padding: 0.22, minZoom: 0.25, maxZoom: 1.25 }} minZoom={0.2} maxZoom={1.8} nodesDraggable panOnDrag zoomOnPinch zoomOnDoubleClick deleteKeyCode={null} nodesConnectable={false} proOptions={{ hideAttribution: true }} ariaLabelConfig={{ "node.a11yDescription.default": "Pressione Enter ou Espaço para selecionar um tópico e Esc para cancelar.", "node.a11yDescription.keyboardDisabled": "Pressione Enter ou Espaço para selecionar um tópico; use as setas para movê-lo e Esc para cancelar.", "edge.a11yDescription.default": "Pressione Enter ou Espaço para selecionar uma ligação e Esc para cancelar.", "controls.ariaLabel": "Controles do mapa mental", "controls.zoomIn.ariaLabel": "Aproximar", "controls.zoomOut.ariaLabel": "Afastar", "controls.fitView.ariaLabel": "Enquadrar tudo", "controls.interactive.ariaLabel": "Alternar interatividade", "minimap.ariaLabel": "Minimapa" }}><Background color="#a8a29e" gap={22} /><MiniMap ariaLabel="Minimapa" /><Controls aria-label="Controles do mapa mental" showInteractive={false} /></ReactFlow></div> : <p className="notice">O estudo não trouxe divisões suficientes para montar um mapa mental. Consulte as observações e a estrutura textual abaixo.</p>}</section>}
 
           {(activeTab === "infographic" || exportingStudyPdf) && <IllustratedInfographic study={study} sceneImages={sceneImages} />}
 

@@ -11,7 +11,7 @@ Aplicação web de estudo bíblico aprofundado, com frontend Next.js/React e API
 - Controle de acesso por papéis e permissões.
 - Central de imagens com Google Gemini e Cloudflare Workers AI.
 - Imagens vinculadas às cenas; somente imagens aprovadas de estudos publicados são entregues publicamente.
-- Mapa mental, infográfico-resumo responsivo, linha do tempo histórica global compartilhada e mapa geográfico com indicação de incertezas.
+- Infográfico ilustrado e infográfico-resumo responsivo, linha do tempo histórica global compartilhada e mapa geográfico com indicação de incertezas.
 - Linha do tempo centralizada com história bíblica e história da Igreja; cada estudo destaca marcos relacionados por livro e capítulo, preservando datas aproximadas e controvérsias cronológicas.
 - Histórico de versões, anotações pessoais e trilha de auditoria.
 
@@ -169,7 +169,7 @@ Ele faz tudo de uma vez, nesta ordem: puxa a `main` reaproveitando as proteçõe
 
 ## Manutenção de estudos (Central Editorial)
 
-A tela `/admin/editorial` abre na fila **"Esperando você"** (estudos em revisão, com correções ou partes desatualizadas/falhas), com busca, filtros e a barra de partes aprovadas de cada estudo. Ao abrir um estudo: o núcleo (pergunta central, tese e estrutura) fica no topo; os seis blocos do estudo e os complementos (imagens, mapa, cenas, infográficos, linha do tempo e mapa mental) aparecem como cartões com estado próprio, ação contextual e proveniência recolhida; a publicação é uma lista de verificação em linguagem humana, com o motivo de cada bloqueio visível; o histórico fica recolhido no fim. Edição de campos, prévia completa e JSON avançado continuam disponíveis recolhidos.
+A tela `/admin/editorial` abre na fila **"Esperando você"** (estudos em revisão, com correções ou partes desatualizadas/falhas), com busca, filtros e a barra de partes aprovadas de cada estudo. Ao abrir um estudo: o núcleo (pergunta central, tese e estrutura) fica no topo; os seis blocos do estudo e os complementos (imagens, mapa, cenas, infográficos e linha do tempo) aparecem como cartões com estado próprio, ação contextual e proveniência recolhida; a publicação é uma lista de verificação em linguagem humana, com o motivo de cada bloqueio visível; o histórico fica recolhido no fim. Edição de campos, prévia completa e JSON avançado continuam disponíveis recolhidos.
 
 Regras principais:
 

@@ -125,9 +125,6 @@ def build_visualizations(study: dict) -> dict:
     observations = study.get("text_observations") or []
     scenes = study.get("visual_scenes") or []
 
-    nodes = [{"id": "study-root", "position": {"x": 380, "y": 20},
-              "data": {"label": _clean(study.get("title"), 120), "description": _clean(study.get("summary"), 240)}}]
-    edges = []
     branches = []
     for i, item in enumerate(structure[:10]):
         branches.append(("structure", item, _clean(item.get("title"), 100), _clean(item.get("explanation"), 240), _clean(item.get("reference"), 100)))
@@ -141,12 +138,6 @@ def build_visualizations(study: dict) -> dict:
 
     positions = []
     for i, (kind, _item, label, description, reference) in enumerate(branches):
-        x = 40 + (i % 3) * 270
-        y = 190 + (i // 3) * 190
-        node_id = f"study-node-{i+1}"
-        nodes.append({"id": node_id, "position": {"x": x, "y": y},
-                      "data": {"label": label or f"Tópico {i+1}", "description": description or reference or kind}})
-        edges.append({"id": f"study-edge-{i+1}", "source": "study-root", "target": node_id})
         positions.append({"title": label, "description": description, "reference": reference, "kind": kind})
 
     timeline = []
@@ -348,5 +339,5 @@ def build_visualizations(study: dict) -> dict:
             "image_brief": _clean(item.get("image_brief"), 700),
         })
 
-    return {"mind_map": {"nodes": nodes, "edges": edges}, "infographic": positions,
+    return {"infographic": positions,
             "timeline": timeline, "geography": geography, "visual_scenes": visual_scenes}
