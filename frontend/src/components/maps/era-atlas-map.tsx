@@ -162,7 +162,9 @@ export async function fetchEraAtlasSummaries(): Promise<EraAtlasSummary[]> {
   const response = await apiFetch("/api/v1/geography/atlas/eras");
   if (!response.ok) throw new Error("atlas indisponível");
   const data = await response.json();
-  return Array.isArray(data) ? data : [];
+  // Backend devolve { version, eras: [...] }; lista direta também aceita.
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data?.eras) ? data.eras : [];
 }
 
 async function fetchEraAtlasDetail(eraId: string): Promise<EraAtlasDetail> {
