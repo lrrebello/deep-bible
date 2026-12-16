@@ -225,8 +225,15 @@ export function EraAtlasMap({
     return () => { cancelled = true; };
   }, [eraId]);
 
-  // Inicializa o Leaflet uma única vez (o contêiner existe sempre no DOM).
+  // Inicializa o Leaflet quando o contêiner entra no DOM. Sem eraId o
+  // componente renderiza só o aviso (sem contêiner), então um efeito de
+  // montagem único rodava com containerRef nulo e nunca tentava de novo:
+  // título, botões e legenda apareciam, mas o mapa era um retângulo vazio.
+  // Depender de hasEra (não do eraId) cria o mapa na primeira época e o
+  // mantém vivo nas trocas de época seguintes.
+  const hasEra = Boolean(eraId);
   useEffect(() => {
+    if (!hasEra) return;
     let cancelled = false;
     import("leaflet").then((L) => {
       if (cancelled || !containerRef.current || mapRef.current) return;
@@ -236,17 +243,22 @@ export function EraAtlasMap({
       baseRef.current = addAtlasBase(L, map);
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
+      // O painel fica abaixo da linha do tempo: garante o tamanho real do
+      // contêiner antes do primeiro desenho/enquadramento.
+      map.invalidateSize();
       setMapReady((value) => value + 1);
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => {
       cancelled = true;
+      cityLayerRef.current?.remove();
+      cityLayerRef.current = null;
       baseRef.current?.remove();
       baseRef.current = null;
       mapRef.current?.remove();
       mapRef.current = null;
       layerRef.current = null;
     };
-  }, []);
+  }, [hasEra]);
 
   useEffect(() => {
     baseRef.current?.setModernLayerVisible(modernLayer);
@@ -378,12 +390,18 @@ export function EraAtlasMap({
       marker.on("click", () => select("city", city.name));
     }
 
-    if (bounds.length) {
+    // Tamanho real antes de enquadrar: se o Leaflet mediu o contêiner
+    // ainda sem layout final, o fitBounds enquadra errado e o desenho
+    // pode ficar fora da área visível.
+    map.invalidateSize();
+    // Com a planta da cidade ligada, quem enquadra é o voo para a cidade
+    // (efeito da planta); enquadrar a época aqui desfaria esse voo.
+    if (bounds.length && !cityPlanOn) {
       map.fitBounds(bounds, { padding: [26, 26], maxZoom: 9 });
     }
     // O contêiner pode ter acabado de ficar visível (troca de modo/filtro).
     window.setTimeout(() => map.invalidateSize(), 60);
-  }, [detail, highlightedPlaceName, mapReady]);
+  }, [detail, highlightedPlaceName, mapReady, cityPlanOn]);
 
   if (!eraId) {
     return (
