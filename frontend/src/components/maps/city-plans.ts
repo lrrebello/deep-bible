@@ -185,23 +185,29 @@ export function cityPlansForCity(city: string): CityPlan[] {
 /**
  * Escolhe a planta pela datação do estudo quando houver sinal: ano a.C./d.C.
  * ou nomes de época no texto (título/período/descrição). Sem sinal, devolve a
- * planta mais recente e o seletor manual decide.
+ * planta mais recente com inferred=false, para a legenda declarar isso — no
+ * mapa do estudo não há seletor de época (comparar épocas é papel do atlas).
  */
-export function suggestCityPlan(plans: CityPlan[], hintText: string): CityPlan | null {
+export function suggestCityPlan(
+  plans: CityPlan[],
+  hintText: string,
+): { plan: CityPlan; inferred: boolean } | null {
   if (!plans.length) return null;
   const text = hintText.toLocaleLowerCase("pt-BR");
   const byEra = (eraId: string) => plans.find((plan) => plan.eraId === eraId) ?? null;
+  const inferred = (plan: CityPlan | null) =>
+    plan ? { plan, inferred: true } : { plan: plans[plans.length - 1], inferred: false };
   const yearMatch = text.match(/(\d{1,4})\s*(a\.c\.|d\.c\.)/);
   if (yearMatch) {
     const year = Number(yearMatch[1]);
-    if (yearMatch[2] === "d.c." || year <= 63) return byEra("romano-nt") ?? plans[plans.length - 1];
-    if (year >= 930) return byEra("monarquia-unida") ?? plans[0];
-    if (year >= 586) return byEra("reinos-divididos") ?? plans[0];
-    return byEra("helenistico") ?? plans[plans.length - 1];
+    if (yearMatch[2] === "d.c." || year <= 63) return inferred(byEra("romano-nt"));
+    if (year >= 930) return inferred(byEra("monarquia-unida"));
+    if (year >= 586) return inferred(byEra("reinos-divididos"));
+    return inferred(byEra("helenistico"));
   }
-  if (/herodes|jesus|cristo|século i|seculo i|novo testamento|romano|antônia|antonia|gólgota|golgota/.test(text)) return byEra("romano-nt") ?? plans[plans.length - 1];
-  if (/ezequias|isaías|isaias|muralha larga|reinos divididos|judá|juda/.test(text)) return byEra("reinos-divididos") ?? plans[0];
-  if (/davi|salomão|salomao|monarquia unida/.test(text)) return byEra("monarquia-unida") ?? plans[0];
-  if (/persa|hasmoneu|helenístic|helenistic|macabeu|esdras|neemias/.test(text)) return byEra("helenistico") ?? plans[plans.length - 1];
-  return plans[plans.length - 1];
+  if (/herodes|jesus|cristo|século i|seculo i|novo testamento|romano|antônia|antonia|gólgota|golgota/.test(text)) return inferred(byEra("romano-nt"));
+  if (/ezequias|isaías|isaias|muralha larga|reinos divididos|judá|juda/.test(text)) return inferred(byEra("reinos-divididos"));
+  if (/davi|salomão|salomao|monarquia unida/.test(text)) return inferred(byEra("monarquia-unida"));
+  if (/persa|hasmoneu|helenístic|helenistic|macabeu|esdras|neemias/.test(text)) return inferred(byEra("helenistico"));
+  return { plan: plans[plans.length - 1], inferred: false };
 }
