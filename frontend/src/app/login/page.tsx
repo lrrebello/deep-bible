@@ -44,7 +44,7 @@ export default function LoginPage() {
     <main className="account-shell">
       <div className="account-theme"><ThemeToggle /></div>
       <section className="account-card">
-        <Link className="account-brand" href="/">✦ Bíblia em Profundidade</Link>
+        <Link className="account-brand" href="/">✦ Bereia · Bíblia em Profundidade</Link>
         <div className="eyebrow">SUA ÁREA DE ESTUDO</div>
         <h1>{mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
         <p className="account-intro">Acesse sua área para acompanhar estudos, anotações e recursos da biblioteca.</p>

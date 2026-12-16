@@ -48,9 +48,9 @@ export function AppHeader() {
 
   return (
     <header className="app-header">
-      <Link className="brand" href="/" aria-label="Bíblia em Profundidade — início">
+      <Link className="brand" href="/" aria-label="Bereia — Bíblia em Profundidade, início">
         <span className="brand-mark">✦</span>
-        <span className="brand-text"><strong>Bíblia em Profundidade</strong><small>ESTUDO · HISTÓRIA · TEOLOGIA</small></span>
+        <span className="brand-text"><strong>Bereia</strong><small>BÍBLIA EM PROFUNDIDADE</small></span>
       </Link>
       <ThemeToggle />
       <button type="button" className="header-menu-button" aria-expanded={menuOpen} aria-controls="header-nav" onClick={() => setMenuOpen((open) => !open)}>
@@ -60,6 +60,7 @@ export function AppHeader() {
         <Link className={pathname === "/biblioteca" || pathname.startsWith("/estudo/") ? "header-link active" : "header-link"} href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
         {user && <Link className={pathname.startsWith("/novo-estudo") ? "header-link active" : "header-link"} href="/novo-estudo" onClick={() => setMenuOpen(false)}>Novo estudo</Link>}
         <Link className={pathname.startsWith("/linha-do-tempo") ? "header-link active" : "header-link"} href="/linha-do-tempo" onClick={() => setMenuOpen(false)}>Linha do tempo</Link>
+        <Link className={pathname.startsWith("/atlas") ? "header-link active" : "header-link"} href="/atlas" onClick={() => setMenuOpen(false)}>Atlas</Link>
         {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}

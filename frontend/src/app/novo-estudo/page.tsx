@@ -137,7 +137,7 @@ export default function NewStudyPage() {
       )}
 
       <footer>
-        <span>✦ Bíblia em Profundidade</span>
+        <span>✦ Bereia · Bíblia em Profundidade</span>
         <span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span>
       </footer>
     </main>

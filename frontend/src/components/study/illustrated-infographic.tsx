@@ -327,7 +327,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           <div className="poster-banner">🌿 “{bannerVerse.body}”{bannerVerse.reference && <>{" — "}{bannerVerse.reference}</>} 🌿</div>
         )}
         <p className="poster-note">
-          {passageLabel}{passageLabel && " · "}Bíblia em Profundidade.
+          {passageLabel}{passageLabel && " · "}Bereia · Bíblia em Profundidade.
           Ilustrações são representações artísticas, não evidência histórica.
           {limitsText && <>{" "}{limitsText}</>}
         </p>

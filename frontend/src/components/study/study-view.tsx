@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { apiFetch, resolveApiUrl } from "@/lib/api";
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
@@ -37,6 +37,12 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
 const EVIDENCE_LEVEL_LABELS: Record<string, string> = {
   explicit: "Explícito no texto", strong_narrative_link: "Conexão narrativa forte",
   inference: "Inferência interpretativa", uncertain: "Incerto",
+};
+const TAB_ICONS: Record<Tab, ReactNode> = {
+  infographic: <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M3 17l5-4 4 3 3-2 6 4" /></svg>,
+  geography: <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" /><path d="M9 4v14M15 6v14" /></svg>,
+  timeline: <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 12h18" /><circle cx="7" cy="12" r="2" /><circle cx="17" cy="12" r="2" /><path d="M7 12V6M17 12v6" /></svg>,
+  commentary: <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 6c-2-1.6-4.6-2.2-7.5-1.8v13.6c2.9-.4 5.5.2 7.5 1.8 2-1.6 4.6-2.2 7.5-1.8V4.2C16.6 3.8 14 4.4 12 6z" /><path d="M12 6v13.6" /></svg>,
 };
 const TAB_LABELS: [Tab, string, string][] = [["infographic", "Infográfico", "01"], ["geography", "Mapa geográfico", "02"], ["timeline", "Linha do tempo", "03"], ["commentary", "Teologia", "04"]];
 
@@ -389,7 +395,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
         <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
           <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2>{hasText(study.summary) && <p>{study.summary}</p>}<div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
           {study.subtitle && <p className="study-subtitle">{study.subtitle}</p>}
-          <nav className="tabbar" aria-label="Seções do estudo">{TAB_LABELS.map(([id, label, number]) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} className={activeTab === id ? "tab active" : "tab"} onClick={() => setActiveTab(id)}><span className="tab-number">{number}</span>{" "}{label}</button>)}</nav>
+          <nav className="tabbar" aria-label="Seções do estudo">{TAB_LABELS.map(([id, label, number]) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} className={activeTab === id ? "tab active" : "tab"} onClick={() => setActiveTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</nav>
           <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as quatro áreas do estudo.</p>
 
 

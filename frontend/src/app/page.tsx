@@ -1,6 +1,60 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import { AppHeader } from "@/components/layout/app-header";
 
 export default function Home() {
-  // A biblioteca é a porta de entrada principal do produto.
-  redirect("/biblioteca");
+  return (
+    <main className="app-shell">
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
+      <AppHeader />
+      <section className="home-hero">
+        <div className="eyebrow">BEREIA · BÍBLIA EM PROFUNDIDADE</div>
+        <h1>Estudos bíblicos examinados, não apenas gerados.</h1>
+        <p>
+          O Bereia monta estudos em profundidade — contexto histórico, línguas
+          originais, teologia e aplicação — e confere cada parte antes de
+          apresentar. O nome vem dos bereanos de Atos 17,11, que recebiam a
+          palavra com prontidão e examinavam as Escrituras todos os dias para
+          conferir se as coisas eram mesmo assim. É esse o método daqui:
+          nenhuma afirmação sem exame, nenhuma certeza inventada.
+        </p>
+        <div className="home-actions">
+          <Link className="home-cta" href="/biblioteca">Abrir a biblioteca</Link>
+          <Link className="home-cta secondary" href="/linha-do-tempo">Explorar a linha do tempo</Link>
+        </div>
+      </section>
+      <section className="home-cards" aria-label="O que dá para fazer sem conta">
+        <article className="home-card">
+          <h2>Sem conta, você já pode</h2>
+          <ul>
+            <li>Ler os estudos publicados na <Link href="/biblioteca">biblioteca</Link>, começando pelo infográfico ilustrado.</li>
+            <li>Caminhar pelo <Link href="/atlas">atlas das épocas</Link>: territórios, cidades, rotas e plantas de cidades antigas, com a incerteza marcada.</li>
+            <li>Percorrer a <Link href="/linha-do-tempo">linha do tempo</Link> da história bíblica e da igreja.</li>
+          </ul>
+        </article>
+        <article className="home-card">
+          <h2>Como cada estudo é feito</h2>
+          <ul>
+            <li>Gerado por partes — história, literatura, teologia, línguas originais, tradições e aplicação.</li>
+            <li>Cada parte é conferida por uma verificação adversarial antes da síntese.</li>
+            <li>Referências validadas, divergências entre tradições declaradas e limitações ditas com honestidade.</li>
+            <li>Revisão editorial humana antes de qualquer publicação.</li>
+          </ul>
+        </article>
+        <article className="home-card">
+          <h2>Quatro visões de cada passagem</h2>
+          <ul>
+            <li><strong>Infográfico</strong> — o panorama ilustrado, para enxergar o todo.</li>
+            <li><strong>Mapa geográfico</strong> — onde as coisas aconteceram, então e hoje.</li>
+            <li><strong>Linha do tempo</strong> — o período da passagem em contexto.</li>
+            <li><strong>Teologia</strong> — leituras, divergências e o que está em debate.</li>
+          </ul>
+        </article>
+      </section>
+      <footer>
+        <span>✦ Bereia · Bíblia em Profundidade</span>
+        <span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span>
+      </footer>
+    </main>
+  );
 }
