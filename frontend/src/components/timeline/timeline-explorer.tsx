@@ -314,8 +314,12 @@ export function TimelineExplorer() {
   // o período ampliado (foco); por fim, onde o cursor da cronologia está.
   const atlasSegment = (selected ? segmentByEraId.get(selected.era_id) : undefined)
     ?? focusedSegment ?? activeSegment ?? null;
+  // Israel no Egito usa o atlas do êxodo/conquista (mesma geografia da
+  // narrativa); os demais períodos bíblicos têm época própria.
+  const atlasEraIdsFor = (segment: Segment) =>
+    segment.id === "egito" ? [...segment.eraIds, "exodo"] : segment.eraIds;
   const atlasCandidates = atlasSegment
-    ? (atlasEras ?? []).filter((era) => atlasSegment.eraIds.includes(era.timeline_era_id))
+    ? (atlasEras ?? []).filter((era) => atlasEraIdsFor(atlasSegment).includes(era.timeline_era_id))
     : [];
   const atlasCandidateKey = atlasCandidates.map((era) => era.id).join("|");
 
@@ -325,7 +329,7 @@ export function TimelineExplorer() {
   // mapa mais próxima na linha do tempo, com explicação — nunca a um painel
   // vazio sem dizer por quê.
   const atlasCandidatesFor = (segment: Segment) =>
-    (atlasEras ?? []).filter((era) => segment.eraIds.includes(era.timeline_era_id));
+    (atlasEras ?? []).filter((era) => atlasEraIdsFor(segment).includes(era.timeline_era_id));
   const segmentHasAtlas = (segment: Segment) => atlasCandidatesFor(segment).length > 0;
   function nearestSegmentWithAtlas(segment: Segment): Segment | null {
     let best: Segment | null = null;

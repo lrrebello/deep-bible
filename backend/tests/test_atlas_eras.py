@@ -63,6 +63,23 @@ def test_eras_cover_expected_timeline_eras():
         assert by_id[era_id]["label_count"] >= 1
 
 
+# Períodos sem mapa próprio, de propósito: mundo primevo/genealogias e
+# pós-Igreja antiga. Israel no Egito usa o atlas do êxodo (alias no
+# frontend). Nenhum outro período bíblico pode ficar sem época.
+SEM_MAPA_PROPRIO = {"origens", "genealogias", "medieval", "reforma",
+                    "moderna", "contemporanea"}
+ALIAS_ATLAS = {"egito": "exodo"}
+
+
+def test_todo_periodo_biblico_tem_epoca_de_atlas():
+    cobertos = {era["timeline_era_id"] for era in list_atlas_eras()["eras"]}
+    for era in TIMELINE_ERAS:
+        if era["id"] in SEM_MAPA_PROPRIO:
+            continue
+        alvo = ALIAS_ATLAS.get(era["id"], era["id"])
+        assert alvo in cobertos, f"período {era['id']} sem época de atlas"
+
+
 def test_era_detail_shape_polygons_and_labels():
     for era_id in EXPECTED_TIMELINE_ERA:
         era = get_atlas_era(era_id)
