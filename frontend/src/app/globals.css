@@ -3029,3 +3029,271 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .notice { background: #2e2a1e; color: #e8d9b8; }
 :root[data-theme="dark"] .stop-list li { background: #222b25; color: #eee9df; }
 :root[data-theme="dark"] .bible-reading { background: #202922; color: #eee9df; }
+
+/* ===== Auditoria de contraste do tema escuro (pós-PR #38) =====
+   O PR #38 escureceu cartões/caixas, biblioteca e fundos ilustrados.
+   Restavam: barra de abas e seletores claros, mapa mental, controles e
+   rótulos do mapa geográfico, texto secundário apagado e o pôster
+   ilustrado (poster-infographic), que continuava claro. Este bloco vem
+   por último de propósito: vence as regras claras de mesma especificidade. */
+
+/* Texto secundário: --muted mais claro e selos/metadados legíveis. */
+:root[data-theme="dark"] { --muted: #c9c0ae; }
+:root[data-theme="dark"] .eyebrow { color: #e0b96e; }
+:root[data-theme="dark"] .top-pill,
+:root[data-theme="dark"] .study-tag,
+:root[data-theme="dark"] .panel-hint {
+  color: #e3d5b8; border-color: rgba(222,211,190,.38);
+  background: rgba(255,255,255,.04);
+}
+:root[data-theme="dark"] .study-subtitle { color: #cfc5ae; }
+:root[data-theme="dark"] footer { color: #c9c0ae; }
+:root[data-theme="dark"] footer span:first-child { color: #e8c98f; }
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: #b3a892; opacity: 1; }
+:root[data-theme="dark"] .mobile-nav-hint,
+:root[data-theme="dark"] .library-search-hint,
+:root[data-theme="dark"] .library-results-status { color: #c9c0ae; }
+
+/* 1) Barra de abas do estudo e seletores de modo: nada de faixa bege
+   com texto claro por cima. */
+:root[data-theme="dark"] .tabbar {
+  background: rgba(23,29,25,.97);
+  border-bottom-color: rgba(222,211,190,.25);
+  scrollbar-color: #647a62 transparent;
+}
+:root[data-theme="dark"] .tab {
+  color: #ddd3bf; background: transparent; border-color: transparent;
+}
+:root[data-theme="dark"] .tab:hover { color: #fff; background: rgba(255,255,255,.06); }
+:root[data-theme="dark"] .tab.active {
+  background: #496653; color: #fff; border-color: #5f826c;
+}
+:root[data-theme="dark"] .tab .tab-number { color: #e8c98f; opacity: .95; }
+:root[data-theme="dark"] .tab.active .tab-number { color: #f6e3b8; }
+:root[data-theme="dark"] .timeline-view-switch {
+  background: #18211b; border-color: #465448;
+}
+:root[data-theme="dark"] .timeline-view-switch button { color: #ddd3bf; }
+:root[data-theme="dark"] .timeline-view-switch button:hover { color: #fff; }
+:root[data-theme="dark"] .timeline-view-switch button.is-active {
+  background: #496653; color: #fff; box-shadow: none;
+}
+:root[data-theme="dark"] .infographic-mode-switch button {
+  background: #222b25; border-color: #465448; color: #eee9df;
+}
+:root[data-theme="dark"] .infographic-mode-switch button.is-active {
+  background: #496653; border-color: #5f826c; color: #fff;
+}
+:root[data-theme="dark"] .bible-toggle { background: #18211b; border-color: #465448; }
+:root[data-theme="dark"] .bible-toggle button { color: #d8cbb2; }
+:root[data-theme="dark"] .bible-toggle button.selected { background: #496653; color: #fff; }
+
+/* Botões de ação (Exportar PDF e afins): sem creme destoando. */
+:root[data-theme="dark"] .secondary-action {
+  background: #2b362e; border-color: #a07c3f; color: #f1d5a0;
+}
+:root[data-theme="dark"] .secondary-action:hover { background: #35443a; color: #ffe9bb; }
+:root[data-theme="dark"] .primary-action {
+  background: #496653; border-color: #5f826c; color: #fff;
+}
+:root[data-theme="dark"] .infographic-illustrated-toolbar button {
+  background: #496653; color: #fff;
+}
+
+/* 2) Mapa mental: nós claros o bastante sobre o fundo escuro, linhas
+   visíveis, minimapa e controles escuros. */
+:root[data-theme="dark"] .flow-wrap { background: #141b16; border-color: #465448; }
+:root[data-theme="dark"] .flow-wrap .react-flow__node {
+  background: #33463a; border-color: #8aa583; color: #f7f3e8;
+  box-shadow: 0 5px 16px rgba(0,0,0,.45);
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__node[data-type="topic"] {
+  background: #3d4a33; border-color: #a3b18a;
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__node[data-type="study"] {
+  background: #4f7059; border-color: #a9c6a4; color: #fff;
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__edge-path {
+  stroke: #b9c9a8; stroke-width: 1.8;
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__connection-path { stroke: #e8c98f; }
+:root[data-theme="dark"] .flow-wrap .react-flow__minimap {
+  background: #1b241e; border: 1px solid #465448;
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__minimap-mask { fill: rgba(10,14,11,.55); }
+:root[data-theme="dark"] .flow-wrap .react-flow__minimap-node { fill: #7d9b84; stroke: #cfe0c8; }
+:root[data-theme="dark"] .flow-wrap .react-flow__controls {
+  box-shadow: 0 2px 12px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__controls button {
+  background: #222b25; border-bottom-color: #465448; color: #eee9df; fill: #eee9df;
+}
+:root[data-theme="dark"] .flow-wrap .react-flow__controls button:hover { background: #33463a; }
+:root[data-theme="dark"] .flow-wrap .react-flow__controls button svg { fill: #eee9df; }
+
+/* 3) Mapa geográfico/atlas: rótulos com halo escuro forte, tooltips,
+   zoom e atribuição escuros (sem azul sobre escuro). */
+:root[data-theme="dark"] .era-atlas-territory-label,
+:root[data-theme="dark"] .era-atlas-route-label {
+  color: #f7ecd2; background: transparent; border: 0; box-shadow: none;
+  text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.95);
+}
+:root[data-theme="dark"] .era-atlas-territory-label small { color: #e8d9b8; }
+:root[data-theme="dark"] .era-atlas-route-label { color: #ffc9a3; }
+:root[data-theme="dark"] .era-atlas-city-label {
+  color: #fdf6e3;
+  text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.95);
+}
+:root[data-theme="dark"] .era-atlas-base-label {
+  text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 7px rgba(0,0,0,.85);
+}
+:root[data-theme="dark"] .era-atlas-base-label.is-sea,
+:root[data-theme="dark"] .era-atlas-base-label.is-river { color: #b9d9ea; }
+:root[data-theme="dark"] .era-atlas-base-label.is-region { color: #e3c07c; }
+:root[data-theme="dark"] .era-atlas-base-label.is-relief,
+:root[data-theme="dark"] .era-atlas-base-label.is-local { color: #ecd3a0; }
+:root[data-theme="dark"] .leaflet-tooltip:not(.era-atlas-territory-label):not(.era-atlas-route-label) {
+  background: #1f2922; color: #f1ead9; border-color: #54665a;
+  box-shadow: 0 4px 14px rgba(0,0,0,.55);
+}
+:root[data-theme="dark"] .leaflet-tooltip-top:not(.era-atlas-territory-label):not(.era-atlas-route-label)::before { border-top-color: #1f2922; }
+:root[data-theme="dark"] .leaflet-tooltip-bottom:not(.era-atlas-territory-label):not(.era-atlas-route-label)::before { border-bottom-color: #1f2922; }
+:root[data-theme="dark"] .leaflet-tooltip-left:not(.era-atlas-territory-label):not(.era-atlas-route-label)::before { border-left-color: #1f2922; }
+:root[data-theme="dark"] .leaflet-tooltip-right:not(.era-atlas-territory-label):not(.era-atlas-route-label)::before { border-right-color: #1f2922; }
+:root[data-theme="dark"] .leaflet-bar a,
+:root[data-theme="dark"] .leaflet-control-zoom a {
+  background: #222b25; color: #f1ead9; border-bottom-color: #465448;
+}
+:root[data-theme="dark"] .leaflet-bar a:hover,
+:root[data-theme="dark"] .leaflet-control-zoom a:hover { background: #33463a; color: #fff; }
+:root[data-theme="dark"] .leaflet-bar a.leaflet-disabled { background: #1a221c; color: #8f978c; }
+:root[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(20,27,22,.88); color: #cfc5ae;
+}
+:root[data-theme="dark"] .leaflet-control-attribution a { color: #e8c98f; }
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip {
+  background: #222b25; color: #f1ead9;
+}
+:root[data-theme="dark"] .leaflet-popup-content a { color: #e8c98f; }
+:root[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button { color: #d8cbb2; }
+
+/* 5) Pôster ilustrado também escuro no modo escuro (decisão do Lucas):
+   superfícies escuras, tinta clara, cores de etapa mantidas e
+   escurecidas onde o branco pequeno perdia contraste. A versão clara
+   volta no tema claro e na impressão/PDF (bloco @media print abaixo). */
+:root[data-theme="dark"] .poster-infographic {
+  background-color: #1c231d;
+  background-image: radial-gradient(rgba(212,166,92,.14) 1.2px, transparent 1.3px);
+  border-color: #6d5a3f; color: #f1ead9;
+  box-shadow: 0 10px 35px rgba(0,0,0,.55);
+}
+:root[data-theme="dark"] .poster-box {
+  background: linear-gradient(180deg, #27312a, #222b25); color: #f1ead9;
+}
+:root[data-theme="dark"] .poster-blue { border-color: #5b9bd5; }
+:root[data-theme="dark"] .poster-blue h3 { color: #a9d3f5; }
+:root[data-theme="dark"] .poster-yellow { border-color: #d9a441; }
+:root[data-theme="dark"] .poster-yellow h3 { color: #ffcc80; }
+:root[data-theme="dark"] .poster-green { border-color: #6fbf73; }
+:root[data-theme="dark"] .poster-green h3 { color: #a5d6a7; }
+:root[data-theme="dark"] .poster-purple { border-color: #ba68c8; }
+:root[data-theme="dark"] .poster-purple h3 { color: #e1bee7; }
+:root[data-theme="dark"] .poster-pink { border-color: #f48fb1; }
+:root[data-theme="dark"] .poster-pink h3 { color: #f8bbd0; }
+:root[data-theme="dark"] .poster-check li:before { color: #81c784; }
+:root[data-theme="dark"] .poster-center { border-color: #6d5a3f; background: #24333a; }
+:root[data-theme="dark"] .poster-veil {
+  background: linear-gradient(rgba(16,22,18,.82) 0, rgba(16,22,18,.5) 34%, transparent 62%);
+}
+:root[data-theme="dark"] .poster-crown { color: #ffca28; text-shadow: 0 2px rgba(0,0,0,.6); }
+:root[data-theme="dark"] .poster-title h2 {
+  color: #fdf6e3;
+  text-shadow: 3px 3px rgba(0,0,0,.75), -2px -2px rgba(0,0,0,.75), 2px -2px rgba(0,0,0,.75), -2px 2px rgba(0,0,0,.75);
+}
+:root[data-theme="dark"] .poster-ribbon {
+  background: linear-gradient(#8a6d1f, #6d5514); border-color: #d4a65c; color: #fff8e1;
+  box-shadow: 0 3px 0 rgba(0,0,0,.55);
+}
+:root[data-theme="dark"] .poster-verse { color: #f7ecd2; text-shadow: 1px 1px rgba(0,0,0,.8); }
+:root[data-theme="dark"] .poster-band {
+  background: linear-gradient(90deg, #0d3a66, #1c5d99, #0d3a66);
+  border-color: #5b9bd5; color: #fff;
+}
+:root[data-theme="dark"] .poster-step { background: #222b25; color: #f1ead9; }
+:root[data-theme="dark"] .poster-step.c6 .poster-step-head { background: #96650a; }
+:root[data-theme="dark"] .poster-step.c2 .poster-step-head { background: #d35400; }
+:root[data-theme="dark"] .poster-step.c7 .poster-step-head { background: #006978; }
+:root[data-theme="dark"] .poster-step.c9 .poster-step-head { background: #1e6b24; }
+:root[data-theme="dark"] .poster-step.c8 .poster-step-head { background: #12579e; }
+:root[data-theme="dark"] .poster-step.c1 .poster-step-foot { background: #2a2f52; color: #e3e6fa; }
+:root[data-theme="dark"] .poster-step.c2 .poster-step-foot { background: #4a2c14; color: #ffe3c2; }
+:root[data-theme="dark"] .poster-step.c3 .poster-step-foot { background: #3d2145; color: #f0dcf5; }
+:root[data-theme="dark"] .poster-step.c4 .poster-step-foot { background: #4a1f1f; color: #ffd9d9; }
+:root[data-theme="dark"] .poster-step.c5 .poster-step-foot { background: #38302b; color: #efe6dd; }
+:root[data-theme="dark"] .poster-step.c6 .poster-step-foot { background: #4a3a12; color: #ffedb3; }
+:root[data-theme="dark"] .poster-step.c7 .poster-step-foot { background: #17393d; color: #c8eef2; }
+:root[data-theme="dark"] .poster-step.c8 .poster-step-foot { background: #1d3348; color: #d3e8fa; }
+:root[data-theme="dark"] .poster-step.c9 .poster-step-foot { background: #1e3a22; color: #d2ecd4; }
+:root[data-theme="dark"] .poster-theme span { color: #cfc5ae; }
+:root[data-theme="dark"] .poster-banner {
+  background: linear-gradient(#4a3a12, #3d2f0e); border-color: #d4a65c; color: #ffedb3;
+}
+:root[data-theme="dark"] .poster-note { color: #c9c0ae; }
+:root[data-theme="dark"] .poster-empty { color: #cfc5ae; }
+
+/* Impressão/PDF: a prancha volta a ser clara mesmo no tema escuro. */
+@media print {
+  :root[data-theme="dark"] .poster-infographic {
+    background-color: #fffaf0;
+    background-image: radial-gradient(#f3e5c0 1.2px, transparent 1.3px);
+    border-color: #8d6e63; color: #263238; box-shadow: none;
+  }
+  :root[data-theme="dark"] .poster-box { background: #fff; color: #263238; }
+  :root[data-theme="dark"] .poster-blue { background: linear-gradient(#e3f2fd,#fff); }
+  :root[data-theme="dark"] .poster-yellow { background: linear-gradient(#fff8e1,#fff); }
+  :root[data-theme="dark"] .poster-green { background: linear-gradient(#e8f5e9,#fff); }
+  :root[data-theme="dark"] .poster-purple { background: linear-gradient(#f3e5f5,#fff); }
+  :root[data-theme="dark"] .poster-pink { background: linear-gradient(#fce4ec,#fff); }
+  :root[data-theme="dark"] .poster-blue h3 { color: #0d47a1; }
+  :root[data-theme="dark"] .poster-yellow h3 { color: #e65100; }
+  :root[data-theme="dark"] .poster-green h3 { color: #1b5e20; }
+  :root[data-theme="dark"] .poster-purple h3 { color: #6a1b9a; }
+  :root[data-theme="dark"] .poster-pink h3 { color: #ad1457; }
+  :root[data-theme="dark"] .poster-center { border-color: #5d4037; background: #cfe4ea; }
+  :root[data-theme="dark"] .poster-veil {
+    background: linear-gradient(rgba(255,255,255,.85) 0, rgba(255,255,255,.53) 34%, transparent 62%);
+  }
+  :root[data-theme="dark"] .poster-title h2 {
+    color: #17202a;
+    text-shadow: 3px 3px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff;
+  }
+  :root[data-theme="dark"] .poster-ribbon {
+    background: linear-gradient(#ffe082,#ffb300); border-color: #8d6e63; color: #263238;
+  }
+  :root[data-theme="dark"] .poster-verse { color: #263238; text-shadow: 1px 1px #fff; }
+  :root[data-theme="dark"] .poster-band {
+    background: linear-gradient(90deg,#1565c0,#42a5f5,#1565c0); border-color: #0d47a1;
+  }
+  :root[data-theme="dark"] .poster-step { background: #fff; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c2 .poster-step-head { background: #ef6c00; }
+  :root[data-theme="dark"] .poster-step.c6 .poster-step-head { background: #f9a825; }
+  :root[data-theme="dark"] .poster-step.c7 .poster-step-head { background: #00838f; }
+  :root[data-theme="dark"] .poster-step.c8 .poster-step-head { background: #1565c0; }
+  :root[data-theme="dark"] .poster-step.c9 .poster-step-head { background: #2e7d32; }
+  :root[data-theme="dark"] .poster-step.c1 .poster-step-foot { background: #e8eaf6; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c2 .poster-step-foot { background: #fff3e0; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c3 .poster-step-foot { background: #f3e5f5; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c4 .poster-step-foot { background: #ffebee; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c5 .poster-step-foot { background: #efebe9; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c6 .poster-step-foot { background: #fff8e1; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c7 .poster-step-foot { background: #e0f7fa; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c8 .poster-step-foot { background: #e3f2fd; color: #263238; }
+  :root[data-theme="dark"] .poster-step.c9 .poster-step-foot { background: #e8f5e9; color: #263238; }
+  :root[data-theme="dark"] .poster-theme span { color: #555; }
+  :root[data-theme="dark"] .poster-banner {
+    background: linear-gradient(#fff3c4,#ffe082); border-color: #8d6e63; color: #263238;
+  }
+  :root[data-theme="dark"] .poster-note { color: #666; }
+}
