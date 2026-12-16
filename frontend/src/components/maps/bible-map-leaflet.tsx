@@ -186,11 +186,13 @@ function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
 
 const cityPlanColors: Record<string, string> = { muralha: "#7c2d12", bairro: "#b7791f", templo: "#92400e", palacio: "#6d28d9", agua: "#0369a1", vale: "#4d7c0f", discutida: "#be123c" };
 
-function FlyToCityPlan({ plan }: { plan: CityPlan | null }) {
+function FlyToCityPlan({ plan, nonce }: { plan: CityPlan | null; nonce: number }) {
   const map = useMap();
   useEffect(() => {
-    if (plan) map.flyTo(plan.center, plan.zoom);
-  }, [map, plan]);
+    // nonce 0 = planta ligada por padrão num estudo de rota: desenha sem
+    // sequestrar o enquadramento geral das etapas.
+    if (plan && nonce > 0) map.flyTo(plan.center, plan.zoom);
+  }, [map, plan, nonce]);
   return null;
 }
 
@@ -287,7 +289,8 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [focusNonce, setFocusNonce] = useState(0);
-  const [layers, setLayers] = useState({ relief: true, route: true, modern: false });
+  // Padrão pedido pelo Lucas: as três camadas ligadas ao abrir o estudo.
+  const [layers, setLayers] = useState({ relief: true, route: true, modern: true });
   // Planta da cidade por época (Jerusalém) quando o estudo a tem como etapa.
   const cityPlans = useMemo(() => {
     const jerusalem = stages.some((point) =>
@@ -301,7 +304,18 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
     () => suggestCityPlan(cityPlans, `${routeData.title} ${routeData.period} ${routeData.description}`),
     [cityPlans, routeData.title, routeData.period, routeData.description],
   );
-  const [cityPlanOn, setCityPlanOn] = useState(false);
+  // Planta ligada por padrão (só existe quando há cidade com planta).
+  // O voo inicial só acontece em estudo focado na cidade; em estudo de
+  // rota ela já vem desenhada, mas quem enquadra é o FitStages.
+  const [cityPlanOn, setCityPlanOn] = useState(true);
+  const cityFocusedStudy =
+    stages.length > 0 &&
+    stages.every(
+      (point) =>
+        Math.abs(point.latitude - 31.7767) < 0.08 &&
+        Math.abs(point.longitude - 35.2345) < 0.08,
+    );
+  const [cityPlanFlyNonce, setCityPlanFlyNonce] = useState(cityFocusedStudy ? 1 : 0);
   const cityPlan = suggestedPlan?.plan ?? null;
   const [mapZoom, setMapZoom] = useState(7);
   const selectedIndexRef = useRef(0);
@@ -451,7 +465,10 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                 <input
                   type="checkbox"
                   checked={cityPlanOn}
-                  onChange={() => setCityPlanOn((value) => !value)}
+                  onChange={() => {
+                    if (!cityPlanOn) setCityPlanFlyNonce((nonce) => nonce + 1);
+                    setCityPlanOn((value) => !value);
+                  }}
                 />
                 <span>
                   Planta da cidade nesta época
@@ -519,7 +536,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
 
               {cityPlanOn && cityPlan && (
                 <>
-                  <FlyToCityPlan plan={cityPlan} />
+                  <FlyToCityPlan plan={cityPlan} nonce={cityPlanFlyNonce} />
                   {cityPlan.areas.map((area) => (
                     <Polygon
                       key={`cityplan-area-${area.name}`}
