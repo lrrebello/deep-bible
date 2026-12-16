@@ -37,7 +37,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
 import { apiFetch } from "@/lib/api";
 import { addAtlasBase, type AtlasBaseHandle } from "@/components/maps/atlas-base";
-import { cityPlanForEra, CITY_PLAN_CONFIDENCE_LABEL } from "@/components/maps/city-plans";
+import { CITY_PLANS, CITY_PLAN_CONFIDENCE_LABEL } from "@/components/maps/city-plans";
 
 /* ------------------------------------------------------------------ tipos */
 
@@ -193,7 +193,17 @@ export function EraAtlasMap({
   const [modernLayer, setModernLayer] = useState(false);
   const [cityPlanOn, setCityPlanOn] = useState(false);
   const cityLayerRef = useRef<Leaflet.LayerGroup | null>(null);
-  const cityPlan = cityPlanForEra(detail?.id);
+  // Todas as plantas desta época (cityPlanForEra devolve só a primeira):
+  // com várias cidades, o leitor escolhe qual planta mostrar; com uma só,
+  // o comportamento é o de sempre. A escolha vale enquanto a cidade tiver
+  // planta na época aberta — ao trocar de época, cai para a primeira.
+  const eraCityPlans = useMemo(
+    () => (detail?.id ? CITY_PLANS.filter((plan) => plan.eraId === detail.id) : []),
+    [detail?.id],
+  );
+  const [selectedPlanCity, setSelectedPlanCity] = useState<string | null>(null);
+  const cityPlan =
+    eraCityPlans.find((plan) => plan.city === selectedPlanCity) ?? eraCityPlans[0] ?? null;
   const baseRef = useRef<AtlasBaseHandle | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
@@ -240,7 +250,8 @@ export function EraAtlasMap({
     baseRef.current?.setModernLayerVisible(modernLayer);
   }, [modernLayer, mapReady]);
 
-  // Planta esquemática da cidade da época (Jerusalém), sobre o atlas.
+  // Planta esquemática da cidade escolhida da época, sobre o atlas.
+  // Trocar de cidade redesenha a planta e voa para ela (cityPlan muda).
   useEffect(() => {
     const L = leafletRef.current; const map = mapRef.current;
     if (!L || !map) return;
@@ -406,6 +417,21 @@ export function EraAtlasMap({
             aria-pressed={cityPlanOn} onClick={() => setCityPlanOn((v) => !v)}>
             Planta de {cityPlan.city} nesta época: {cityPlanOn ? "ligada" : "desligada"}
           </button>
+        )}
+        {eraCityPlans.length > 1 && (
+          <span className="era-atlas-city-plan-choices" role="group" aria-label="Plantas de cidades nesta época">
+            {eraCityPlans.map((plan) => (
+              <button
+                key={`${plan.city}-${plan.eraId}`}
+                type="button"
+                className={`era-atlas-modern-toggle${cityPlanOn && cityPlan?.city === plan.city ? " is-on" : ""}`}
+                aria-pressed={cityPlanOn && cityPlan?.city === plan.city}
+                onClick={() => { setSelectedPlanCity(plan.city); setCityPlanOn(true); }}
+              >
+                Planta de {plan.city}
+              </button>
+            ))}
+          </span>
         )}
         <span>Base de atlas desenhada para a época; o mapa de hoje é só comparação.</span>
       </div>

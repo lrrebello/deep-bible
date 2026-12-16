@@ -2733,6 +2733,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
    A base é uma prancha de atlas em pergaminho nos dois temas, de propósito. */
 .era-atlas-layer-tools, .map-edit-layer-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
 .era-atlas-layer-tools span, .map-edit-layer-tools span { color: var(--muted); font-size: 11.5px; }
+.era-atlas-city-plan-choices { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .era-atlas-modern-toggle, .map-edit-modern-toggle { padding: 7px 13px; border: 1px solid #bca77e; border-radius: 999px; background: transparent; color: #72552b; font-size: 12px; font-weight: 700; cursor: pointer; }
 .era-atlas-modern-toggle.is-on, .map-edit-modern-toggle.is-on { background: #34463b; border-color: #34463b; color: #fff; }
 .era-atlas-frame .leaflet-container, .map-edit-frame .leaflet-container { background: #aecdd4; }

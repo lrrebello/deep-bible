@@ -30,7 +30,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { Circle, CircleMarker, MapContainer, Polygon, Polyline, Popup, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { CITY_PLAN_CONFIDENCE_LABEL, cityPlansForCity, suggestCityPlan, type CityPlan } from "@/components/maps/city-plans";
+import { CITY_PLAN_CONFIDENCE_LABEL, CITY_PLANS, cityPlansForCity, suggestCityPlan, type CityPlan } from "@/components/maps/city-plans";
 import { addAtlasBase, type AtlasBaseHandle } from "@/components/maps/atlas-base";
 import type { BiblicalRoute, LocationConfidence, MapPoint } from "@/types/geography";
 
@@ -186,6 +186,90 @@ function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
 
 const cityPlanColors: Record<string, string> = { muralha: "#7c2d12", bairro: "#b7791f", templo: "#92400e", palacio: "#6d28d9", agua: "#0369a1", vale: "#4d7c0f", discutida: "#be123c" };
 
+/**
+ * Reconhece a cidade com planta de uma etapa do estudo, qualquer que seja
+ * ela em CITY_PLANS (não só Jerusalém): nome normalizado (sem acentos, sem
+ * caixa), variantes óbvias (grafia antiga/inglesa, pt-PT) e, como reserva,
+ * proximidade das coordenadas do centro da planta — assim "Templo de
+ * Jerusalém", "Jerusalem" e um marco dentro da cidade acendem a planta.
+ */
+function normalizePlaceName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+/** Variante normalizada -> nome normalizado como consta em CITY_PLANS. */
+const CITY_NAME_ALIASES: Record<string, string> = {
+  babylon: "babilonia", babilonia: "babilonia",
+  nineveh: "ninive", ephesus: "efeso", corinth: "corinto",
+  athens: "atenas", rome: "roma", damascus: "damasco",
+  tyre: "tiro", sidon: "sidom", ashkelon: "ascalom", ascalon: "ascalom",
+  hebron: "hebrom", bethlehem: "belem", nazareth: "nazare",
+  capernaum: "cafarnaum", jericho: "jerico", shechem: "siquem",
+  caesarea: "cesareia", antioch: "antioquia", tarsus: "tarso",
+  sardis: "sardes", pergamum: "pergamo", laodicea: "laodiceia",
+  philadelphia: "filadelfia", smyrna: "esmirna", thebes: "tebas",
+  memphis: "menfis", byblos: "biblos", ugarit: "ugarite",
+  lachish: "laquis", megiddo: "megido", hazor: "hazor",
+  "beth shean": "bete sea", bethshean: "bete sea",
+  joppa: "jope", jaffa: "jope",
+};
+
+/** Troca variantes por palavras inteiras, também dentro de frases
+ * ("Templo de Babylon" -> "templo de babilonia"). */
+function canonicalPlaceName(normalized: string): string {
+  let result = ` ${normalized} `;
+  for (const [alias, canonical] of Object.entries(CITY_NAME_ALIASES)) {
+    result = result.split(` ${alias} `).join(` ${canonical} `);
+  }
+  return result.trim();
+}
+
+/** Cidades com planta, uma vez cada, no nome canônico de CITY_PLANS. */
+const CITIES_WITH_PLANS: string[] = [...new Set(CITY_PLANS.map((plan) => plan.city))];
+
+/** A frase `haystack` contém `needle` como palavras inteiras? */
+function containsPhrase(haystack: string, needle: string): boolean {
+  return needle.length >= 3 && ` ${haystack} `.includes(` ${needle} `);
+}
+
+function cityWithPlanForStage(point: MapPoint): string | null {
+  const stageName = canonicalPlaceName(normalizePlaceName(point.name));
+  // Nome: igual, contido na etapa ("Templo de Jerusalém") ou contendo a
+  // etapa ("Antioquia" para a planta "Antioquia da Síria"). Vence a
+  // correspondência mais longa, para "Cesareia Marítima" não cair em
+  // outra "Cesareia" mais curta se ambas tiverem planta.
+  let best: { city: string; score: number } | null = null;
+  for (const city of CITIES_WITH_PLANS) {
+    const cityName = canonicalPlaceName(normalizePlaceName(city));
+    const score = stageName === cityName
+      ? cityName.length + 100
+      : containsPhrase(stageName, cityName)
+        ? cityName.length
+        : containsPhrase(cityName, stageName)
+          ? stageName.length
+          : 0;
+    if (score > 0 && (!best || score > best.score)) best = { city, score };
+  }
+  if (best) return best.city;
+  // Reserva por coordenadas: marco dentro da cidade (ex.: Gólgota) cuja
+  // etapa não traz o nome dela. Só bem perto do centro da planta, para
+  // uma cidade vizinha sem planta não herdar a planta da outra.
+  let nearest: { city: string; km: number } | null = null;
+  for (const plan of CITY_PLANS) {
+    const km = haversineKm(point, {
+      latitude: plan.center[0], longitude: plan.center[1],
+    } as MapPoint);
+    if (km <= 3 && (!nearest || km < nearest.km)) nearest = { city: plan.city, km };
+  }
+  return nearest?.city ?? null;
+}
+
 function FlyToCityPlan({ plan, nonce }: { plan: CityPlan | null; nonce: number }) {
   const map = useMap();
   useEffect(() => {
@@ -291,13 +375,24 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
   const [focusNonce, setFocusNonce] = useState(0);
   // Padrão pedido pelo Lucas: as três camadas ligadas ao abrir o estudo.
   const [layers, setLayers] = useState({ relief: true, route: true, modern: true });
-  // Planta da cidade por época (Jerusalém) quando o estudo a tem como etapa.
-  const cityPlans = useMemo(() => {
-    const jerusalem = stages.some((point) =>
-      /jerusal/i.test(point.name) ||
-      (Math.abs(point.latitude - 31.7767) < 0.05 && Math.abs(point.longitude - 35.2345) < 0.05));
-    return jerusalem ? cityPlansForCity("Jerusalém") : [];
-  }, [stages]);
+  // Planta de qualquer cidade com planta em CITY_PLANS que apareça como
+  // etapa. Se o estudo passar por mais de uma, a planta mostrada é a da
+  // etapa selecionada; em etapa sem planta, fica a primeira do estudo
+  // (desenhada no lugar dela, sem sequestrar o enquadramento da rota).
+  const stageCities = useMemo(() => stages.map(cityWithPlanForStage), [stages]);
+  const planCities = useMemo(
+    () => [...new Set(stageCities.filter((city): city is string => Boolean(city)))],
+    [stageCities],
+  );
+  const safeSelectedIndex = stages.length
+    ? Math.min(selectedIndex, stages.length - 1)
+    : 0;
+  const selectedStageCity = stageCities[safeSelectedIndex] ?? null;
+  const activePlanCity = selectedStageCity ?? planCities[0] ?? null;
+  const cityPlans = useMemo(
+    () => (activePlanCity ? cityPlansForCity(activePlanCity) : []),
+    [activePlanCity],
+  );
   // No estudo, só a planta do período do estudo — sem seletor de época;
   // comparar plantas de épocas diferentes é papel do atlas da linha do tempo.
   const suggestedPlan = useMemo(
@@ -308,15 +403,35 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
   // O voo inicial só acontece em estudo focado na cidade; em estudo de
   // rota ela já vem desenhada, mas quem enquadra é o FitStages.
   const [cityPlanOn, setCityPlanOn] = useState(true);
+  const cityPlan = suggestedPlan?.plan ?? null;
   const cityFocusedStudy =
     stages.length > 0 &&
+    cityPlan !== null &&
     stages.every(
       (point) =>
-        Math.abs(point.latitude - 31.7767) < 0.08 &&
-        Math.abs(point.longitude - 35.2345) < 0.08,
+        Math.abs(point.latitude - cityPlan.center[0]) < 0.08 &&
+        Math.abs(point.longitude - cityPlan.center[1]) < 0.08,
     );
   const [cityPlanFlyNonce, setCityPlanFlyNonce] = useState(cityFocusedStudy ? 1 : 0);
-  const cityPlan = suggestedPlan?.plan ?? null;
+  // Ao selecionar uma etapa de outra cidade com planta, a planta troca e
+  // o mapa voa para ela (o FlyToCityPlan roda depois do FocusStage e
+  // enquadra a planta). Trocar de etapa dentro da mesma cidade, ou para
+  // etapa sem planta, não mexe no voo: quem enquadra é o FocusStage.
+  const cityPlanOnRef = useRef(cityPlanOn);
+  cityPlanOnRef.current = cityPlanOn;
+  const previousPlanCityRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const previousCity = previousPlanCityRef.current;
+    previousPlanCityRef.current = activePlanCity;
+    if (
+      previousCity !== undefined &&
+      activePlanCity &&
+      activePlanCity !== previousCity &&
+      cityPlanOnRef.current
+    ) {
+      setCityPlanFlyNonce((nonce) => nonce + 1);
+    }
+  }, [activePlanCity]);
   const [mapZoom, setMapZoom] = useState(7);
   const selectedIndexRef = useRef(0);
   selectedIndexRef.current = selectedIndex;
@@ -472,7 +587,12 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                 />
                 <span>
                   Planta da cidade nesta época
-                  <small>Jerusalém desenhada como nas Bíblias de estudo: muralhas, bairros e marcos do período do estudo, com o discutido marcado.</small>
+                  <small>
+                    {cityPlan.city} desenhada como nas Bíblias de estudo: muralhas, bairros e marcos do período do estudo, com o discutido marcado.
+                    {planCities.length > 1
+                      ? ` Este estudo passa por ${planCities.join(", ")} — a planta mostrada é a da etapa selecionada.`
+                      : ""}
+                  </small>
                 </span>
               </label>
             )}
@@ -539,7 +659,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                   <FlyToCityPlan plan={cityPlan} nonce={cityPlanFlyNonce} />
                   {cityPlan.areas.map((area) => (
                     <Polygon
-                      key={`cityplan-area-${area.name}`}
+                      key={`cityplan-${cityPlan.city}-${cityPlan.eraId}-area-${area.name}`}
                       positions={area.polygon}
                       pathOptions={{
                         color: cityPlanColors[area.kind],
@@ -560,7 +680,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                     </Polygon>
                   ))}
                   {cityPlan.marks.map((mark) => (
-                    <Fragment key={`cityplan-mark-${mark.name}`}>
+                    <Fragment key={`cityplan-${cityPlan.city}-${cityPlan.eraId}-mark-${mark.name}`}>
                       {mark.confidence !== "estabelecido" && (
                         <Circle
                           center={[mark.lat, mark.lng]}
