@@ -2879,3 +2879,72 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .narrative-map [data-atlas-zoom="aproximacao"] .atlas-base-tiles { filter: sepia(.22) saturate(.75) brightness(.74) contrast(1.08); }
 :root[data-theme="dark"] .narrative-map [data-atlas-zoom="cidade"] .atlas-base-tiles,
 :root[data-theme="dark"] .narrative-map [data-atlas-zoom="detalhe"] .atlas-base-tiles { filter: sepia(.14) saturate(.9) brightness(.76) contrast(1.2); }
+
+/* ===== Auditoria visitante: biblioteca + linha do tempo geral =====
+   Escopo restrito às classes da biblioteca/timeline geral; não altera
+   outras telas. Tema escuro: filtros/cartões deixam de ser cinza-claro
+   com título claro por cima. */
+.library-search-hint { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.library-results-status { position: relative; z-index: 1; margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.library-card-open { margin-top: 6px; align-self: flex-start; padding: 8px 14px; border: 1px solid var(--gold); border-radius: 999px; color: #6e5733; font-size: 12px; font-weight: 700; }
+.library-card:hover .library-card-open, .library-card:focus-within .library-card-open { background: var(--gold); color: #fff; }
+
+:root[data-theme="dark"] .library-filters { background: #222b25; border-color: var(--line); color: #eee9df; }
+:root[data-theme="dark"] .library-filters .bible-field label { color: #d5c7ad; }
+:root[data-theme="dark"] .library-filters .bible-toggle { background: #18211b; border-color: #465448; }
+:root[data-theme="dark"] .library-filters .bible-toggle button { color: #c9bfa9; }
+:root[data-theme="dark"] .library-filters .bible-toggle button.selected { background: #496653; color: #fff; }
+:root[data-theme="dark"] .library-clear, :root[data-theme="dark"] .library-card .secondary-action,
+:root[data-theme="dark"] .library-more .secondary-action { background: #2b362e; border-color: #8a6d3b; color: #f1d5a0; }
+:root[data-theme="dark"] .library-modes { background: #222b25; }
+:root[data-theme="dark"] .library-modes button { color: #c9bfa9; }
+:root[data-theme="dark"] .library-modes button.selected { background: #496653; color: #fff; box-shadow: none; }
+:root[data-theme="dark"] .library-card { background: #222b25; border-color: var(--line); color: #eee9df; }
+:root[data-theme="dark"] .library-card:hover, :root[data-theme="dark"] .library-card:focus-within { border-color: var(--gold); box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+:root[data-theme="dark"] .library-card h2 { color: #f4efe3; }
+:root[data-theme="dark"] .library-card-passage { color: #d4a65c; }
+:root[data-theme="dark"] .library-card-sub { color: #cfc5ae; }
+:root[data-theme="dark"] .library-card-summary { color: #d8d0bf; }
+:root[data-theme="dark"] .library-card-meta { color: #a99f8a; }
+:root[data-theme="dark"] .library-card-open { color: #f1d5a0; }
+:root[data-theme="dark"] .library-card:hover .library-card-open, :root[data-theme="dark"] .library-card:focus-within .library-card-open { color: #1c241e; }
+:root[data-theme="dark"] .library-hero h1 { color: #f4efe3; }
+:root[data-theme="dark"] .last-study-card { background: #2a2f22; border-color: #6b5a35; color: #eee9df; }
+:root[data-theme="dark"] .last-study-card:hover { background: #333a28; }
+:root[data-theme="dark"] .last-study-kicker { color: #d4a65c; }
+:root[data-theme="dark"] .last-study-go { color: #f1d5a0; }
+
+/* Índice de períodos + voltar ao topo (só na linha do tempo geral) */
+.timeline-explorer .timeline-period-index { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(128,128,128,.045); }
+.timeline-explorer .timeline-period-index-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.timeline-explorer .timeline-period-index button { min-height: 36px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font-size: 11px; cursor: pointer; }
+.timeline-explorer .timeline-period-index button b { color: #98733b; font-size: 10px; }
+.timeline-explorer .timeline-period-index button:hover { border-color: var(--gold); background: rgba(183,121,31,.08); }
+.timeline-explorer .timeline-period-index button.is-active { background: #34463b; border-color: #34463b; color: #fff; }
+.timeline-explorer .timeline-period-index button.is-active b { color: #f1d5a0; }
+:root[data-theme="dark"] .timeline-explorer .timeline-period-index button.is-active { background: #496653; border-color: #496653; }
+.timeline-explorer .timeline-unified-period { scroll-margin-top: 90px; }
+.timeline-explorer .timeline-unified-graph-scroll { scroll-margin-top: 90px; }
+.timeline-back-to-top { position: fixed; right: 18px; bottom: 18px; z-index: 900; min-height: 44px; padding: 10px 16px; border: 1px solid var(--gold); border-radius: 999px; background: #34463b; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+.timeline-back-to-top:hover { background: #496653; }
+
+/* Rótulos do gráfico/resumida: truncar dentro da própria caixa (o texto
+   completo fica no title), sem vazar sobre o vizinho. */
+.timeline-explorer .timeline-unified-graph .timeline-public-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-explorer .timeline-unified-graph .timeline-unified-era-band > button strong,
+.timeline-explorer .timeline-unified-graph .timeline-unified-era-band > button small,
+.timeline-explorer .timeline-unified-era-band > div strong,
+.timeline-explorer .timeline-unified-era-band > div small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-explorer .timeline-unified-event > span { overflow: hidden; }
+.timeline-explorer .timeline-unified-event strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.timeline-explorer .timeline-unified-event small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* História da Igreja (pós-bíblico): cor própria, distinta do acontecimento bíblico */
+.timeline-explorer .is-church-history .timeline-kind-label,
+.timeline-events-list > button.is-church-history .timeline-kind-label { background: rgba(84,124,99,.16); color: #46664f; }
+.timeline-explorer .timeline-unified-detail-event.is-church-history,
+.timeline-events-list > button.is-church-history { border-left-color: #547c63; background: rgba(84,124,99,.07); }
+.timeline-explorer .timeline-unified-event.is-church-history > i { border-color: #547c63; }
+.timeline-explorer .timeline-unified-event.is-church-history > span { border-left-color: #547c63; }
+:root[data-theme="dark"] .timeline-explorer .is-church-history .timeline-kind-label,
+:root[data-theme="dark"] .timeline-events-list > button.is-church-history .timeline-kind-label { background: rgba(120,170,140,.2); color: #b9d6c2; }

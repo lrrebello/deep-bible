@@ -40,13 +40,20 @@ const REGION_LABELS: Record<string, string> = {
 const GENEALOGY_ERA_ID = "genealogias";
 function isCompositionItem(item: TimelineItem) { return item.id.startsWith("nt-"); }
 function isHistoricalContextItem(item: TimelineItem) { return item.record_type === "historical_context"; }
+// Períodos posteriores ao Novo Testamento: os registros são história da
+// Igreja (concílios, Reforma, missões...), não acontecimentos bíblicos —
+// mesmo quando citam uma referência bíblica relacionada.
+const POST_BIBLICAL_ERA_IDS = new Set(["igreja_antiga", "medieval", "reforma", "moderna", "contemporanea"]);
+function isChurchHistoryItem(item: TimelineItem) { return POST_BIBLICAL_ERA_IDS.has(item.era_id); }
 function itemKindLabel(item: TimelineItem) {
   if (isCompositionItem(item)) return "Composição do texto";
+  if (isChurchHistoryItem(item)) return "História da Igreja";
   if (isHistoricalContextItem(item)) return "Contexto histórico / arqueológico";
   return "Acontecimento bíblico";
 }
 function itemKindClass(item: TimelineItem) {
   if (isCompositionItem(item)) return "is-composition";
+  if (isChurchHistoryItem(item)) return "is-church-history";
   if (isHistoricalContextItem(item)) return "is-historical-context";
   return "is-biblical-event";
 }
@@ -91,6 +98,15 @@ export function TimelineExplorer() {
   // mais próxima que tem (ex.: mundo primevo -> patriarcas).
   const [atlasRedirect, setAtlasRedirect] = useState<{ text: string; segmentId: string } | null>(null);
   const atlasSectionRef = useRef<HTMLElement | null>(null);
+  const graphScrollRef = useRef<HTMLDivElement | null>(null);
+  const compactScrollRef = useRef<HTMLDivElement | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 700);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     apiFetch("/api/v1/timeline")
@@ -266,7 +282,7 @@ export function TimelineExplorer() {
         .sort((a, b) => a.position.left - b.position.left)
         .map(({ item, position }) => {
           const start = position.left;
-          const end = position.left + Math.max(position.width, 2.8);
+          const end = position.left + Math.max(position.width, 4.2);
           let row = rowEnds.findIndex((rowEnd) => rowEnd <= start);
           if (row < 0) row = rowEnds.length;
           rowEnds[row] = end + 0.6;
@@ -362,6 +378,24 @@ export function TimelineExplorer() {
     setAtlasHighlight(null);
   }, [atlasCandidateKey]);
 
+  function goToSegment(segment: Segment) {
+    setCursor(segment.index * 1000 + 500);
+    if (mode === "detailed") {
+      document.getElementById(`periodo-${segment.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (mode === "compact") {
+      const scroller = compactScrollRef.current;
+      if (scroller) {
+        scroller.scrollTo({ left: Math.max(0, (segment.left / 100) * scroller.scrollWidth - 24), behavior: "smooth" });
+      }
+      return;
+    }
+    setFocusedEraId(segment.id);
+    setSelected(null);
+    requestAnimationFrame(() => graphScrollRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   function focusSegment(segment: Segment) {
     setFocusedEraId(segment.id);
     setCursor(segment.index * 1000 + 500);
@@ -447,15 +481,29 @@ export function TimelineExplorer() {
             <div className="timeline-global-scale-note">Escala contínua por blocos cronológicos: cada bloco preserva a escala interna adequada às suas fontes.</div>
           </div>
 
-          {mode === "compact" && <div className="timeline-unified-compact-scroll"><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
+          <nav className="timeline-period-index" aria-label="Índice de períodos da linha do tempo">
+            <span className="timeline-period-index-label">Ir para o período:</span>
+            {mode === "graphical" && focusedSegment && <button type="button" onClick={() => setFocusedEraId(null)}>Todos os períodos</button>}
+            {segments.map((segment) => (
+              <button key={segment.id} type="button"
+                className={(focusedSegment?.id ?? activeSegment?.id) === segment.id ? "is-active" : ""}
+                aria-current={(focusedSegment?.id ?? activeSegment?.id) === segment.id ? "true" : undefined}
+                title={`${segment.title} — ${segment.period} (${eventCountByEra.get(segment.id) ?? 0} registros)`}
+                onClick={() => goToSegment(segment)}>
+                <b>{String(segment.index + 1).padStart(2, "0")}</b> {segment.title}
+              </button>
+            ))}
+          </nav>
+
+          {mode === "compact" && <div className="timeline-unified-compact-scroll" ref={compactScrollRef}><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
             <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
             <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${itemKindClass(item)}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong></span></button>; })}</div>
           </div></div>}
 
           {mode === "detailed" && <div className="timeline-unified-detailed">
-            {segments.map((segment) => <section key={segment.id} className={`timeline-unified-period${segment.id === atlasSegment?.id ? " era-atlas-focused-era" : ""}`}>
+            {segments.map((segment) => <section key={segment.id} id={`periodo-${segment.id}`} className={`timeline-unified-period${segment.id === atlasSegment?.id ? " era-atlas-focused-era" : ""}`}>
               <header><span>{String(segment.index + 1).padStart(2, "0")}</span><div><h3>{segment.title}</h3><small>{segment.period}</small><p>{segment.description}</p><button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment(segment)}>{atlasEras && !segmentHasAtlas(segment) ? "Ver mapa da época mais próxima" : "Ver mapa da época"}</button></div></header>
-              {segment.eraIds.flatMap((id) => allEvents.filter((item) => item.era_id === id)).map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}<p><strong>Referências:</strong> {(item.references ?? []).join(" · ")}</p></article>)}
+              {segment.eraIds.flatMap((id) => allEvents.filter((item) => item.era_id === id)).map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}{item.references?.length ? <p><strong>Referências:</strong> {item.references.join(" · ")}</p> : null}</article>)}
             </section>)}
           </div>}
 
@@ -476,8 +524,8 @@ export function TimelineExplorer() {
               {activeEraIds.includes(GENEALOGY_ERA_ID) && <small>As gerações de Gênesis 5 e 11 usam uma escala independente de anos relativos baseada no texto massorético. Elas não são alinhadas numericamente à sequência narrativa de Gênesis 1–11.</small>}
             </div>
             <div className="timeline-graph-focus-tools">{focusedSegment ? <><span>Visualização ampliada: <strong>{focusedSegment.title}</strong></span><button type="button" onClick={() => setFocusedEraId(null)}>Voltar à cronologia completa</button></> : <span>Toque ou clique no nome de um período para ampliá-lo.</span>}{(focusedSegment ?? activeSegment) && <button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment((focusedSegment ?? activeSegment)!)}>{atlasEras && !segmentHasAtlas((focusedSegment ?? activeSegment)!) ? `Ver mapa da época mais próxima de ${(focusedSegment ?? activeSegment)!.title}` : `Ver mapa da época — ${(focusedSegment ?? activeSegment)!.title}`}</button>}</div>
-            <div className="timeline-unified-graph-scroll"><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
-              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} aria-expanded={focusedEraId === segment.id} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); setAtlasNotice(null); setAtlasRedirect(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
+            <div className="timeline-unified-graph-scroll" ref={graphScrollRef}><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
+              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} aria-expanded={focusedEraId === segment.id} title={`${segment.title} — ${segment.labels.join(" + ")}`} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); setAtlasNotice(null); setAtlasRedirect(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
               <div className="timeline-unified-graph-rows">
               {filters.events && <div className="timeline-unified-lane timeline-event-index-lane"><strong>Registros</strong><div className="timeline-event-period-index">{graphSegments.map((segment) => {
                 const count = eventCountByEra.get(segment.id) ?? 0;
@@ -485,7 +533,7 @@ export function TimelineExplorer() {
                   <b>{count} {count === 1 ? "registro" : "registros"}</b><span>{count ? "Abrir lista do período" : "Sem eventos cadastrados"}</span>
                 </button>;
               })}</div></div>}
-              {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track" style={{ height: `${Math.max(1, lane.rowCount) * 36 + 12}px` }} onClick={moveCursorFromTrackClick} role="presentation"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map(({ item, position, row }) => <button type="button" key={item.id} title={item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${position.left}%`, width: `${position.width}%`, top: `${row * 36 + 6}px` }} onClick={() => selectEraItem(item)}>{item.name}</button>)}</div></div>)}
+              {graphLanes.map((lane) => <div className="timeline-unified-lane" key={lane.id}><strong>{lane.label}</strong><div className="timeline-unified-track" style={{ height: `${Math.max(1, lane.rowCount) * 36 + 12}px` }} onClick={moveCursorFromTrackClick} role="presentation"><div className="timeline-unified-track-cursor" style={{ left: `${focusedSegment ? localCursor * 100 : cursor / Math.max(1, segments.length * 1000) * 100}%` }}/>{lane.items.map(({ item, position, row }) => <button type="button" key={item.id} title={item.date_label ? `${item.name} — ${item.date_label}` : item.name} className={`timeline-public-bar ${lane.color}`} style={{ left: `${position.left}%`, width: `${position.width}%`, top: `${row * 36 + 6}px` }} onClick={() => selectEraItem(item)}>{item.name}</button>)}</div></div>)}
               </div>
 
             </div></div>
@@ -495,7 +543,7 @@ export function TimelineExplorer() {
             <section className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-events-title">
               <header><div><small>{eventsSegment.period}</small><h3 id="timeline-events-title">Registros cronológicos — {eventsSegment.title}</h3><p>{eventsForSegment.length} registros nesta etapa, incluindo acontecimentos e composição de escritos.</p></div><button type="button" onClick={() => setEventsSegmentId(null)} aria-label="Fechar lista">×</button></header>
               <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} className={itemKindClass(item)} onClick={() => { selectEraItem(item); setEventsSegmentId(null); }}>
-                <small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong><span>{item.description}</span><em>{(item.references ?? []).join(" · ")}</em>
+                <small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong><span>{item.description}</span>{item.references?.length ? <em>{item.references.join(" · ")}</em> : null}
               </button>)}</div>
             </section>
           </div>}
@@ -588,6 +636,7 @@ export function TimelineExplorer() {
         {data.dating_note && <p className="source-note">{data.dating_note}</p>}
       </>}
       <footer><span>✦ Bíblia em Profundidade</span><span>Os blocos mantêm escalas internas próprias; a posição geral indica sequência, não equivalência de duração entre períodos.</span></footer>
+      {showBackToTop && <button type="button" className="timeline-back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Voltar ao topo</button>}
     </section>
   );
 }

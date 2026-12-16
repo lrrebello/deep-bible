@@ -155,6 +155,33 @@ def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = De
     return result
 
 
+@router.get("/my-studies/{study_id}/maps")
+def get_my_study_maps(study_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Mapa aprovado na tela do estudo ainda não publicado (dono ou equipe editorial).
+
+    A tela do estudo só buscava o endpoint público, que exige estudo publicado:
+    na prévia da Central Editorial e no estudo do autor o mapa aprovado nunca
+    aparecia. Aqui vale o mapa aprovado mais recente, de qualquer revisão —
+    quem pode abrir o estudo na manutenção pode vê-lo na tela do estudo.
+    """
+    row = db.execute(text(
+        "SELECT created_by FROM shared_studies WHERE id=:id AND deleted_at IS NULL"),
+        {"id": study_id}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo não encontrado.")
+    if row["created_by"] != user["id"] and not set(user["roles"]) & {"reviewer", "editor_admin", "superadmin"}:
+        raise HTTPException(status_code=403, detail="Acesso não autorizado.")
+    rows = db.execute(text("""
+        SELECT id,title,event_description,map_type,map_plan,model_name,storage_filename,reviewed_at
+        FROM study_maps
+        WHERE study_id=:id AND status='approved'
+        ORDER BY reviewed_at DESC NULLS LAST,id DESC LIMIT 1
+    """), {"id": study_id}).mappings().all()
+    # Sem public_url: o arquivo público só existe para estudo publicado e o
+    # mapa vetorial nem arquivo tem (a tela renderiza o map_plan).
+    return [{**dict(row), "public_url": None} for row in rows]
+
+
 @router.get("/studies/{study_id}")
 def get_published_study(study_id: int, db: Session = Depends(get_db)):
     row = db.execute(text("""
@@ -203,6 +230,36 @@ def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
     return result
 
 
+# Regra de visibilidade pública do mapa (compartilhada pela lista e pelo
+# arquivo): vale o mapa aprovado vinculado à revisão publicada. Se a revisão
+# publicada ainda não tem mapa aprovado, um mapa GERADO e aprovado na revisão
+# de trabalho também aparece — ele passou pela aprovação editorial própria e
+# não substitui nada que esteja no ar (era o caso do mapa aprovado na
+# manutenção e invisível para o visitante). Proposta de CORREÇÃO manual nunca
+# entra por essa porta: correção em estudo publicado nasce fora do ar e só
+# aparece na republicação, mesmo depois de aprovada. E havendo mapa no ar,
+# nenhum mapa de revisão de trabalho o substitui antes da republicação.
+_PUBLIC_MAP_VISIBILITY = """
+    m.status='approved'
+    AND (
+        m.revision_id = COALESCE(
+            (SELECT published_revision_id FROM shared_studies WHERE id=m.study_id),
+            (SELECT id FROM study_revisions WHERE study_id=m.study_id
+             ORDER BY version_number DESC LIMIT 1))
+        OR (
+            COALESCE(m.map_plan->'provenance'->>'origin', '') <> 'manual_point_correction'
+            AND NOT EXISTS (
+                SELECT 1 FROM study_maps live
+                WHERE live.study_id=m.study_id AND live.status='approved'
+                  AND live.revision_id = COALESCE(
+                        (SELECT published_revision_id FROM shared_studies WHERE id=m.study_id),
+                        (SELECT id FROM study_revisions WHERE study_id=m.study_id
+                         ORDER BY version_number DESC LIMIT 1)))
+        )
+    )
+"""
+
+
 @router.get("/studies/{study_id}/maps")
 def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
     """Entrega somente mapas aprovados vinculados a estudos publicados."""
@@ -210,14 +267,15 @@ def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
                          {"id":study_id}).scalar()
     if not published:
         raise HTTPException(status_code=404,detail="Estudo publicado não encontrado.")
-    rows=db.execute(text("""
+    rows=db.execute(text(f"""
         SELECT m.id,m.title,m.event_description,m.map_type,m.map_plan,m.model_name,m.storage_filename,m.reviewed_at
         FROM study_maps m
-        WHERE m.study_id=:id AND m.status='approved'
-          AND m.revision_id=COALESCE(
-                (SELECT published_revision_id FROM shared_studies WHERE id=:id),
-                (SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1))
-        ORDER BY m.reviewed_at DESC NULLS LAST,m.id DESC LIMIT 1
+        WHERE m.study_id=:id AND {_PUBLIC_MAP_VISIBILITY}
+        ORDER BY (m.revision_id = COALESCE(
+                    (SELECT published_revision_id FROM shared_studies WHERE id=:id),
+                    (SELECT id FROM study_revisions WHERE study_id=:id
+                     ORDER BY version_number DESC LIMIT 1))) DESC,
+                 m.reviewed_at DESC NULLS LAST,m.id DESC LIMIT 1
     """),{"id":study_id}).mappings().all()
     return [{**dict(row),"public_url":(f"/api/v1/library/maps/{row['storage_filename']}" if row["storage_filename"] else None)} for row in rows]
 
@@ -226,10 +284,10 @@ def get_published_study_maps(study_id: int, db: Session = Depends(get_db)):
 def get_approved_study_map(filename: str, db: Session = Depends(get_db)):
     if Path(filename).name != filename:
         raise HTTPException(status_code=404,detail="Mapa não encontrado.")
-    row=db.execute(text("""
+    row=db.execute(text(f"""
         SELECT m.storage_filename FROM study_maps m
         JOIN shared_studies s ON s.id=m.study_id
-        WHERE m.storage_filename=:filename AND m.status='approved'
+        WHERE m.storage_filename=:filename AND {_PUBLIC_MAP_VISIBILITY}
           AND s.status='published' AND s.visibility='shared' LIMIT 1
     """),{"filename":filename}).mappings().first()
     if not row:

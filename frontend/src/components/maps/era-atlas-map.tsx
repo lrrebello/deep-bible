@@ -59,12 +59,16 @@ export type EraAtlasTerritory = {
 };
 
 export type EraAtlasCity = {
-  id: string;
+  id: string | null;
   name: string;
   modern_name?: string | null;
-  latitude: number;
-  longitude: number;
+  // Cidade sem identificação resolvida vem "unresolved", com coordenadas
+  // null: ela existe na lista editorial, mas NUNCA ganha marcador.
+  status?: string | null;
+  latitude: number | null;
+  longitude: number | null;
   confidence?: string | null;
+  location_confidence?: string | null;
   note?: string | null;
 };
 
@@ -130,9 +134,36 @@ function escapeHtml(value: unknown): string {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-function validLatLng(lat: unknown, lng: unknown): lat is number {
-  return Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
-    && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180;
+/**
+ * Coordenada utilizável para marcador/enquadramento.
+ *
+ * Rejeita null/undefined/vazio ANTES de converter: Number(null) e
+ * Number("") são 0, e foi assim que cidades unresolved (Mamre, Sicar…)
+ * foram plotadas em 0,0 — África Central/Congo — e arrastaram o
+ * fitBounds da época até o Saara. O par 0,0 também é rejeitado: nenhum
+ * lugar do atlas fica no golfo da Guiné; é sempre dado ausente disfarçado.
+ */
+function validLatLng(lat: unknown, lng: unknown): boolean {
+  const parse = (value: unknown): number | null => {
+    if (value === null || value === undefined || typeof value === "boolean") return null;
+    if (typeof value === "string" && value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const parsedLat = parse(lat);
+  const parsedLng = parse(lng);
+  if (parsedLat === null || parsedLng === null) return false;
+  if (parsedLat === 0 && parsedLng === 0) return false;
+  return Math.abs(parsedLat) <= 90 && Math.abs(parsedLng) <= 180;
+}
+
+/** Controle de zoom do Leaflet com títulos em pt-BR (padrão é "Zoom in/out"). */
+function addZoomControlPtBr(L: typeof Leaflet, map: Leaflet.Map) {
+  L.control.zoom({
+    position: "topleft",
+    zoomInTitle: "Aproximar",
+    zoomOutTitle: "Afastar",
+  }).addTo(map);
 }
 
 function validPoints(points: unknown): [number, number][] {
@@ -147,6 +178,9 @@ const KIND_LABELS: Record<string, string> = {
   kingdom: "reino", empire: "império", province: "província",
   region: "região", tribal: "território tribal", tribe: "território tribal",
   city_state: "cidade-Estado", territory: "território",
+  // Kinds que o backend realmente manda (eras.py), sem acento no dado:
+  // o rótulo visível é que leva o acento ("regiao" -> "região").
+  reino: "reino", provincia: "província", regiao: "região", povo: "povo",
 };
 
 function kindLabel(kind?: string | null): string {
@@ -213,6 +247,19 @@ export function EraAtlasMap({
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const selectRef = useRef(onSelectPlace);
   selectRef.current = onSelectPlace;
+  // Enquadramento inicial é por época: uma vez por eraId, nunca a cada
+  // destaque/clique (isso desfaria o zoom que o leitor acabou de dar).
+  const fittedEraRef = useRef<string | null>(null);
+  const eraBoundsRef = useRef<{ eraId: string; bounds: [number, number][] } | null>(null);
+
+  // Trocar de época começa do zero: camada "hoje" e planta de cidade são
+  // escolhas da época anterior e não vazam para a próxima.
+  useEffect(() => {
+    setModernLayer(false);
+    setCityPlanOn(false);
+    setSelectedPlanCity(null);
+    fittedEraRef.current = null;
+  }, [eraId]);
 
   useEffect(() => {
     if (!eraId) { setDetail(null); setFailed(false); setLoading(false); return; }
@@ -238,8 +285,9 @@ export function EraAtlasMap({
     import("leaflet").then((L) => {
       if (cancelled || !containerRef.current || mapRef.current) return;
       leafletRef.current = L;
-      const map = L.map(containerRef.current, { scrollWheelZoom: false })
+      const map = L.map(containerRef.current, { scrollWheelZoom: false, zoomControl: false })
         .setView([31.8, 35.2], 7);
+      addZoomControlPtBr(L, map);
       baseRef.current = addAtlasBase(L, map);
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
@@ -338,7 +386,9 @@ export function EraAtlasMap({
     for (const route of detail.routes ?? []) {
       const points = validPoints(route.points);
       if (points.length < 2) continue;
-      bounds.push(...points);
+      // Rota não entra no enquadramento inicial: quem enquadra a época são
+      // territórios e cidades resolvidas (senão uma rota longa abre o mapa
+      // em Europa/África inteiras em vez da região do período).
       const highlighted = highlightedPlaceName === route.name;
       const line = L.polyline(points, {
         color: "#7c2d12", weight: highlighted ? 5 : 3.5,
@@ -356,10 +406,13 @@ export function EraAtlasMap({
     }
 
     for (const city of detail.cities ?? []) {
+      // Unresolved (latitude/longitude null) não ganha marcador nem entra
+      // no enquadramento — ver validLatLng.
       if (!validLatLng(city.latitude, city.longitude)) continue;
       const center: [number, number] = [Number(city.latitude), Number(city.longitude)];
       bounds.push(center);
-      const firm = isFirmConfidence(city.confidence);
+      const confidence = city.confidence ?? city.location_confidence;
+      const firm = isFirmConfidence(confidence);
       const highlighted = highlightedPlaceName === city.name;
       if (!firm) {
         // Incerteza nunca vira precisão visual: área provável, não pino exato.
@@ -383,7 +436,7 @@ export function EraAtlasMap({
       marker.bindPopup(
         `<strong>${escapeHtml(city.name)}</strong>` +
         (city.modern_name ? `<p>Hoje: ${escapeHtml(city.modern_name)}</p>` : "") +
-        `<p>Identificação: ${escapeHtml(eraAtlasConfidenceLabel(city.confidence))}` +
+        `<p>Identificação: ${escapeHtml(eraAtlasConfidenceLabel(confidence))}` +
         `${firm ? "" : " — o círculo marca a área provável, não um ponto exato."}</p>` +
         (city.note ? `<p>${escapeHtml(city.note)}</p>` : ""),
       );
@@ -394,14 +447,33 @@ export function EraAtlasMap({
     // ainda sem layout final, o fitBounds enquadra errado e o desenho
     // pode ficar fora da área visível.
     map.invalidateSize();
-    // Com a planta da cidade ligada, quem enquadra é o voo para a cidade
-    // (efeito da planta); enquadrar a época aqui desfaria esse voo.
-    if (bounds.length && !cityPlanOn) {
+    if (bounds.length) eraBoundsRef.current = { eraId: detail.id, bounds };
+    // Abre enquadrado na região do período: fitBounds só aos territórios e
+    // cidades resolvidas desta época, uma vez por época. Destaque/clique e
+    // a planta ligada não reenquadram (a planta voa para a cidade; o zoom
+    // do leitor não é desfeito). Sem bounds válidos, fica a vista do
+    // Levante — nunca um enquadramento puxado por coordenada ausente.
+    if (bounds.length && !cityPlanOn && fittedEraRef.current !== detail.id) {
+      fittedEraRef.current = detail.id;
       map.fitBounds(bounds, { padding: [26, 26], maxZoom: 9 });
     }
     // O contêiner pode ter acabado de ficar visível (troca de modo/filtro).
     window.setTimeout(() => map.invalidateSize(), 60);
   }, [detail, highlightedPlaceName, mapReady, cityPlanOn]);
+
+  // Desligar a planta volta à vista da época (em vez de ficar preso no
+  // zoom da cidade). Na troca de época o reset também desliga a planta,
+  // mas aí os bounds guardados são da época anterior: não reenquadra.
+  const wasCityPlanOnRef = useRef(false);
+  useEffect(() => {
+    const wasOn = wasCityPlanOnRef.current;
+    wasCityPlanOnRef.current = cityPlanOn;
+    const map = mapRef.current;
+    const saved = eraBoundsRef.current;
+    if (!wasOn || cityPlanOn || !map || !saved || saved.eraId !== eraId) return;
+    map.invalidateSize();
+    map.fitBounds(saved.bounds, { padding: [26, 26], maxZoom: 9 });
+  }, [cityPlanOn, eraId]);
 
   if (!eraId) {
     return (
@@ -432,25 +504,27 @@ export function EraAtlasMap({
         >
           Camada “hoje” (mapa moderno): {modernLayer ? "ligada" : "desligada"}
         </button>
-        {cityPlan && (
-          <button type="button" className={`era-atlas-modern-toggle${cityPlanOn ? " is-on" : ""}`}
-            aria-pressed={cityPlanOn} onClick={() => setCityPlanOn((v) => !v)}>
-            Planta de {cityPlan.city} nesta época: {cityPlanOn ? "ligada" : "desligada"}
-          </button>
-        )}
-        {eraCityPlans.length > 1 && (
+        {/* Um botão por planta, sem duplicar: clicar na planta ligada
+            desliga; clicar noutra troca de cidade e liga. */}
+        {eraCityPlans.length > 0 && (
           <span className="era-atlas-city-plan-choices" role="group" aria-label="Plantas de cidades nesta época">
-            {eraCityPlans.map((plan) => (
-              <button
-                key={`${plan.city}-${plan.eraId}`}
-                type="button"
-                className={`era-atlas-modern-toggle${cityPlanOn && cityPlan?.city === plan.city ? " is-on" : ""}`}
-                aria-pressed={cityPlanOn && cityPlan?.city === plan.city}
-                onClick={() => { setSelectedPlanCity(plan.city); setCityPlanOn(true); }}
-              >
-                Planta de {plan.city}
-              </button>
-            ))}
+            {eraCityPlans.map((plan) => {
+              const active = cityPlanOn && cityPlan?.city === plan.city;
+              return (
+                <button
+                  key={`${plan.city}-${plan.eraId}`}
+                  type="button"
+                  className={`era-atlas-modern-toggle${active ? " is-on" : ""}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (active) setCityPlanOn(false);
+                    else { setSelectedPlanCity(plan.city); setCityPlanOn(true); }
+                  }}
+                >
+                  Planta de {plan.city} nesta época: {active ? "ligada" : "desligada"}
+                </button>
+              );
+            })}
           </span>
         )}
         <span>Base de atlas desenhada para a época; o mapa de hoje é só comparação.</span>
@@ -637,8 +711,9 @@ export function MapEditPanel({
     import("leaflet").then((L) => {
       if (cancelled || !containerRef.current || mapRef.current) return;
       leafletRef.current = L;
-      const map = L.map(containerRef.current, { scrollWheelZoom: false })
+      const map = L.map(containerRef.current, { scrollWheelZoom: false, zoomControl: false })
         .setView([31.8, 35.2], 7);
+      addZoomControlPtBr(L, map);
       baseRef.current = addAtlasBase(L, map);
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;

@@ -139,6 +139,79 @@ def test_unknown_era_returns_none():
     assert get_atlas_era("epoca-inexistente") is None
 
 
+# Região bíblica plausível (Egito/Itália ao golfo Pérsico e além, com
+# folga): coordenada fora daqui é erro de dado — foi assim que cidade
+# unresolved com null virou marcador em 0,0 (África Central/Congo) no
+# frontend. Exceção legítima entra em COORDENADAS_FORA_DA_REGIAO com
+# justificativa escrita; hoje não há nenhuma (Roma, o ponto mais a
+# noroeste do catálogo, está dentro da caixa).
+LAT_MIN, LAT_MAX = 5.0, 55.0
+LNG_MIN, LNG_MAX = -15.0, 65.0
+COORDENADAS_FORA_DA_REGIAO = {}  # id/nome -> justificativa
+
+
+def _fora_da_regiao(lat, lng):
+    return not (LAT_MIN <= lat <= LAT_MAX and LNG_MIN <= lng <= LNG_MAX)
+
+
+def test_varredura_coordenadas_dentro_da_regiao_biblica(catalog_by_id):
+    """Nenhuma coordenada do catálogo/atlas fora da região plausível,
+    nenhuma em 0,0 e unresolved sempre sem coordenada (nunca 0)."""
+    ofensores = []
+
+    for point in catalog_by_id.values():
+        if point.latitude is None or point.longitude is None:
+            ofensores.append(f"catálogo {point.id}: coordenada ausente")
+        elif (point.latitude, point.longitude) == (0, 0):
+            ofensores.append(f"catálogo {point.id}: 0,0")
+        elif _fora_da_regiao(point.latitude, point.longitude) \
+                and point.id not in COORDENADAS_FORA_DA_REGIAO:
+            ofensores.append(
+                f"catálogo {point.id}: {point.latitude}, {point.longitude}")
+
+    for era_id in EXPECTED_TIMELINE_ERA:
+        era = get_atlas_era(era_id)
+        for territory in era["territories"]:
+            for lat, lng in territory["polygon"]:
+                if (lat, lng) == (0, 0) or _fora_da_regiao(lat, lng):
+                    ofensores.append(
+                        f"{era_id} território {territory['name']}: {lat}, {lng}")
+        for label in era["labels"]:
+            if _fora_da_regiao(label["latitude"], label["longitude"]):
+                ofensores.append(
+                    f"{era_id} rótulo {label['name']}: "
+                    f"{label['latitude']}, {label['longitude']}")
+        for city in era["cities"]:
+            if city["status"] == "unresolved":
+                if city["latitude"] is not None or city["longitude"] is not None:
+                    ofensores.append(
+                        f"{era_id} unresolved {city['name']} com coordenada: "
+                        f"{city['latitude']}, {city['longitude']}")
+            elif _fora_da_regiao(city["latitude"], city["longitude"]):
+                ofensores.append(
+                    f"{era_id} cidade {city['name']}: "
+                    f"{city['latitude']}, {city['longitude']}")
+        for route in era["routes"]:
+            for lat, lng in route["points"]:
+                if (lat, lng) == (0, 0) or _fora_da_regiao(lat, lng):
+                    ofensores.append(
+                        f"{era_id} rota {route['name']}: {lat}, {lng}")
+
+    assert ofensores == []
+
+
+def test_mamre_e_sicar_unresolved_sem_coordenada():
+    """Regressão da auditoria visitante: Mamre e Sicar apareciam na
+    África Central/Congo porque null virava 0,0 no frontend."""
+    patriarcas = get_atlas_era("patriarcas")
+    mamre = next(c for c in patriarcas["cities"] if "Mamre" in c["name"])
+    romano = get_atlas_era("romano-nt")
+    sicar = next(c for c in romano["cities"] if "Sicar" in c["name"])
+    for city in (mamre, sicar):
+        assert city["status"] == "unresolved"
+        assert city["latitude"] is None and city["longitude"] is None
+
+
 def test_atlas_endpoints(client):
     response = client.get("/api/v1/geography/atlas/eras")
     assert response.status_code == 200

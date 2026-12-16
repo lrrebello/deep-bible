@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 // Infográfico ilustrado em prancha única (layout pôster aprovado):
 // a IA ilustra SEM texto (centro de imagens, aprovação separada);
 // todo o texto é texto de verdade sobreposto pelo sistema, derivado
-// dos campos já verificados do estudo e cortado para caber nos quadros.
+// dos campos já verificados do estudo e resumido para caber nos quadros.
+// Quadro sem conteúdo é omitido — nada de caixa vazia nem "não informado".
 type Props = { study: any; sceneImages: Record<number, { url: string; title: string }> };
 
 function str(value: unknown): string {
@@ -14,33 +15,41 @@ function str(value: unknown): string {
   return "";
 }
 function arr(value: unknown): any[] { return Array.isArray(value) ? value : []; }
+// Valores que só declaram ausência não são conteúdo: viram vazio e o quadro some.
+function known(value: unknown): string {
+  const text = str(value);
+  return /^(não informado|nao informado|não incluído|sem informação|não identificado|desconhecido)/i.test(text) ? "" : text;
+}
 function first(...values: unknown[]): string {
-  for (const value of values) { const found = str(value); if (found) return found; }
+  for (const value of values) { const found = known(value); if (found) return found; }
   return "";
 }
 function plain(value: unknown): string {
-  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (typeof value === "string" || typeof value === "number") return known(value);
   if (value && typeof value === "object") {
     const item = value as Record<string, unknown>;
     return first(item.explanation, item.description, item.content, item.notes, item.role, item.position, item.text, item.summary);
   }
   return "";
 }
+// Resume de verdade para o espaço do quadro: prefere frases inteiras; se a
+// primeira frase não cabe, corta numa fronteira de oração/palavra. Sem
+// botão "ver mais" truncando o pôster — o texto completo está no estudo.
 function fit(value: unknown, limit: number): string {
   const text = plain(value).replace(/\s+/g, " ").trim();
   if (text.length <= limit) return text;
+  const sentences = text.match(/[^.!?…]+[.!?…]+["”)]?\s*/g) ?? [];
+  let summary = "";
+  for (const sentence of sentences) {
+    if ((summary + sentence).trim().length > limit) break;
+    summary += sentence;
+  }
+  if (summary.trim().length >= limit * 0.45) return summary.trim();
   const cut = text.slice(0, limit + 1);
+  const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "), cut.lastIndexOf(" — "), cut.lastIndexOf(": "));
+  if (clause > limit * 0.55) return cut.slice(0, clause).replace(/[ ,;:.–—-]+$/, "") + "…";
   const boundary = cut.lastIndexOf(" ");
   return (cut.slice(0, boundary > limit * 0.65 ? boundary : limit).replace(/[ ,;:.–—-]+$/, "") + "…");
-}
-// Texto real sobreposto: corta para caber no quadro, com expansão na tela.
-function FitText({ value, limit }: { value: unknown; limit: number }) {
-  const [open, setOpen] = useState(false);
-  const full = plain(value).replace(/\s+/g, " ").trim();
-  if (!full) return null;
-  const cut = fit(full, limit);
-  const truncated = cut.length < full.length;
-  return <>{open ? full : cut}{truncated && <> <button type="button" className="illustrated-expand" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "ver menos" : "ver mais"}</button></>}</>;
 }
 
 // Ícones decorativos simples por tema (SVG desenhado, sem texto).
@@ -56,18 +65,33 @@ const THEME_ICONS = [
 ];
 const STEP_COLORS = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9"];
 
-// Vinheta decorativa quando não há imagem aprovada para a etapa:
-// paisagem SVG sem texto, nunca quadro quebrado.
+// Vinheta decorativa quando não há imagem aprovada para a etapa: cada etapa
+// ganha uma cena SVG própria (amanhecer, cidade, mar, deserto, noite, rio,
+// mata, montanha, jardim), nunca o mesmo desenho genérico repetido.
 function StepFallback({ index }: { index: number }) {
-  const skies = ["#283593", "#ef6c00", "#6a1b9a", "#b71c1c", "#4e342e", "#f9a825", "#00838f", "#1565c0", "#2e7d32"];
-  const sky = skies[index % skies.length];
+  const scenes = [
+    // Amanhecer sobre colinas
+    <g key="dawn"><rect width="200" height="110" fill="#f6c177" opacity=".45" /><circle cx="100" cy="62" r="24" fill="#fdd835" /><path d="M0 82 Q55 52 110 74 T200 68 V110 H0 Z" fill="#8fbf7f" /><path d="M0 98 Q70 74 140 90 T200 88 V110 H0 Z" fill="#5d8a52" /></g>,
+    // Cidade murada
+    <g key="city"><rect width="200" height="110" fill="#cfd8dc" opacity=".6" /><circle cx="168" cy="24" r="13" fill="#fdd835" /><path d="M18 110 V58 h18 V44 h16 v14 h20 V38 h18 v20 h22 V48 h16 v10 h20 v52 Z" fill="#b08968" /><path d="M44 110 V84 a8 10 0 0 1 16 0 v26 ZM118 110 V84 a8 10 0 0 1 16 0 v26 Z" fill="#6d4c41" /><rect y="104" width="200" height="6" fill="#8d6e63" /></g>,
+    // Mar com barco
+    <g key="sea"><rect width="200" height="110" fill="#b3e5fc" opacity=".7" /><circle cx="34" cy="24" r="13" fill="#fdd835" /><path d="M92 66 L92 26 L122 66 Z" fill="#fff" /><path d="M88 66 L88 36 L66 66 Z" fill="#eceff1" /><path d="M58 70 h76 l-12 16 H72 Z" fill="#6d4c41" /><path d="M0 92 q16-10 33 0 t33 0 t33 0 t33 0 t33 0 t35 0 V110 H0 Z" fill="#29b6f6" /><path d="M0 102 q16-10 33 0 t33 0 t33 0 t33 0 t33 0 t35 0 V110 H0 Z" fill="#0288d1" /></g>,
+    // Deserto com tenda
+    <g key="desert"><rect width="200" height="110" fill="#ffe0b2" opacity=".65" /><circle cx="160" cy="26" r="15" fill="#fb8c00" /><path d="M0 84 Q60 58 120 78 T200 72 V110 H0 Z" fill="#e8c07d" /><path d="M0 100 Q70 80 140 94 T200 92 V110 H0 Z" fill="#d9a75f" /><path d="M78 92 L104 58 L130 92 Z" fill="#8d6e63" /><path d="M96 92 L104 74 L112 92 Z" fill="#4e342e" /></g>,
+    // Noite estrelada
+    <g key="night"><rect width="200" height="110" fill="#283593" opacity=".85" /><path d="M158 18 a17 17 0 1 0 12 28 a13 13 0 1 1-12-28z" fill="#fff9c4" /><g fill="#fff">{[[26,20],[58,36],[88,16],[120,30],[44,54],[140,52]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="2.4" />)}</g><path d="M0 88 Q60 62 120 80 T200 76 V110 H0 Z" fill="#1b2a4a" /></g>,
+    // Rio com ponte
+    <g key="river"><rect width="200" height="110" fill="#c8e6c9" opacity=".55" /><circle cx="36" cy="24" r="13" fill="#fdd835" /><path d="M0 62 Q50 44 100 58 T200 54 V110 H0 Z" fill="#7fb3c8" /><path d="M14 74 Q100 40 186 74" stroke="#8d6e63" strokeWidth="9" fill="none" /><path d="M44 64 v16M100 56 v18M156 64 v16" stroke="#6d4c41" strokeWidth="6" /><path d="M0 104 q20-8 40 0 t40 0 t40 0 t40 0 t40 0 V110 H0 Z" fill="#4f93ad" /></g>,
+    // Mata com árvores
+    <g key="forest"><rect width="200" height="110" fill="#dcedc8" opacity=".7" /><circle cx="170" cy="22" r="12" fill="#fdd835" /><path d="M0 96 Q70 78 140 90 T200 88 V110 H0 Z" fill="#689f5a" />{[[34,86,30],[78,92,40],[124,86,34],[166,94,26]].map(([x,y,h],i)=><g key={i}><rect x={x-3} y={y-14} width="6" height="16" fill="#6d4c41" /><path d={`M${x} ${y-h-22} L${x+18} ${y-12} H${x-18} Z`} fill="#2e7d32" /></g>)}</g>,
+    // Montanha com caminho
+    <g key="mountain"><rect width="200" height="110" fill="#e1f5fe" opacity=".7" /><circle cx="34" cy="24" r="13" fill="#fdd835" /><path d="M-10 110 L78 22 L128 74 L156 40 L212 110 Z" fill="#78909c" /><path d="M78 22 L94 40 L84 46 L74 38 L64 44 Z" fill="#fff" /><path d="M96 110 Q104 88 92 76 Q112 88 122 110 Z" fill="#d7ccc8" /></g>,
+    // Jardim com árvore e flores
+    <g key="garden"><rect width="200" height="110" fill="#f1f8e9" opacity=".8" /><circle cx="168" cy="24" r="13" fill="#fdd835" /><path d="M0 92 Q70 74 140 86 T200 84 V110 H0 Z" fill="#8fbf7f" /><rect x="56" y="58" width="8" height="36" fill="#6d4c41" /><circle cx="60" cy="44" r="26" fill="#43a047" /><circle cx="40" cy="56" r="16" fill="#66bb6a" /><circle cx="82" cy="56" r="16" fill="#66bb6a" />{[[118,96,"#ec407a"],[142,102,"#ab47bc"],[164,94,"#ef5350"],[104,104,"#ffa726"]].map(([x,y,c],i)=><circle key={i} cx={x as number} cy={y as number} r="5" fill={c as string} />)}</g>,
+  ];
   return (
     <svg className="poster-step-art" viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="200" height="110" fill={sky} opacity=".28" />
-      <circle cx={150 - (index % 3) * 40} cy="30" r="15" fill="#fdd835" opacity=".9" />
-      <path d="M0 78 Q55 42 110 68 T200 62 V110 H0 Z" fill="#8fbf7f" opacity=".9" />
-      <path d="M0 94 Q70 66 140 86 T200 84 V110 H0 Z" fill="#5d8a52" opacity=".95" />
-      <path d="M86 110 Q100 84 94 70 Q112 86 124 110 Z" fill="#7fb3c8" opacity=".9" />
+      {scenes[index % scenes.length]}
     </svg>
   );
 }
@@ -89,7 +113,8 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const infographic = study?.editorial_infographics?.illustrated ?? {};
   const structure = arr(study?.structure);
   const scenes = arr(study?.visual_scenes);
-  const steps = (arr(infographic.steps).length ? arr(infographic.steps) : (scenes.length ? scenes : structure)).slice(0, 9);
+  const steps = (arr(infographic.steps).length ? arr(infographic.steps) : (scenes.length ? scenes : structure)).slice(0, 9)
+    .filter((item: any) => first(item.title, item.topic, item.description, item.explanation, item.content));
   const topics = arr(study?.theological_topics);
   const characters = arr(study?.characters);
   const observations = arr(study?.text_observations);
@@ -102,32 +127,55 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
 
   const passageLabel = str(study?.passage_label);
   const ribbon = fit(first(study?.subtitle, study?.title, "Leitura bíblica contextualizada"), 64);
-  const authorText = fit(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience, "Não informado neste estudo."), 105);
-  const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · "), "Não informado neste estudo."), 88);
+  const authorText = fit(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience), 105);
+  const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · ")), 88);
   const contextText = fit(first(infographic.context, context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
   const mainTopic = topics[0];
-  const topicText = fit(first(infographic.main_topic, mainTopic?.topic, study?.visual_purpose, context.original_meaning, "Não informado neste estudo."), 88);
+  const topicText = fit(first(infographic.main_topic, mainTopic?.topic, study?.visual_purpose, context.original_meaning), 88);
   const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
   const keyVerseReference = first(infographic.key_verse_reference, typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, passageLabel);
   const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 110);
-  const whereText = first(infographic.where, context.literary_context, context.book_context, passageLabel);
-  const purposeText = first(infographic.purpose, study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary);
-  const originalMeaning = fit(first(infographic.original_meaning, context.original_meaning), 260);
-  const peopleItems = (arr(infographic.people).length ? arr(infographic.people) : characters).slice(0, 5);
+  const whereRaw = first(infographic.where, context.literary_context, context.book_context);
+  const whereText = whereRaw && whereRaw !== passageLabel ? fit(whereRaw, 300) : "";
+  const purposeText = fit(first(infographic.purpose, study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary), 340);
+  const summaryText = fit(first(infographic.summary, study?.summary, context.original_meaning, study?.visual_purpose), 560);
+  const originalMeaningRaw = fit(first(infographic.original_meaning, context.original_meaning), 260);
+  const originalMeaning = originalMeaningRaw && !summaryText.startsWith(originalMeaningRaw.slice(0, 60)) ? originalMeaningRaw : "";
+  const peopleItems = (arr(infographic.people).length ? arr(infographic.people) : characters)
+    .filter((item: any) => first(item.name))
+    .slice(0, 5)
+    .map((item: any) => ({ name: fit(item.name, 40), role: fit(first(item.role, item.notes), 95) }));
+  const speakerText = !peopleItems.length ? fit(context.speaker_and_audience, 145) : "";
 
-  const topicItems = (arr(infographic.topics).length ? arr(infographic.topics) : topics.slice(0, 5)).slice(0, 5).map((item: any) => ({
-    title: fit(first(item.title, item.topic, "Tema"), 34),
-    body: fit(first(item.reference, item.body, arr(item.interpretations).map(plain).find(Boolean), item.description), 60),
-  }));
-  const lessonItems = (arr(infographic.lessons).length ? arr(infographic.lessons) : reflections).slice(0, 4).map((item: any) => fit(item, 145)).filter(Boolean);
+  const topicItems = (arr(infographic.topics).length ? arr(infographic.topics) : topics.slice(0, 5)).slice(0, 5)
+    .map((item: any) => ({
+      title: fit(first(item.title, item.topic), 34),
+      body: fit(first(item.body, arr(item.interpretations).map(plain).find(Boolean), item.description, item.reference), 60),
+    }))
+    .filter((item) => item.title);
+  const lessonItems = (arr(infographic.lessons).length ? arr(infographic.lessons) : reflections)
+    .slice(0, 4).map((item: any) => fit(item, 145)).filter(Boolean);
+  if (!lessonItems.length && known(context.contemporary_application)) {
+    lessonItems.push(fit(context.contemporary_application, 180));
+  }
+  // Versículos só com texto citado: referência sozinha não vira caixa.
   const verseItems = (arr(infographic.verses).length ? arr(infographic.verses) : [
-    ...(keyVerseReference ? [{ reference: keyVerseReference, body: keyVerseText }] : []),
-    ...crossRefs.slice(0, 3).map((item: any) => ({ reference: item.reference, body: item.relationship })),
-  ]).slice(0, 4).map((item: any) => ({ reference: fit(item.reference, 42), body: fit(item.body ?? item.relationship, 105) }));
+    ...(keyVerseText ? [{ reference: keyVerseReference, body: keyVerseText }] : []),
+    ...crossRefs.slice(0, 3).map((item: any) => ({ reference: item.reference, body: first(item.text, item.excerpt, item.content) })),
+  ]).slice(0, 4)
+    .map((item: any) => ({ reference: fit(item.reference, 42), body: fit(first(item.body, item.text, item.excerpt), 105) }))
+    .filter((item) => item.body);
   const reflectionSource = arr(infographic.reflections).length ? arr(infographic.reflections)
-    : [...reflections, ...observations].map((item: any) => first(item?.question, item?.reflection, item?.application)).filter(Boolean);
+    : [...reflections, ...observations].map((item: any) => first(item?.question, item?.reflection_question)).filter(Boolean);
   const reflectionItems = reflectionSource.slice(0, 3).map((item: any) => fit(item, 130)).filter(Boolean);
   const bannerVerse = verseItems[0];
+  const dataRows = [
+    authorText && { label: "Autor e destinatários", value: authorText },
+    periodText && { label: "Período", value: periodText },
+    contextText && { label: "Contexto", value: contextText },
+    topicText && { label: "Tema principal", value: topicText },
+  ].filter(Boolean) as { label: string; value: string }[];
+  const limitsText = fit(first(infographic.limits, context.interpretive_limits), 150);
 
   const pageRef = useRef<HTMLElement | null>(null);
   function exportPdf() {
@@ -147,26 +195,26 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   return (
     <section className="infographic-illustrated-wrap" aria-label="Infográfico ilustrado para PDF">
       <div className="infographic-illustrated-toolbar">
-        <div><strong>Infográfico ilustrado</strong><span>Prancha única · ilustrações sem texto, texto sobreposto do estudo</span></div>
+        <div><strong>Infográfico ilustrado</strong><span>Prancha única para leitura e impressão</span></div>
         <button type="button" onClick={exportPdf}>Exportar / salvar em PDF</button>
       </div>
       <article ref={pageRef} className="poster-infographic">
         <div className="poster-top">
           <div className="poster-col">
-            <section className="poster-box poster-blue">
-              <h3>📖 Onde estamos?</h3>
-              <ul><li><FitText value={whereText} limit={300} /></li></ul>
-            </section>
-            <section className="poster-box poster-yellow">
-              <h3>📌 Dados importantes</h3>
-              <ul>
-                <li><b>Autor e destinatários:</b> {authorText}</li>
-                <li><b>Período:</b> {periodText}</li>
-                <li><b>Contexto:</b> {contextText}</li>
-                <li><b>Tema principal:</b> {topicText}</li>
-                <li><b>Versículo-chave{keyVerseReference ? ` (${keyVerseReference})` : ""}:</b> {keyVerseText || "Texto do versículo não incluído neste estudo."}</li>
-              </ul>
-            </section>
+            {whereText && (
+              <section className="poster-box poster-blue">
+                <h3>📖 Onde estamos?</h3>
+                <ul><li>{whereText}</li></ul>
+              </section>
+            )}
+            {dataRows.length > 0 && (
+              <section className="poster-box poster-yellow">
+                <h3>📌 Dados importantes</h3>
+                <ul>
+                  {dataRows.map((row) => <li key={row.label}><b>{row.label}:</b>{" "}{row.value}</li>)}
+                </ul>
+              </section>
+            )}
           </div>
 
           <header className="poster-center">
@@ -181,94 +229,107 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           </header>
 
           <div className="poster-col">
-            <section className="poster-box poster-green">
-              <h3>🎯 Propósito</h3>
-              <ul className="poster-check"><li><FitText value={purposeText} limit={340} /></li></ul>
-            </section>
-            <section className="poster-box poster-purple">
-              <h3>👥 Personagens</h3>
-              <ul>
-                {peopleItems.map((item: any, i: number) => (
-                  <li key={i}><b>{fit(first(item.name, `Participante ${i + 1}`), 40)}</b> — {fit(first(item.role, item.notes), 95)}</li>
-                ))}
-                {!peopleItems.length && <li>{fit(first(context.speaker_and_audience, "Personagens não listados neste estudo."), 145)}</li>}
-              </ul>
-            </section>
+            {purposeText && (
+              <section className="poster-box poster-green">
+                <h3>🎯 Propósito</h3>
+                <ul className="poster-check"><li>{purposeText}</li></ul>
+              </section>
+            )}
+            {(peopleItems.length > 0 || speakerText) && (
+              <section className="poster-box poster-purple">
+                <h3>👥 Personagens</h3>
+                <ul>
+                  {peopleItems.map((item, i) => (
+                    <li key={i}><b>{item.name}</b>{item.role && <>{" — "}{item.role}</>}</li>
+                  ))}
+                  {speakerText && <li>{speakerText}</li>}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
 
-        <section className="poster-box poster-pink poster-summary">
-          <h3>Resumo da passagem</h3>
-          <p><FitText value={first(infographic.summary, study?.summary, context.original_meaning, study?.visual_purpose)} limit={560} /></p>
-          {originalMeaning && <p><b>Sentido original:</b> {originalMeaning}</p>}
-        </section>
+        {(summaryText || originalMeaning) && (
+          <section className="poster-box poster-pink poster-summary">
+            <h3>Resumo da passagem</h3>
+            {summaryText && <p>{summaryText}</p>}
+            {originalMeaning && <p><b>Sentido original:</b>{" "}{originalMeaning}</p>}
+          </section>
+        )}
 
-        <div className="poster-band">✦ A jornada em {steps.length || "—"} etapa{steps.length === 1 ? "" : "s"} ✦</div>
-        <div className="poster-steps" style={{ gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))` }}>
-          {steps.map((item: any, i: number) => {
-            const image = sceneImages[i];
-            return (
-              <article key={i} className={`poster-step ${STEP_COLORS[i % STEP_COLORS.length]}`}>
-                <div className="poster-step-head">
-                  {fit(first(item.period, item.day, `${i + 1}ª ETAPA`), 24)}
-                  <span>{fit(first(item.reference, item.references?.[0], passageLabel), 30)}</span>
-                </div>
-                {image ? <img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} /> : <StepFallback index={i} />}
-                <div className="poster-step-body">
-                  <b>{fit(first(item.title, item.topic, `Momento ${i + 1}`), 52)}.</b>{" "}
-                  <FitText value={first(item.description, item.explanation, item.content)} limit={145} />
-                </div>
-                <div className="poster-step-foot">{fit(first(item.footer, item.motto, item.title, item.topic, `Etapa ${i + 1}`), 34)}</div>
-              </article>
-            );
-          })}
-          {!steps.length && <p className="poster-empty">O estudo não apresenta uma sequência dividida em etapas.</p>}
-        </div>
-
-        <div className="poster-foot">
-          <section className="poster-box poster-pink">
-            <h3>Temas principais</h3>
-            {topicItems.length ? (
-              <div className="poster-themes">
-                {topicItems.map((item, i) => (
-                  <div key={i} className="poster-theme">
-                    <svg viewBox="0 0 48 48" aria-hidden="true">{THEME_ICONS[i % THEME_ICONS.length]}</svg>
-                    <b>{item.title}</b>{item.body && <span>{item.body}</span>}
+        {steps.length > 0 && <>
+          <div className="poster-band">✦ A jornada em{" "}{steps.length}{" "}etapa{steps.length === 1 ? "" : "s"} ✦</div>
+          <div className="poster-steps" style={{ gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))` }}>
+            {steps.map((item: any, i: number) => {
+              const image = sceneImages[i];
+              const stepTitle = fit(first(item.title, item.topic, `Momento ${i + 1}`), 52);
+              const stepBody = fit(first(item.description, item.explanation, item.content), 145);
+              return (
+                <article key={i} className={`poster-step ${STEP_COLORS[i % STEP_COLORS.length]}`}>
+                  <div className="poster-step-head">
+                    {fit(first(item.period, item.day, `${i + 1}ª ETAPA`), 24)}
+                    {first(item.reference, item.references?.[0], passageLabel) && <span>{fit(first(item.reference, item.references?.[0], passageLabel), 30)}</span>}
                   </div>
-                ))}
-              </div>
-            ) : <ul><li><i>Não informado neste estudo.</i></li></ul>}
-          </section>
-          <section className="poster-box poster-green">
-            <h3>✓ Lições que aprendemos</h3>
-            <ul className="poster-check">
-              {lessonItems.map((item, i) => <li key={i}>{item}</li>)}
-              {!lessonItems.length && <li>{fit(context.contemporary_application, 180) || <i>Não informado neste estudo — o quadro espera o conteúdo, sem texto inventado.</i>}</li>}
-            </ul>
-          </section>
-          <section className="poster-box poster-blue">
-            <h3>📖 Versículos-chave</h3>
-            <ul>
-              {verseItems.map((item, i) => <li key={i}>{item.body ? `“${item.body}” ` : ""}<b>({item.reference})</b></li>)}
-              {!verseItems.length && <li>{passageLabel}</li>}
-            </ul>
-          </section>
-          <section className="poster-box poster-purple">
-            <h3>💡 Para refletir</h3>
-            <ul className="poster-check">
-              {reflectionItems.map((item, i) => <li key={i}>{item}</li>)}
-              {!reflectionItems.length && <li><i>Não informado neste estudo.</i></li>}
-            </ul>
-          </section>
-        </div>
+                  {image ? <img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} /> : <StepFallback index={i} />}
+                  <div className="poster-step-body">
+                    <b>{stepTitle}.</b>{stepBody && <>{" "}{stepBody}</>}
+                  </div>
+                  <div className="poster-step-foot">{fit(first(item.footer, item.motto, item.title, item.topic, `Etapa ${i + 1}`), 34)}</div>
+                </article>
+              );
+            })}
+          </div>
+        </>}
+
+        {(topicItems.length > 0 || lessonItems.length > 0 || verseItems.length > 0 || reflectionItems.length > 0) && (
+          <div className="poster-foot">
+            {topicItems.length > 0 && (
+              <section className="poster-box poster-pink">
+                <h3>Temas principais</h3>
+                <div className="poster-themes">
+                  {topicItems.map((item, i) => (
+                    <div key={i} className="poster-theme">
+                      <svg viewBox="0 0 48 48" aria-hidden="true">{THEME_ICONS[i % THEME_ICONS.length]}</svg>
+                      <b>{item.title}</b>{item.body && <>{" "}<span>{item.body}</span></>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {lessonItems.length > 0 && (
+              <section className="poster-box poster-green">
+                <h3>✓ Lições que aprendemos</h3>
+                <ul className="poster-check">
+                  {lessonItems.map((item, i) => <li key={i}>{item}</li>)}
+                </ul>
+              </section>
+            )}
+            {verseItems.length > 0 && (
+              <section className="poster-box poster-blue">
+                <h3>📖 Versículos-chave</h3>
+                <ul>
+                  {verseItems.map((item, i) => <li key={i}>“{item.body}”{item.reference && <>{" "}<b>({item.reference})</b></>}</li>)}
+                </ul>
+              </section>
+            )}
+            {reflectionItems.length > 0 && (
+              <section className="poster-box poster-purple">
+                <h3>💡 Para refletir</h3>
+                <ul className="poster-check">
+                  {reflectionItems.map((item, i) => <li key={i}>{item}</li>)}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
 
         {bannerVerse?.body && (
-          <div className="poster-banner">🌿 “{bannerVerse.body}”{bannerVerse.reference && <> — {bannerVerse.reference}</>} 🌿</div>
+          <div className="poster-banner">🌿 “{bannerVerse.body}”{bannerVerse.reference && <>{" — "}{bannerVerse.reference}</>} 🌿</div>
         )}
         <p className="poster-note">
-          {passageLabel} · Bíblia em Profundidade — ilustrações em aquarela sem nenhum texto; todo o texto é sobreposto pelo sistema a partir do estudo.
+          {passageLabel}{passageLabel && " · "}Bíblia em Profundidade.
           Ilustrações são representações artísticas, não evidência histórica.
-          {fit(first(infographic.limits, context.interpretive_limits), 150) && <> {fit(first(infographic.limits, context.interpretive_limits), 150)}</>}
+          {limitsText && <>{" "}{limitsText}</>}
         </p>
       </article>
     </section>
