@@ -19,7 +19,7 @@ export function InfographicSummary({ study, visualizations, sceneImages }: Props
     {structures.length > 0 && <article className="infographic-note-card"><span className="infographic-note-kicker">PERCURSO DA LEITURA</span><h4>Como o texto se desenvolve</h4><ol>{structures.map((item: any, i: number) => <li key={i}><strong>{txt(item.title, `Parte ${i + 1}`)}</strong><span>{excerpt(item.explanation ?? item.description, 115)}</span>{item.reference && <small>{item.reference}</small>}</li>)}</ol></article>}
    </div>
    <div className="infographic-center"><div className="infographic-artwork">
-    {heroImage ? <img src={heroImage.url} alt={`Ilustração aprovada: ${heroImage.title}`} /> : <div className="infographic-artwork-placeholder"><span>✦</span><p>Ilustração principal</p><small>Uma imagem aprovada aparecerá aqui.</small></div>}
+    {heroImage ? <img src={heroImage.url} alt={heroImage.title || "Ilustração principal do estudo"} /> : <div className="infographic-artwork-placeholder" aria-hidden="true"><span>✦</span></div>}
     <div className="infographic-artwork-shade" /><div className="infographic-artwork-caption"><span>{passage}</span><h4>{txt(study?.title)}</h4><p>{txt(study?.subtitle, "Leitura, contexto e teologia")}</p></div>
    </div>{(generated.visual_purpose || study?.visual_purpose) && <blockquote className="infographic-purpose">{excerpt(generated.visual_purpose ?? study.visual_purpose, 150)}</blockquote>}</div>
    <div className="infographic-column infographic-column-right">

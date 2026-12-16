@@ -39,7 +39,7 @@ export default function LibraryPage() {
   useEffect(() => {
     apiFetch("/api/v1/bible/catalog").then((r) => r.ok ? r.json() : null).then((d) => d && setBooks(d.books ?? [])).catch(() => undefined);
   }, []);
-  useEffect(() => { const t = window.setTimeout(() => setDebounced(query.trim()), 350); return () => window.clearTimeout(t); }, [query]);
+  useEffect(() => { const t = window.setTimeout(() => setDebounced(query.trim()), 300); return () => window.clearTimeout(t); }, [query]);
 
   const load = useCallback(async (offset: number) => {
     const current = ++requestId.current;
@@ -82,6 +82,7 @@ export default function LibraryPage() {
 
   const visibleBooks = books.filter((b) => !testament || b.testament === testament);
   const filtersActive = Boolean(debounced || testament || bookId);
+  const searching = mode === "published" && (query.trim() !== debounced || (loading && Boolean(debounced)));
 
   return (
     <main className="app-shell">
@@ -106,7 +107,7 @@ export default function LibraryPage() {
 
       {mode === "published" && (
         <div className="library-filters">
-          <div className="bible-field library-search"><label htmlFor="lib-q">Buscar por título ou passagem</label><input id="lib-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: Gênesis, Romanos 8, criação…" /></div>
+          <div className="bible-field library-search"><label htmlFor="lib-q">Buscar por título ou passagem</label><input id="lib-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: Gênesis, Romanos 8, criação…" aria-describedby="lib-q-hint" /><small id="lib-q-hint" className="library-search-hint" aria-live="polite">{searching ? "Buscando…" : "A lista filtra enquanto você digita, sem precisar de Enter."}</small></div>
           <div className="bible-field"><label>Testamento</label>
             <div className="bible-toggle">
               {([["", "Todos"], ["AT", "Antigo"], ["NT", "Novo"]] as const).map(([value, label]) => (
@@ -122,11 +123,12 @@ export default function LibraryPage() {
       )}
 
       {error && <div className="error-banner">{error}</div>}
+      {!loading && !error && items.length > 0 && <p className="library-results-status" aria-live="polite">Mostrando {items.length} {items.length === 1 ? "estudo" : "estudos"}{hasMore ? " (há mais abaixo)" : ""}{mode === "published" && debounced ? <> para “{debounced}”</> : null}.</p>}
       <section className="library-grid" aria-live="polite" aria-busy={loading}>
         {items.map((study) => {
           const info = statusInfo(study.status ?? "published");
           return (
-            <article key={study.id} className="library-card"><Link href={`/estudo/${study.id}`} className="library-card-link">
+            <article key={study.id} className="library-card"><Link href={`/estudo/${study.id}`} className="library-card-link" aria-label={`Abrir estudo: ${study.title}`}>
               <div className="library-card-top">
                 <span className="library-card-passage">{study.passage_label}</span>
                 {mode === "mine" && <span className={`status-badge tone-${info.tone}`}>{info.label}</span>}
@@ -138,6 +140,7 @@ export default function LibraryPage() {
                 {study.translation && <span>{study.translation}</span>}
                 {(study.published_at || study.updated_at) && <span>{mode === "published" ? "Publicado em " : "Atualizado em "}{formatDate(mode === "published" ? study.published_at : study.updated_at)}</span>}
               </div>
+              <span className="library-card-open">Abrir estudo →</span>
             </Link>{mode === "mine" && ["draft","changes_requested"].includes(study.status||"") && <button type="button" className="secondary-action" onClick={()=>deleteMyStudy(study.id,study.title)}>Excluir rascunho</button>}</article>
           );
         })}

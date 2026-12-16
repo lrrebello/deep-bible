@@ -1775,6 +1775,11 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
     prompt="Mapa vetorial editorial renderizado pela aplicação; sem imagem gerada por IA."
     filename=None
     model_name="Atlas vetorial editorial"
+    # O mapa nasce vinculado à revisão mais recente (a de trabalho, quando há
+    # complemento fora do ar; a própria publicada, quando não há). A leitura
+    # pública (library.get_published_study_maps) enxerga o mapa gerado e
+    # aprovado mesmo na revisão de trabalho quando a publicada ainda não tem
+    # mapa no ar — sem deixar proposta de correção vazar antes da republicação.
     map_revision_id=study["revision_id"]
     revision_metadata=dict(study["generation_metadata"] or {}) if isinstance(study["generation_metadata"],dict) else {}
     working_revision=(study["status"]=="draft" and revision_metadata.get("editorial_working_revision") is True
