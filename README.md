@@ -1,8 +1,11 @@
-# Bíblia em Profundidade
+# Bereia — Bíblia em Profundidade
 
-Aplicação web de estudo bíblico aprofundado, com frontend Next.js/React e API FastAPI.
+Aplicação web de estudo bíblico aprofundado, no método dos bereanos de Atos 17,11: receber com prontidão e examinar as Escrituras para conferir se as coisas são mesmo assim., com frontend Next.js/React e API FastAPI.
 
 ## Funcionalidades
+
+- Página inicial do Bereia, biblioteca pública, linha do tempo e atlas das épocas em página própria.
+- Instalável como aplicativo (PWA): manifest, ícone próprio e tela cheia ao adicionar à tela inicial. Os PNGs do ícone são gerados no build por `frontend/scripts/gerar-icones.mjs` a partir de `frontend/public/icon.svg`.
 
 - Seleção de livros, capítulos, versículos e passagens bíblicas.
 - Geração de estudos com provedores de IA configuráveis.

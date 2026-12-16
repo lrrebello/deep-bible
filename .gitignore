@@ -14,3 +14,6 @@ backups/
 backend/storage/study-images/
 # Base do atlas gerada localmente por scripts/fetch_atlas_base.py.
 frontend/public/maps/atlas-*.jpg
+
+# PNGs do ícone do Bereia gerados no build (scripts/gerar-icones.mjs).
+frontend/public/icons/*.png

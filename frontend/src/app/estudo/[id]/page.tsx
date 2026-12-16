@@ -44,7 +44,7 @@ export default function StudyPage() {
       {loading && <p className="loading">Abrindo estudo…</p>}
       {error && <div className="error-banner">{error}</div>}
       {result && <StudyView key={result.study_id} result={result} onStatusChange={(status) => setResult((c) => c ? { ...c, status } : c)} />}
-      <footer><span>✦ Bíblia em Profundidade</span><span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span></footer>
+      <footer><span>✦ Bereia · Bíblia em Profundidade</span><span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span></footer>
     </main>
   );
 }

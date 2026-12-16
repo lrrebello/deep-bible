@@ -153,7 +153,7 @@ export default function LibraryPage() {
         </section>
       )}
       {!loading && hasMore && <div className="library-more"><button type="button" className="secondary-action" onClick={() => void load(items.length)}>Carregar mais</button></div>}
-      <footer><span>✦ Bíblia em Profundidade</span><span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span></footer>
+      <footer><span>✦ Bereia · Bíblia em Profundidade</span><span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span></footer>
     </main>
   );
 }

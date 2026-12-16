@@ -635,7 +635,7 @@ export function TimelineExplorer() {
         </section>
         {data.dating_note && <p className="source-note">{data.dating_note}</p>}
       </>}
-      <footer><span>✦ Bíblia em Profundidade</span><span>Os blocos mantêm escalas internas próprias; a posição geral indica sequência, não equivalência de duração entre períodos.</span></footer>
+      <footer><span>✦ Bereia · Bíblia em Profundidade</span><span>Os blocos mantêm escalas internas próprias; a posição geral indica sequência, não equivalência de duração entre períodos.</span></footer>
       {showBackToTop && <button type="button" className="timeline-back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Voltar ao topo</button>}
     </section>
   );

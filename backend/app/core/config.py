@@ -16,7 +16,7 @@ _MIN_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
-    app_name: str = "Bíblia em Profundidade API"
+    app_name: str = "Bereia — Bíblia em Profundidade API"
     api_v1_prefix: str = "/api/v1"
     frontend_origin: str = "http://localhost:3000"
     # Origens extras de CORS, separadas por vírgula (ex.: o domínio HTTPS de
