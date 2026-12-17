@@ -50,15 +50,30 @@ def get_current_user(
         user_id = int(payload.get("sub", ""))
     except (jwt.PyJWTError, ValueError, TypeError):
         raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.", headers={"WWW-Authenticate": "Bearer"})
-    user = db.execute(text("SELECT id, email, display_name, is_active FROM app_users WHERE id = :id"), {"id": user_id}).mappings().first()
+    user = db.execute(text("SELECT id, email, display_name, is_active, approval_status FROM app_users WHERE id = :id"), {"id": user_id}).mappings().first()
     if not user or not user["is_active"]:
         raise HTTPException(status_code=401, detail="Conta não encontrada ou desativada.")
     roles = db.execute(text("SELECT r.slug FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=:id ORDER BY r.slug"), {"id": user_id}).scalars().all()
     return {**dict(user), "roles": list(roles)}
 
 
+def _approval_block(user) -> HTTPException:
+    if user.get("approval_status") == "rejected":
+        return HTTPException(status_code=403, detail="Seu cadastro não foi aprovado pelo administrador. Você pode ler os estudos publicados; para pedir uma nova análise, fale com o administrador.")
+    return HTTPException(status_code=403, detail="Sua conta está aguardando aprovação do administrador. Enquanto isso, você pode ler os estudos publicados, mas ainda não pode gerar estudos nem usar a área interna.")
+
+
+def get_approved_user(user=Depends(get_current_user)):
+    """Usuário logado E aprovado. Cadastro pendente/recusado só lê o publicado."""
+    if user.get("approval_status") != "approved":
+        raise _approval_block(user)
+    return user
+
+
 def require_permission(permission_slug: str):
     def dependency(user=Depends(get_current_user), db: Session = Depends(get_db)):
+        if user.get("approval_status") != "approved":
+            raise _approval_block(user)
         allowed = db.execute(text("""
             SELECT EXISTS (
                 SELECT 1 FROM user_roles ur

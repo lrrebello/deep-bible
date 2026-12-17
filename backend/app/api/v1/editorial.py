@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_user, require_permission
+from app.core.security import get_approved_user, require_permission
 from app.db.session import SessionLocal, get_db
 from app.services.ai.crypto import decrypt_secret, encrypt_secret
 from app.services.ai.client import STUDY_RESPONSE_SCHEMA, chat_completion
@@ -199,7 +199,7 @@ def _can_manage_editorial(user):
     return bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
 
 @router.get("/queue")
-def editorial_queue(status: str = "in_review", user=Depends(get_current_user), db: Session=Depends(get_db)):
+def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), db: Session=Depends(get_db)):
     if not _can_manage_editorial(user):
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
     # "waiting" = Esperando você: em revisão, correções solicitadas, revisão
@@ -264,7 +264,7 @@ def editorial_queue(status: str = "in_review", user=Depends(get_current_user), d
     return result
 
 @router.get("/studies/{study_id}")
-def editorial_study(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def editorial_study(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
     if not _can_manage_editorial(user):
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
     row=db.execute(text("""
@@ -372,7 +372,7 @@ def _has_pending_published_revision(db, study_id, status, published_revision_id)
 
 
 @router.post("/studies/{study_id}/submit")
-def submit(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def submit(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
     row=db.execute(text("SELECT id,created_by,status,published_revision_id FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     if row["created_by"] != user["id"] and not _can_manage_editorial(user):
@@ -929,7 +929,7 @@ def _save_editorial_generation(study, content: dict, user, db: Session, provider
 
 
 @router.get("/studies/{study_id}/maintenance")
-def study_maintenance(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def study_maintenance(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
     """Resumo da tela de manutenção: núcleo, blocos, complementos, checklist,
     histórico e política editorial. Mesmo acesso das gerações editoriais
     (autor ou equipe editorial)."""
@@ -974,14 +974,14 @@ def _run_in_background(progress_token, fn):
 
 
 @router.get("/studies/generate/progress/{token}")
-def editorial_generation_progress(token:str,user=Depends(get_current_user)):
+def editorial_generation_progress(token:str,user=Depends(require_permission("studies.request_generation"))):
     """Progresso por etapas das gerações da Central Editorial (mesmo registro
     da geração principal; token gerado pelo frontend)."""
     return get_progress(token)
 
 
 @router.post("/studies/{study_id}/blocks/{block}/generate")
-def generate_study_block(study_id:int,block:str,progress_token:str|None=None,user=Depends(get_current_user),db:Session=Depends(get_db),_background:bool=False):
+def generate_study_block(study_id:int,block:str,progress_token:str|None=None,user=Depends(require_permission("studies.request_generation")),db:Session=Depends(get_db),_background:bool=False):
     """Gera/regenera UM bloco do estudo reusando o pipeline de blocos.
 
     Permissão igual à das gerações editoriais (autor ou equipe editorial).
@@ -1152,7 +1152,7 @@ def _editorial_schema_value_missing(value, schema):
 
 
 @router.post("/studies/{study_id}/complete-missing")
-def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user=Depends(get_current_user),db:Session=Depends(get_db),_background:bool=False):
+def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user=Depends(require_permission("studies.request_generation")),db:Session=Depends(get_db),_background:bool=False):
     """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
     if progress_token and not _background:
         return _run_in_background(progress_token, lambda job_db: complete_missing_study_fields(
@@ -1296,7 +1296,7 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
 
 
 @router.post("/studies/{study_id}/theology/generate")
-def generate_study_theology(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def generate_study_theology(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_editorial_ai_input(content,study["passage_label"])
     selected_text=_load_editorial_bible_text(db,study_id)
@@ -1369,7 +1369,7 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
 
 
 @router.post("/studies/{study_id}/infographics/summary/generate")
-def generate_summary_infographic(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def generate_summary_infographic(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":SUMMARY_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
@@ -1384,7 +1384,7 @@ def generate_summary_infographic(study_id: int, user=Depends(get_current_user), 
 
 
 @router.post("/studies/{study_id}/infographics/illustrated/generate")
-def generate_illustrated_infographic(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def generate_illustrated_infographic(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":ILLUSTRATED_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
@@ -1399,7 +1399,7 @@ def generate_illustrated_infographic(study_id: int, user=Depends(get_current_use
 
 
 @router.post("/studies/{study_id}/visual-scenes/generate")
-def generate_study_visual_scenes(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def generate_study_visual_scenes(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_editorial_ai_input(content,study["passage_label"])
     # A etapa visual precisa receber o texto bíblico selecionado, não apenas o resumo
@@ -1440,7 +1440,7 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
 
 
 @image_router.post("/studies/{study_id}/generate")
-def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(require_permission("studies.request_generation")),db:Session=Depends(get_db)):
     study=db.execute(text("""
       SELECT s.id,s.created_by,s.status,r.content FROM shared_studies s
       JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
@@ -1532,7 +1532,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":config["model_name"]}
 
 @image_router.get("/studies/{study_id}")
-def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def list_study_images(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
     row=db.execute(text("SELECT created_by,status FROM shared_studies WHERE id=:id"),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
@@ -1542,7 +1542,7 @@ def list_study_images(study_id:int,user=Depends(get_current_user),db:Session=Dep
 
 
 @image_router.get("/files/{filename}")
-def get_editorial_image_file(filename: str, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def get_editorial_image_file(filename: str, user=Depends(get_approved_user), db: Session=Depends(get_db)):
     """Prévia autenticada para autor/equipe editorial; pendentes e rejeitadas nunca são públicas."""
     if Path(filename).name != filename:
         raise HTTPException(404, "Imagem não encontrada.")
@@ -1575,7 +1575,7 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
 
 
 @image_router.post("/studies/{study_id}/maps/generate")
-def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
     """Gera uma proposta de mapa histórico; ela começa pendente e nunca é publicada automaticamente."""
     study=db.execute(text("""
       SELECT s.id,s.created_by,s.status,s.passage_label,s.published_revision_id,r.id AS revision_id,r.version_number,
@@ -1819,7 +1819,7 @@ def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(
 
 
 @image_router.get("/studies/{study_id}/maps")
-def list_study_maps(study_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def list_study_maps(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
     row=db.execute(text("""SELECT s.created_by,r.id AS revision_id FROM shared_studies s LEFT JOIN LATERAL(SELECT id FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE WHERE s.id=:id"""),{"id":study_id}).mappings().first()
     if not row:
         raise HTTPException(404,"Estudo não encontrado.")
@@ -1833,7 +1833,7 @@ def list_study_maps(study_id:int,user=Depends(get_current_user),db:Session=Depen
 
 
 @image_router.get("/maps/{map_id}/file")
-def get_editorial_map_file(map_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+def get_editorial_map_file(map_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
     row=db.execute(text("""
       SELECT m.storage_filename,s.created_by AS study_owner
       FROM study_maps m JOIN shared_studies s ON s.id=m.study_id WHERE m.id=:id
@@ -2053,7 +2053,7 @@ def correct_study_map_point(map_id: int, location_id: str, payload: MapPointCorr
 
 
 @router.get("/geography/coverage")
-def geography_coverage(user=Depends(get_current_user)):
+def geography_coverage(user=Depends(get_approved_user)):
     if not _can_manage_editorial(user):
         raise HTTPException(403,"Acesso restrito à equipe editorial.")
     return get_geography_coverage()

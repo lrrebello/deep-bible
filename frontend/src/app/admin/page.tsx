@@ -9,6 +9,7 @@ type AdminUser = {
   email: string;
   display_name: string;
   is_active: boolean;
+  approval_status?: string;
   created_at: string;
   roles: string[];
 };
@@ -58,6 +59,26 @@ export default function AdminPage() {
     return users.filter((user) => `${user.display_name} ${user.email}`.toLocaleLowerCase("pt-BR").includes(term));
   }, [users, search]);
 
+  const [approvalRoles, setApprovalRoles] = useState<Record<number, string>>({});
+  const pendingUsers = users.filter((user) => user.approval_status === "pending");
+
+  async function decideApproval(userId: number, decision: "approved" | "rejected") {
+    setMessage("");
+    setError("");
+    try {
+      const response = await apiFetch(`/api/v1/admin/users/${userId}/approval`, {
+        method: "POST",
+        body: JSON.stringify({ decision, role_slug: approvalRoles[userId] ?? "reader" }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail || "Não foi possível registrar a decisão.");
+      setMessage(decision === "approved" ? "Cadastro aprovado." : "Cadastro recusado.");
+      await loadData();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Erro ao registrar a decisão.");
+    }
+  }
+
   async function changeRole(userId: number, roleSlug: string, action: "add" | "remove") {
     setMessage("");
     setError("");
@@ -91,13 +112,26 @@ export default function AdminPage() {
       {message && <div className="admin-alert success">{message}</div>}
       {error && <div className="admin-alert" role="alert">{error}</div>}
       {loading ? <div className="loading">Carregando painel…</div> : !error || users.length > 0 ? (
+        <>
+        <section className="admin-panel">
+          <div className="admin-panel-head"><div><h2>Aguardando aprovação</h2><p>{pendingUsers.length} cadastro(s) novo(s). Sem aprovação, a conta só lê os estudos publicados e não gera nada com IA.</p></div></div>
+          <div className="admin-user-list">
+            {pendingUsers.map((user) => (
+              <article className="admin-user" key={user.id}>
+                <div className="admin-user-main"><div className="admin-avatar">{user.display_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div><h3>{user.display_name}</h3><p>{user.email}</p><small>Cadastro em {new Date(user.created_at).toLocaleDateString("pt-BR")}</small></div></div>
+                <div className="admin-role-actions"><label htmlFor={`approval-role-${user.id}`}>Papel ao aprovar</label><div><select id={`approval-role-${user.id}`} value={approvalRoles[user.id] ?? "reader"} onChange={(event) => setApprovalRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}>{roles.filter((role) => role.slug !== "superadmin" || currentUser?.roles.includes("superadmin")).map((role) => <option value={role.slug} key={role.slug}>{role.name}{role.slug === "reader" ? " (sem geração)" : role.slug === "contributor" ? " (pode gerar)" : ""}</option>)}</select><button type="button" onClick={() => decideApproval(user.id, "approved")}>Aprovar</button><button type="button" onClick={() => { if (window.confirm(`Recusar o cadastro de ${user.display_name}?`)) decideApproval(user.id, "rejected"); }}>Recusar</button></div></div>
+              </article>
+            ))}
+            {pendingUsers.length === 0 && <p className="admin-empty">Nenhum cadastro aguardando aprovação.</p>}
+          </div>
+        </section>
         <section className="admin-panel">
           <div className="admin-panel-head"><div><h2>Contas cadastradas</h2><p>{users.length} usuário(s) no sistema</p></div><input aria-label="Buscar usuário" placeholder="Buscar por nome ou e-mail" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
           <div className="admin-user-list">
             {filteredUsers.map((user) => (
               <article className="admin-user" key={user.id}>
                 <div className="admin-user-main"><div className="admin-avatar">{user.display_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div><h3>{user.display_name}</h3><p>{user.email}</p><small>Conta #{user.id} · {new Date(user.created_at).toLocaleDateString("pt-BR")}</small></div></div>
-                <div className="admin-user-meta"><span className={user.is_active ? "status-active" : "status-inactive"}>{user.is_active ? "Ativa" : "Desativada"}</span><div className="role-chips">{user.roles.map((role) => <span className="role-chip" key={role}>{role}</span>)}</div></div>
+                <div className="admin-user-meta"><span className={user.is_active ? "status-active" : "status-inactive"}>{!user.is_active ? "Desativada" : user.approval_status === "pending" ? "Aguardando aprovação" : user.approval_status === "rejected" ? "Recusada" : "Ativa"}</span><div className="role-chips">{user.roles.map((role) => <span className="role-chip" key={role}>{role}</span>)}</div></div>
                 <div className="admin-role-actions"><label htmlFor={`role-${user.id}`}>Adicionar papel</label><div><select id={`role-${user.id}`} value={selectedRoles[user.id] ?? ""} onChange={(event) => setSelectedRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}><option value="">Selecione…</option>{roles.filter((role) => !user.roles.includes(role.slug) && (role.slug !== "superadmin" || currentUser?.roles.includes("superadmin"))).map((role) => <option value={role.slug} key={role.slug}>{role.name}</option>)}</select><button type="button" disabled={!selectedRoles[user.id]} onClick={() => changeRole(user.id, selectedRoles[user.id], "add")}>Atribuir</button></div></div>
                 {user.roles.length > 0 && <div className="admin-revoke-actions"><span>Remover papel:</span>{user.roles.filter((role) => role !== "user").map((role) => <button type="button" key={role} onClick={() => { if (window.confirm(`Remover o papel ${role} de ${user.display_name}?`)) changeRole(user.id, role, "remove"); }}>− {role}</button>)}</div>}
               </article>
@@ -105,6 +139,7 @@ export default function AdminPage() {
             {filteredUsers.length === 0 && <p className="admin-empty">Nenhum usuário encontrado.</p>}
           </div>
         </section>
+        </>
       ) : null}
       <p className="admin-note">As permissões são verificadas pelo backend. Esta tela não concede acesso por conta própria; cada alteração é validada pelo servidor. O primeiro administrador geral continua sendo criado pelo procedimento local documentado no README.</p>
     </main>

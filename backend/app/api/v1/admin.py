@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import require_permission
 from app.db.session import get_db
-from app.schemas.library import RoleAssignmentRequest, SpecialtyAssignmentRequest
+from app.schemas.library import ApprovalRequest, RoleAssignmentRequest, SpecialtyAssignmentRequest
 
 router = APIRouter(prefix="/admin", tags=["Administração"])
 
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/admin", tags=["Administração"])
 @router.get("/users")
 def list_users(user=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
     rows = db.execute(text("""
-        SELECT u.id, u.email, u.display_name, u.is_active, u.created_at,
+        SELECT u.id, u.email, u.display_name, u.is_active, u.approval_status, u.created_at,
                COALESCE(array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL), '{}') AS roles
         FROM app_users u LEFT JOIN user_roles ur ON ur.user_id=u.id
         LEFT JOIN roles r ON r.id=ur.role_id
@@ -141,3 +141,45 @@ def review_queue(user=Depends(require_permission("studies.review")), db: Session
         ORDER BY s.updated_at ASC
     """)).mappings().all()
     return [dict(row) for row in rows]
+
+
+@router.get("/users/pending")
+def list_pending_users(user=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT id, email, display_name, approval_status, created_at
+        FROM app_users WHERE approval_status='pending'
+        ORDER BY created_at ASC
+    """)).mappings().all()
+    return [dict(row) for row in rows]
+
+
+@router.post("/users/{user_id}/approval")
+def decide_approval(user_id: int, payload: ApprovalRequest, actor=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
+    target = db.execute(text("SELECT id, approval_status FROM app_users WHERE id=:id FOR UPDATE"), {"id": user_id}).mappings().first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    if payload.decision == "rejected" and target["approval_status"] != "pending":
+        raise HTTPException(status_code=409, detail="Só é possível recusar um cadastro que está aguardando aprovação.")
+    if payload.decision == "approved" and target["approval_status"] == "approved":
+        raise HTTPException(status_code=409, detail="Este cadastro já foi aprovado.")
+    role = None
+    if payload.decision == "approved":
+        role = db.execute(text("SELECT id, slug FROM roles WHERE slug=:slug"), {"slug": payload.role_slug}).mappings().first()
+        if not role:
+            raise HTTPException(status_code=404, detail="Papel não encontrado.")
+        if role["slug"] == "superadmin" and "superadmin" not in actor["roles"]:
+            raise HTTPException(status_code=403, detail="Somente um administrador geral pode conceder esse papel.")
+    db.execute(text("""
+        UPDATE app_users SET approval_status=:decision,
+               approval_decided_by=:actor, approval_decided_at=NOW(), updated_at=NOW()
+        WHERE id=:id
+    """), {"decision": payload.decision, "actor": actor["id"], "id": user_id})
+    if role:
+        db.execute(text("INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (:user, :role, :actor) ON CONFLICT DO NOTHING"),
+                   {"user": user_id, "role": role["id"], "actor": actor["id"]})
+    db.execute(text("INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, details) VALUES (:actor, :action, 'app_user', :entity, jsonb_build_object('role', CAST(:role AS text)))"),
+               {"actor": actor["id"], "action": f"user.approval_{payload.decision}", "entity": str(user_id),
+                "role": payload.role_slug if role else None})
+    db.commit()
+    return {"user_id": user_id, "approval_status": payload.decision,
+            "role": payload.role_slug if role else None}

@@ -32,6 +32,16 @@ export default function LoginPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Não foi possível concluir o acesso.");
       saveSession(data.access_token, data.user);
+      if (data.user?.approval_status === "pending") {
+        setMessage("Conta criada e aguardando aprovação do administrador. Você já pode ler os estudos publicados; a geração de estudos é liberada depois da aprovação.");
+        setBusy(false);
+        return;
+      }
+      if (data.user?.approval_status === "rejected") {
+        setMessage("Seu cadastro não foi aprovado pelo administrador. Você pode ler os estudos publicados; para pedir uma nova análise, fale com o administrador.");
+        setBusy(false);
+        return;
+      }
       window.location.href = "/biblioteca";
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao conectar com o servidor.");
@@ -47,7 +57,7 @@ export default function LoginPage() {
         <Link className="account-brand" href="/">✦ Bereia · Bíblia em Profundidade</Link>
         <div className="eyebrow">SUA ÁREA DE ESTUDO</div>
         <h1>{mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
-        <p className="account-intro">Acesse sua área para acompanhar estudos, anotações e recursos da biblioteca.</p>
+        <p className="account-intro">Acesse sua área para acompanhar estudos, anotações e recursos da biblioteca. Contas novas passam pela aprovação do administrador.</p>
         <div className="account-switch" role="tablist" aria-label="Tipo de acesso">
           <button type="button" className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setMessage(""); }}>Entrar</button>
           <button type="button" className={mode === "register" ? "selected" : ""} onClick={() => { setMode("register"); setMessage(""); }}>Criar conta</button>
@@ -59,7 +69,7 @@ export default function LoginPage() {
           {message && <div className="account-message" role="alert">{message}</div>}
           <button className="account-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : mode === "login" ? "Entrar na minha conta" : "Criar minha conta"}</button>
         </form>
-        <p className="account-footnote">Novas contas recebem apenas o papel básico de usuário. As permissões administrativas são atribuídas separadamente.</p>
+        <p className="account-footnote">Novas contas ficam aguardando aprovação do administrador. Depois de aprovadas, recebem o papel definido por ele; gerar estudos com IA exige papel de colaborador ou acima.</p>
         <Link className="account-back" href="/">Voltar à biblioteca</Link>
       </section>
     </main>

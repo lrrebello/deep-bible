@@ -38,13 +38,16 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     if exists:
         raise HTTPException(status_code=409, detail="Este e-mail já está cadastrado.")
     row = db.execute(text("""
-        INSERT INTO app_users (email, display_name, password_hash)
-        VALUES (:email, :display_name, :password_hash)
-        RETURNING id, email, display_name
+        INSERT INTO app_users (email, display_name, password_hash, approval_status)
+        VALUES (:email, :display_name, :password_hash, 'pending')
+        RETURNING id, email, display_name, approval_status
     """), {"email": email, "display_name": payload.display_name.strip(), "password_hash": hash_password(payload.password)}).mappings().one()
     db.commit()
-    roles = db.execute(text("SELECT r.slug FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=:id"), {"id": row["id"]}).scalars().all()
-    return {"access_token": create_access_token(row["id"]), "token_type": "bearer", "user": {**dict(row), "roles": list(roles)}}
+    # Cadastro novo nasce pendente: sem papel e sem geração até o
+    # administrador aprovar. O token permite ler o publicado e ver o estado.
+    return {"access_token": create_access_token(row["id"]), "token_type": "bearer",
+            "message": "Conta criada. Ela está aguardando aprovação do administrador; enquanto isso você pode ler os estudos publicados.",
+            "user": {**dict(row), "roles": []}}
 
 
 @router.post("/login")
@@ -61,7 +64,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             "Muitas tentativas de login com senha incorreta. "
             f"Aguarde cerca de {max(1, retry // 60)} minuto(s) e tente novamente.",
         )
-    row = db.execute(text("SELECT id, email, display_name, password_hash, is_active FROM app_users WHERE lower(email)=:email"), {"email": email}).mappings().first()
+    row = db.execute(text("SELECT id, email, display_name, password_hash, is_active, approval_status FROM app_users WHERE lower(email)=:email"), {"email": email}).mappings().first()
     if not row or not verify_password(payload.password, row["password_hash"]):
         login_limiter.record(key, window)
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.")
@@ -69,10 +72,10 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         raise HTTPException(status_code=403, detail="Esta conta está desativada.")
     login_limiter.clear(key)
     roles = db.execute(text("SELECT r.slug FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=:id ORDER BY r.slug"), {"id": row["id"]}).scalars().all()
-    user = {"id": row["id"], "email": row["email"], "display_name": row["display_name"], "roles": list(roles)}
+    user = {"id": row["id"], "email": row["email"], "display_name": row["display_name"], "approval_status": row["approval_status"], "roles": list(roles)}
     return {"access_token": create_access_token(row["id"]), "token_type": "bearer", "user": user}
 
 
 @router.get("/me")
 def me(user=Depends(get_current_user)):
-    return {"id": user["id"], "email": user["email"], "display_name": user["display_name"], "roles": user["roles"]}
+    return {"id": user["id"], "email": user["email"], "display_name": user["display_name"], "approval_status": user["approval_status"], "roles": user["roles"]}

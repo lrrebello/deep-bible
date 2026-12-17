@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_user, require_permission
+from app.core.security import get_approved_user, require_permission
 from app.db.session import get_db
 from app.schemas.library import NoteRequest, ReviewRequest, StudyDraftRequest, StudyIdentityRequest, SuggestionRequest
 from app.services.studies.visualizations import build_visualizations
@@ -79,7 +79,7 @@ def list_published_studies(
 
 @router.get("/my-studies")
 def list_my_studies(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
-                    user=Depends(get_current_user), db: Session = Depends(get_db)):
+                    user=Depends(get_approved_user), db: Session = Depends(get_db)):
     """Estudos criados pelo usuário logado, em qualquer estado (rascunho, em revisão, publicado...)."""
     rows = db.execute(text("""
         SELECT s.id, s.title, s.passage_label, s.status, s.visibility, s.created_at, s.updated_at, s.published_at,
@@ -99,7 +99,7 @@ def list_my_studies(limit: int = Query(default=50, ge=1, le=100), offset: int = 
 
 
 @router.delete("/my-studies/{study_id}")
-def delete_my_study(study_id: int, user=Depends(get_current_user), db: Session=Depends(get_db)):
+def delete_my_study(study_id: int, user=Depends(get_approved_user), db: Session=Depends(get_db)):
     """O autor pode excluir seus próprios rascunhos; a equipe com studies.manage pode excluir qualquer estudo."""
     row=db.execute(text("""
       SELECT id,created_by,status,visibility,deleted_at FROM shared_studies WHERE id=:id FOR UPDATE
@@ -130,7 +130,7 @@ def delete_my_study(study_id: int, user=Depends(get_current_user), db: Session=D
 
 
 @router.get("/my-studies/{study_id}")
-def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+def get_my_study(study_id: int, user=Depends(get_approved_user), db: Session = Depends(get_db)):
     """Abre um estudo do próprio usuário (inclusive rascunhos privados). Nunca expõe estudos de terceiros."""
     row = db.execute(text("""
         SELECT s.id, s.title, s.passage_label, s.status, s.visibility, s.published_at,
@@ -156,7 +156,7 @@ def get_my_study(study_id: int, user=Depends(get_current_user), db: Session = De
 
 
 @router.get("/my-studies/{study_id}/maps")
-def get_my_study_maps(study_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+def get_my_study_maps(study_id: int, user=Depends(get_approved_user), db: Session = Depends(get_db)):
     """Mapa aprovado na tela do estudo ainda não publicado (dono ou equipe editorial).
 
     A tela do estudo só buscava o endpoint público, que exige estudo publicado:
@@ -451,13 +451,13 @@ def publish_study(study_id: int, user=Depends(require_permission("studies.publis
 
 
 @router.get("/my-notes")
-def list_my_notes(user=Depends(get_current_user), db: Session = Depends(get_db)):
+def list_my_notes(user=Depends(get_approved_user), db: Session = Depends(get_db)):
     rows = db.execute(text("SELECT id, study_id, note_title, note_content, created_at, updated_at FROM user_study_notes WHERE user_id=:user ORDER BY updated_at DESC"), {"user": user["id"]}).mappings().all()
     return [dict(row) for row in rows]
 
 
 @router.post("/studies/{study_id}/notes", status_code=201)
-def add_note(study_id: int, payload: NoteRequest, user=Depends(get_current_user), db: Session = Depends(get_db)):
+def add_note(study_id: int, payload: NoteRequest, user=Depends(get_approved_user), db: Session = Depends(get_db)):
     exists = db.execute(text("SELECT 1 FROM shared_studies WHERE id=:id AND deleted_at IS NULL AND (status='published' OR created_by=:user)"), {"id": study_id, "user": user["id"]}).first()
     if not exists:
         raise HTTPException(status_code=404, detail="Estudo não encontrado.")

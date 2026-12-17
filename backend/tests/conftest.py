@@ -54,6 +54,13 @@ def make_user(client):
         r = client.post("/api/v1/auth/register", json={"email": email, "display_name": "Teste Usuário", "password": "senha-segura-123"})
         assert r.status_code == 201, r.text
         data = r.json()
+        # Cadastro novo nasce pendente; os testes existentes pressupõem
+        # conta aprovada, como as contas que já existiam antes da regra.
+        from sqlalchemy import text as _text
+        from app.db.session import SessionLocal as _SessionLocal
+        with _SessionLocal() as _db:
+            _db.execute(_text("UPDATE app_users SET approval_status='approved' WHERE id=:id"), {"id": data["user"]["id"]})
+            _db.commit()
         if roles:
             from sqlalchemy import text
             from app.db.session import SessionLocal

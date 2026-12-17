@@ -41,6 +41,12 @@ class RoleAssignmentRequest(BaseModel):
     role_slug: str = Field(min_length=2, max_length=60)
 
 
+class ApprovalRequest(BaseModel):
+    decision: str = Field(pattern="^(approved|rejected)$")
+    # Papel concedido ao aprovar. Padrão seguro: Leitor, sem geração de IA.
+    role_slug: str = Field(default="reader", min_length=2, max_length=60)
+
+
 class SpecialtyAssignmentRequest(BaseModel):
     specialty_slug: str = Field(min_length=2, max_length=80)
 
