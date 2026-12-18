@@ -125,19 +125,23 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
-    if (!id || result?.status !== "published") { setSceneImages({}); return; }
+    // Limpa antes de buscar: imagem do estudo anterior nunca pode aparecer
+    // neste, nem durante a busca nem se ela falhar.
+    setSceneImages({});
+    if (!id || result?.status !== "published") { return; }
     let cancelled = false;
     fetch(resolveApiUrl(`/api/v1/library/studies/${id}/images`)).then((r) => (r.ok ? r.json() : [])).then((rows: any[]) => {
       if (cancelled) return;
       const map: Record<number, { url: string; title: string }> = {};
       rows.forEach((row) => { map[row.scene_index] = { url: resolveApiUrl(row.public_url), title: row.title }; });
       setSceneImages(map);
-    }).catch(() => undefined);
+    }).catch(() => { if (!cancelled) setSceneImages({}); });
     return () => { cancelled = true; };
   }, [result?.study_id, result?.status]);
   useEffect(() => {
     const id = result?.study_id;
-    if (!id) { setPublishedMaps([]); return; }
+    setPublishedMaps([]);
+    if (!id) { return; }
     let cancelled = false;
     // Publicado: endpoint público (visitante e admin veem o mesmo mapa).
     // Não publicado: endpoint autenticado do dono/equipe editorial, para o
