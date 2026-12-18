@@ -36,8 +36,8 @@ from app.services.studies.maintenance import (
 )
 from app.api.v1.bible import bible_chapter
 from app.services.studies.import_json import (
-    StudyImportError, normalize_import_audience, parse_study_json,
-    resolve_import_passage_label,
+    StudyImportError, build_imported_map_plan, extract_import_package,
+    normalize_import_audience, parse_study_json, resolve_import_passage_label,
 )
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
@@ -53,7 +53,8 @@ class RevisionPayload(BaseModel):
     change_summary: str = Field(min_length=3, max_length=1000)
 
 class ImportStudyPayload(BaseModel):
-    raw_json: str = Field(max_length=2_100_000)
+    # Acompanha MAX_IMPORT_BYTES da importação (pacote com imagens em base64).
+    raw_json: str = Field(max_length=10_100_000)
     passage_label: str | None = Field(default=None, max_length=500)
     file_name: str | None = Field(default=None, max_length=255)
 
@@ -280,13 +281,18 @@ def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission
     """Importa um estudo completo a partir de JSON (arquivo ou colado).
 
     Nasce sempre como rascunho privado aguardando revisão editorial — nunca
-    publica direto. A proveniência fica registrada como importado.
+    publica direto. A proveniência fica registrada como importado. O pacote
+    opcional (map_proposal/image_proposals) entra como propostas pendentes
+    de mapa e imagens, com a mesma régua: aprovação separada na tela.
     """
     try:
         content=parse_study_json(payload.raw_json)
     except StudyImportError as exc:
         raise HTTPException(422,str(exc)) from exc
     content=deepcopy(content)
+    # Mapa e imagens saem do conteúdo salvo: viram propostas pendentes nas
+    # tabelas próprias (study_maps/study_images), sem base64 na revisão.
+    map_proposal,imported_images=extract_import_package(content)
     original_metadata=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
     # O arquivo manda: título, subtítulo e todos os campos já vêm no conteúdo.
     # O campo opcional da tela só preenche a passagem se o JSON não a trouxer.
@@ -310,6 +316,13 @@ def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission
         "imported_by":user["id"],
         "imported_at":imported_at,
         "original_generation_metadata":original_metadata,
+        "imported_package":{
+            "map_proposal":bool(map_proposal),
+            "map_places":len((map_proposal or {}).get("places") or []),
+            "images":[{"scene_index":img["scene_index"],"caption":img["caption"],
+                       "mime_type":img["mime_type"],"size_bytes":img["size_bytes"],
+                       "sha256":img["sha256"]} for img in imported_images],
+        },
     }
     content["generation_metadata"]={**original_metadata,"imported":True,"source":"json_import",
                                     "file_name":payload.file_name,"imported_at":imported_at}
@@ -331,14 +344,67 @@ def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission
       RETURNING id
     """),{"study":study_id,"content":json.dumps(content,ensure_ascii=False),
           "metadata":json.dumps(metadata,ensure_ascii=False),"user":user["id"]}).scalar_one()
-    _audit(db,user["id"],"study.imported_json","shared_study",study_id,
-           {"revision_id":revision_id,"file_name":payload.file_name,"passage_label":passage_label})
-    db.commit()
+    external_model=str(original_metadata.get("model") or "").strip()
+    package_model=("IA externa via JSON" + (f" ({external_model})" if external_model and external_model!="não informado" else ""))[:120]
+    written_files=[]
+    map_id=None
+    image_ids=[]
+    try:
+        if map_proposal:
+            plan=build_imported_map_plan(map_proposal)
+            map_title=str(map_proposal.get("title") or plan.get("event") or content["title"])[:240]
+            map_id=db.execute(text("""
+              INSERT INTO study_maps(study_id,revision_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
+              VALUES(:study,:revision,:title,:event,:type,CAST(:plan AS jsonb),:prompt,NULL,:model,'pending',:user) RETURNING id
+            """),{"study":study_id,"revision":revision_id,"title":map_title,
+                  "event":str(map_proposal.get("event_description") or map_title)[:1000],
+                  "type":plan["map_type"],"plan":json.dumps(plan,ensure_ascii=False),
+                  "prompt":"Proposta de mapa importada por JSON de IA externa; coordenadas, quando houver, aguardam aprovação editorial.",
+                  "model":package_model,"user":user["id"]}).scalar_one()
+            _audit(db,user["id"],"study.map_imported_json","study_map",map_id,
+                   {"study_id":study_id,"places":len(plan["context_places"]),
+                    "places_with_coordinates":len(plan["verified_locations"])})
+        if imported_images:
+            root=Path(__file__).resolve().parents[3] / "storage" / "study-images"
+            root.mkdir(parents=True,exist_ok=True)
+            for img in imported_images:
+                filename=f"study-{study_id}-scene-{img['scene_index']}-{__import__('secrets').token_hex(8)}.{img['extension']}"
+                (root/filename).write_bytes(img["bytes"])
+                written_files.append(root/filename)
+                prompt_text=("Imagem importada por JSON de IA externa, aguardando aprovação editorial. "
+                             f"Legenda: {img['caption']}"
+                             + (f" Texto alternativo: {img['alt_text']}" if img["alt_text"] else "")
+                             + (f" Briefing: {img['brief']}" if img["brief"] else ""))
+                image_id=db.execute(text("""
+                  INSERT INTO study_images(study_id,scene_index,title,prompt,storage_filename,public_url,model_name,status,created_by)
+                  VALUES(:study,:idx,:title,:prompt,:file,:url,:model,'pending',:user) RETURNING id
+                """),{"study":study_id,"idx":img["scene_index"],"title":img["caption"][:250],
+                      "prompt":prompt_text[:4000],"file":filename,
+                      "url":f"/api/v1/library/images/{filename}","model":package_model,
+                      "user":user["id"]}).scalar_one()
+                image_ids.append(image_id)
+                _audit(db,user["id"],"study.image_imported_json","study_image",image_id,
+                       {"study_id":study_id,"scene_index":img["scene_index"],
+                        "sha256":img["sha256"],"size_bytes":img["size_bytes"]})
+        _audit(db,user["id"],"study.imported_json","shared_study",study_id,
+               {"revision_id":revision_id,"file_name":payload.file_name,"passage_label":passage_label,
+                "map_id":map_id,"image_ids":image_ids})
+        db.commit()
+    except Exception:
+        db.rollback()
+        for path in written_files:
+            path.unlink(missing_ok=True)
+        raise
+    extras=[]
+    if map_id: extras.append("1 proposta de mapa aguardando aprovação")
+    if image_ids: extras.append(f"{len(image_ids)} imagem(ns) aguardando aprovação")
+    message="Estudo importado como rascunho privado. Ele aguarda revisão editorial antes de qualquer publicação."
+    if extras: message+=" Também entrou " + " e ".join(extras) + " na Central Editorial."
     return {"study_id":study_id,"revision_id":revision_id,"title":content["title"],
             "subtitle":content.get("subtitle"),"passage_label":passage_label,
             "audience_age_group":audience,"translation":content.get("translation"),
-            "status":"draft","visibility":"private",
-            "message":"Estudo importado como rascunho privado. Ele aguarda revisão editorial antes de qualquer publicação."}
+            "status":"draft","visibility":"private","map_id":map_id,"image_ids":image_ids,
+            "message":message}
 
 @router.get("/studies/{study_id}")
 def editorial_study(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
@@ -1659,7 +1725,7 @@ def list_study_images(study_id:int,user=Depends(get_approved_user),db:Session=De
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Acesso não autorizado.")
-    rows=db.execute(text("SELECT id,scene_index,title,storage_filename,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
+    rows=db.execute(text("SELECT id,scene_index,title,prompt,storage_filename,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
     return [{**dict(x), "public_url": "/api/v1/admin/images/files/" + x["storage_filename"]} for x in rows]
 
 

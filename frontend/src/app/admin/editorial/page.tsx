@@ -45,7 +45,7 @@ type StudyDetail = {
   change_summary: string | null;
 };
 
-type ImageRow = { id: number; scene_index: number; title: string; public_url: string; status: string };
+type ImageRow = { id: number; scene_index: number; title: string; prompt?: string; model_name?: string; public_url: string; status: string };
 type MapRow = {
   id: number; title: string; event_description: string; map_type: string; map_plan: any;
   public_url?: string | null; storage_filename?: string | null; status: string;
@@ -935,6 +935,8 @@ export default function EditorialPage() {
                 <p>
                   Alimente um estudo completo a partir de um arquivo JSON no formato do Bereia.
                   Ele nasce como <strong>rascunho privado aguardando revisão editorial</strong> — nunca publica direto.
+                  O pacote pode trazer também <strong>proposta de mapa</strong> e <strong>imagens embutidas</strong>:
+                  entram como propostas pendentes, para aprovação separada aqui na Central Editorial.
                 </p>
                 <label>
                   Arquivo .json
@@ -942,6 +944,10 @@ export default function EditorialPage() {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      if (file.size > 10_000_000) {
+                        setError("Arquivo grande demais para importar (limite de 10 MB, já contando imagens embutidas). Comprima as imagens e tente de novo.");
+                        return;
+                      }
                       setImportFileName(file.name);
                       setImportRaw(await file.text());
                       setError("");
@@ -1386,7 +1392,13 @@ export default function EditorialPage() {
                             ? <img src={imagePreviews[img.id]} alt={img.title} style={{ width: "100%", borderRadius: 12 }} />
                             : <p className="admin-maint-muted">Pré-visualização indisponível.</p>}
                           <h4>{img.title}</h4>
-                          <small>Status: {labelEstado(img.status)}</small>
+                          <small>Status: {labelEstado(img.status)}{img.model_name ? ` · ${img.model_name}` : ""}</small>
+                          {img.prompt?.startsWith("Imagem importada por JSON") && (
+                            <details>
+                              <summary>Proveniência e legenda</summary>
+                              <p>{img.prompt}</p>
+                            </details>
+                          )}
                           {img.status === "pending" && (
                             <div className="bible-actions">
                               <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "approved")}>Aprovar imagem</button>
@@ -1435,14 +1447,27 @@ export default function EditorialPage() {
                               ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={item.map_plan} />
                               : item.map_plan?.atlas_key
                                 ? <HistoricalAtlas atlasKey={item.map_plan.atlas_key as any} eventContext={item.map_plan} />
-                                : mapPreviews[item.id]
-                                  ? <img src={mapPreviews[item.id]} alt={item.title} style={{ width: "100%", borderRadius: 12 }} />
-                                  : <p className="notice">Mapa legado sem identificação geográfica. Gere uma nova proposta para esta versão.</p>}
+                                : item.map_plan?.imported_proposal
+                                  ? <div className="notice">
+                                      <p><strong>Proposta de mapa importada por JSON, sem coordenadas.</strong> Os lugares abaixo foram propostos sem ponto no mapa (identificação sem consenso ou simbólica). Para aprovar um mapa, gere uma nova proposta a partir destes lugares ou rejeite esta.</p>
+                                      <ul>
+                                        {(item.map_plan.context_places || []).map((place: any, placeIndex: number) => (
+                                          <li key={placeIndex}><strong>{place.name}</strong>{place.reference ? ` (${place.reference})` : ""}{place.note ? ` — ${place.note}` : ""}</li>
+                                        ))}
+                                      </ul>
+                                      {item.map_plan.uncertainty_note && <p>{item.map_plan.uncertainty_note}</p>}
+                                    </div>
+                                  : mapPreviews[item.id]
+                                    ? <img src={mapPreviews[item.id]} alt={item.title} style={{ width: "100%", borderRadius: 12 }} />
+                                    : <p className="notice">Mapa legado sem identificação geográfica. Gere uma nova proposta para esta versão.</p>}
                           <div className="scene-map-meta">
                             <small>Status: {labelEstado(item.status)} · {item.model_name}</small>
+                            {item.map_plan?.imported_proposal && item.map_plan?.verified_locations?.length > 0 && (
+                              <small>Coordenadas propostas por IA externa na importação — confira cada ponto antes de aprovar; não vieram do catálogo editorial.</small>
+                            )}
                             {item.status === "pending" && canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin) && (
                               <div className="bible-actions">
-                                <button type="button" disabled={busy} onClick={() => reviewMap(item.id, "approved")}>Aprovar mapa</button>
+                                <button type="button" disabled={busy || (item.map_plan?.imported_proposal && !item.map_plan?.verified_locations?.length)} onClick={() => reviewMap(item.id, "approved")}>Aprovar mapa</button>
                                 <button type="button" disabled={busy} onClick={() => reviewMap(item.id, "rejected")}>Rejeitar mapa</button>
                               </div>
                             )}
