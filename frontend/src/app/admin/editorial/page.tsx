@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, getAccessToken, resolveApiUrl } from "@/lib/api";
 import { AppHeader } from "@/components/layout/app-header";
 import { InfographicSummary } from "@/components/study/infographic-summary";
@@ -313,6 +313,34 @@ export default function EditorialPage() {
   const [uploadCaption, setUploadCaption] = useState("Cena central do infográfico");
   const [uploadAlt, setUploadAlt] = useState("");
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  // Remonta o <input type="file"> ao limpar: sem isso o navegador continua
+  // mostrando o nome do arquivo escolhido para o estudo anterior.
+  const [uploadInputKey, setUploadInputKey] = useState(0);
+  // Sequência de aberturas: resposta atrasada de um estudo não pode
+  // sobrescrever a tela do estudo aberto depois dele.
+  const openStudySeq = useRef(0);
+
+  /**
+   * Limpa tudo que pertence ao estudo aberto (galeria, mapas e o formulário
+   * de upload). Sem isso, ao importar/abrir outro estudo — ex.: Apocalipse 12
+   * jovem e depois o infantil — a imagem escolhida/enviada para um estudo
+   * continuava carregada no formulário do outro, pronta para ser enviada
+   * para o estudo errado. O backend sempre filtrou por study_id; o vazamento
+   * era só este estado da tela sobrevivendo à troca de estudo.
+   */
+  function clearStudyScopedState() {
+    setImages([]);
+    setImagePreviews({});
+    setMaps([]);
+    setMapPreviews({});
+    setUploadScene(-1);
+    setUploadFile(null);
+    setUploadPreview((old) => { if (old) URL.revokeObjectURL(old); return ""; });
+    setUploadCaption("Cena central do infográfico");
+    setUploadAlt("");
+    setUploadProgress(null);
+    setUploadInputKey((key) => key + 1);
+  }
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [genProgress, setGenProgress] = useState<{ key: string; stages: GenerationStage[]; startedAt: number } | null>(null);
   const [genElapsed, setGenElapsed] = useState(0);
@@ -515,7 +543,7 @@ export default function EditorialPage() {
         ? "Estudo excluído do acervo ativo. Ele poderá ser restaurado."
         : operation === "restore" ? "Estudo restaurado com sucesso."
         : "Estudo despublicado e mantido como rascunho privado.");
-      if (selected?.id === id) { setSelected(null); setMaintenance(null); setWaitingHint(null); }
+      if (selected?.id === id) { openStudySeq.current += 1; setSelected(null); setMaintenance(null); setWaitingHint(null); clearStudyScopedState(); }
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao atualizar o estudo.");
@@ -547,8 +575,12 @@ export default function EditorialPage() {
   }
 
   async function openStudy(id: number, hint?: string | null) {
+    const seq = ++openStudySeq.current;
     setBusy(true); setError("");
     if (hint !== undefined) setWaitingHint(hint);
+    // Troca de estudo: nada do estudo anterior (imagem, mapa, arquivo
+    // escolhido no upload) pode aparecer na tela do novo.
+    if (selected?.id !== id) clearStudyScopedState();
     try {
       const [r, ir, mr, maintR] = await Promise.all([
         apiFetch(`/api/v1/editorial/studies/${id}`),
@@ -557,6 +589,7 @@ export default function EditorialPage() {
         apiFetch(`/api/v1/editorial/studies/${id}/maintenance`).catch(() => null),
       ]);
       const d = await r.json();
+      if (seq !== openStudySeq.current) return; // outro estudo foi aberto depois
       if (!r.ok) throw new Error(d.detail || "Falha ao abrir estudo.");
       const imageRows: ImageRow[] = ir.ok ? await ir.json() : [];
       const mapRows: MapRow[] = mr.ok ? await mr.json() : [];
@@ -567,6 +600,7 @@ export default function EditorialPage() {
       setPreviewOpen(false);
       if (maintR && maintR.ok) {
         const maint = await maintR.json();
+        if (seq !== openStudySeq.current) return;
         const derived = deriveMaintenance(d, imageRows, mapRows);
         setMaintenance({
           nucleo: maint.nucleo ?? derived.nucleo,
@@ -589,7 +623,9 @@ export default function EditorialPage() {
 
   function backToQueue() {
     if (editorDirty && !window.confirm("Há alterações não salvas neste estudo. Voltar à fila mesmo assim?")) return;
+    openStudySeq.current += 1;
     setSelected(null); setMaintenance(null); setWaitingHint(null);
+    clearStudyScopedState();
     setComment(""); setError(""); setEditorDirty(false);
     load().catch((e) => setError(e.message));
   }
@@ -739,7 +775,9 @@ export default function EditorialPage() {
       });
       if (!result.ok) throw new Error(result.data.detail || "Não foi possível enviar a imagem. Nada foi salvo.");
       setMessage(result.data.message || "Imagem enviada e aguardando aprovação.");
-      onUploadFile(null); setUploadAlt("");
+      // Limpa o formulário inteiro (arquivo, prévia, cena, legenda): nada
+      // desta imagem pode sobrar carregado ao abrir outro estudo.
+      clearStudyScopedState();
       await openStudy(selected.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao enviar a imagem.");
@@ -1412,7 +1450,9 @@ export default function EditorialPage() {
                       <strong>Enviar imagem manualmente</strong>
                       <p className="admin-maint-muted">
                         PNG, JPEG ou WebP até 8 MB. A imagem nasce pendente e só fica pública
-                        depois de aprovada por outra pessoa.
+                        depois de aprovada por outra pessoa. <strong>Escolher o arquivo não
+                        envia nada</strong>: ela só entra neste estudo depois de clicar em
+                        “Enviar imagem para aprovação”. Trocar de estudo limpa este formulário.
                       </p>
                       <label>
                         Cena
@@ -1426,12 +1466,18 @@ export default function EditorialPage() {
                       </label>
                       <label>
                         Arquivo da imagem
-                        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
+                        <input key={uploadInputKey} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
                           onChange={(e) => onUploadFile(e.target.files?.[0] || null)} />
                       </label>
-                      {uploadPreview && (
-                        <img className="admin-image-upload-preview" src={uploadPreview}
-                          alt={uploadAlt || uploadCaption || "Pré-visualização da imagem a enviar"} />
+                      {uploadPreview && uploadFile && (
+                        <>
+                          <img className="admin-image-upload-preview" src={uploadPreview}
+                            alt={uploadAlt || uploadCaption || "Pré-visualização da imagem a enviar"} />
+                          <p className="admin-maint-muted" role="status">
+                            “{uploadFile.name}” escolhida, <strong>ainda não enviada</strong> —
+                            ela só entra neste estudo ao clicar em “Enviar imagem para aprovação”.
+                          </p>
+                        </>
                       )}
                       <label>
                         Legenda
@@ -1788,7 +1834,7 @@ export default function EditorialPage() {
               teologia e as demais seções como o leitor as vê.
             </p>
             {previewOpen ? (
-              <StudyView result={{
+              <StudyView key={selected.id} result={{
                 study_id: String(selected.id), status: selected.status, study: content,
                 visualizations: content.visualizations || {}, origin: "library", editorialPreview: true,
               }} />

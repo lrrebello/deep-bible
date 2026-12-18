@@ -223,3 +223,40 @@ def test_manual_image_upload_permission(client, make_user):
     assert client.post(f"/api/v1/admin/images/studies/{sid}/upload",
                        files={"file": ("x.png", PNG, "image/png")},
                        data={"scene_index": "0"}).status_code in (401, 403)
+
+
+def test_image_does_not_leak_between_studies_same_passage_different_audience(client, make_user):
+    """Regressão (Apocalipse 12 jovem x infantil): imagem enviada para um
+    estudo nunca aparece no outro estudo da mesma passagem. O backend
+    sempre filtrou por study_id; o vazamento relatado era estado da tela
+    sobrevivendo à troca de estudo — este teste trava o lado do servidor."""
+    owner = make_user(["reviewer"])
+    ids = {}
+    for audience in ("youth", "child"):
+        sid, _ = _insert_study(owner["id"], "draft", "private")
+        with SessionLocal() as db:
+            db.execute(text("UPDATE shared_studies SET passage_label='Apocalipse 12' WHERE id=:i"), {"i": sid})
+            db.execute(text("UPDATE study_revisions SET content = content || CAST(:c AS jsonb) WHERE study_id=:i"),
+                       {"i": sid, "c": json.dumps({
+                           "passage_label": "Apocalipse 12",
+                           "audience_age_group": audience,
+                           "visual_scenes": [{"title": "O dragão", "description": "Cena", "image_brief": "Dragão"}],
+                       })})
+            db.commit()
+        ids[audience] = sid
+    assert ids["youth"] != ids["child"]
+
+    r = client.post(f"/api/v1/admin/images/studies/{ids['youth']}/upload", headers=owner["headers"],
+                    files={"file": ("dragao-anime.png", PNG, "image/png")},
+                    data={"scene_index": "0", "caption": "Dragão anime jovem"})
+    assert r.status_code == 200, r.text
+    assert r.json()["study_id"] == ids["youth"]
+
+    youth_images = client.get(f"/api/v1/admin/images/studies/{ids['youth']}", headers=owner["headers"]).json()
+    child_images = client.get(f"/api/v1/admin/images/studies/{ids['child']}", headers=owner["headers"]).json()
+    assert len(youth_images) == 1 and youth_images[0]["title"] == "Dragão anime jovem"
+    assert child_images == []
+    with SessionLocal() as db:
+        owners = db.execute(text("SELECT study_id FROM study_images WHERE id=:i"),
+                            {"i": r.json()["image_id"]}).scalars().all()
+    assert owners == [ids["youth"]]
