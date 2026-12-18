@@ -1,12 +1,14 @@
 """Importação de estudo por JSON: validação humana, sem banco e sem IA."""
+import base64
 import json
 from pathlib import Path
 
 import pytest
 
+from app.services.studies import import_json as import_module
 from app.services.studies.import_json import (
-    StudyImportError, normalize_import_audience, parse_study_json,
-    resolve_import_passage_label,
+    StudyImportError, build_imported_map_plan, extract_import_package,
+    normalize_import_audience, parse_study_json, resolve_import_passage_label,
 )
 
 
@@ -158,3 +160,135 @@ def test_import_passage_from_file_beats_screen_and_screen_is_only_fallback():
     assert resolve_import_passage_label(content, "Mateus 3") == "Mateus 3"
     content["passage_label"] = "Lucas 15"
     assert resolve_import_passage_label(content, "Mateus 3") == "Lucas 15"
+
+
+# PNG mínimo válido (1x1) para o pacote de imagens.
+TINY_PNG = base64.b64encode(base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="
+)).decode()
+
+
+def package_content():
+    content = valid_content()
+    content["visual_scenes"] = [{
+        "title": "A prisão no jardim", "description": "…",
+        "reference": "João 18,1-11", "kind": "narrative", "image_brief": "…",
+    }]
+    content["map_proposal"] = {
+        "title": "Jerusalém e o caminho da prisão",
+        "event_description": "Cenários de João 18–21",
+        "map_type": "regional_context",
+        "uncertainty_note": "O ponto exato do Gólgota é debatido e fica sem coordenada.",
+        "references": ["João 18,1"],
+        "places": [
+            {
+                "name": "Jerusalém", "modern_equivalent": "Jerusalém",
+                "modern_region": "Israel", "reference": "João 18,1",
+                "note": "Cidade do julgamento.", "confidence": "high",
+                "identification_basis": "academic_consensus",
+                "geographic_role": "narrative_setting", "visit_order": 1,
+                "latitude": 31.778, "longitude": 35.235,
+                "confidence_note": "Identificação da cidade é consensual.",
+            },
+            {
+                "name": "Gólgota", "modern_equivalent": "", "modern_region": "Jerusalém",
+                "reference": "João 19,17", "note": "Local exato debatido.",
+                "confidence": "disputed",
+                "identification_basis": "religious_tradition",
+                "geographic_role": "narrative_setting", "visit_order": 2,
+            },
+        ],
+    }
+    content["image_proposals"] = [{
+        "scene_index": 0, "caption": "A prisão no jardim",
+        "alt_text": "Jardim à noite", "brief": "Aquarela, sem texto na imagem",
+        "mime_type": "image/png", "data_base64": TINY_PNG,
+    }, {
+        "scene_index": -1, "caption": "Cena central do infográfico",
+        "data_base64": f"data:image/png;base64,{TINY_PNG}",
+    }]
+    return content
+
+
+def test_import_package_map_and_images():
+    content = parse_study_json(json.dumps(package_content(), ensure_ascii=False))
+    map_proposal, images = extract_import_package(content)
+    # O base64 não fica no conteúdo que será salvo na revisão.
+    assert "map_proposal" not in content and "image_proposals" not in content
+    assert [img["scene_index"] for img in images] == [0, -1]
+    assert all(img["mime_type"] == "image/png" and img["sha256"] for img in images)
+    plan = build_imported_map_plan(map_proposal)
+    assert plan["imported_proposal"] is True
+    assert plan["coordinate_status"] == "pending_editorial_review"
+    # Só o lugar consensual vira ponto; o debatido fica listado sem coordenada.
+    assert [loc["name"] for loc in plan["verified_locations"]] == ["Jerusalém"]
+    assert "aguardando aprovação editorial" in plan["verified_locations"][0]["note"]
+    assert [place["name"] for place in plan["context_places"]] == ["Jerusalém", "Gólgota"]
+
+
+def test_import_without_package_still_works():
+    content = parse_study_json(json.dumps(valid_content(), ensure_ascii=False))
+    assert extract_import_package(content) == (None, [])
+
+
+def test_import_map_without_coordinates_is_accepted():
+    content = package_content()
+    place = content["map_proposal"]["places"][0]
+    del place["latitude"], place["longitude"], place["confidence_note"]
+    imported = parse_study_json(json.dumps(content, ensure_ascii=False))
+    plan = build_imported_map_plan(imported["map_proposal"])
+    assert plan["verified_locations"] == []
+    assert len(plan["context_places"]) == 2
+
+
+def test_import_map_coordinate_without_consensus_is_rejected():
+    content = package_content()
+    content["map_proposal"]["places"][1].update(
+        {"latitude": 31.78, "longitude": 35.23,
+         "confidence_note": "Tradição local."})
+    with pytest.raises(StudyImportError) as exc:
+        parse_study_json(json.dumps(content, ensure_ascii=False))
+    assert "coordenada só é aceita com identificação consensual" in str(exc.value)
+
+
+def test_import_map_coordinate_without_confidence_note_is_rejected():
+    content = package_content()
+    del content["map_proposal"]["places"][0]["confidence_note"]
+    with pytest.raises(StudyImportError, match="confidence_note"):
+        parse_study_json(json.dumps(content, ensure_ascii=False))
+
+
+def test_import_rejects_invalid_image_and_url():
+    content = package_content()
+    content["image_proposals"] = [{
+        "scene_index": 0, "caption": "Foto",
+        "data_base64": base64.b64encode(b"isto nao e uma imagem").decode(),
+    }]
+    with pytest.raises(StudyImportError, match="não é um PNG, JPEG ou WebP válido"):
+        parse_study_json(json.dumps(content, ensure_ascii=False))
+
+    content = package_content()
+    content["image_proposals"] = [{
+        "scene_index": 0, "caption": "Foto", "url": "https://exemplo.invalid/foto.png",
+        "data_base64": TINY_PNG,
+    }]
+    with pytest.raises(StudyImportError, match="imagem por URL não é aceita"):
+        parse_study_json(json.dumps(content, ensure_ascii=False))
+
+
+def test_import_rejects_image_mime_mismatch_and_unknown_scene():
+    content = package_content()
+    content["image_proposals"][0]["mime_type"] = "image/jpeg"
+    with pytest.raises(StudyImportError, match="não confere com o arquivo"):
+        parse_study_json(json.dumps(content, ensure_ascii=False))
+
+    content = package_content()
+    content["image_proposals"][0]["scene_index"] = 7
+    with pytest.raises(StudyImportError, match="scene_index 7 não existe"):
+        parse_study_json(json.dumps(content, ensure_ascii=False))
+
+
+def test_import_rejects_oversize_image(monkeypatch):
+    monkeypatch.setattr(import_module, "MAX_IMPORTED_IMAGE_BYTES", 10)
+    with pytest.raises(StudyImportError, match="imagem grande demais"):
+        parse_study_json(json.dumps(package_content(), ensure_ascii=False))
