@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { GenerationProgress, STUDY_GENERATION_PLAN, type GenerationStage } from "@/components/generation-progress";
 
 type Book = { id: number; canonical_order: number; name: string; abbreviation: string; testament: "AT" | "NT"; chapter_count: number };
 type Version = { code: string; name: string; language_code: string; can_display_full_text: boolean; license_name?: string; source_provider?: string; is_available?: boolean };
@@ -40,7 +41,19 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [selectedAudiences, setSelectedAudiences] = useState<string[]>(["adult"]);
   const [generatedStudy, setGeneratedStudy] = useState<any>(null);
   const [generationError, setGenerationError] = useState("");
-  const [generationStages, setGenerationStages] = useState<string[]>([]);
+  const [generationStages, setGenerationStages] = useState<GenerationStage[]>([]);
+  // Quantas modalidades o pedido enviado tem (fotografia do clique): a
+  // barra de progresso estima sobre esse total, mesmo se a tela mudar.
+  const [generatingAudiences, setGeneratingAudiences] = useState(1);
+  const [generationStartedAt, setGenerationStartedAt] = useState<number | null>(null);
+  const [generationElapsed, setGenerationElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!generatingStudy || generationStartedAt === null) return;
+    const t = window.setInterval(
+      () => setGenerationElapsed(Math.floor((Date.now() - generationStartedAt) / 1000)), 1000);
+    return () => window.clearInterval(t);
+  }, [generatingStudy, generationStartedAt]);
 
   useEffect(() => {
     apiFetch("/api/v1/bible/catalog")
@@ -153,7 +166,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       } catch { /* rede oscilou; o job segue no servidor */ }
       if (data) {
         if (Array.isArray(data.stages) && data.stages.length) {
-          setGenerationStages(data.stages.map((item: any) => String(item.label || item.stage)));
+          setGenerationStages(data.stages.map((item: any) => ({ stage: String(item.stage || ""), label: String(item.label || item.stage || "Gerando…") })));
         }
         if (data.status === "done") return data.result;
         if (data.status === "error") throw new Error(data.error || "A geração não pôde ser concluída. Nenhum estudo foi salvo; confira antes de tentar de novo, porque cada tentativa consome cota.");
@@ -177,11 +190,13 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
 
   // Ao voltar à página, retoma o acompanhamento da geração em andamento.
   useEffect(() => {
-    let saved: { token: string } | null = null;
+    let saved: { token: string; audiences?: number } | null = null;
     try { saved = JSON.parse(window.sessionStorage.getItem("study-generation-job") || "null"); } catch { saved = null; }
     if (!saved?.token) return;
     let alive = true;
     setGeneratingStudy(true); setGenerationError(""); setGenerationStages([]);
+    setGeneratingAudiences(Math.max(1, saved.audiences ?? 1));
+    setGenerationStartedAt(Date.now()); setGenerationElapsed(0);
     (async () => {
       try {
         const result = await pollGeneration(saved!.token, 3);
@@ -202,8 +217,10 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     // Toda tentativa, inclusive retry após falha, começa do zero: token
     // novo, etapas limpas e painel visível desde o "Preparando".
     setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null); setGenerationStages([]);
+    setGeneratingAudiences(Math.max(1, selectedAudiences.length));
+    setGenerationStartedAt(Date.now()); setGenerationElapsed(0);
     const progressToken = `gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    try { window.sessionStorage.setItem("study-generation-job", JSON.stringify({ token: progressToken })); } catch { /* ok */ }
+    try { window.sessionStorage.setItem("study-generation-job", JSON.stringify({ token: progressToken, audiences: selectedAudiences.length })); } catch { /* ok */ }
     try {
       const label = passages.map(formatPassage).join("; ");
       const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", audiences: selectedAudiences, progress_token: progressToken, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
@@ -235,6 +252,11 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       {loadError && <div className="error-banner">{loadError} Confira se a migração do catálogo foi aplicada.</div>}
       {!catalog && !loadError && <p className="loading">Carregando os livros da Bíblia…</p>}
       {catalog && <>
+        {/* Durante a geração o formulário inteiro trava: o pedido já foi
+            enviado e mexer nos controles não muda nada no servidor —
+            a tela não pode sugerir o contrário. Reabilita ao terminar
+            ou falhar (generatingStudy volta a false nos dois casos). */}
+        <fieldset className="generation-form-lock" disabled={generatingStudy} aria-label="Seleção da passagem e das modalidades">
         <div className="bible-form-grid">
           <div className="bible-field"><label>Testamento</label><div className="bible-toggle"><button type="button" className={testament === "AT" ? "selected" : ""} onClick={() => { setTestament("AT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "AT"); if (first) changeBook(String(first.id)); }}>Antigo Testamento</button><button type="button" className={testament === "NT" ? "selected" : ""} onClick={() => { setTestament("NT"); setSearch(""); const first = catalog.books.find((b) => b.testament === "NT"); if (first) changeBook(String(first.id)); }}>Novo Testamento</button></div></div>
           <div className="bible-field"><label htmlFor="bible-search">Buscar livro</label><input id="bible-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Digite o nome do livro…" /></div>
@@ -279,7 +301,15 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
           </>} 
 
         </section>}
-        {generatingStudy && <div className="notice" role="status"><strong>Gerando por etapas:</strong><ul style={{margin:"8px 0 0",paddingLeft:18}}>{(generationStages.length ? generationStages : ["Preparando a geração"]).map((label, index, all) => <li key={index}>{index === all.length - 1 ? "▶ " : "✓ "}{label}</li>)}</ul><p style={{margin:"8px 0 0"}}>Pode sair desta página: a geração continua no servidor e o estudo é salvo como rascunho. Ao voltar, retomamos o acompanhamento daqui.</p></div>}
+        </fieldset>
+        {generatingStudy && (
+          <GenerationProgress
+            stages={generationStages}
+            plan={Array.from({ length: generatingAudiences }, () => STUDY_GENERATION_PLAN).flat()}
+            elapsedSeconds={generationElapsed}
+            note="Os controles acima ficam travados enquanto gera — o pedido já foi enviado. Pode sair desta página: a geração continua no servidor e o estudo é salvo como rascunho. Ao voltar, retomamos o acompanhamento daqui."
+          />
+        )}
         {generationError && <div className="error-banner">{generationError}</div>}
         <div className="notice">A ACF não foi incluída nesta primeira integração porque a Sociedade Bíblica Trinitariana limita a reprodução sem autorização a 1.100 versículos, sem formar um livro completo ou exceder metade da obra citada. Podemos solicitar autorização específica futuramente.</div>
       </>}

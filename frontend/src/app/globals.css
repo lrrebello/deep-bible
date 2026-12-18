@@ -3247,3 +3247,30 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .home-cta { text-align: center; }
   .atlas-era-chip { flex: 1 1 calc(50% - 10px); }
 }
+
+/* ===== Progresso da geração: barra + etapas (principal e editorial) ===== */
+.generation-progress { margin: 14px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px 20px 6px 6px; background: rgba(255,255,255,.55); color: var(--ink); font-size: 12px; line-height: 1.6; }
+.generation-progress-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; align-items: baseline; }
+.generation-progress-head strong { font-size: 13px; }
+.generation-progress-head span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.generation-progress-track { height: 10px; margin-top: 10px; border-radius: 99px; background: #e9dfca; overflow: hidden; }
+.generation-progress-track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7d917e, var(--deep)); transition: width .6s ease; }
+.generation-progress-stages { margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 11px; }
+.generation-progress-stages li { margin: 2px 0; }
+.generation-progress-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+:root[data-theme="dark"] .generation-progress { background: #202922; color: #eee9df; border-color: rgba(222,211,190,.2); }
+:root[data-theme="dark"] .generation-progress-track { background: #2c271e; }
+:root[data-theme="dark"] .generation-progress-track i { background: linear-gradient(90deg, #a8bfa5, #d8c58f); }
+@media (max-width: 640px) {
+  .generation-progress { padding: 12px; }
+  .generation-progress-head span { white-space: normal; }
+}
+
+/* Formulário de geração travado enquanto gera: nada de mexer no pedido
+   já enviado (o servidor nem veria, mas a tela não pode sugerir que muda). */
+.generation-form-lock { border: 0; margin: 0; padding: 0; min-width: 0; }
+.generation-form-lock:disabled { opacity: .55; }
+.generation-form-lock:disabled input,
+.generation-form-lock:disabled select,
+.generation-form-lock:disabled button,
+.generation-form-lock:disabled label { cursor: not-allowed; }
