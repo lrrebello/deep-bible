@@ -7,12 +7,15 @@ import { statusInfo } from "@/lib/study-status";
 import { AppHeader } from "@/components/layout/app-header";
 import { LastStudyCard } from "@/components/library/last-study-card";
 
+type Audience = "adult" | "youth" | "child";
 type StudyCard = {
   id: number; title: string; passage_label: string; subtitle?: string | null; summary?: string | null;
   translation?: string | null; published_at?: string | null; updated_at?: string; status?: string; books?: string[];
+  audience_age_group?: Audience | null;
 };
 type Book = { id: number; name: string; testament: "AT" | "NT" };
 type Mode = "published" | "mine";
+const AUDIENCE_LABELS: Record<Audience, string> = { adult: "Adultos", youth: "Jovens", child: "Crianças" };
 const PAGE_SIZE = 24;
 
 function formatDate(value?: string | null) {
@@ -26,6 +29,7 @@ export default function LibraryPage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
+  const [audience, setAudience] = useState<"" | Audience>("");
   const [testament, setTestament] = useState<"" | "AT" | "NT">("");
   const [bookId, setBookId] = useState("");
   const [books, setBooks] = useState<Book[]>([]);
@@ -50,6 +54,7 @@ export default function LibraryPage() {
       if (mode === "published") {
         path = "/api/v1/library/studies";
         if (debounced) params.set("q", debounced);
+        if (audience) params.set("audience", audience);
         if (testament) params.set("testament", testament);
         if (bookId) params.set("book_id", bookId);
       }
@@ -66,7 +71,7 @@ export default function LibraryPage() {
       if (offset === 0) setItems([]);
       setHasMore(false);
     } finally { if (current === requestId.current) setLoading(false); }
-  }, [mode, debounced, testament, bookId]);
+  }, [mode, debounced, audience, testament, bookId]);
 
   useEffect(() => { void load(0); }, [load]);
 
@@ -81,7 +86,7 @@ export default function LibraryPage() {
   }
 
   const visibleBooks = books.filter((b) => !testament || b.testament === testament);
-  const filtersActive = Boolean(debounced || testament || bookId);
+  const filtersActive = Boolean(debounced || audience || testament || bookId);
   const searching = mode === "published" && (query.trim() !== debounced || (loading && Boolean(debounced)));
 
   return (
@@ -108,6 +113,13 @@ export default function LibraryPage() {
       {mode === "published" && (
         <div className="library-filters">
           <div className="bible-field library-search"><label htmlFor="lib-q">Buscar por título ou passagem</label><input id="lib-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: Gênesis, Romanos 8, criação…" aria-describedby="lib-q-hint" /><small id="lib-q-hint" className="library-search-hint" aria-live="polite">{searching ? "Buscando…" : "A lista filtra enquanto você digita, sem precisar de Enter."}</small></div>
+          <div className="bible-field"><label>Faixa etária</label>
+            <div className="bible-toggle" role="group" aria-label="Filtrar por faixa etária">
+              {([["", "Todos"], ["adult", "Adultos"], ["youth", "Jovens"], ["child", "Crianças"]] as const).map(([value, label]) => (
+                <button key={value || "all"} type="button" aria-pressed={audience === value} className={audience === value ? "selected" : ""} onClick={() => setAudience(value)}>{label}</button>
+              ))}
+            </div>
+          </div>
           <div className="bible-field"><label>Testamento</label>
             <div className="bible-toggle">
               {([["", "Todos"], ["AT", "Antigo"], ["NT", "Novo"]] as const).map(([value, label]) => (
@@ -118,7 +130,7 @@ export default function LibraryPage() {
           <div className="bible-field"><label htmlFor="lib-book">Livro</label>
             <select id="lib-book" value={bookId} onChange={(e) => setBookId(e.target.value)}><option value="">Todos os livros</option>{visibleBooks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
           </div>
-          {filtersActive && <button type="button" className="secondary-action library-clear" onClick={() => { setQuery(""); setTestament(""); setBookId(""); }}>Limpar filtros</button>}
+          {filtersActive && <button type="button" className="secondary-action library-clear" onClick={() => { setQuery(""); setAudience(""); setTestament(""); setBookId(""); }}>Limpar filtros</button>}
         </div>
       )}
 
@@ -131,7 +143,10 @@ export default function LibraryPage() {
             <article key={study.id} className="library-card"><Link href={`/estudo/${study.id}`} className="library-card-link" aria-label={`Abrir estudo: ${study.title}`}>
               <div className="library-card-top">
                 <span className="library-card-passage">{study.passage_label}</span>
-                {mode === "mine" && <span className={`status-badge tone-${info.tone}`}>{info.label}</span>}
+                <span className="library-card-badges">
+                  <span className="audience-badge">{AUDIENCE_LABELS[study.audience_age_group ?? "adult"]}</span>
+                  {mode === "mine" && <span className={`status-badge tone-${info.tone}`}>{info.label}</span>}
+                </span>
               </div>
               <h2>{study.title}</h2>
               {study.subtitle && <p className="library-card-sub">{study.subtitle}</p>}

@@ -14,6 +14,21 @@ from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
 
+# Público/faixa etária do estudo: mora no conteúdo da revisão
+# (audience_age_group, gravado na geração e normalizado na importação).
+# Estudos antigos sem o campo contam como adultos, que era o único formato.
+# A expressão espera a revisão na alias `sr`, como nas consultas abaixo.
+_AUDIENCE_SQL = """
+    CASE lower(COALESCE(NULLIF(sr.content->>'audience_age_group', ''),
+                        NULLIF(sr.content#>>'{generation_metadata,audience_age_group}', ''),
+                        'adult'))
+        WHEN 'child' THEN 'child' WHEN 'crianca' THEN 'child'
+        WHEN 'criança' THEN 'child' WHEN 'infantil' THEN 'child'
+        WHEN 'youth' THEN 'youth' WHEN 'jovem' THEN 'youth' WHEN 'jovens' THEN 'youth'
+        ELSE 'adult'
+    END
+"""
+
 
 def _study_cache_key(identity: StudyIdentityRequest) -> str:
     canonical = {
@@ -39,6 +54,7 @@ def list_published_studies(
     q: str | None = Query(default=None, max_length=120),
     book_id: int | None = Query(default=None, ge=1),
     testament: str | None = Query(default=None, pattern="^(AT|NT)$"),
+    audience: str | None = Query(default=None, pattern="^(adult|youth|child)$"),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -47,13 +63,14 @@ def list_published_studies(
 
     Devolve um resumo leve de cada estudo; o conteúdo completo vem de /studies/{id}.
     """
-    rows = db.execute(text("""
+    rows = db.execute(text(f"""
         SELECT s.id, s.title, s.passage_label, s.published_at, s.updated_at,
                sr.version_number,
                sr.content->>'subtitle' AS subtitle,
                left(sr.content->>'summary', 400) AS summary,
                COALESCE(sr.content->>'translation', v.name) AS translation,
-               (SELECT COALESCE(array_agg(DISTINCT b.name), '{}') FROM study_passages sp
+               ({_AUDIENCE_SQL}) AS audience_age_group,
+               (SELECT COALESCE(array_agg(DISTINCT b.name), '{{}}') FROM study_passages sp
                   JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS books
         FROM shared_studies s
         LEFT JOIN bible_versions v ON v.id=s.version_id
@@ -65,6 +82,7 @@ def list_published_studies(
                                ORDER BY version_number DESC LIMIT 1))
         ) sr ON TRUE
         WHERE s.status='published' AND s.visibility='shared'
+          AND (CAST(:audience AS text) IS NULL OR ({_AUDIENCE_SQL}) = CAST(:audience AS text))
           AND (CAST(:q AS text) IS NULL OR s.title ILIKE '%' || CAST(:q AS text) || '%' OR s.passage_label ILIKE '%' || CAST(:q AS text) || '%')
           AND ((CAST(:book AS bigint) IS NULL AND CAST(:testament AS text) IS NULL) OR EXISTS (
                 SELECT 1 FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
@@ -73,7 +91,7 @@ def list_published_studies(
                   AND (CAST(:testament AS text) IS NULL OR b.testament=CAST(:testament AS text))))
         ORDER BY s.published_at DESC NULLS LAST, s.id DESC
         LIMIT :limit OFFSET :offset
-    """), {"q": q.strip() if q and q.strip() else None, "book": book_id, "testament": testament, "limit": limit, "offset": offset}).mappings().all()
+    """), {"q": q.strip() if q and q.strip() else None, "book": book_id, "testament": testament, "audience": audience, "limit": limit, "offset": offset}).mappings().all()
     return [dict(row) for row in rows]
 
 
@@ -81,10 +99,11 @@ def list_published_studies(
 def list_my_studies(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
                     user=Depends(get_approved_user), db: Session = Depends(get_db)):
     """Estudos criados pelo usuário logado, em qualquer estado (rascunho, em revisão, publicado...)."""
-    rows = db.execute(text("""
+    rows = db.execute(text(f"""
         SELECT s.id, s.title, s.passage_label, s.status, s.visibility, s.created_at, s.updated_at, s.published_at,
                sr.version_number, sr.content->>'subtitle' AS subtitle, left(sr.content->>'summary', 400) AS summary,
-               COALESCE(sr.content->>'translation', v.name) AS translation
+               COALESCE(sr.content->>'translation', v.name) AS translation,
+               ({_AUDIENCE_SQL}) AS audience_age_group
         FROM shared_studies s
         LEFT JOIN bible_versions v ON v.id=s.version_id
         LEFT JOIN LATERAL (
