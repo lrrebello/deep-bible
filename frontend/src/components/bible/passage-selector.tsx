@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 type Book = { id: number; canonical_order: number; name: string; abbreviation: string; testament: "AT" | "NT"; chapter_count: number };
-type Version = { code: string; name: string; language_code: string; can_display_full_text: boolean; license_name?: string };
-type Catalog = { books: Book[]; versions: Version[]; text_available: boolean };
+type Version = { code: string; name: string; language_code: string; can_display_full_text: boolean; license_name?: string; source_provider?: string; is_available?: boolean };
+type Catalog = { books: Book[]; versions: Version[]; default_version_code?: string | null; text_available: boolean };
 type Passage = { book: Book; chapterStart: number; verseStart: number | null; chapterEnd: number; verseEnd: number | null };
 type BibleChapter = { book: string; abbreviation: string; chapter: number; version: string; version_name: string; verses: { number: number; text: string }[]; copyright?: string; source?: string };
 
@@ -27,7 +27,9 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [chapterEnd, setChapterEnd] = useState(1);
   const [verseEnd, setVerseEnd] = useState("");
   const [passages, setPassages] = useState<Passage[]>([]);
-  const [versionCode, setVersionCode] = useState("BPM");
+  // ARA é a tradução principal; o catálogo confirma a disponibilidade
+  // (sem chave da API.Bible, o padrão cai para a BPM local).
+  const [versionCode, setVersionCode] = useState("ARA");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [chaptersText, setChaptersText] = useState<BibleChapter[]>([]);
@@ -49,7 +51,11 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       .then((data) => {
         setCatalog(data);
         setBookId(String(data.books.find((book) => book.testament === "AT")?.id ?? ""));
-        const preferred = data.versions.find((version) => version.code === "BPM") ?? data.versions.find((version) => version.can_display_full_text);
+        const available = (version: Version) => version.can_display_full_text && version.is_available !== false;
+        const preferred = data.versions.find((version) => version.code === data.default_version_code && available(version))
+          ?? data.versions.find((version) => version.code === "ARA" && available(version))
+          ?? data.versions.find((version) => version.code === "BPM" && available(version))
+          ?? data.versions.find(available);
         if (preferred) setVersionCode(preferred.code);
       })
       .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : "Erro ao carregar o catálogo."));

@@ -147,8 +147,11 @@ Passo a passo para o administrador:
    "Traduções modernas (API.Bible)", cole a chave, marque ativo, salve e
    clique em "Testar conexão". A chave fica cifrada no banco, como as dos
    provedores de IA, e nunca volta ao navegador.
-5. As traduções passam a aparecer no seletor de passagem. Sem chave cadastrada,
-   escolhê-las mostra um aviso claro e as de domínio público continuam normais.
+5. As traduções passam a aparecer no seletor de passagem. A **ARA é a tradução
+   principal/padrão** na criação de estudo e na leitura; sem chave cadastrada
+   ou ativa, o padrão cai automaticamente para a BPM local, sem esconder as
+   demais opções. Escolher manualmente uma tradução da API.Bible sem chave
+   mostra um aviso claro, e as de domínio público continuam normais.
 
 ## Imagens geradas e armazenamento
 
