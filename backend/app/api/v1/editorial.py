@@ -35,7 +35,10 @@ from app.services.studies.maintenance import (
     queue_parts,
 )
 from app.api.v1.bible import bible_chapter
-from app.services.studies.import_json import StudyImportError, parse_study_json
+from app.services.studies.import_json import (
+    StudyImportError, normalize_import_audience, parse_study_json,
+    resolve_import_passage_label,
+)
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -285,17 +288,18 @@ def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission
         raise HTTPException(422,str(exc)) from exc
     content=deepcopy(content)
     original_metadata=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
-    passage_label=(payload.passage_label or content.get("passage_label")
-                   or original_metadata.get("passage_label") or "").strip()
+    # O arquivo manda: título, subtítulo e todos os campos já vêm no conteúdo.
+    # O campo opcional da tela só preenche a passagem se o JSON não a trouxer.
+    passage_label=resolve_import_passage_label(content,payload.passage_label)
     if not passage_label:
         raise HTTPException(422,"Não deu para identificar a passagem do estudo. Informe a passagem (ex.: João 18–21) no campo ao lado e importe de novo. Nada foi criado.")
-    audience=content.get("audience_age_group") or original_metadata.get("audience_age_group") or "adult"
-    if audience not in ("child","youth","adult"):
-        audience="adult"
+    audience=normalize_import_audience(content)
     age_labels={"child":"Estudo infantil","youth":"Estudo para jovens","adult":"Estudo completo · Adultos"}
     content["passage_label"]=passage_label
     content["audience_age_group"]=audience
     content.setdefault("audience_label",age_labels[audience])
+    if not content.get("translation") and original_metadata.get("version_name"):
+        content["translation"]=original_metadata["version_name"]
     if not content.get("visualizations"):
         content["visualizations"]=build_visualizations(content)
     imported_at=datetime.now(timezone.utc).isoformat()
@@ -331,7 +335,9 @@ def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission
            {"revision_id":revision_id,"file_name":payload.file_name,"passage_label":passage_label})
     db.commit()
     return {"study_id":study_id,"revision_id":revision_id,"title":content["title"],
-            "passage_label":passage_label,"status":"draft","visibility":"private",
+            "subtitle":content.get("subtitle"),"passage_label":passage_label,
+            "audience_age_group":audience,"translation":content.get("translation"),
+            "status":"draft","visibility":"private",
             "message":"Estudo importado como rascunho privado. Ele aguarda revisão editorial antes de qualquer publicação."}
 
 @router.get("/studies/{study_id}")
