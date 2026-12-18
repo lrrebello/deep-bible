@@ -35,6 +35,7 @@ from app.services.studies.maintenance import (
     queue_parts,
 )
 from app.api.v1.bible import bible_chapter
+from app.services.studies.import_json import StudyImportError, parse_study_json
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -47,6 +48,11 @@ class ReviewPayload(BaseModel):
 class RevisionPayload(BaseModel):
     content: dict
     change_summary: str = Field(min_length=3, max_length=1000)
+
+class ImportStudyPayload(BaseModel):
+    raw_json: str = Field(max_length=2_100_000)
+    passage_label: str | None = Field(default=None, max_length=500)
+    file_name: str | None = Field(default=None, max_length=255)
 
 
 THEOLOGY_KEYS = ("theological_topics", "historical_interpretations", "traditions_and_evidence", "interpretive_context", "historical_context")
@@ -265,6 +271,68 @@ def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), 
         item["esperando_voce"]=esperando
         result.append(item)
     return result
+
+@router.post("/studies/import-json")
+def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
+    """Importa um estudo completo a partir de JSON (arquivo ou colado).
+
+    Nasce sempre como rascunho privado aguardando revisão editorial — nunca
+    publica direto. A proveniência fica registrada como importado.
+    """
+    try:
+        content=parse_study_json(payload.raw_json)
+    except StudyImportError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    content=deepcopy(content)
+    original_metadata=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
+    passage_label=(payload.passage_label or content.get("passage_label")
+                   or original_metadata.get("passage_label") or "").strip()
+    if not passage_label:
+        raise HTTPException(422,"Não deu para identificar a passagem do estudo. Informe a passagem (ex.: João 18–21) no campo ao lado e importe de novo. Nada foi criado.")
+    audience=content.get("audience_age_group") or original_metadata.get("audience_age_group") or "adult"
+    if audience not in ("child","youth","adult"):
+        audience="adult"
+    age_labels={"child":"Estudo infantil","youth":"Estudo para jovens","adult":"Estudo completo · Adultos"}
+    content["passage_label"]=passage_label
+    content["audience_age_group"]=audience
+    content.setdefault("audience_label",age_labels[audience])
+    if not content.get("visualizations"):
+        content["visualizations"]=build_visualizations(content)
+    imported_at=datetime.now(timezone.utc).isoformat()
+    metadata={
+        "imported":True,
+        "source":"json_import",
+        "file_name":payload.file_name,
+        "imported_by":user["id"],
+        "imported_at":imported_at,
+        "original_generation_metadata":original_metadata,
+    }
+    content["generation_metadata"]={**original_metadata,"imported":True,"source":"json_import",
+                                    "file_name":payload.file_name,"imported_at":imported_at}
+    cache_key=hashlib.sha256(
+        f"import-json:{user['id']}:{time.time_ns()}:{passage_label}:{content['title']}".encode()
+    ).hexdigest()
+    study_id=db.execute(text("""
+      INSERT INTO shared_studies (cache_key,title,passage_label,methodology_version,prompt_version,
+                                  theological_scope,status,visibility,created_by)
+      VALUES (:key,:title,:passage,'3.0','3.0','{}'::jsonb,'draft','private',:user)
+      RETURNING id
+    """),{"key":cache_key,"title":str(content["title"]).strip()[:250],"passage":passage_label[:500],
+          "user":user["id"]}).scalar_one()
+    revision_id=db.execute(text("""
+      INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,
+                                  generation_metadata,created_by,change_summary)
+      VALUES(:study,1,CAST(:content AS jsonb),'Importado por JSON',CAST(:metadata AS jsonb),:user,
+             'Estudo importado por JSON; aguardando revisão editorial')
+      RETURNING id
+    """),{"study":study_id,"content":json.dumps(content,ensure_ascii=False),
+          "metadata":json.dumps(metadata,ensure_ascii=False),"user":user["id"]}).scalar_one()
+    _audit(db,user["id"],"study.imported_json","shared_study",study_id,
+           {"revision_id":revision_id,"file_name":payload.file_name,"passage_label":passage_label})
+    db.commit()
+    return {"study_id":study_id,"revision_id":revision_id,"title":content["title"],
+            "passage_label":passage_label,"status":"draft","visibility":"private",
+            "message":"Estudo importado como rascunho privado. Ele aguarda revisão editorial antes de qualquer publicação."}
 
 @router.get("/studies/{study_id}")
 def editorial_study(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):
