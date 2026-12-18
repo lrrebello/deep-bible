@@ -6,14 +6,17 @@ from sqlalchemy import text
 from app.db.session import SessionLocal
 
 
-def _insert_study(owner_id, status="draft", visibility="private", title=None, book_abbr="Gn"):
+def _insert_study(owner_id, status="draft", visibility="private", title=None, book_abbr="Gn", audience=None):
     title = title or f"Estudo {uuid.uuid4().hex[:6]}"
     with SessionLocal() as db:
         sid = db.execute(text("""INSERT INTO shared_studies(cache_key,title,passage_label,status,visibility,created_by,published_at)
             VALUES (:k,:t,'Gênesis 1',CAST(:s AS varchar),:v,:u, CASE WHEN CAST(:s AS varchar)='published' THEN NOW() END) RETURNING id"""),
             {"k": uuid.uuid4().hex + uuid.uuid4().hex, "t": title, "s": status, "v": visibility, "u": owner_id}).scalar_one()
+        content = {"title": title, "summary": "Resumo " * 100, "subtitle": "Sub", "translation": "Bíblia X"}
+        if audience:
+            content["audience_age_group"] = audience
         db.execute(text("INSERT INTO study_revisions(study_id,version_number,content) VALUES (:i,1,CAST(:c AS jsonb))"),
-                   {"i": sid, "c": json.dumps({"title": title, "summary": "Resumo " * 100, "subtitle": "Sub", "translation": "Bíblia X"})})
+                   {"i": sid, "c": json.dumps(content)})
         db.execute(text("INSERT INTO study_passages(study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) SELECT :i,id,1,1,1,31,1 FROM bible_books WHERE abbreviation=:a"),
                    {"i": sid, "a": book_abbr})
         db.commit()
@@ -42,6 +45,32 @@ def test_gallery_filters(client, make_user):
     nt = [x["id"] for x in client.get("/api/v1/library/studies", params={"testament": "NT"}).json()]
     assert mt in nt and gn not in nt
     assert client.get("/api/v1/library/studies", params={"testament": "XX"}).status_code == 422
+
+
+def test_gallery_audience_filter(client, make_user):
+    # Mesma passagem nos três públicos: o filtro por faixa separa, e estudo
+    # antigo sem audience_age_group conta como adulto.
+    owner = make_user()
+    adult, _ = _insert_study(owner["id"], "published", "shared", audience="adult")
+    youth, _ = _insert_study(owner["id"], "published", "shared", audience="youth")
+    child, _ = _insert_study(owner["id"], "published", "shared", audience="child")
+    legacy, _ = _insert_study(owner["id"], "published", "shared")
+    mine = {adult, youth, child, legacy}
+
+    def ids(params=None):
+        rows = client.get("/api/v1/library/studies", params=params or {}).json()
+        return {x["id"] for x in rows} & mine, {x["id"]: x["audience_age_group"] for x in rows}
+
+    all_ids, audiences = ids()
+    assert all_ids == mine
+    assert audiences[adult] == "adult" and audiences[youth] == "youth"
+    assert audiences[child] == "child" and audiences[legacy] == "adult"
+    assert ids({"audience": "adult"})[0] == {adult, legacy}
+    assert ids({"audience": "youth"})[0] == {youth}
+    assert ids({"audience": "child"})[0] == {child}
+    # Combina com os outros filtros e rejeita valor fora da lista.
+    assert ids({"audience": "child", "testament": "NT"})[0] == set()
+    assert client.get("/api/v1/library/studies", params={"audience": "idosos"}).status_code == 422
 
 
 def test_published_detail_hides_drafts(client, make_user):

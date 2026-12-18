@@ -522,7 +522,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .library-modes { position: relative; z-index: 1; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 6px 0 14px; background: #f0eadf; border-radius: 8px; }
 .library-modes button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 6px; background: transparent; color: #817665; font-size: 13px; cursor: pointer; }
 .library-modes button.selected { background: #fffdf8; color: #6e5733; font-weight: 700; box-shadow: 0 1px 5px rgba(48,38,22,.08); }
-.library-filters { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 14px; align-items: end; padding: 16px; margin: 6px 0 20px; border: 1px solid var(--line); background: rgba(255,255,255,.62); }
+.library-filters { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: 14px; align-items: end; padding: 16px; margin: 6px 0 20px; border: 1px solid var(--line); background: rgba(255,255,255,.62); }
 .library-filters input, .library-filters select { width: 100%; min-height: 46px; }
 .library-clear { min-height: 46px; }
 .library-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -531,6 +531,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .library-card:hover, .library-card:focus-visible { border-color: #b7791f; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(65,53,36,.09); outline: none; }
 .library-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .library-card-passage { color: #98733b; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.library-card-badges { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.audience-badge { display: inline-block; padding: 4px 10px; border: 1px solid #c9b991; border-radius: 999px; background: #f7efdc; color: #6e5733; font-size: 10px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
 .library-card h2 { margin: 0; font: 600 21px/1.25 "Playfair Display", serif; }
 .library-card-sub { margin: 0; color: #6d685f; font-size: 13px; font-style: italic; }
 .library-card-summary { margin: 0; color: #5f594f; font-size: 13px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -2856,6 +2858,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .library-card:hover, :root[data-theme="dark"] .library-card:focus-within { border-color: var(--gold); box-shadow: 0 12px 30px rgba(0,0,0,.35); }
 :root[data-theme="dark"] .library-card h2 { color: #f4efe3; }
 :root[data-theme="dark"] .library-card-passage { color: #d4a65c; }
+:root[data-theme="dark"] .audience-badge { background: #2b362e; border-color: #8a6d3b; color: #f1d5a0; }
 :root[data-theme="dark"] .library-card-sub { color: #cfc5ae; }
 :root[data-theme="dark"] .library-card-summary { color: #d8d0bf; }
 :root[data-theme="dark"] .library-card-meta { color: #a99f8a; }
