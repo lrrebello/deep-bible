@@ -11,6 +11,7 @@ import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 import { MapEditPanel } from "@/components/maps/era-atlas-map";
 import { EditorialStructuredFields } from "@/components/study/editorial-structured-fields";
+import { GenerationProgress, COMPLETE_FIELDS_PLAN, blockGenerationPlan, type GenerationStage } from "@/components/generation-progress";
 
 /* ------------------------------------------------------------------ tipos */
 
@@ -307,7 +308,7 @@ export default function EditorialPage() {
   const [mapPreviews, setMapPreviews] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
-  const [genProgress, setGenProgress] = useState<{ key: string; stages: string[]; startedAt: number } | null>(null);
+  const [genProgress, setGenProgress] = useState<{ key: string; stages: GenerationStage[]; startedAt: number } | null>(null);
   const [genElapsed, setGenElapsed] = useState(0);
 
   useEffect(() => {
@@ -348,7 +349,7 @@ export default function EditorialPage() {
         } catch { /* rede oscilou; o job segue no backend, tenta de novo */ }
         if (!d) continue;
         if (Array.isArray(d.stages)) {
-          const labels = d.stages.map((item: any) => String(item.label || "")).filter(Boolean);
+          const labels = d.stages.map((item: any) => ({ stage: String(item.stage || ""), label: String(item.label || item.stage || "Gerando…") }));
           setGenProgress((prev) => (prev && prev.key === key ? { ...prev, stages: labels } : prev));
         }
         if (d.status === "done") return { ok: true, json: async () => d.result || {} };
@@ -376,7 +377,7 @@ export default function EditorialPage() {
           if (r.ok) d = await r.json();
         } catch { /* tenta de novo */ }
         if (d && Array.isArray(d.stages)) {
-          const labels = d.stages.map((item: any) => String(item.label || "")).filter(Boolean);
+          const labels = d.stages.map((item: any) => ({ stage: String(item.stage || ""), label: String(item.label || item.stage || "Gerando…") }));
           setGenProgress((prev) => (prev ? { ...prev, stages: labels } : prev));
         }
         if (d?.status === "done") {
@@ -398,20 +399,16 @@ export default function EditorialPage() {
 
   function progressPanel(key: string) {
     if (!genProgress || genProgress.key !== key) return null;
-    const stages = genProgress.stages;
-    const current = stages[stages.length - 1] || "Preparando a geração…";
-    const done = stages.slice(0, -1);
-    const mins = Math.floor(genElapsed / 60);
-    const secs = genElapsed % 60;
+    const plan = key === "completar-campos"
+      ? COMPLETE_FIELDS_PLAN
+      : blockGenerationPlan(key.replace(/^bloco:/, ""));
     return (
-      <div className="admin-maint-generating" role="status" aria-live="polite">
-        <p><strong>{current}</strong> · {mins > 0 ? `${mins}min ` : ""}{secs}s decorridos. Não feche esta tela até terminar.</p>
-        {done.length > 0 && (
-          <ul className="admin-maint-progress-stages">
-            {done.map((label, i) => <li key={i}>✓ {label}</li>)}
-          </ul>
-        )}
-      </div>
+      <GenerationProgress
+        stages={genProgress.stages}
+        plan={plan}
+        elapsedSeconds={genElapsed}
+        note="A geração roda no servidor: fechar ou recarregar esta tela não a interrompe."
+      />
     );
   }
   const [message, setMessage] = useState("");
