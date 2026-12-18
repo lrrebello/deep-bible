@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch, getAccessToken } from "@/lib/api";
+import { apiFetch, getAccessToken, resolveApiUrl } from "@/lib/api";
 import { AppHeader } from "@/components/layout/app-header";
 import { InfographicSummary } from "@/components/study/infographic-summary";
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
@@ -307,6 +307,12 @@ export default function EditorialPage() {
   const [maps, setMaps] = useState<MapRow[]>([]);
   const [mapPreviews, setMapPreviews] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
+  const [uploadScene, setUploadScene] = useState(-1);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadPreview, setUploadPreview] = useState("");
+  const [uploadCaption, setUploadCaption] = useState("Cena central do infográfico");
+  const [uploadAlt, setUploadAlt] = useState("");
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [genProgress, setGenProgress] = useState<{ key: string; stages: GenerationStage[]; startedAt: number } | null>(null);
   const [genElapsed, setGenElapsed] = useState(0);
@@ -682,6 +688,62 @@ export default function EditorialPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha na geração.");
     } finally { setBusy(false); setGeneratingKey(null); }
+  }
+
+  function chooseUploadScene(index: number) {
+    setUploadScene(index);
+    const sceneList: any[] = selected?.content?.visual_scenes || [];
+    setUploadCaption(index === -1 ? "Cena central do infográfico" : (sceneList[index]?.title || `Cena ${index + 1}`));
+    document.getElementById("admin-image-upload")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function onUploadFile(file: File | null) {
+    setUploadFile(file);
+    setUploadPreview((old) => { if (old) URL.revokeObjectURL(old); return file ? URL.createObjectURL(file) : ""; });
+  }
+
+  /** Upload manual (imagem gerada fora, sem token): XHR para mostrar progresso. */
+  async function uploadImage() {
+    if (!selected || !uploadFile) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(uploadFile.type)) {
+      setError("Esse arquivo não é PNG, JPEG ou WebP. Exporte a imagem num desses formatos e tente de novo.");
+      return;
+    }
+    if (uploadFile.size > 8_000_000) {
+      setError("Imagem grande demais (limite de 8 MB). Comprima ou reduza a imagem e envie de novo.");
+      return;
+    }
+    setBusy(true); setError(""); setMessage(""); setUploadProgress(0);
+    try {
+      await savePendingEdits();
+      const form = new FormData();
+      form.append("file", uploadFile);
+      form.append("scene_index", String(uploadScene));
+      form.append("caption", uploadCaption.trim());
+      form.append("alt_text", uploadAlt.trim());
+      const result = await new Promise<{ ok: boolean; data: any }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", resolveApiUrl(`/api/v1/admin/images/studies/${selected.id}/upload`));
+        const token = getAccessToken();
+        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 100));
+        };
+        xhr.onload = () => {
+          let data: any = {};
+          try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* resposta sem JSON */ }
+          resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
+        };
+        xhr.onerror = () => reject(new Error("Falha de rede ao enviar a imagem. Confira a conexão e tente de novo; nada foi salvo."));
+        xhr.send(form);
+      });
+      if (!result.ok) throw new Error(result.data.detail || "Não foi possível enviar a imagem. Nada foi salvo.");
+      setMessage(result.data.message || "Imagem enviada e aguardando aprovação.");
+      onUploadFile(null); setUploadAlt("");
+      await openStudy(selected.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha ao enviar a imagem.");
+    } finally { setBusy(false); setUploadProgress(null); }
   }
 
   async function runEditorialGeneration(path: string, success: string, key: string) {
@@ -1342,9 +1404,58 @@ export default function EditorialPage() {
                   <details className="admin-maint-details" open={pendingImages > 0}>
                     <summary>Cenas, geração e aprovação de imagens</summary>
                     <p className="admin-maint-muted">
-                      Cada imagem é gerada a partir do briefing da cena e enviada para aprovação.
-                      Quem gerou não aprova o próprio material.
+                      Cada imagem é gerada a partir do briefing da cena — ou enviada manualmente,
+                      gerada fora do sistema, sem gastar token — e entra aguardando aprovação.
+                      Quem gerou ou enviou não aprova o próprio material.
                     </p>
+                    <div className="admin-image-upload" id="admin-image-upload">
+                      <strong>Enviar imagem manualmente</strong>
+                      <p className="admin-maint-muted">
+                        PNG, JPEG ou WebP até 8 MB. A imagem nasce pendente e só fica pública
+                        depois de aprovada por outra pessoa.
+                      </p>
+                      <label>
+                        Cena
+                        <select value={uploadScene} disabled={busy}
+                          onChange={(e) => chooseUploadScene(Number(e.target.value))}>
+                          <option value={-1}>Cena central do infográfico</option>
+                          {scenes.map((scene: any, index: number) => (
+                            <option key={index} value={index}>{scene.title || `Cena ${index + 1}`}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Arquivo da imagem
+                        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
+                          onChange={(e) => onUploadFile(e.target.files?.[0] || null)} />
+                      </label>
+                      {uploadPreview && (
+                        <img className="admin-image-upload-preview" src={uploadPreview}
+                          alt={uploadAlt || uploadCaption || "Pré-visualização da imagem a enviar"} />
+                      )}
+                      <label>
+                        Legenda
+                        <input type="text" value={uploadCaption} maxLength={250} disabled={busy}
+                          placeholder="Legenda da imagem"
+                          onChange={(e) => setUploadCaption(e.target.value)} />
+                      </label>
+                      <label>
+                        Texto alternativo (acessibilidade)
+                        <input type="text" value={uploadAlt} maxLength={500} disabled={busy}
+                          placeholder="Descreva a imagem para quem não pode vê-la"
+                          onChange={(e) => setUploadAlt(e.target.value)} />
+                      </label>
+                      {uploadProgress !== null && (
+                        <div className="admin-maint-progress" role="status">
+                          <span>Enviando… {uploadProgress}%</span>
+                          <span className="admin-maint-progress-bar"><i style={{ width: `${uploadProgress}%` }} /></span>
+                        </div>
+                      )}
+                      <button type="button" className="secondary-action" disabled={busy || !uploadFile}
+                        onClick={uploadImage}>
+                        {uploadProgress !== null ? "Enviando…" : "Enviar imagem para aprovação"}
+                      </button>
+                    </div>
                     <article className="admin-user editorial-scene-row">
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <strong>Cena central do infográfico</strong>
@@ -1353,6 +1464,10 @@ export default function EditorialPage() {
                       <button type="button" className="secondary-action" disabled={busy}
                         onClick={() => generateImage(-1)}>
                         {generatingKey === "imagem:-1" ? "Gerando…" : "Gerar cena do infográfico"}
+                      </button>
+                      <button type="button" className="secondary-action" disabled={busy}
+                        onClick={() => chooseUploadScene(-1)}>
+                        Enviar imagem
                       </button>
                     </article>
                     {scenes.map((scene: any, index: number) => (
@@ -1377,6 +1492,10 @@ export default function EditorialPage() {
                           onClick={() => generateImage(index)}>
                           {generatingKey === `imagem:${index}` ? "Gerando…" : "Gerar esta imagem"}
                         </button>
+                        <button type="button" className="secondary-action" disabled={busy}
+                          onClick={() => chooseUploadScene(index)}>
+                          Enviar imagem
+                        </button>
                       </article>
                     ))}
                     {!scenes.length && (
@@ -1393,7 +1512,7 @@ export default function EditorialPage() {
                             : <p className="admin-maint-muted">Pré-visualização indisponível.</p>}
                           <h4>{img.title}</h4>
                           <small>Status: {labelEstado(img.status)}{img.model_name ? ` · ${img.model_name}` : ""}</small>
-                          {img.prompt?.startsWith("Imagem importada por JSON") && (
+                          {(img.prompt?.startsWith("Imagem importada por JSON") || img.prompt?.startsWith("Imagem enviada manualmente")) && (
                             <details>
                               <summary>Proveniência e legenda</summary>
                               <p>{img.prompt}</p>

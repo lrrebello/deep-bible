@@ -3281,3 +3281,26 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .generation-form-lock:disabled select,
 .generation-form-lock:disabled button,
 .generation-form-lock:disabled label { cursor: not-allowed; }
+
+/* Upload manual de imagem na Central Editorial */
+.admin-image-upload { display: grid; gap: 10px; margin: 14px 0; padding: 14px; border: 1px dashed #c9b896; border-radius: 6px; background: #fffaf1; }
+.admin-image-upload > strong { color: #4b4030; font-size: 13px; }
+.admin-image-upload label { display: grid; gap: 5px; color: #695638; font-size: 12px; font-weight: 650; }
+.admin-image-upload select, .admin-image-upload input[type="text"], .admin-image-upload input[type="file"] {
+  width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #d8cfbd; border-radius: 3px;
+  background: #fffdf8; color: #39352e; font: inherit; font-size: 13px; font-weight: 400;
+}
+.admin-image-upload-preview { width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; background: #f1ece3; }
+.admin-image-upload .secondary-action { justify-self: start; min-height: 40px; }
+.admin-image-upload button:disabled { opacity: .45; cursor: not-allowed; }
+:root[data-theme="dark"] .admin-image-upload { background: #202a23; border-color: #465448; }
+:root[data-theme="dark"] .admin-image-upload > strong { color: #ead9b9; }
+:root[data-theme="dark"] .admin-image-upload label { color: #d8cebd; }
+:root[data-theme="dark"] .admin-image-upload select,
+:root[data-theme="dark"] .admin-image-upload input[type="text"],
+:root[data-theme="dark"] .admin-image-upload input[type="file"] { background: #18211b; border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .admin-image-upload-preview { background: #18211b; }
+@media (max-width: 760px) {
+  .admin-image-upload { padding: 12px; }
+  .admin-image-upload .secondary-action { justify-self: stretch; }
+}
