@@ -135,3 +135,91 @@ def test_cloudflare_module_parses_json_and_binary(monkeypatch):
 
     monkeypatch.setattr(cf.urllib.request, "urlopen", lambda r, timeout=0: _FakeResponse(PNG, "image/png"))
     assert cf.generate_cloudflare_image(ACCOUNT, "tok", "@cf/bytedance/stable-diffusion-xl-lightning", "p") == PNG
+
+
+def _study_with_scene(owner_id):
+    sid, _ = _insert_study(owner_id, "draft", "private")
+    with SessionLocal() as db:
+        db.execute(text("UPDATE study_revisions SET content = content || CAST(:c AS jsonb) WHERE study_id=:i"),
+                   {"i": sid, "c": json.dumps({"visual_scenes": [{"title": "Cena do jardim", "description": "Descrição", "image_brief": "Luz suave"}]})})
+        db.commit()
+    return sid
+
+
+def test_manual_image_upload_pending_with_provenance(client, make_user):
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    r = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                    files={"file": ("cena.png", PNG, "image/png")},
+                    data={"scene_index": "0", "caption": "O jardim à noite", "alt_text": "Oliveiras sob a lua"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["status"] == "pending" and body["scene_index"] == 0
+    assert body["title"] == "O jardim à noite" and body["model"] == "Upload manual"
+    images = client.get(f"/api/v1/admin/images/studies/{sid}", headers=owner["headers"]).json()
+    assert len(images) == 1 and images[0]["status"] == "pending"
+    assert "upload" in images[0]["prompt"] and "Oliveiras sob a lua" in images[0]["prompt"]
+    # quem enviou não aprova a própria imagem; outra pessoa aprova
+    assert client.post(f"/api/v1/admin/images/{body['image_id']}/review",
+                       params={"decision": "approved"}, headers=owner["headers"]).status_code == 403
+    reviewer = make_user(["reviewer"])
+    assert client.post(f"/api/v1/admin/images/{body['image_id']}/review",
+                       params={"decision": "approved"}, headers=reviewer["headers"]).status_code == 200
+    with SessionLocal() as db:
+        audit = db.execute(text("SELECT COUNT(*) FROM audit_logs WHERE action='study.image_uploaded_manual' AND entity_id=:id"),
+                           {"id": str(body["image_id"])}).scalar_one()
+    assert audit == 1
+
+
+def test_manual_image_upload_central_scene_defaults(client, make_user):
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    r = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                    files={"file": ("capa.jpg", b"\xff\xd8\xff" + b"0" * 32, "image/jpeg")},
+                    data={"scene_index": "-1"})
+    assert r.status_code == 200, r.text
+    assert r.json()["title"] == "Cena central do infográfico"
+    assert r.json()["alt_text"] == "Cena central do infográfico"
+
+
+def test_manual_image_upload_rejects_invalid_type_and_scene(client, make_user):
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    svg = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                      files={"file": ("x.svg", b"<svg onload=alert(1)>", "image/svg+xml")},
+                      data={"scene_index": "0"})
+    assert svg.status_code == 422 and "PNG, JPEG ou WebP" in svg.json()["detail"]
+    mismatch = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                           files={"file": ("x.jpg", PNG, "image/jpeg")},
+                           data={"scene_index": "0"})
+    assert mismatch.status_code == 422
+    bad_scene = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                            files={"file": ("x.png", PNG, "image/png")},
+                            data={"scene_index": "7"})
+    assert bad_scene.status_code == 422 and "Cena não encontrada" in bad_scene.json()["detail"]
+    assert client.get(f"/api/v1/admin/images/studies/{sid}", headers=owner["headers"]).json() == []
+
+
+def test_manual_image_upload_rejects_oversize(client, make_user, monkeypatch):
+    import app.api.v1.editorial as editorial
+    monkeypatch.setattr(editorial, "MAX_MANUAL_IMAGE_BYTES", 64)
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    big = b"\x89PNG\r\n\x1a\n" + b"0" * 200
+    r = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                    files={"file": ("big.png", big, "image/png")},
+                    data={"scene_index": "0"})
+    assert r.status_code == 422 and "grande demais" in r.json()["detail"]
+
+
+def test_manual_image_upload_permission(client, make_user):
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    stranger = make_user()
+    r = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=stranger["headers"],
+                    files={"file": ("x.png", PNG, "image/png")},
+                    data={"scene_index": "0"})
+    assert r.status_code == 403
+    assert client.post(f"/api/v1/admin/images/studies/{sid}/upload",
+                       files={"file": ("x.png", PNG, "image/png")},
+                       data={"scene_index": "0"}).status_code in (401, 403)

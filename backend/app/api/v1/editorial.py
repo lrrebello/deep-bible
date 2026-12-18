@@ -4,7 +4,7 @@ import time
 from datetime import datetime, timezone
 from copy import deepcopy
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -172,6 +172,9 @@ INFOGRAPHIC_SCENE_COMPOSITION_EN = (
 )
 
 IMAGE_PROVIDERS = {"google_gemini": "Google Gemini Nano Banana", "cloudflare": "Cloudflare Workers AI (FLUX)"}
+# Upload manual: imagem gerada fora (Claude, ChatGPT, aqui) sem gastar token.
+MAX_MANUAL_IMAGE_BYTES = 8_000_000
+_MANUAL_IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
 
 class ImageConfigPayload(BaseModel):
     provider: str = Field(default="google_gemini", pattern=r"^(google_gemini|cloudflare)$")
@@ -1718,6 +1721,106 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     _audit(db,user["id"],"study.image_generated","study_image",image_id,{"study_id":study_id,"scene_index":payload.scene_index})
     db.commit()
     return {"image_id":image_id,"study_id":study_id,"scene_index":payload.scene_index,"url":url,"status":"pending","model":config["model_name"]}
+
+def _manual_image_type(data: bytes) -> tuple[str, str] | None:
+    """(extensão, mime) pelos magic bytes; None se não for PNG/JPEG/WebP."""
+    try:
+        extension = _image_extension(data)
+    except RuntimeError:
+        return None
+    return extension, _MANUAL_IMAGE_TYPES[extension]
+
+
+@image_router.post("/studies/{study_id}/upload")
+async def upload_study_image(
+    study_id: int,
+    file: UploadFile = File(...),
+    scene_index: int = Form(-1),
+    caption: str = Form(""),
+    alt_text: str = Form(""),
+    user=Depends(get_approved_user),
+    db: Session = Depends(get_db),
+):
+    """Upload manual de imagem (gerada fora do sistema, sem gastar token).
+
+    Mesma régua das imagens geradas e das importadas por JSON: nasce
+    pendente em study_images, com proveniência registrada, e só fica
+    pública depois de aprovada por outra pessoa na Central Editorial.
+    """
+    study = db.execute(text("""
+      SELECT s.id,s.created_by,s.status,s.passage_label,r.content FROM shared_studies s
+      JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
+      WHERE s.id=:id AND s.deleted_at IS NULL
+    """), {"id": study_id}).mappings().first()
+    if not study:
+        raise HTTPException(404, "Estudo não encontrado.")
+    if study["created_by"] != user["id"] and not _can_manage_editorial(user):
+        raise HTTPException(403, "Você não pode enviar imagens para este estudo.")
+    content = study["content"] or {}
+    scenes = content.get("visual_scenes") or []
+    if scene_index < -1 or scene_index >= len(scenes):
+        raise HTTPException(422, "Cena não encontrada no estudo. Escolha a cena central do infográfico ou uma das cenas do roteiro visual.")
+    scene = scenes[scene_index] if scene_index >= 0 else {}
+    default_caption = (
+        "Cena central do infográfico" if scene_index == -1
+        else str(scene.get("title") or f"Cena {scene_index + 1}").strip()
+    )
+    caption = caption.strip()[:250] or default_caption
+    alt_text = alt_text.strip()[:500] or caption
+    # Lê com teto: um byte além do limite já basta para recusar.
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(1_000_000)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_MANUAL_IMAGE_BYTES:
+            raise HTTPException(422, f"Imagem grande demais (limite de {MAX_MANUAL_IMAGE_BYTES / 1_000_000:.0f} MB). Comprima ou reduza a imagem (JPEG ou WebP) e envie de novo. Nada foi salvo.")
+        chunks.append(chunk)
+    image_bytes = b"".join(chunks)
+    if not image_bytes:
+        raise HTTPException(422, "O arquivo enviado está vazio. Escolha uma imagem PNG, JPEG ou WebP e tente de novo.")
+    detected = _manual_image_type(image_bytes)
+    if detected is None:
+        raise HTTPException(422, "Esse arquivo não é uma imagem PNG, JPEG ou WebP válida. SVG e outros formatos não são aceitos; exporte a imagem em PNG, JPEG ou WebP e envie de novo.")
+    extension, mime_type = detected
+    declared = (file.content_type or "").strip().lower()
+    if declared and declared != "application/octet-stream" and declared != mime_type:
+        raise HTTPException(422, f"O arquivo foi declarado como {declared}, mas o conteúdo é {mime_type}. Envie o arquivo original, sem trocar a extensão.")
+    root = Path(__file__).resolve().parents[3] / "storage" / "study-images"
+    root.mkdir(parents=True, exist_ok=True)
+    filename = f"study-{study_id}-scene-{scene_index}-{__import__('secrets').token_hex(8)}.{extension}"
+    path = root / filename
+    uploader = str(user.get("display_name") or user.get("email") or user["id"]).strip()
+    prompt_text = (
+        f"Imagem enviada manualmente (upload) por {uploader}, aguardando aprovação editorial. "
+        f"Legenda: {caption} Texto alternativo: {alt_text}"
+    )
+    try:
+        path.write_bytes(image_bytes)
+        image_id = db.execute(text("""
+          INSERT INTO study_images(study_id,scene_index,title,prompt,storage_filename,public_url,model_name,status,created_by)
+          VALUES(:study,:idx,:title,:prompt,:file,:url,'Upload manual','pending',:user) RETURNING id
+        """), {"study": study_id, "idx": scene_index, "title": caption,
+               "prompt": prompt_text[:4000], "file": filename,
+               "url": f"/api/v1/library/images/{filename}", "user": user["id"]}).scalar_one()
+        _audit(db, user["id"], "study.image_uploaded_manual", "study_image", image_id,
+               {"study_id": study_id, "scene_index": scene_index, "mime_type": mime_type,
+                "size_bytes": len(image_bytes),
+                "sha256": hashlib.sha256(image_bytes).hexdigest(),
+                "original_filename": Path(file.filename or "").name[:255]})
+        db.commit()
+    except Exception:
+        db.rollback()
+        path.unlink(missing_ok=True)
+        raise
+    return {"image_id": image_id, "study_id": study_id, "scene_index": scene_index,
+            "title": caption, "alt_text": alt_text, "status": "pending",
+            "model": "Upload manual", "mime_type": mime_type,
+            "size_bytes": len(image_bytes),
+            "message": "Imagem enviada e aguardando aprovação. Ela só fica pública depois de aprovada por outra pessoa."}
+
 
 @image_router.get("/studies/{study_id}")
 def list_study_images(study_id:int,user=Depends(get_approved_user),db:Session=Depends(get_db)):

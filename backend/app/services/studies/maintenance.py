@@ -84,6 +84,8 @@ _ACTION_LABELS = {
     "study.block_regenerated": "Seção regenerada",
     "study.block_generation_failed": "Falha ao gerar seção",
     "study.image_generated": "Imagem gerada",
+    "study.image_uploaded_manual": "Imagem enviada manualmente",
+    "study.image_imported_json": "Imagem importada por JSON",
     "study.image_approved": "Imagem aprovada",
     "study.image_rejected": "Imagem rejeitada",
     "study.map_generated": "Mapa gerado",
