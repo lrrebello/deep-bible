@@ -194,6 +194,8 @@ Regras principais:
 - A migração `009_revisao_publicada.sql` deve ser aplicada junto com o backend novo (o atualizador já aplica as migrações).
 - **Gerações em segundo plano com progresso**: completar campos ausentes e gerar/regenerar parte rodam como job no backend (`progress_token`); a tela só dispara e acompanha por etapas em texto humano, com tempo decorrido. Fechar ou recarregar a tela não mata a geração — ao voltar, o acompanhamento é retomado. Isso evita o erro de conexão ("Load failed") de requisição longa aberta, comum no celular.
 
+- **Importar estudo por JSON**: na fila da Central Editorial, o botão **"Importar estudo (JSON)"** aceita arquivo `.json` ou conteúdo colado, no mesmo esquema do conteúdo de um estudo gerado. O sistema valida o esquema e, se faltar campo ou houver tipo errado, explica em linguagem humana sem criar nada. Estudo importado nasce sempre como **rascunho privado aguardando revisão editorial** (nunca publica direto), com a proveniência registrada como importado (`POST /api/v1/editorial/studies/import-json`, permissão `studies.manage`).
+
 ## Mapas (atlas desenhado, estudo e épocas)
 
 No atlas por épocas, o botão "Planta de Jerusalém nesta época" desenha a

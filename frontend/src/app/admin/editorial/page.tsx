@@ -418,6 +418,11 @@ export default function EditorialPage() {
   const [editorDirty, setEditorDirty] = useState(false);
   const [geographyCoverage, setGeographyCoverage] = useState<GeographyPeriod[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importRaw, setImportRaw] = useState("");
+  const [importPassage, setImportPassage] = useState("");
+  const [importFileName, setImportFileName] = useState("");
+  const [importing, setImporting] = useState(false);
   const [editingMapId, setEditingMapId] = useState<number | null>(null);
 
   useEffect(() => { setEditingMapId(null); }, [selected?.id]);
@@ -509,6 +514,30 @@ export default function EditorialPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao atualizar o estudo.");
     } finally { setBusy(false); }
+  }
+
+  async function importStudyJson() {
+    if (!importRaw.trim()) { setError("Escolha um arquivo .json ou cole o conteúdo do estudo antes de importar."); return; }
+    setImporting(true); setError(""); setMessage("");
+    try {
+      const r = await apiFetch("/api/v1/editorial/studies/import-json", {
+        method: "POST",
+        body: JSON.stringify({
+          raw_json: importRaw,
+          passage_label: importPassage.trim() || null,
+          file_name: importFileName || null,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Não foi possível importar o estudo.");
+      setMessage(d.message || "Estudo importado como rascunho privado, aguardando revisão editorial.");
+      setImportRaw(""); setImportPassage(""); setImportFileName(""); setImportOpen(false);
+      setStatus("draft");
+      await load();
+      await openStudy(d.study_id, null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao importar o estudo.");
+    } finally { setImporting(false); }
   }
 
   async function openStudy(id: number, hint?: string | null) {
@@ -893,8 +922,55 @@ export default function EditorialPage() {
               <div className="editorial-queue-controls">
                 <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar por passagem, título ou autor…" aria-label="Buscar estudos" />
+                {canManageStudies && (
+                  <button type="button" className="secondary-action" aria-expanded={importOpen}
+                    onClick={() => setImportOpen((open) => !open)}>
+                    Importar estudo (JSON)
+                  </button>
+                )}
               </div>
             </div>
+            {importOpen && canManageStudies && (
+              <div className="admin-import-json">
+                <p>
+                  Alimente um estudo completo a partir de um arquivo JSON no formato do Bereia.
+                  Ele nasce como <strong>rascunho privado aguardando revisão editorial</strong> — nunca publica direto.
+                </p>
+                <label>
+                  Arquivo .json
+                  <input type="file" accept=".json,application/json"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setImportFileName(file.name);
+                      setImportRaw(await file.text());
+                      setError("");
+                    }} />
+                </label>
+                <label>
+                  Ou cole o conteúdo do JSON
+                  <textarea value={importRaw} rows={8} spellCheck={false}
+                    placeholder='{"title": "…", "summary": "…", …}'
+                    onChange={(e) => { setImportRaw(e.target.value); setImportFileName(""); }} />
+                </label>
+                <label>
+                  Passagem (se o JSON não trouxer)
+                  <input type="text" value={importPassage} placeholder="Ex.: João 18–21"
+                    onChange={(e) => setImportPassage(e.target.value)} />
+                </label>
+                <div className="admin-maint-actions">
+                  <button type="button" className="primary-action" disabled={importing || !importRaw.trim()}
+                    onClick={importStudyJson}>
+                    {importing ? "Importando…" : "Importar como rascunho"}
+                  </button>
+                  <button type="button" className="secondary-action" disabled={importing}
+                    onClick={() => setImportOpen(false)}>
+                    Cancelar
+                  </button>
+                </div>
+                {importFileName && <p className="admin-maint-meta">Arquivo selecionado: {importFileName}</p>}
+              </div>
+            )}
             <div className="admin-maint-filters" role="group" aria-label="Filtrar estudos por estado">
               {queueFilters.map((filter) => (
                 <button key={filter.value} type="button" className="admin-maint-chip"
