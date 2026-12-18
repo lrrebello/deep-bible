@@ -45,12 +45,43 @@ class GenerateStudyRequest(BaseModel):
 
 # Progresso da geração por etapas: registro compartilhado com a Central
 # Editorial em app.services.ai.progress.
-from app.services.ai.progress import get_progress, record_progress as _record_progress
+from app.services.ai.progress import get_progress, record_progress as _record_progress, start_job
 
 
 @router.get("/generate/progress/{token}")
 def generation_progress(token: str, user=Depends(require_permission("studies.request_generation"))):
-    return get_progress(token)
+    return get_progress(token, owner=user["id"])
+
+
+def _run_generation_in_background(payload, user, fn):
+    """Dispara a geração principal como job e responde na hora.
+
+    Antes a requisição ficava aberta por minutos: sair da página (ou a rede
+    do celular oscilar) derrubava o fetch com "Load failed" e o resultado,
+    que só existia na resposta, se perdia para o usuário — com a cota já
+    gasta. Agora o job roda em thread com sessão própria, salva o estudo no
+    banco independente do cliente e o acompanhamento é retomável pelo token.
+    """
+    def _job():
+        db = SessionLocal()
+        try:
+            return fn(db, BackgroundTasks())
+        finally:
+            db.close()
+    return start_job(payload.progress_token, _job, owner=user["id"])
+
+
+def _human_generation_error(exc) -> str:
+    raw = str(exc or "").lower()
+    if "429" in raw or "quota" in raw or "cota" in raw or "rate limit" in raw:
+        return ("A cota de geração de hoje acabou antes de o estudo terminar. "
+                "Nenhum estudo foi salvo nesta tentativa. Espere a cota renovar "
+                "(por volta das 08:00 em Lisboa) e tente uma única vez — ficar "
+                "repetindo agora só consome o pouco que resta.")
+    return ("Não foi possível concluir a geração do estudo e nenhum estudo foi "
+            "salvo nesta tentativa. Confira a configuração da IA em "
+            "Administração antes de tentar de novo: cada nova tentativa "
+            "consome cota do provedor.")
 
 
 def _parse_json_response(content: str) -> dict:
@@ -79,8 +110,20 @@ def _parse_json_response(content: str) -> dict:
 
 
 @router.post("/generate-set")
-def generate_study_set(payload: GenerateStudyRequest, background_tasks: BackgroundTasks, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
-    """Gera somente as modalidades solicitadas, cada uma como estudo independente."""
+def generate_study_set(payload: GenerateStudyRequest, background_tasks: BackgroundTasks, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db), _background: bool=False):
+    """Gera somente as modalidades solicitadas, cada uma como estudo independente.
+
+    Com progress_token, vira job em segundo plano e responde na hora; o
+    resultado é consultado em GET /generate/progress/{token}.
+    """
+    if payload.progress_token and not _background:
+        return _run_generation_in_background(
+            payload, user,
+            lambda job_db, job_bg: generate_study_set(payload, job_bg, user, job_db, _background=True))
+    return _generate_study_set_sync(payload, background_tasks, user, db)
+
+
+def _generate_study_set_sync(payload, background_tasks, user, db):
     results = []
     errors = []
     allowed_audiences = {"child", "youth", "adult"}
@@ -91,11 +134,11 @@ def generate_study_set(payload: GenerateStudyRequest, background_tasks: Backgrou
     for audience in requested_audiences:
         variant = payload.model_copy(update={"audience_age_group": audience})
         try:
-            results.append(generate_study(variant, background_tasks, user, db))
+            results.append(generate_study(variant, background_tasks, user, db, _background=True))
         except HTTPException as exc:
             errors.append({"audience_age_group": audience, "status_code": exc.status_code, "detail": exc.detail})
     if not results:
-        raise HTTPException(status_code=502, detail={"message": "Nenhuma modalidade pôde ser gerada.", "errors": errors})
+        raise HTTPException(status_code=502, detail={"message": "Nenhuma modalidade pôde ser gerada e nenhum estudo foi salvo. Não fique repetindo: cada tentativa consome cota.", "errors": errors})
     return {"studies": results, "errors": errors, "complete": len(results) == len(requested_audiences), "requested_audiences": requested_audiences}
 
 
@@ -235,7 +278,17 @@ def _generate_map_after_study(study_id: int, user: dict):
 
 
 @router.post("/generate")
-def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTasks, user=Depends(require_permission("studies.request_generation")), db: Session = Depends(get_db)):
+def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTasks, user=Depends(require_permission("studies.request_generation")), db: Session = Depends(get_db), _background: bool=False):
+    """Com progress_token, job em segundo plano (responde na hora e salva no
+    banco independente do cliente); sem token, comportamento síncrono antigo."""
+    if payload.progress_token and not _background:
+        return _run_generation_in_background(
+            payload, user,
+            lambda job_db, job_bg: generate_study(payload, job_bg, user, job_db, _background=True))
+    return _generate_study_sync(payload, background_tasks, user, db)
+
+
+def _generate_study_sync(payload, background_tasks, user, db):
     providers = db.execute(text("SELECT * FROM ai_provider_configs WHERE is_active=TRUE ORDER BY is_primary DESC, updated_at DESC")).mappings().all()
     if not providers:
         raise HTTPException(status_code=503, detail="A inteligência artificial ainda não foi configurada pelo administrador.")
@@ -282,7 +335,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
             map_is_relevant = bool(str(map_plan.get("event") or saved_visual_plan.get("event") or "").strip()) or bool(content.get("geography")) or bool(select_historical_atlas(existing["passage_label"], content))
             map_can_generate = existing["created_by"] == user["id"] or bool(set(user["roles"]) & {"reviewer","editor_admin","superadmin"})
             if map_is_relevant and map_can_generate:
-                background_tasks.add_task(_generate_map_after_study, existing["id"], dict(user))
+                threading.Thread(target=_generate_map_after_study, args=(existing["id"], dict(user)), daemon=True).start()
             map_status = "queued" if map_is_relevant and map_can_generate else "not_available" if map_is_relevant else "not_needed"
             return {"study_id": existing["id"], "status": existing["status"], "reused": True, "study": content,
                     "visualizations": content["visualizations"],
@@ -312,7 +365,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
                 candidate["provider_slug"], candidate["model_name"], str(exc)[:1200],
             )
     if provider is None:
-        raise HTTPException(status_code=502, detail=f"Nenhum provedor de IA ativo conseguiu concluir a solicitação. Último erro: {str(last_error)[:1200]}") from last_error
+        raise HTTPException(status_code=502, detail=_human_generation_error(last_error)) from last_error
 
     age_labels = {"child": "Estudo infantil", "youth": "Estudo para jovens", "adult": "Estudo completo · Adultos"}
     study_content["audience_age_group"] = payload.audience_age_group
@@ -343,6 +396,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
                        {"study": study_id, "book": passage.book_id, "cs": passage.chapter_start,
                         "vs": passage.verse_start or 1, "ce": passage.chapter_end,
                         "ve": passage.verse_end or 999, "pos": index})
+    _record_progress(payload.progress_token, "salvar")
     db.execute(text("INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,details) VALUES (:actor,'study.ai_generated','shared_study',:entity,jsonb_build_object('provider',CAST(:provider AS text),'model',CAST(:model AS text)))"),
                {"actor": user["id"], "entity": str(study_id), "provider": provider["provider_slug"], "model": provider["model_name"]})
     db.commit()
@@ -351,7 +405,7 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
     visual_plan = visual_geo.get("map_plan") if isinstance(visual_geo.get("map_plan"), dict) else {}
     map_is_relevant = bool(map_plan.get("event") or visual_plan.get("event") or visual_geo.get("points") or study_content.get("geography")) or bool(select_historical_atlas(payload.passage_label, study_content))
     if map_is_relevant:
-        background_tasks.add_task(_generate_map_after_study, study_id, dict(user))
+        threading.Thread(target=_generate_map_after_study, args=(study_id, dict(user)), daemon=True).start()
     map_status = "queued" if map_is_relevant else "not_needed"
     return {"study_id": study_id, "status": "draft", "reused": False, "study": study_content,
             "visualizations": study_content["visualizations"],

@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(not TEST_URL, reason="Defina TEST_DATABASE_URL p
 
 
 # Testes unitários puros (sem banco) rodam mesmo sem TEST_DATABASE_URL.
-PURE_UNIT_TEST_FILES = {"test_validators.py", "test_block_pipeline.py", "test_ai_provider_defaults.py", "test_study_pipeline.py", "test_ai_client_retry.py", "test_editorial_maintenance.py", "test_atlas_eras.py", "test_infographic_art_direction.py", "test_generation_progress_jobs.py", "test_editorial_provider_fallback.py", "test_security_p0.py", "test_api_bible.py"}
+PURE_UNIT_TEST_FILES = {"test_validators.py", "test_block_pipeline.py", "test_ai_provider_defaults.py", "test_study_pipeline.py", "test_ai_client_retry.py", "test_editorial_maintenance.py", "test_atlas_eras.py", "test_infographic_art_direction.py", "test_generation_progress_jobs.py", "test_main_generation_job.py", "test_editorial_provider_fallback.py", "test_security_p0.py", "test_api_bible.py"}
 
 
 def pytest_collection_modifyitems(config, items):
