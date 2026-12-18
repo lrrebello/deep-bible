@@ -114,7 +114,11 @@ A geração principal roda como job em segundo plano no servidor (mesmo padrão
 da Central Editorial): a requisição responde na hora, o estudo é salvo no
 banco independente do cliente e sair da página não perde o estudo nem a cota;
 ao voltar, a tela retoma o acompanhamento pelo token. Repetir o disparo com o
-mesmo token não gera de novo.
+mesmo token não gera de novo. Só **uma geração pesada roda por vez** no
+servidor (geração principal e Central Editorial disputam a mesma cota diária
+do provedor): quem tenta gerar enquanto outra geração está em andamento
+recebe mensagem clara com quem está gerando e não consome cota; se a geração
+em andamento morrer sem sinal de vida, a trava libera sozinha.
  O provedor padrão recomendado é o Google Gemini (`gemini-3.5-flash`), escolhido após auditorias cegas de precisão; Groq e outros provedores compatíveis com OpenAI continuam configuráveis.
 - Geração de imagens: `/admin/imagens`.
 - Cloudflare Workers AI: Account ID e token com permissão Workers AI.

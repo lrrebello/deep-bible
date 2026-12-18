@@ -23,7 +23,10 @@ from app.services.studies.visualizations import build_visualizations
 from app.services.geography.geocoder import geocode_modern_equivalent
 from app.services.geography.coverage import get_geography_coverage
 from app.services.ai.block_pipeline import BLOCK_LABELS, BLOCK_ORDER, regenerate_block
-from app.services.ai.progress import get_progress, progress_callback, record_progress, start_job
+from app.services.ai.progress import (
+    GenerationBusyError, acquire_generation_slot, get_progress,
+    progress_callback, record_progress, release_generation_slot, start_job,
+)
 from app.services.studies.maintenance import (
     apply_block_to_content,
     build_maintenance_summary,
@@ -958,11 +961,13 @@ def study_maintenance(study_id:int,user=Depends(get_approved_user),db:Session=De
     )
 
 
-def _run_in_background(progress_token, fn):
+def _run_in_background(progress_token, fn, user=None, label=""):
     """Dispara a geração como job; o frontend acompanha pelo token.
 
     A função roda com sessão própria de banco, numa thread, para a
     requisição HTTP não ficar aberta durante minutos (no celular ela cai).
+    Uma geração pesada por vez no servidor: se outra já estiver rodando,
+    recusa com mensagem clara antes de gastar cota.
     """
     def _job():
         db = SessionLocal()
@@ -970,7 +975,50 @@ def _run_in_background(progress_token, fn):
             return fn(db)
         finally:
             db.close()
-    return start_job(progress_token, _job)
+    try:
+        return start_job(progress_token, _job,
+                         owner=(user or {}).get("id"),
+                         owner_name=(user or {}).get("display_name") or "",
+                         label=label)
+    except GenerationBusyError as exc:
+        raise HTTPException(409, str(exc))
+
+
+def _heavy_generation(user=Depends(require_permission("studies.request_generation"))):
+    """Dependência dos endpoints síncronos que consomem cota de IA.
+
+    Ocupa a vez única de geração durante a requisição inteira; se outra
+    geração já estiver rodando, recusa com 409 humano sem gastar cota.
+    Chamadas internas diretas (mapa automático pós-estudo) não passam por
+    aqui e não disputam com a geração que as disparou.
+    """
+    try:
+        slot_id = acquire_generation_slot(user.get("display_name") or "",
+                                          "uma geração na Central Editorial")
+    except GenerationBusyError as exc:
+        raise HTTPException(409, str(exc))
+    try:
+        yield user
+    finally:
+        release_generation_slot(slot_id)
+
+
+def _heavy_unless_job(progress_token: str | None = None,
+                      user=Depends(require_permission("studies.request_generation"))):
+    """Como _heavy_generation, mas quem vem com token vira job e a trava é
+    do job (start_job); sem token, a requisição síncrona ocupa a vez."""
+    if progress_token:
+        yield user
+        return
+    try:
+        slot_id = acquire_generation_slot(user.get("display_name") or "",
+                                          "uma geração na Central Editorial")
+    except GenerationBusyError as exc:
+        raise HTTPException(409, str(exc))
+    try:
+        yield user
+    finally:
+        release_generation_slot(slot_id)
 
 
 @router.get("/studies/generate/progress/{token}")
@@ -981,7 +1029,7 @@ def editorial_generation_progress(token:str,user=Depends(require_permission("stu
 
 
 @router.post("/studies/{study_id}/blocks/{block}/generate")
-def generate_study_block(study_id:int,block:str,progress_token:str|None=None,user=Depends(require_permission("studies.request_generation")),db:Session=Depends(get_db),_background:bool=False):
+def generate_study_block(study_id:int,block:str,progress_token:str|None=None,user=Depends(_heavy_unless_job),db:Session=Depends(get_db),_background:bool=False):
     """Gera/regenera UM bloco do estudo reusando o pipeline de blocos.
 
     Permissão igual à das gerações editoriais (autor ou equipe editorial).
@@ -994,7 +1042,7 @@ def generate_study_block(study_id:int,block:str,progress_token:str|None=None,use
                             + ", ".join(BLOCK_LABELS[name] for name in BLOCK_ORDER) + ".")
     if progress_token and not _background:
         return _run_in_background(progress_token, lambda job_db: generate_study_block(
-            study_id, block, progress_token=progress_token, user=user, db=job_db, _background=True))
+            study_id, block, progress_token=progress_token, user=user, db=job_db, _background=True), user=user, label="uma seção do estudo na Central Editorial")
     study,content=_get_editorial_study(study_id,user,db)
     if study["status"]=="archived":
         raise HTTPException(409,"Este estudo está arquivado; restaure-o antes de gerar seções.")
@@ -1152,11 +1200,11 @@ def _editorial_schema_value_missing(value, schema):
 
 
 @router.post("/studies/{study_id}/complete-missing")
-def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user=Depends(require_permission("studies.request_generation")),db:Session=Depends(get_db),_background:bool=False):
+def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user=Depends(_heavy_unless_job),db:Session=Depends(get_db),_background:bool=False):
     """Preenche somente campos vazios do estudo; nunca substitui conteúdo editorial existente."""
     if progress_token and not _background:
         return _run_in_background(progress_token, lambda job_db: complete_missing_study_fields(
-            study_id, progress_token=progress_token, user=user, db=job_db, _background=True))
+            study_id, progress_token=progress_token, user=user, db=job_db, _background=True), user=user, label="os campos ausentes de um estudo na Central Editorial")
     record_progress(progress_token,"verificar_campos")
     study,content=_get_editorial_study(study_id,user,db)
     properties={**STUDY_RESPONSE_SCHEMA["properties"],"study_plan":STUDY_PLAN_SCHEMA}
@@ -1296,7 +1344,7 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
 
 
 @router.post("/studies/{study_id}/theology/generate")
-def generate_study_theology(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+def generate_study_theology(study_id: int, user=Depends(_heavy_generation), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_editorial_ai_input(content,study["passage_label"])
     selected_text=_load_editorial_bible_text(db,study_id)
@@ -1369,7 +1417,7 @@ Não use strings vazias para completar estruturas. Não crie itens cujo conteúd
 
 
 @router.post("/studies/{study_id}/infographics/summary/generate")
-def generate_summary_infographic(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+def generate_summary_infographic(study_id: int, user=Depends(_heavy_generation), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":SUMMARY_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
@@ -1384,7 +1432,7 @@ def generate_summary_infographic(study_id: int, user=Depends(require_permission(
 
 
 @router.post("/studies/{study_id}/infographics/illustrated/generate")
-def generate_illustrated_infographic(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+def generate_illustrated_infographic(study_id: int, user=Depends(_heavy_generation), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_compact_editorial_input(_editorial_ai_input(content,study["passage_label"]),"infographic")
     messages=[{"role":"system","content":ILLUSTRATED_INFOGRAPHIC_SYSTEM},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
@@ -1399,7 +1447,7 @@ def generate_illustrated_infographic(study_id: int, user=Depends(require_permiss
 
 
 @router.post("/studies/{study_id}/visual-scenes/generate")
-def generate_study_visual_scenes(study_id: int, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+def generate_study_visual_scenes(study_id: int, user=Depends(_heavy_generation), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
     ai_input=_editorial_ai_input(content,study["passage_label"])
     # A etapa visual precisa receber o texto bíblico selecionado, não apenas o resumo
@@ -1440,7 +1488,7 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
 
 
 @image_router.post("/studies/{study_id}/generate")
-def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(require_permission("studies.request_generation")),db:Session=Depends(get_db)):
+def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(_heavy_generation),db:Session=Depends(get_db)):
     study=db.execute(text("""
       SELECT s.id,s.created_by,s.status,r.content FROM shared_studies s
       JOIN LATERAL(SELECT content FROM study_revisions WHERE study_id=s.id ORDER BY version_number DESC LIMIT 1) r ON TRUE
@@ -1575,7 +1623,7 @@ def review_image(image_id:int,decision:str,user=Depends(require_permission("stud
 
 
 @image_router.post("/studies/{study_id}/maps/generate")
-def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(require_permission("studies.request_generation")), db: Session=Depends(get_db)):
+def generate_study_map(study_id: int, payload: MapGeneratePayload, user=Depends(_heavy_generation), db: Session=Depends(get_db)):
     """Gera uma proposta de mapa histórico; ela começa pendente e nunca é publicada automaticamente."""
     study=db.execute(text("""
       SELECT s.id,s.created_by,s.status,s.passage_label,s.published_revision_id,r.id AS revision_id,r.version_number,

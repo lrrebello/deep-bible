@@ -45,7 +45,10 @@ class GenerateStudyRequest(BaseModel):
 
 # Progresso da geração por etapas: registro compartilhado com a Central
 # Editorial em app.services.ai.progress.
-from app.services.ai.progress import get_progress, record_progress as _record_progress, start_job
+from app.services.ai.progress import (
+    GenerationBusyError, generation_slot, get_progress,
+    record_progress as _record_progress, start_job,
+)
 
 
 @router.get("/generate/progress/{token}")
@@ -68,7 +71,13 @@ def _run_generation_in_background(payload, user, fn):
             return fn(db, BackgroundTasks())
         finally:
             db.close()
-    return start_job(payload.progress_token, _job, owner=user["id"])
+    try:
+        return start_job(payload.progress_token, _job, owner=user["id"],
+                         owner_name=user.get("display_name") or "",
+                         label=f"um estudo de {payload.passage_label}")
+    except GenerationBusyError as exc:
+        # Outra geração já consome a cota: recusa clara, sem gastar nada.
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 def _human_generation_error(exc) -> str:
@@ -120,7 +129,14 @@ def generate_study_set(payload: GenerateStudyRequest, background_tasks: Backgrou
         return _run_generation_in_background(
             payload, user,
             lambda job_db, job_bg: generate_study_set(payload, job_bg, user, job_db, _background=True))
-    return _generate_study_set_sync(payload, background_tasks, user, db)
+    if _background:  # já dentro do job que segura a trava
+        return _generate_study_set_sync(payload, background_tasks, user, db)
+    try:
+        with generation_slot(user.get("display_name") or "",
+                             f"um estudo de {payload.passage_label}"):
+            return _generate_study_set_sync(payload, background_tasks, user, db)
+    except GenerationBusyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 def _generate_study_set_sync(payload, background_tasks, user, db):
@@ -285,7 +301,14 @@ def generate_study(payload: GenerateStudyRequest, background_tasks: BackgroundTa
         return _run_generation_in_background(
             payload, user,
             lambda job_db, job_bg: generate_study(payload, job_bg, user, job_db, _background=True))
-    return _generate_study_sync(payload, background_tasks, user, db)
+    if _background:  # já dentro do job/conjunto que segura a trava
+        return _generate_study_sync(payload, background_tasks, user, db)
+    try:
+        with generation_slot(user.get("display_name") or "",
+                             f"um estudo de {payload.passage_label}"):
+            return _generate_study_sync(payload, background_tasks, user, db)
+    except GenerationBusyError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 def _generate_study_sync(payload, background_tasks, user, db):
