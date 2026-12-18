@@ -5,11 +5,14 @@ consulta este registro com o token que ele mesmo gerou, enquanto espera.
 Entradas velhas são descartadas. Os rótulos são texto humano para a tela,
 sem linguagem de bastidor.
 """
+import os
 import threading
 import time
+import uuid
+from contextlib import contextmanager
 
 _GENERATION_PROGRESS: dict[str, dict] = {}
-_PROGRESS_LOCK = threading.Lock()
+_PROGRESS_LOCK = threading.RLock()
 
 _STAGE_LABELS = {
     "ancoras": "Lendo a passagem e definindo as âncoras do estudo",
@@ -52,6 +55,10 @@ def record_progress(token: str | None, stage: str, detail: str = ""):
         return
     now = time.time()
     with _PROGRESS_LOCK:
+        # Cada etapa registrada é o sinal de vida da geração que segura a
+        # trava: job órfão (sem sinal há muito tempo) libera a vez.
+        if _ACTIVE_GENERATION and _ACTIVE_GENERATION.get("token") == token:
+            _ACTIVE_GENERATION["heartbeat_at"] = now
         for key in [k for k, v in _GENERATION_PROGRESS.items() if now - v["updated_at"] > 3600]:
             _GENERATION_PROGRESS.pop(key, None)
         entry = _GENERATION_PROGRESS.setdefault(
@@ -87,6 +94,96 @@ def get_progress(token: str, owner=None) -> dict:
         }
 
 
+# --- Trava de geração simultânea -------------------------------------------
+# A cota gratuita do provedor (~20 chamadas/dia) não sustenta duas gerações
+# pesadas ao mesmo tempo: as duas consomem em dobro e nenhuma conclui. Por
+# isso só UMA geração pesada roda por vez no servidor inteiro (geração
+# principal e Central Editorial disputam a mesma cota). Quem chega depois
+# recebe mensagem clara e NÃO gasta cota esperando nem repetindo.
+# A trava vive na memória do processo, como os jobs; se o job morrer sem
+# liberar (thread travada), o sinal de vida velho destrava sozinho.
+_ACTIVE_GENERATION: dict | None = None
+# Sem etapa nova por mais que isto, a geração é considerada órfã. Folgado:
+# um estudo longo leva ~18 min registrando etapas o caminho todo.
+_GENERATION_STALE_SECONDS = float(os.environ.get("GENERATION_STALE_SECONDS", "1800"))
+
+
+class GenerationBusyError(Exception):
+    """Já há uma geração pesada em andamento; a mensagem é para a tela."""
+
+
+def _busy_message(active: dict) -> str:
+    quem = active.get("owner_name") or "Outra pessoa"
+    o_que = active.get("label") or "uma geração"
+    minutos = max(1, int((time.time() - active["started_at"]) // 60))
+    return (f"Já há uma geração em andamento: {quem} está gerando {o_que} "
+            f"há cerca de {minutos} min. Para não dividir a cota diária da IA "
+            "e arriscar os dois estudos, só uma geração roda por vez. "
+            "Nada foi gerado nem consumido nesta tentativa — espere a geração "
+            "atual terminar e tente de novo.")
+
+
+def _active_generation_locked() -> dict | None:
+    """Geração ativa, descartando órfã (chamar com _PROGRESS_LOCK tomado)."""
+    global _ACTIVE_GENERATION
+    active = _ACTIVE_GENERATION
+    if not active:
+        return None
+    token = active.get("token")
+    job = _JOBS.get(token) if token else None
+    if job is not None and job["status"] != "running":
+        _ACTIVE_GENERATION = None  # job terminou; trava residual não segura
+        return None
+    if time.time() - active["heartbeat_at"] > _GENERATION_STALE_SECONDS:
+        _ACTIVE_GENERATION = None  # órfã: sem sinal de vida há tempo demais
+        return None
+    return active
+
+
+def acquire_generation_slot(owner_name: str = "", label: str = "",
+                            token: str | None = None) -> str:
+    """Ocupa a vez única de geração; levanta GenerationBusyError se ocupada."""
+    global _ACTIVE_GENERATION
+    with _PROGRESS_LOCK:
+        active = _active_generation_locked()
+        if active:
+            raise GenerationBusyError(_busy_message(active))
+        slot_id = uuid.uuid4().hex
+        now = time.time()
+        _ACTIVE_GENERATION = {
+            "slot_id": slot_id, "token": token,
+            "owner_name": (owner_name or "").strip(),
+            "label": (label or "").strip(),
+            "started_at": now, "heartbeat_at": now,
+        }
+        return slot_id
+
+
+def release_generation_slot(slot_id: str | None):
+    global _ACTIVE_GENERATION
+    if not slot_id:
+        return
+    with _PROGRESS_LOCK:
+        if _ACTIVE_GENERATION and _ACTIVE_GENERATION["slot_id"] == slot_id:
+            _ACTIVE_GENERATION = None
+
+
+@contextmanager
+def generation_slot(owner_name: str = "", label: str = ""):
+    """Vez única para geração síncrona (sem job): ocupa, roda, libera."""
+    slot_id = acquire_generation_slot(owner_name, label)
+    try:
+        yield
+    finally:
+        release_generation_slot(slot_id)
+
+
+def active_generation() -> dict | None:
+    with _PROGRESS_LOCK:
+        active = _active_generation_locked()
+        return dict(active) if active else None
+
+
 # --- Jobs em segundo plano -------------------------------------------------
 # Geração longa não pode ficar segurada numa requisição HTTP aberta (no
 # celular a conexão cai e o navegador mostra "Load failed"). O endpoint
@@ -111,11 +208,14 @@ def _human_error(detail) -> str:
     return str(detail)
 
 
-def start_job(token: str, fn, owner=None) -> dict:
+def start_job(token: str, fn, owner=None, owner_name: str = "",
+              label: str = "") -> dict:
     """Executa fn() em segundo plano; resultado/erro ficam no registro.
 
     Idempotente por token: repetir o disparo (clique duplo, retry de rede,
     voltar à página) nunca executa a geração de novo nem gasta cota extra.
+    Uma geração pesada por vez no servidor: se outra já estiver rodando,
+    levanta GenerationBusyError antes de gastar qualquer cota.
     """
     with _PROGRESS_LOCK:
         now = time.time()
@@ -125,8 +225,14 @@ def start_job(token: str, fn, owner=None) -> dict:
         existing = _JOBS.get(token)
         if existing:
             return {"job_token": token, "status": existing["status"]}
+    slot_id = acquire_generation_slot(owner_name, label, token=token)
+    with _PROGRESS_LOCK:
+        existing = _JOBS.get(token)
+        if existing:  # disparo simultâneo com o mesmo token: não gera 2x
+            release_generation_slot(slot_id)
+            return {"job_token": token, "status": existing["status"]}
         _JOBS[token] = {"status": "running", "result": None, "error": None,
-                        "started_at": now, "owner": owner}
+                        "started_at": time.time(), "owner": owner}
     record_progress(token, "preparar")
 
     def _run():
@@ -142,6 +248,8 @@ def start_job(token: str, fn, owner=None) -> dict:
                 # podem ser cortados no meio da frase.
                 _JOBS[token].update(status="error", error=_human_error(detail)[:2000], finished_at=time.time())
             record_progress(token, "erro", _human_error(detail)[:1000])
+        finally:
+            release_generation_slot(slot_id)
 
     threading.Thread(target=_run, daemon=True, name=f"generation-job-{token[:12]}").start()
     return {"job_token": token, "status": "running"}
