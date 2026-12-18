@@ -33,6 +33,35 @@ BOOK_SLUGS = {
 }
 VERSION_SLUGS = {"BPM": "bpm", "ALM1911": "alm1911", "NVA": "nva"}
 
+# Tradução principal do Bereia. A ARA vem da API.Bible; sem a chave
+# cadastrada/ativa, o padrão cai para a BPM local (domínio público),
+# sem esconder nenhuma tradução do seletor.
+DEFAULT_VERSION_CODE = "ARA"
+FALLBACK_VERSION_CODE = "BPM"
+
+
+def _api_bible_configured(db: Session) -> bool:
+    row = db.execute(text(
+        "SELECT encrypted_api_key, is_active FROM bible_api_configs WHERE id=1"
+    )).mappings().first()
+    return bool(row and row["is_active"] and row["encrypted_api_key"])
+
+
+def _version_is_available(version: dict, api_bible_configured: bool) -> bool:
+    if not version.get("can_display_full_text"):
+        return False
+    if version.get("source_provider") == "api_bible":
+        return api_bible_configured
+    return True
+
+
+def _default_version_code(versions: list[dict], api_bible_configured: bool) -> str | None:
+    available = [v for v in versions if _version_is_available(v, api_bible_configured)]
+    for code in (DEFAULT_VERSION_CODE, FALLBACK_VERSION_CODE):
+        if any(v["code"] == code for v in available):
+            return code
+    return available[0]["code"] if available else None
+
 
 @router.get("/catalog")
 def bible_catalog(db: Session = Depends(get_db)):
@@ -40,14 +69,19 @@ def bible_catalog(db: Session = Depends(get_db)):
         SELECT id, canonical_order, name, abbreviation, testament, chapter_count
         FROM bible_books ORDER BY canonical_order
     """)).mappings().all()
-    versions = db.execute(text("""
+    versions = [dict(row) for row in db.execute(text("""
         SELECT code, name, language_code, can_display_full_text, license_name,
                source_provider, attribution
-        FROM bible_versions WHERE is_active = TRUE ORDER BY id
-    """)).mappings().all()
+        FROM bible_versions WHERE is_active = TRUE
+        ORDER BY CASE code WHEN 'ARA' THEN 0 WHEN 'BPM' THEN 1 ELSE 2 END, id
+    """)).mappings().all()]
+    api_bible_configured = _api_bible_configured(db)
+    for version in versions:
+        version["is_available"] = _version_is_available(version, api_bible_configured)
     return {
         "books": [dict(row) for row in books],
-        "versions": [dict(row) for row in versions],
+        "versions": versions,
+        "default_version_code": _default_version_code(versions, api_bible_configured),
         "text_available": any(row["can_display_full_text"] for row in versions),
     }
 
@@ -56,7 +90,7 @@ def bible_catalog(db: Session = Depends(get_db)):
 def bible_chapter(
     book_id: int,
     chapter: int,
-    version: str = Query(default="BPM", min_length=2, max_length=30),
+    version: str | None = Query(default=None, min_length=2, max_length=30),
     verse_start: int | None = Query(default=None, ge=1),
     verse_end: int | None = Query(default=None, ge=1),
     db: Session = Depends(get_db),
@@ -72,6 +106,16 @@ def bible_chapter(
     if verse_start and verse_end and verse_end < verse_start:
         raise HTTPException(status_code=400, detail="O versículo final não pode ser anterior ao inicial.")
 
+    if version is None:
+        # Sem tradução pedida: ARA é a principal; sem chave da API.Bible
+        # (ou sem a ARA ativa), cai para a BPM local em vez de quebrar.
+        active_versions = [dict(row) for row in db.execute(text("""
+            SELECT code, can_display_full_text, source_provider
+            FROM bible_versions WHERE is_active = TRUE ORDER BY id
+        """)).mappings().all()]
+        version = _default_version_code(
+            active_versions, _api_bible_configured(db)
+        ) or FALLBACK_VERSION_CODE
     version_row = db.execute(text("""
         SELECT code, name, license_name, can_display_full_text, source_provider, attribution
         FROM bible_versions WHERE code=:code AND is_active=TRUE
