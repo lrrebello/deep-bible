@@ -66,12 +66,16 @@ def progress_callback(token: str | None):
     return lambda stage, detail="": record_progress(token, stage, detail)
 
 
-def get_progress(token: str) -> dict:
+def get_progress(token: str, owner=None) -> dict:
     with _PROGRESS_LOCK:
         entry = _GENERATION_PROGRESS.get(token)
-        if not entry:
-            return {"found": False, "stages": [], "current": None, "status": "unknown", "result": None, "error": None}
         job = _JOBS.get(token) or {}
+        # Resultado de estudo é privado: token de outro usuário não revela nada.
+        if job.get("owner") is not None and owner != job.get("owner"):
+            return {"found": False, "stages": [], "current": None, "status": "unknown", "result": None, "error": None}
+        if not entry and not job:
+            return {"found": False, "stages": [], "current": None, "status": "unknown", "result": None, "error": None}
+        entry = entry or {"stages": [], "current": None, "started_at": job.get("started_at")}
         return {
             "found": True,
             "status": job.get("status", "running"),
@@ -91,29 +95,53 @@ def get_progress(token: str) -> dict:
 _JOBS: dict[str, dict] = {}
 
 
-def start_job(token: str, fn) -> dict:
-    """Executa fn() em segundo plano; resultado/erro ficam no registro."""
+def _human_error(detail) -> str:
+    if isinstance(detail, dict):
+        parts = [str(detail.get("message") or "A geração não pôde ser concluída.")]
+        for item in detail.get("errors") or []:
+            if isinstance(item, dict):
+                reason = item.get("detail")
+                if isinstance(reason, dict):
+                    reason = reason.get("message")
+                if reason:
+                    parts.append(str(reason))
+            elif item:
+                parts.append(str(item))
+        return " ".join(parts)
+    return str(detail)
+
+
+def start_job(token: str, fn, owner=None) -> dict:
+    """Executa fn() em segundo plano; resultado/erro ficam no registro.
+
+    Idempotente por token: repetir o disparo (clique duplo, retry de rede,
+    voltar à página) nunca executa a geração de novo nem gasta cota extra.
+    """
     with _PROGRESS_LOCK:
+        now = time.time()
+        for key in [k for k, v in _JOBS.items()
+                    if v["status"] != "running" and now - v.get("finished_at", v["started_at"]) > 3600]:
+            _JOBS.pop(key, None)
         existing = _JOBS.get(token)
-        if existing and existing["status"] == "running":
-            return {"job_token": token, "status": "running"}
+        if existing:
+            return {"job_token": token, "status": existing["status"]}
         _JOBS[token] = {"status": "running", "result": None, "error": None,
-                        "started_at": time.time()}
+                        "started_at": now, "owner": owner}
     record_progress(token, "preparar")
 
     def _run():
         try:
             result = fn()
             with _PROGRESS_LOCK:
-                _JOBS[token].update(status="done", result=result)
+                _JOBS[token].update(status="done", result=result, finished_at=time.time())
             record_progress(token, "concluido")
         except Exception as exc:  # erro humano já vem no detail quando houver
             detail = getattr(exc, "detail", None) or str(exc)
             with _PROGRESS_LOCK:
                 # Limite folgado: motivo por provedor + próxima ação não
                 # podem ser cortados no meio da frase.
-                _JOBS[token].update(status="error", error=str(detail)[:2000])
-            record_progress(token, "erro", str(detail)[:1000])
+                _JOBS[token].update(status="error", error=_human_error(detail)[:2000], finished_at=time.time())
+            record_progress(token, "erro", _human_error(detail)[:1000])
 
     threading.Thread(target=_run, daemon=True, name=f"generation-job-{token[:12]}").start()
     return {"job_token": token, "status": "running"}

@@ -110,6 +110,11 @@ como incompleto em `generation_metadata`, que também registra proveniência por
 bloco (estado, itens removidos/qualificados na verificação, discordâncias e
 durações por etapa). O progresso por etapa é consultável durante a geração em
 `GET /api/v1/studies/generate/progress/{token}` e exibido na tela de seleção.
+A geração principal roda como job em segundo plano no servidor (mesmo padrão
+da Central Editorial): a requisição responde na hora, o estudo é salvo no
+banco independente do cliente e sair da página não perde o estudo nem a cota;
+ao voltar, a tela retoma o acompanhamento pelo token. Repetir o disparo com o
+mesmo token não gera de novo.
  O provedor padrão recomendado é o Google Gemini (`gemini-3.5-flash`), escolhido após auditorias cegas de precisão; Groq e outros provedores compatíveis com OpenAI continuam configuráveis.
 - Geração de imagens: `/admin/imagens`.
 - Cloudflare Workers AI: Account ID e token com permissão Workers AI.

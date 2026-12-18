@@ -119,47 +119,108 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(content).then(() => setNotice("Texto copiado para a área de transferência.")).catch(() => setNotice("Não foi possível copiar o texto neste navegador."));
   }
 
+  function generationErrorMessage(data: any): string {
+    const detail = data?.detail;
+    if (detail && typeof detail === "object") {
+      const message = typeof detail.message === "string" ? detail.message : "Não foi possível gerar o estudo.";
+      const reasons = Array.isArray(detail.errors)
+        ? detail.errors.map((item: any) => typeof item?.detail === "string" ? item.detail : item?.detail?.message).filter(Boolean)
+        : [];
+      return [message, ...reasons].join("\n");
+    }
+    return typeof detail === "string" ? detail : "Não foi possível gerar o estudo.";
+  }
+
+  /**
+   * Acompanha o job de geração no backend pelo token. A geração roda em
+   * segundo plano no servidor e o estudo é salvo no banco independente
+   * desta tela: sair da página não perde o estudo nem a cota. Falha de
+   * rede no polling não é erro da geração — tenta de novo.
+   */
+  async function pollGeneration(token: string, unknownLimit = 0): Promise<any> {
+    let unknown = 0;
+    for (;;) {
+      let data: any = null;
+      try {
+        const response = await apiFetch(`/api/v1/studies/generate/progress/${token}`);
+        if (response.ok) data = await response.json();
+      } catch { /* rede oscilou; o job segue no servidor */ }
+      if (data) {
+        if (Array.isArray(data.stages) && data.stages.length) {
+          setGenerationStages(data.stages.map((item: any) => String(item.label || item.stage)));
+        }
+        if (data.status === "done") return data.result;
+        if (data.status === "error") throw new Error(data.error || "A geração não pôde ser concluída. Nenhum estudo foi salvo; confira antes de tentar de novo, porque cada tentativa consome cota.");
+        if (data.status === "unknown") {
+          unknown += 1;
+          if (unknownLimit && unknown >= unknownLimit) {
+            throw new Error("Não encontrei essa geração no servidor (ele pode ter reiniciado). Confira a biblioteca e os seus estudos antes de gerar de novo, para não gastar cota duas vezes.");
+          }
+        } else unknown = 0;
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 2000));
+    }
+  }
+
+  function finishGeneration(data: any) {
+    if (!data?.studies?.length) throw new Error("Nenhuma modalidade foi gerada.");
+    setGeneratedStudy(data);
+    onStudyGenerated?.(data);
+    setNotice("Estudo gerado e salvo como rascunho privado. Ele já está na sua biblioteca, mesmo que você feche esta página.");
+  }
+
+  // Ao voltar à página, retoma o acompanhamento da geração em andamento.
+  useEffect(() => {
+    let saved: { token: string } | null = null;
+    try { saved = JSON.parse(window.sessionStorage.getItem("study-generation-job") || "null"); } catch { saved = null; }
+    if (!saved?.token) return;
+    let alive = true;
+    setGeneratingStudy(true); setGenerationError(""); setGenerationStages([]);
+    (async () => {
+      try {
+        const result = await pollGeneration(saved!.token, 3);
+        if (alive) finishGeneration(result);
+      } catch (error) {
+        if (alive) setGenerationError(error instanceof Error ? error.message : "A geração em andamento não pôde ser concluída.");
+      } finally {
+        try { window.sessionStorage.removeItem("study-generation-job"); } catch { /* ok */ }
+        if (alive) setGeneratingStudy(false);
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function requestStudy() {
     if (!chaptersText.length) return;
+    // Toda tentativa, inclusive retry após falha, começa do zero: token
+    // novo, etapas limpas e painel visível desde o "Preparando".
     setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null); setGenerationStages([]);
     const progressToken = `gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    const progressTimer = window.setInterval(async () => {
-      try {
-        const progressResponse = await apiFetch(`/api/v1/studies/generate/progress/${progressToken}`);
-        if (!progressResponse.ok) return;
-        const progress = await progressResponse.json();
-        if (Array.isArray(progress.stages)) setGenerationStages(progress.stages.map((item: any) => String(item.label || item.stage)));
-      } catch { /* progresso é informativo; a geração segue */ }
-    }, 3000);
+    try { window.sessionStorage.setItem("study-generation-job", JSON.stringify({ token: progressToken })); } catch { /* ok */ }
     try {
       const label = passages.map(formatPassage).join("; ");
       const body = { passage_label: label, version_code: versionCode, version_name: selectedVersion?.name || versionCode, audience_age_group: "adult", audiences: selectedAudiences, progress_token: progressToken, passages: passages.map((passage) => ({ reference: formatPassage(passage), book_id: passage.book.id, chapter_start: passage.chapterStart, verse_start: passage.verseStart, chapter_end: passage.chapterEnd, verse_end: passage.verseEnd, text: chaptersText.filter((chapter) => chapter.book === passage.book.name && chapter.chapter >= passage.chapterStart && chapter.chapter <= passage.chapterEnd).map((chapter) => `${chapter.book} ${chapter.chapter}\n${chapter.verses.map((verse) => `${verse.number}. ${verse.text}`).join("\n")}`).join("\n\n") })).filter((passage) => passage.text.trim().length > 0) };
-      const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
-      const data = await response.json();
-      if (!response.ok) {
-        const detail = data?.detail;
-        if (detail && typeof detail === "object") {
-          const message = typeof detail.message === "string" ? detail.message : "Não foi possível gerar o estudo.";
-          const reasons = Array.isArray(detail.errors)
-            ? detail.errors.map((item: any) => {
-                const audience = item?.audience_age_group ? `[${item.audience_age_group}]` : "";
-                const reason = typeof item?.detail === "string"
-                  ? item.detail
-                  : typeof item?.detail?.message === "string"
-                    ? item.detail.message
-                    : JSON.stringify(item?.detail ?? item);
-                return `${audience} ${reason}`.trim();
-              }).filter(Boolean)
-            : [];
-          throw new Error([message, ...reasons].join("\\n"));
-        }
-        throw new Error(typeof detail === "string" ? detail : "Não foi possível gerar o estudo.");
+      let data: any = null;
+      try {
+        const response = await apiFetch("/api/v1/studies/generate-set", { method: "POST", body: JSON.stringify(body) });
+        data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(generationErrorMessage(data));
+      } catch (error) {
+        // "Load failed" no disparo não prova que o servidor não recebeu:
+        // acompanha pelo token antes de declarar falha ou gastar cota de novo.
+        if (error instanceof Error && error.message && !/load failed|failed to fetch|network/i.test(error.message)) throw error;
+        data = { status: "running" };
       }
-      if (!data.studies?.length) throw new Error("Nenhuma modalidade foi gerada.");
-      setGeneratedStudy(data);
-      onStudyGenerated?.(data);
+      const result = data?.status === "running" || data?.status === "done"
+        ? await pollGeneration(progressToken, 5)
+        : data;
+      finishGeneration(result);
     } catch (error) { setGenerationError(error instanceof Error ? error.message : "Erro ao solicitar o estudo."); }
-    finally { window.clearInterval(progressTimer); setGeneratingStudy(false); }
+    finally {
+      try { window.sessionStorage.removeItem("study-generation-job"); } catch { /* ok */ }
+      setGeneratingStudy(false);
+    }
   }
 
   return (
@@ -210,10 +271,10 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
             </div>
             <div className="bible-actions"><button type="button" className="primary-action" onClick={requestStudy} disabled={generatingStudy || selectedAudiences.length === 0}>{generatingStudy ? "Gerando estudos selecionados…" : "Gerar estudos selecionados"}</button><span>{selectedAudiences.length} modalidade(s) selecionada(s). A geração depende da configuração do administrador.</span></div>
           </>} 
-          {generatingStudy && generationStages.length > 0 && <div className="notice" role="status"><strong>Gerando por etapas:</strong><ul style={{margin:"8px 0 0",paddingLeft:18}}>{generationStages.map((label, index) => <li key={index}>{index === generationStages.length - 1 ? "▶ " : "✓ "}{label}</li>)}</ul></div>}
-          {generationError && <div className="error-banner">{generationError}</div>}
-          
+
         </section>}
+        {generatingStudy && <div className="notice" role="status"><strong>Gerando por etapas:</strong><ul style={{margin:"8px 0 0",paddingLeft:18}}>{(generationStages.length ? generationStages : ["Preparando a geração"]).map((label, index, all) => <li key={index}>{index === all.length - 1 ? "▶ " : "✓ "}{label}</li>)}</ul><p style={{margin:"8px 0 0"}}>Pode sair desta página: a geração continua no servidor e o estudo é salvo como rascunho. Ao voltar, retomamos o acompanhamento daqui.</p></div>}
+        {generationError && <div className="error-banner">{generationError}</div>}
         <div className="notice">A ACF não foi incluída nesta primeira integração porque a Sociedade Bíblica Trinitariana limita a reprodução sem autorização a 1.100 versículos, sem formar um livro completo ou exceder metade da obra citada. Podemos solicitar autorização específica futuramente.</div>
       </>}
     </section>
