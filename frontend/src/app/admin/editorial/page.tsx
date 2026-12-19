@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch, getAccessToken, resolveApiUrl } from "@/lib/api";
+import { apiFetch, downloadApiFile, getAccessToken, kidsStoryMissingWarning, kidsStoryReadiness, resolveApiUrl } from "@/lib/api";
 import { AppHeader } from "@/components/layout/app-header";
 import { InfographicSummary } from "@/components/study/infographic-summary";
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
@@ -313,6 +313,7 @@ export default function EditorialPage() {
   const [uploadCaption, setUploadCaption] = useState("Cena central do infográfico");
   const [uploadAlt, setUploadAlt] = useState("");
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [kidsExporting, setKidsExporting] = useState(false);
   // Remonta o <input type="file"> ao limpar: sem isso o navegador continua
   // mostrando o nome do arquivo escolhido para o estudo anterior.
   const [uploadInputKey, setUploadInputKey] = useState(0);
@@ -784,6 +785,24 @@ export default function EditorialPage() {
     } finally { setBusy(false); setUploadProgress(null); }
   }
 
+  /** História Kids em PDF para importar no Ecclesia (sem IA, sem token). */
+  async function exportKidsStory() {
+    if (!selected) return;
+    setKidsExporting(true); setError(""); setMessage("");
+    try {
+      await savePendingEdits();
+      const readiness = await kidsStoryReadiness(selected.id, true);
+      const warning = kidsStoryMissingWarning(readiness);
+      if (warning && !window.confirm(warning)) return;
+      const filename = await downloadApiFile(
+        `/api/v1/library/studies/${selected.id}/kids-story.pdf?working=true`,
+        readiness.filename || "historia-kids.pdf");
+      setMessage(`História Kids exportada (${filename}). No Ecclesia, a professora importa o PDF no Espaço Kids, confirma a capa, gera quiz e palavras dos jogos, revisa e publica.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha ao exportar a história Kids.");
+    } finally { setKidsExporting(false); }
+  }
+
   async function runEditorialGeneration(path: string, success: string, key: string) {
     if (!selected) return;
     setBusy(true); setGeneratingKey(key); setError(""); setMessage("");
@@ -893,6 +912,15 @@ export default function EditorialPage() {
   const scenes: any[] = content.visual_scenes || [];
   const approvedImages = images.filter((img) => img.status === "approved").length;
   const pendingImages = images.filter((img) => img.status === "pending").length;
+  const audienceRaw = String(content.audience_age_group
+    || content.generation_metadata?.audience_age_group || "adult").toLowerCase();
+  const isChildStudy = ["child", "crianca", "criança", "infantil"].includes(audienceRaw);
+  const approvedSceneIndexes = new Set(
+    images.filter((img) => img.status === "approved").map((img) => img.scene_index));
+  const kidsMissingScenes = scenes
+    .map((scene: any, index: number) => ({ index, title: scene.title || `Cena ${index + 1}` }))
+    .filter((scene) => !approvedSceneIndexes.has(scene.index));
+  const kidsCoverMissing = !approvedSceneIndexes.has(-1);
   const approvedMaps = maps.filter((m) => m.status === "approved").length;
   const pendingMaps = maps.filter((m) => m.status === "pending").length;
   const infographics = content.editorial_infographics || {};
@@ -1220,6 +1248,50 @@ export default function EditorialPage() {
               derivados do conteúdo atual e podem estar menos precisos.
             </div>
           )}
+
+          <section className="admin-maint-alert info" aria-label="História Kids para o Ecclesia">
+            <strong>História Kids para o Ecclesia</strong>
+            {isChildStudy ? (
+              <>
+                <p>
+                  Exporta capa, uma página por etapa com a imagem aprovada da cena e a página
+                  “Para pensar”, em PDF com texto extraível para a professora importar no
+                  Espaço Kids do Ecclesia — lá ela confirma a capa, gera quiz e palavras
+                  dos jogos, revisa e publica.
+                </p>
+                {(kidsCoverMissing || kidsMissingScenes.length > 0) && (
+                  <p role="status">
+                    <strong>Aviso:</strong>{" "}
+                    {kidsCoverMissing ? "a capa está sem imagem central aprovada" : ""}
+                    {kidsCoverMissing && kidsMissingScenes.length ? "; " : ""}
+                    {kidsMissingScenes.length
+                      ? `sem imagem aprovada: ${kidsMissingScenes.map((scene) => scene.title).join(", ")}`
+                      : ""}
+                    . Essas páginas saem só com texto.
+                  </p>
+                )}
+                <div className="admin-maint-actions">
+                  <button type="button" className="secondary-action"
+                    disabled={busy || kidsExporting || studyStatus === "deleted"}
+                    onClick={exportKidsStory}>
+                    {kidsExporting ? "Exportando…" : "Exportar história Kids (PDF)"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  Disponível só no estudo para crianças: este estudo é de outro público.
+                  Gere ou importe a versão infantil da passagem para exportar a historinha.
+                </p>
+                <div className="admin-maint-actions">
+                  <button type="button" className="secondary-action" disabled>
+                    Exportar história Kids (PDF)
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
 
           {/* ------------------------------------------------------ núcleo */}
           <section className="admin-maint-core" aria-label="Núcleo do estudo">
