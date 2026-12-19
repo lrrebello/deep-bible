@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { GenerationProgress, STUDY_GENERATION_PLAN, type GenerationStage } from "@/components/generation-progress";
+import { ExternalJsonFlow } from "@/components/bible/external-json-flow";
 
 type Book = { id: number; canonical_order: number; name: string; abbreviation: string; testament: "AT" | "NT"; chapter_count: number };
 type Version = { code: string; name: string; language_code: string; can_display_full_text: boolean; license_name?: string; source_provider?: string; is_available?: boolean };
@@ -248,7 +249,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
 
   return (
     <section className="passage-selector panel" id="selecao-biblica">
-      <div className="panel-heading"><div><div className="eyebrow">COMECE POR AQUI</div><h3>Selecione sua passagem bíblica</h3><p>Escolha um livro, capítulo e, se desejar, um intervalo de versículos. Você pode combinar trechos de livros diferentes.</p></div><span className="panel-hint">66 LIVROS</span></div>
+      <div className="panel-heading"><div><div className="eyebrow">1 · COMECE POR AQUI</div><h3>Escolha passagem, tradução e faixa</h3><p>Escolha um livro, capítulo e, se desejar, um intervalo de versículos. Depois siga em cascata nesta mesma página: exporte o prompt, gere na IA externa e importe o JSON — ou carregue o texto e gere aqui dentro.</p></div><span className="panel-hint">66 LIVROS</span></div>
       {loadError && <div className="error-banner">{loadError} Confira se a migração do catálogo foi aplicada.</div>}
       {!catalog && !loadError && <p className="loading">Carregando os livros da Bíblia…</p>}
       {catalog && <>
@@ -277,15 +278,9 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
         <div className="selected-passages"><div className="selected-title"><strong>Passagens selecionadas</strong><span>{passages.length} {passages.length === 1 ? "trecho" : "trechos"}</span></div>
           {passages.length === 0 ? <p className="empty-selection">Nenhum trecho adicionado ainda.</p> : <ul>{passages.map((passage, index) => <li key={`${passage.book.id}-${passage.chapterStart}-${passage.chapterEnd}-${index}`}><span>{formatPassage(passage)}</span><button type="button" aria-label={`Remover ${formatPassage(passage)}`} onClick={() => { setPassages((current) => current.filter((_, i) => i !== index)); setChaptersText([]); setShowText(false); }}>Remover</button></li>)}</ul>}
         </div>
-        <div className="selection-footer"><button type="button" className="primary-action" onClick={loadSelectedText} disabled={loadingText || passages.length === 0}>{loadingText ? "Carregando texto…" : "Carregar texto bíblico"}</button>{notice && <p role="status">{notice}</p>}</div>
-        {textError && <div className="error-banner">{textError}</div>}
-        {showText && <section className="bible-reading" aria-live="polite">
-          <div className="bible-reading-heading"><div><span className="eyebrow">TEXTO BÍBLICO</span><h4>{passages.map(formatPassage).join("; ")}</h4><p>{selectedVersion?.name}</p></div>{chaptersText.length > 0 && <button type="button" className="secondary-action" onClick={copyLoadedText}>Copiar texto</button>}</div>
-          {loadingText ? <p className="loading">Buscando os capítulos selecionados…</p> : chaptersText.map((chapter, index) => <article className="bible-chapter" key={`${chapter.abbreviation}-${chapter.chapter}-${index}`}><h5>{chapter.book} {chapter.chapter}</h5><div className="bible-verses">{chapter.verses.map((verse) => <p key={verse.number}><sup>{verse.number}</sup> {verse.text}</p>)}</div>{chapter.copyright && <p className="bible-copyright">{chapter.copyright}</p>}</article>)}
-          {!loadingText && chaptersText.length > 0 && <>
-            <div className="audience-selector" style={{marginTop:24}}>
-              <strong>Quais modalidades deseja gerar?</strong>
-              <small>Selecione uma, duas ou as três. Somente as modalidades escolhidas consumirão recursos de geração.</small>
+            <div className="audience-selector" >
+              <strong>1 · Quais faixas etárias?</strong>
+              <small>Marque uma, duas ou as três. Na geração aqui dentro, só as marcadas consomem cota; no caminho por JSON, cada faixa ganha um prompt separado.</small>
               <div style={{display:"grid",gap:10,marginTop:12}}>
                 {[
                   {id:"child",title:"Infantil · Crianças",detail:"Linguagem simples e ilustrações lúdicas."},
@@ -297,7 +292,19 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
                 </label>)}
               </div>
             </div>
-            <div className="bible-actions"><button type="button" className="primary-action" onClick={requestStudy} disabled={generatingStudy || selectedAudiences.length === 0}>{generatingStudy ? "Gerando estudos selecionados…" : "Gerar estudos selecionados"}</button><span>{selectedAudiences.length} modalidade(s) selecionada(s). A geração depende da configuração do administrador.</span></div>
+        <ExternalJsonFlow
+          passageLabel={passages.map(formatPassage).join("; ")}
+          versionCode={versionCode}
+          versionName={selectedVersion?.name || versionCode}
+          audiences={selectedAudiences}
+        />
+        <div className="selection-footer"><button type="button" className="primary-action" onClick={loadSelectedText} disabled={loadingText || passages.length === 0}>{loadingText ? "Carregando texto…" : "Carregar texto para ler e gerar aqui dentro"}</button>{notice && <p role="status">{notice}</p>}</div>
+        {textError && <div className="error-banner">{textError}</div>}
+        {showText && <section className="bible-reading" aria-live="polite">
+          <div className="bible-reading-heading"><div><span className="eyebrow">TEXTO BÍBLICO</span><h4>{passages.map(formatPassage).join("; ")}</h4><p>{selectedVersion?.name}</p></div>{chaptersText.length > 0 && <button type="button" className="secondary-action" onClick={copyLoadedText}>Copiar texto</button>}</div>
+          {loadingText ? <p className="loading">Buscando os capítulos selecionados…</p> : chaptersText.map((chapter, index) => <article className="bible-chapter" key={`${chapter.abbreviation}-${chapter.chapter}-${index}`}><h5>{chapter.book} {chapter.chapter}</h5><div className="bible-verses">{chapter.verses.map((verse) => <p key={verse.number}><sup>{verse.number}</sup> {verse.text}</p>)}</div>{chapter.copyright && <p className="bible-copyright">{chapter.copyright}</p>}</article>)}
+          {!loadingText && chaptersText.length > 0 && <>
+            <div className="bible-actions"><button type="button" className="primary-action" onClick={requestStudy} disabled={generatingStudy || selectedAudiences.length === 0}>{generatingStudy ? "Gerando estudos selecionados…" : "Gerar aqui dentro, com a IA do sistema"}</button><span>{selectedAudiences.length} modalidade(s) selecionada(s). A geração depende da configuração do administrador.</span></div>
           </>} 
 
         </section>}

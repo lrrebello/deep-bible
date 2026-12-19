@@ -490,6 +490,18 @@ export default function EditorialPage() {
     load().catch((e) => setError(e.message));
   }, [load]);
 
+  // Vindo do fluxo em cascata de Novo estudo (?estudo=<id>): abre direto
+  // na manutenção do estudo recém-importado, sem caçar na fila.
+  const openedFromQuery = useRef(false);
+  useEffect(() => {
+    if (openedFromQuery.current || !getAccessToken()) return;
+    const id = Number(new URLSearchParams(window.location.search).get("estudo"));
+    if (!Number.isInteger(id) || id <= 0) return;
+    openedFromQuery.current = true;
+    openStudy(id, null).catch(() => setError("Não foi possível abrir o estudo importado. Ele está na fila de rascunhos."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const urls: string[] = [];

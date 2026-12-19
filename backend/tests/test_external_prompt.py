@@ -1,0 +1,82 @@
+"""Prompt em cascata: um por faixa, já preenchido, sem placeholders."""
+
+import pytest
+
+from app.services.studies.external_prompt import (
+    build_external_study_prompt,
+    build_external_study_prompts,
+)
+
+
+def test_one_prompt_per_audience_in_canonical_order():
+    prompts = build_external_study_prompts(
+        "Apocalipse 12", ["child", "adult", "youth"], "Almeida Revista e Atualizada (ARA)", "ARA"
+    )
+    assert [item["audience_age_group"] for item in prompts] == ["adult", "youth", "child"]
+    assert [item["audience_label"] for item in prompts] == ["Adultos", "Jovens", "Crianças"]
+    assert prompts[0]["file_name"] == "prompt-bereia-apocalipse-12-adult.txt"
+
+
+@pytest.mark.parametrize(
+    "audience,public,art",
+    [
+        ("adult", "adultos", "aquarela rica e detalhada"),
+        ("youth", "jovens", "anime japonês"),
+        ("child", "crianças", "livro infantil de alta qualidade"),
+    ],
+)
+def test_prompt_filled_with_passage_audience_and_translation(audience, public, art):
+    item = build_external_study_prompt(
+        "João 21,15-17", audience, "Almeida Revista e Atualizada (ARA)", "ARA"
+    )
+    prompt = item["prompt"]
+    assert "[PASSAGEM]" not in prompt
+    assert "[PÚBLICO" not in prompt
+    assert "[TRADUÇÃO" not in prompt
+    assert "**João 21,15-17**" in prompt
+    assert f"**{public}**" in prompt
+    assert "Almeida Revista e Atualizada (ARA)" in prompt
+    # Metadados nascem na faixa/tradução escolhidas para a importação.
+    assert f'"audience_age_group": "{audience}"' in prompt
+    assert '"version_name": "ARA"' in prompt
+    assert '"passage_label": "João 21,15-17"' in prompt
+    # Direção de arte da faixa e regra de nenhum texto na imagem.
+    assert art in prompt
+    assert "Nenhum texto, letra ou número dentro da imagem" in prompt
+    # Pegada do prompt padrão preservada.
+    assert "igreja evangélica brasileira contemporânea" in " ".join(prompt.split())
+    assert "Citação literal" in prompt
+    assert prompt.rstrip().endswith("Devolva somente o JSON.")
+
+
+def test_child_prompt_allows_empty_academic_layer():
+    prompt = build_external_study_prompt("Apocalipse 12", "child", "ARA", "ARA")["prompt"]
+    assert "Público deste estudo: crianças" in prompt
+    assert "`historical_interpretations`" in prompt
+    assert "sem violência gráfica" in prompt
+
+
+def test_prompt_requires_passage_and_audience():
+    with pytest.raises(ValueError, match="passagem"):
+        build_external_study_prompt("  ", "adult", "ARA")
+    with pytest.raises(ValueError, match="Faixa etária"):
+        build_external_study_prompt("Mateus 3", "idosos", "ARA")
+    with pytest.raises(ValueError, match="pelo menos uma faixa"):
+        build_external_study_prompts("Mateus 3", [], "ARA")
+
+
+def test_external_prompt_endpoint_returns_one_prompt_per_audience():
+    pytest.importorskip("multipart")
+    from app.api.v1.editorial import ExternalPromptPayload, external_study_prompt
+
+    result = external_study_prompt(
+        ExternalPromptPayload(
+            passage_label="Apocalipse 12",
+            audiences=["adult", "youth", "child"],
+            version_code="ARA",
+            version_name="Almeida Revista e Atualizada (ARA)",
+        ),
+        user={"id": 1, "roles": ["superadmin"]},
+    )
+    assert result["passage_label"] == "Apocalipse 12"
+    assert [item["audience_age_group"] for item in result["prompts"]] == ["adult", "youth", "child"]

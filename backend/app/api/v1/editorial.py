@@ -39,6 +39,7 @@ from app.services.studies.import_json import (
     StudyImportError, build_imported_map_plan, extract_import_package,
     normalize_import_audience, parse_study_json, resolve_import_passage_label,
 )
+from app.services.studies.external_prompt import build_external_study_prompts
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -51,6 +52,12 @@ class ReviewPayload(BaseModel):
 class RevisionPayload(BaseModel):
     content: dict
     change_summary: str = Field(min_length=3, max_length=1000)
+
+class ExternalPromptPayload(BaseModel):
+    passage_label: str = Field(min_length=1, max_length=500)
+    audiences: list[str] = Field(min_length=1, max_length=3)
+    version_code: str | None = Field(default=None, max_length=40)
+    version_name: str | None = Field(default=None, max_length=160)
 
 class ImportStudyPayload(BaseModel):
     # Acompanha MAX_IMPORT_BYTES da importação (pacote com imagens em base64).
@@ -278,6 +285,25 @@ def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), 
         item["esperando_voce"]=esperando
         result.append(item)
     return result
+
+@router.post("/studies/external-prompt")
+def external_study_prompt(payload:ExternalPromptPayload,user=Depends(require_permission("studies.manage"))):
+    """Prompt padrão preenchido para gerar o estudo numa IA externa.
+
+    Um prompt separado por faixa marcada. Mesma permissão da importação:
+    quem exporta o prompt é quem pode importar o JSON de volta. Nada é
+    criado aqui e nenhuma cota de IA do sistema é consumida.
+    """
+    try:
+        prompts=build_external_study_prompts(
+            payload.passage_label,
+            payload.audiences,
+            payload.version_name or payload.version_code or "ARA",
+            payload.version_code,
+        )
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    return {"passage_label":prompts[0]["passage_label"],"prompts":prompts}
 
 @router.post("/studies/import-json")
 def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):

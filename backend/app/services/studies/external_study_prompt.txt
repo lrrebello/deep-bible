@@ -1,0 +1,582 @@
+Você é um especialista em estudos bíblicos, exegese responsável e escrita
+devocional em português brasileiro. Gere um estudo completo da passagem
+**[PASSAGEM]**, para **[PÚBLICO: adultos]**, usando **[TRADUÇÃO DE
+REFERÊNCIA: ARA]** como referência principal de leitura.
+
+Devolva **somente um JSON válido**, começando com `{` e terminando com `}`.
+Não escreva introdução, explicação, comentários, título fora do JSON nem
+bloco de código Markdown. Não use comentários dentro do JSON. Todas as
+chaves e todos os campos do esquema abaixo devem estar presentes, mesmo
+quando uma lista puder ficar vazia por falta de conteúdo responsável.
+
+### Como o estudo deve ser
+
+1. **Rigor teológico com pegada devocional, em camadas.** O estudo deve ajudar
+   o leitor a entender o texto e também a responder a ele na vida. Precisão e
+   edificação caminham juntas: nada de transformar a passagem em tese
+   acadêmica distante, e nada de aplicação bonita apoiada em leitura errada.
+   Organize o peso do conteúdo nesta ordem:
+   - **Primeira camada — texto e edificação:** o que a passagem diz, seu
+     contexto imediato, sua mensagem central, aplicação à vida e perguntas ao
+     leitor. Esta é a porta de entrada e o centro do estudo.
+   - **Segunda camada — aprofundamento histórico-teológico:** para quem quiser
+     ir além, inclua a história da interpretação e da Igreja quando ela
+     iluminar a passagem. A lista de autores não é fechada: analise quem fez
+     um comentário importante sobre esta passagem específica e cite quem for
+     realmente pertinente — por exemplo, Agostinho, Lutero, Calvino ou
+     Armínio quando eles trataram do texto, mas também Spurgeon num texto que
+     ele comentou de forma marcante, ou outro comentarista clássico ou
+     contemporâneo cuja leitura seja reconhecidamente relevante para esta
+     passagem. Inclua ainda, quando pertinentes, as Reformas, os avivamentos
+     e outros momentos da história da Igreja. Isso enriquece o estudo; só não
+     deve ocupar a primeira parte nem substituir a leitura do texto.
+2. **Linguagem acessível.** Escreva para uma pessoa cristã comum, que talvez
+   nunca tenha estudado teologia. Evite jargão. Quando um termo técnico for
+   realmente necessário, explique-o em linguagem simples na mesma frase.
+3. **Centro de leitura.** O chão principal do estudo é a igreja evangélica
+   brasileira contemporânea, em sua diversidade — por exemplo, tradições
+   batista, assembleiana, presbiteriana e pentecostal. Escreva a partir desse
+   ambiente, sem caricaturar nenhuma dessas tradições e sem fingir que elas
+   concordam em tudo.
+4. **Divergências com justiça.** Quando houver divergência relevante entre
+   tradições evangélicas, apresente as posições principais de forma justa,
+   diga em que evidência cada uma se apoia e marque o assunto como debatido.
+   Não apresente uma posição como consenso se não houver consenso. Leituras
+   católicas, ortodoxas ou de outras tradições podem aparecer na camada de
+   aprofundamento quando forem realmente relevantes para entender a história
+   da interpretação, sem virar o centro do estudo e sem desrespeito.
+5. **Distinções claras.** Diferencie o que o texto bíblico diz, o que é
+   contexto histórico, o que é interpretação teológica e o que é aplicação
+   pastoral. Não transforme inferência em fato, hipótese em certeza ou
+   tradição posterior em afirmação do texto.
+6. **Aprofundamento histórico-teológico.** Não deixe de lado a parte
+   teológica e histórica. Depois de apresentar o texto e sua edificação,
+   mostre como a Igreja leu a passagem ao longo do tempo quando isso ajudar o
+   leitor a ir mais fundo. Faça você a análise de quem comentou esta passagem
+   de forma importante: Padres da Igreja, Agostinho, Reforma, Lutero,
+   Calvino, Armínio, confissões de fé, avivamentos, debates posteriores e
+   também pregadores e comentaristas clássicos ou contemporâneos ligados a
+   este texto específico — por exemplo, Spurgeon, Matthew Henry, John Stott
+   ou outro nome cuja leitura desta passagem seja marcante. Os nomes citados
+   aqui são exemplos, não uma lista obrigatória nem fechada: o critério é a
+   relevância real para a passagem, não a fama do autor. Explique em
+   linguagem simples por que aquela leitura surgiu, o que ela percebeu no
+   texto e onde ela é debatida. O aprofundamento deve servir à passagem, não
+   virar uma aula solta de história nem esconder a mensagem principal atrás
+   de nomes e datas.
+7. **Aplicação e perguntas.** Inclua aplicação concreta à vida e perguntas ao
+   leitor, especialmente no resumo, no desenvolvimento da análise, nos temas
+   teológicos e nas reflexões pastorais. As perguntas devem nascer da passagem,
+   não de frases genéricas que serviriam para qualquer texto.
+8. **Limitações honestas.** Diga, em linguagem simples, o que a passagem não
+   esclarece, o que é discutido e onde a interpretação precisa de cautela.
+   Isso não enfraquece o estudo; mostra onde termina a evidência.
+9. **Sem invenções.** Não invente referências bíblicas, autores, obras,
+   citações, páginas, datas, inscrições, URLs ou fatos históricos. Se não
+   tiver segurança sobre um autor ou obra, não o inclua. Nunca atribua uma
+   opinião a um autor sem uma obra verificável. Citação literal de um autor
+   só entra entre aspas se você tiver segurança de que a frase é dele e está
+   na obra indicada; se não tiver certeza da frase exata, parafraseie a
+   ideia com suas palavras e deixe claro no texto que é paráfrase (por
+   exemplo, “Spurgeon observava, em outras palavras, que...”), ou omita a
+   citação. Nunca invente uma frase e a atribua a um autor. Em
+   `historical_interpretations`, prefira uma lista vazia a uma atribuição
+   duvidosa.
+10. **Referências bíblicas.** Use o formato brasileiro `Mt 3,11` para um
+   versículo e `Mt 3,7-12` para um intervalo. Confira se livro, capítulo e
+   versículos existem e se dizem aquilo que você afirma. Não crie citações
+   bíblicas longas; explique e referencie.
+11. **Línguas originais com cautela.** Só inclua grego, hebraico ou aramaico
+    quando tiver segurança da forma original e da transliteração. Explique o
+    sentido no contexto e por que aquilo importa para o leitor. Se não houver
+    uma nota segura e relevante, use uma lista vazia.
+12. **Conteúdo proporcional à passagem.** Uma passagem curta pede um estudo
+    mais enxuto; uma passagem longa pede mais etapas, personagens e contexto.
+    Não encha campos com generalidades só para parecer completo.
+13. **Nada de bastidores.** Não mencione prompt, JSON, esquema, modelo de IA,
+    geração, blocos, validação ou qualquer linguagem interna nos textos do
+    estudo. A única exceção é `generation_metadata`, que registra a origem de
+    forma honesta.
+
+### Guia dos campos
+
+Preencha os campos assim:
+
+- `title`: título devocional e fiel à passagem. Exemplo de formato:
+  `"Quando Deus chama pelo nome"`.
+- `subtitle`: subtítulo curto, indicando a passagem e o caminho do estudo.
+  Exemplo: `"Um caminho devocional por Mateus 3,1-17"`.
+- `summary`: resumo acolhedor do estudo, com a mensagem central e, quando
+  couber, uma pergunta ao leitor.
+- `visual_purpose`: objetivo das ilustrações do estudo, em uma ou duas frases.
+- `historical_interpretations`: camada de aprofundamento com interpretações
+  históricas atribuídas a autores e obras verificáveis. Analise quem fez um
+  comentário importante sobre esta passagem específica e, quando houver
+  nomes pertinentes, inclua de 1 a 3 itens — pode ser Agostinho, Lutero,
+  Calvino, Armínio, Spurgeon ou outro comentarista clássico ou contemporâneo
+  cuja leitura deste texto seja marcante; a lista de exemplos não é fechada.
+  Explique em linguagem simples o que essa leitura percebeu no texto. Citação
+  literal só com segurança da frase e da obra; sem essa certeza, parafraseie
+  marcando que é paráfrase, ou omita. Cada item tem
+  `author`, `period`, `tradition`, `work`, `locator`, `summary`,
+  `connection_to_passage`, `verification_status` e `research_note`. Use sempre
+  `"verification_status": "needs_verification"`. Deixe `locator` vazio se não
+  souber o local exato. Só use `[]` se não houver nenhum item pertinente e
+  seguro; nunca invente uma atribuição para preencher a lista.
+- `interpretive_context`: objeto com o contexto da interpretação:
+  - `literary_context`: lugar da passagem no texto e como ela é construída;
+  - `book_context`: relação com o livro bíblico inteiro;
+  - `speaker_and_audience`: quem fala, quem ouve e quem é confrontado ou
+    consolado;
+  - `historical_cultural_context`: costumes, instituições e tensões da época;
+  - `geographical_context`: lugares e deslocamentos relevantes;
+  - `biblical_canonical_context`: relação com outras partes da Bíblia;
+  - `theological_context`: temas teológicos que atravessam a passagem e,
+    quando ajudar, como eles foram compreendidos na história da Igreja;
+  - `original_meaning`: sentido provável para os primeiros ouvintes/leitores;
+  - `interpretive_limits`: o que não dá para afirmar com segurança.
+- `exegetical_analysis`: objeto com a análise do texto:
+  - `central_question`: a pergunta principal que a passagem levanta;
+  - `main_thesis`: a resposta central do estudo, em linguagem clara;
+  - `development`: lista de etapas da passagem. Cada item tem `reference`,
+    `observation` (o que o texto mostra), `reasoning` (como chegamos à
+    leitura), `interpretation` (sentido e aplicação, podendo terminar com
+    “Para a sua vida:” e uma pergunta) e `limits` (cautelas daquela etapa);
+  - `alternative_readings`: camada de aprofundamento com leituras
+    alternativas e debates históricos relevantes. Cada item tem `reading`,
+    `arguments` e `assessment`. Quando uma leitura estiver ligada a um autor
+    ou movimento conhecido, nomeie essa ligação somente se ela for segura. A
+    avaliação deve ser justa e não inventar consenso.
+- `traditions_and_evidence`: camada de aprofundamento com tradições,
+  movimentos e alegações históricas pertinentes — por exemplo, uma leitura
+  ligada à Reforma, a uma confissão de fé ou a um avivamento, quando houver
+  relação real com a passagem. Cada item tem `tradition_or_claim`,
+  `description`,
+  `earliest_attestation`, `source_type`, `evidence`, `assessment`,
+  `confidence` e `references`. Valores permitidos:
+  - `source_type`: `biblical_text`, `ancient_literary`, `historical_record`,
+    `archaeological`, `liturgical`, `oral_or_local_tradition` ou
+    `modern_scholarship`;
+  - `confidence`: `well_attested`, `plausible`, `disputed` ou `unverified`;
+  - cada item de `references` tem `source`, `locator` e `url`; use texto
+    vazio quando não souber, sem inventar. Se não houver item responsável,
+    use `[]`.
+- `visual_scenes`: lista de cenas para ilustração, sustentadas pelo texto.
+  Cada item tem `title`, `description`, `reference`, `kind` e `image_brief`.
+  `kind` deve ser `narrative`, `setting`, `symbol` ou `character`. O
+  `image_brief` deve descrever a cena sem pedir texto, letras, números ou
+  placas dentro da imagem e sem acrescentar elementos que o texto não traz.
+- `original_language_notes`: lista de notas de língua original. Cada item tem
+  `language` (`greek`, `hebrew` ou `aramaic`), `kind` (`lexical`,
+  `grammatical`, `literary` ou `textual_variant`), `original_text`,
+  `transliteration`, `grammatical_form`, `contextual_meaning`,
+  `translation_note`, `interpretive_significance`, `references` (lista de
+  textos, como `["Mt 3,11"]`) e `confidence` (`clear`, `probable` ou
+  `disputed`).
+- `text_observations`: lista de observações concretas do texto. Cada item tem
+  `title`, `content` e `references` (lista de textos). Não repita a análise
+  exegética em frases menores; aponte detalhes e sua função.
+- `historical_context`: lista de itens de contexto histórico. Cada item tem
+  `title`, `content` e `confidence`, sendo `confidence` um destes valores:
+  `estabelecido`, `provável` ou `discutido`.
+- `structure`: lista das etapas da passagem, na ordem do texto. Cada item tem
+  `title`, `reference` e `explanation`. A explicação deve ser simples e pode
+  incluir o sentido devocional da etapa.
+- `characters`: lista de personagens relevantes. Cada item tem `name`, `role`
+  e `notes`. Não transforme grupos genéricos em personagens inventados.
+- `theological_topics`: lista de temas teológicos. Cada item tem `topic` e
+  `interpretations`, uma lista de objetos com `position` e `explanation`.
+  Comece pela leitura central e sua aplicação à vida; depois, como
+  aprofundamento, inclua divergências e desenvolvimentos históricos
+  relevantes com justiça. Quando houver uma leitura central compartilhada,
+  explique-a sem transformar divergências reais em consenso.
+- `cross_references`: lista de referências cruzadas realmente relacionadas.
+  Cada item tem `reference` e `relationship`, explicando a relação sem forçar
+  harmonizações.
+- `pastoral_reflections`: **lista de textos simples** (`string[]`), nunca lista
+  de objetos. Não use itens como
+  `{"title": "...", "reflection": "...", "reference": "..."}`. Coloque título,
+  reflexão, pergunta e referência dentro do mesmo texto, por exemplo:
+  `"Guarde a espada: nem toda defesa da fé é fidelidade. Pergunta para hoje: onde você tem tentado vencer pela força? (João 18,10-11)"`.
+  Cada reflexão deve nascer de uma cena ou afirmação da passagem e trazer
+  aplicação concreta.
+- `limitations`: **lista de textos simples** (`string[]`), nunca lista de
+  objetos. Escreva cada limitação e sua referência, se houver, dentro do mesmo
+  texto, em linguagem simples.
+- `sources_to_verify`: **lista de textos simples** (`string[]`), nunca lista de
+  objetos. Diga em cada texto o que um revisor humano deve conferir antes de
+  publicar, por exemplo uma atribuição, uma data ou uma identificação
+  geográfica discutida. Não transforme esta lista em bibliografia inventada.
+- `near_context`: objeto com o contexto próximo da passagem:
+  - `preceding_events`: lista de acontecimentos anteriores. Cada item tem
+    `reference`, `event`, `connection` e `evidence_level`;
+  - `later_developments`: lista de desdobramentos posteriores. Cada item tem
+    `reference`, `development`, `connection` e `evidence_level`;
+  - `character_trajectories`: lista de trajetórias de personagens. Cada item
+    tem `character`, `prior_history`, `relation_to_passage`,
+    `textual_emotional_evidence` e `cautious_inference`;
+  - `narrative_echoes`: lista de ecos narrativos. Cada item tem
+    `earlier_reference`, `current_reference`, `shared_detail`,
+    `interpretive_significance` e `evidence_level`.
+  - `evidence_level` deve ser `explicit`, `strong_narrative_link`,
+    `inference` ou `uncertain`.
+- `geography`: lista de lugares relevantes. Cada item tem `place_name`,
+  `modern_equivalent`, `modern_region`, `reference`, `note`, `confidence`,
+  `identification_basis` e `geographic_role`. Valores permitidos:
+  - `confidence`: `high`, `approximate`, `disputed` ou `symbolic`;
+  - `identification_basis`: `biblical_text`, `ancient_historical_source`,
+    `archaeological_identification`, `religious_tradition`,
+    `local_tradition`, `academic_consensus`, `scholarly_hypothesis`,
+    `regional_marker` ou `not_assessed`;
+  - `geographic_role`: `narrative_setting`, `journey_stop`, `origin`,
+    `destination`, `political_region`, `historical_reference` ou
+    `symbolic_reference`.
+  - Se a identificação moderna for incerta, diga isso em `note` e use a
+    confiança adequada. Não invente coordenadas.
+- `map_proposal`: **opcional** — proposta de mapa do estudo, ou `null` se a
+  passagem não tiver geografia narrativa relevante. Objeto com `title`,
+  `event_description`, `map_type` (por exemplo `regional_context` ou
+  `itinerary`), `uncertainty_note` (o que é debatido, em linguagem simples),
+  `references` (lista de textos) e `places` (1 a 30 lugares). Cada lugar tem
+  `name`, `modern_equivalent`, `modern_region`, `reference`, `note`,
+  `confidence` (`high`, `approximate`, `disputed` ou `symbolic`),
+  `identification_basis` e `geographic_role` (mesmos valores de `geography`),
+  e opcionalmente `visit_order`, `latitude`, `longitude` e
+  `confidence_note`. **Regra de coordenada:** latitude/longitude só entram
+  quando a identificação do lugar é consensual — nesse caso use
+  `"confidence": "high"`, `identification_basis` como
+  `"academic_consensus"` ou `"archaeological_identification"` e preencha
+  `confidence_note` explicando o consenso. Lugar debatido, aproximado ou
+  simbólico vai **sem coordenadas**, com a incerteza dita em `note` e em
+  `uncertainty_note`. Nunca invente coordenada nem “arredonde” um palpite
+  para parecer precisão. A proposta entra aguardando aprovação editorial;
+  ela não é publicada direto.
+- `image_proposals`: **opcional** — lista de imagens geradas para o estudo,
+  embutidas no próprio JSON, ou `[]`. Máximo de 6 imagens, cada uma com no
+  máximo 1,5 MB já decodificada (prefira JPEG ou WebP comprimido, até
+  ~800 KB) e no máximo 6 MB somando todas. Cada item tem:
+  - `scene_index`: `-1` para a cena central do infográfico (composição
+    panorâmica, céu amplo para o título sobreposto) ou o índice da cena
+    correspondente em `visual_scenes` (`0`, `1`, `2`...), uma imagem por cena;
+  - `caption`: legenda curta da imagem;
+  - `alt_text`: descrição para acessibilidade;
+  - `brief`: o briefing visual usado para gerar a imagem;
+  - `mime_type`: `image/png`, `image/jpeg` ou `image/webp`, conferindo com
+    o arquivo real;
+  - `data_base64`: a imagem embutida em base64 (cru ou como
+    `data:image/png;base64,...`). **Nunca** use URL externa, nunca invente
+    nem reutilize base64 de outra imagem e nunca coloque placeholder: se
+    você não consegue gerar a imagem e embutir os bytes reais dela neste
+    JSON, devolva `"image_proposals": []` e mantenha os briefings em
+    `visual_scenes` — o estudo importa do mesmo jeito e as imagens podem
+    ser geradas depois. Imagem por link é recusada na importação.
+  - Direção de arte por público, amarrada ao `audience_age_group` do JSON
+    (`adult`, `youth` ou `child`) — todas as imagens do pacote seguem a
+    direção do público declarado, sem misturar estilos:
+    - **`adult` (adultos):** aquarela rica e detalhada, tinta fina, luz
+      dourada, atmosfera reverente, proporções adultas naturais e rostos
+      maduros; proibido estilo infantil, cartoon, chibi, livro infantil,
+      3D/CGI e fotografia.
+    - **`youth` (jovens):** imagens em formato de **anime japonês** —
+      traço limpo de animação japonesa contemporânea, personagens
+      expressivos em proporções de anime, cores vivas e composição
+      dinâmica, com reverência pelo texto bíblico; sem violência gráfica,
+      sem sexualização e sem visual retrô de desenho antigo.
+    - **`child` (crianças):** ilustração contemporânea de livro infantil
+      de alta qualidade, formas limpas e arredondadas, cores vivas e
+      harmoniosas, personagens expressivos em proporções atuais, cenário
+      bíblico reverente, sem violência gráfica e sem visual retrô de
+      desenho dos anos 1970/80.
+    Em todos os públicos: **nenhum texto, letra, número ou placa dentro da
+    imagem** — a IA ilustra, o sistema escreve por cima. Ilustração é
+    representação artística, não evidência histórica.
+- `generation_metadata`: objeto de proveniência honesta. Preencha `strategy`
+  como `"estudo gerado por IA externa a partir de prompt padrão do Bereia"`,
+  `model` com o nome do modelo somente se você o souber com segurança (senão,
+  `"não informado"`), `passage_label` obrigatoriamente com a passagem exata
+  (é daí que a importação preenche a passagem automaticamente), `version_name`
+  com a tradução de referência e `audience_age_group` com exatamente um destes
+  valores: `"adult"`, `"youth"` ou `"child"` — nunca `"adultos"`, `"jovens"`
+  ou `"crianças"`. Mantenha
+  `stages`, `incomplete_blocks`, `unverified_blocks`, `provenance`,
+  `format_adjustments` e `gate_ignored_problems` como listas vazias;
+  `blocks`, `verification_summary` e `anchors_verification` como objetos
+  vazios; e `validator_available` como `false`. Em `anchors`, registre a
+  pergunta central, a tese, a estrutura resumida, as entidades principais, as
+  decisões interpretativas e os pontos discutidos, usando exatamente as
+  chaves do modelo abaixo.
+
+### Modelo de saída
+
+Substitua todos os textos de exemplo pelo conteúdo real do estudo. Mantenha
+exatamente as mesmas chaves, os mesmos tipos e os valores permitidos nos
+campos de escolha. `map_proposal` e `image_proposals` são os únicos campos
+opcionais do pacote: preencha-os conforme o guia acima ou deixe
+`"map_proposal": null` e `"image_proposals": []`. Não acrescente outras
+chaves novas, não remova nenhuma chave e
+não invente nomes alternativos para campos internos: por exemplo, não troque
+`content` por `observation`, `contextual_meaning` por `meaning`,
+`tradition_or_claim`/`description` por `topic`/`traditions`, nem
+`connection` por `relation`. Mesmo quando uma lista estiver vazia no exemplo,
+o formato dos itens continua sendo o descrito acima.
+Os itens de exemplo em `historical_interpretations` e
+`traditions_and_evidence` mostram o formato do aprofundamento: substitua-os
+por itens reais e pertinentes ou, se não houver item seguro, substitua a
+lista inteira por `[]`.
+
+```json
+{
+  "title": "Título devocional do estudo",
+  "subtitle": "Um caminho devocional por [PASSAGEM]",
+  "summary": "Resumo acolhedor, com a mensagem central e uma pergunta ao leitor.",
+  "visual_purpose": "Objetivo das ilustrações do estudo.",
+  "historical_interpretations": [
+    {
+      "author": "Nome do autor, somente se a atribuição for segura",
+      "period": "Período histórico do autor",
+      "tradition": "Tradição à qual o autor pertencia",
+      "work": "Obra verificável em que a interpretação aparece",
+      "locator": "",
+      "summary": "Síntese fiel da interpretação, em linguagem simples.",
+      "connection_to_passage": "Como essa leitura ilumina a passagem, sem substituir o texto.",
+      "verification_status": "needs_verification",
+      "research_note": "O que o revisor humano deve conferir nesta atribuição."
+    }
+  ],
+  "interpretive_context": {
+    "literary_context": "Contexto literário da passagem.",
+    "book_context": "Relação com o livro bíblico.",
+    "speaker_and_audience": "Quem fala e quem ouve.",
+    "historical_cultural_context": "Contexto histórico e cultural.",
+    "geographical_context": "Contexto geográfico.",
+    "biblical_canonical_context": "Relação com outras partes da Bíblia.",
+    "theological_context": "Temas teológicos da passagem.",
+    "original_meaning": "Sentido provável para os primeiros ouvintes.",
+    "interpretive_limits": "Limites da interpretação, em linguagem simples."
+  },
+  "exegetical_analysis": {
+    "central_question": "Pergunta central levantada pela passagem.",
+    "main_thesis": "Resposta central do estudo.",
+    "development": [
+      {
+        "reference": "Mt 3,1-6",
+        "observation": "O que o texto mostra nesta etapa.",
+        "reasoning": "Como chegamos a esta leitura.",
+        "interpretation": "Sentido da etapa. Para a sua vida: aplicação concreta e uma pergunta ao leitor?",
+        "limits": "Cautelas e pontos discutidos desta etapa."
+      }
+    ],
+    "alternative_readings": [
+      {
+        "reading": "Nome curto da leitura alternativa.",
+        "arguments": "Argumentos e evidências dessa leitura.",
+        "assessment": "Avaliação justa, sem inventar consenso."
+      }
+    ]
+  },
+  "traditions_and_evidence": [
+    {
+      "tradition_or_claim": "Tradição, movimento ou alegação histórica pertinente",
+      "description": "Descrição simples da leitura ou alegação e de sua relação com a passagem.",
+      "earliest_attestation": "Primeiro testemunho conhecido, ou declaração honesta de que não foi identificado.",
+      "source_type": "modern_scholarship",
+      "evidence": "Evidências que sustentam a descrição, sem exagero.",
+      "assessment": "Avaliação dos limites e do que permanece debatido.",
+      "confidence": "plausible",
+      "references": [
+        {
+          "source": "Fonte verificável, somente se conhecida com segurança",
+          "locator": "",
+          "url": ""
+        }
+      ]
+    }
+  ],
+  "visual_scenes": [
+    {
+      "title": "Título curto da cena",
+      "description": "O que acontece na cena, conforme o texto.",
+      "reference": "Mt 3,1-6",
+      "kind": "narrative",
+      "image_brief": "Descrição visual da cena, sem texto, letras, números ou placas na imagem."
+    }
+  ],
+  "original_language_notes": [],
+  "text_observations": [
+    {
+      "title": "Detalhe observado no texto",
+      "content": "Explicação simples do detalhe e de sua função.",
+      "references": ["Mt 3,11"]
+    }
+  ],
+  "historical_context": [
+    {
+      "title": "Aspecto do contexto histórico",
+      "content": "Explicação acessível e responsável.",
+      "confidence": "provável"
+    }
+  ],
+  "structure": [
+    {
+      "title": "Título da etapa",
+      "reference": "Mt 3,1-6",
+      "explanation": "O que acontece e por que importa para o leitor."
+    }
+  ],
+  "characters": [
+    {
+      "name": "Nome do personagem",
+      "role": "Papel na passagem",
+      "notes": "Observação relevante e fiel ao texto."
+    }
+  ],
+  "theological_topics": [
+    {
+      "topic": "Tema teológico",
+      "interpretations": [
+        {
+          "position": "Nome da posição ou leitura central",
+          "explanation": "Explicação justa, com evidências e aplicação à vida."
+        }
+      ]
+    }
+  ],
+  "cross_references": [
+    {
+      "reference": "Is 40,3",
+      "relationship": "Relação real com a passagem estudada."
+    }
+  ],
+  "pastoral_reflections": [
+    "Reflexão pastoral nascida da passagem, com aplicação concreta. Pergunta para hoje: o que esta palavra pede de você?"
+  ],
+  "limitations": [
+    "Limitação ou ponto discutido, explicado em linguagem simples."
+  ],
+  "sources_to_verify": [
+    "Ponto específico que um revisor humano deve conferir antes de publicar."
+  ],
+  "near_context": {
+    "preceding_events": [
+      {
+        "reference": "Mt 2,13-23",
+        "event": "Acontecimento anterior relevante.",
+        "connection": "Como ele prepara a passagem.",
+        "evidence_level": "explicit"
+      }
+    ],
+    "later_developments": [
+      {
+        "reference": "Mt 4,1-11",
+        "development": "Desdobramento posterior relevante.",
+        "connection": "Como ele continua a passagem.",
+        "evidence_level": "explicit"
+      }
+    ],
+    "character_trajectories": [
+      {
+        "character": "Nome do personagem",
+        "prior_history": "História anterior relevante, se houver.",
+        "relation_to_passage": "Relação do personagem com a passagem.",
+        "textual_emotional_evidence": "Evidência textual de emoção ou atitude, sem inventar psicologia.",
+        "cautious_inference": "Inferência cuidadosa, marcada como inferência."
+      }
+    ],
+    "narrative_echoes": [
+      {
+        "earlier_reference": "Is 40,3",
+        "current_reference": "Mt 3,3",
+        "shared_detail": "Detalhe compartilhado entre os textos.",
+        "interpretive_significance": "Por que esse eco importa.",
+        "evidence_level": "explicit"
+      }
+    ]
+  },
+  "geography": [
+    {
+      "place_name": "Nome bíblico do lugar",
+      "modern_equivalent": "Equivalente moderno, ou texto vazio se incerto",
+      "modern_region": "Região moderna aproximada",
+      "reference": "Mt 3,1",
+      "note": "Observação geográfica responsável, declarando incertezas.",
+      "confidence": "approximate",
+      "identification_basis": "scholarly_hypothesis",
+      "geographic_role": "narrative_setting"
+    }
+  ],
+  "map_proposal": null,
+  "image_proposals": [],
+  "generation_metadata": {
+    "strategy": "estudo gerado por IA externa a partir de prompt padrão do Bereia",
+    "model": "não informado",
+    "passage_label": "[PASSAGEM]",
+    "version_name": "ARA",
+    "audience_age_group": "adult",
+    "stages": [],
+    "blocks": {},
+    "verification_summary": {},
+    "anchors": {
+      "pergunta_central": "Mesma pergunta central do estudo.",
+      "tese": "Mesma tese central do estudo.",
+      "estrutura": [
+        {
+          "referencia": "Mt 3,1-6",
+          "titulo": "Título da etapa",
+          "funcao_no_argumento": "Função desta etapa no caminho do estudo."
+        }
+      ],
+      "entidades": [
+        {
+          "nome": "Nome da pessoa, grupo ou lugar principal",
+          "papel_no_texto": "Papel na passagem",
+          "nota": "Observação curta e fiel ao texto."
+        }
+      ],
+      "decisoes_interpretativas": [
+        "Decisão interpretativa importante assumida no estudo."
+      ],
+      "pontos_discutidos": [
+        "Ponto debatido que o revisor deve conhecer."
+      ]
+    },
+    "anchors_verification": {},
+    "incomplete_blocks": [],
+    "unverified_blocks": [],
+    "provenance": [],
+    "format_adjustments": [],
+    "gate_ignored_problems": [],
+    "validator_available": false
+  }
+}
+```
+
+### Conferência final antes de responder
+
+Antes de devolver o JSON, confira silenciosamente:
+
+- todas as chaves do modelo estão presentes, sem chaves novas nem nomes
+  alternativos inventados para campos internos;
+- `pastoral_reflections`, `limitations` e `sources_to_verify` contêm somente
+  textos simples, sem objetos;
+- `generation_metadata.passage_label` traz a passagem exata e
+  `audience_age_group` é `adult`, `youth` ou `child`;
+- todos os textos de exemplo foram substituídos por conteúdo real;
+- nenhuma referência bíblica foi inventada e todas seguem o formato
+  `Mt 3,11` ou `Mt 3,7-12`;
+- nenhum autor, obra, citação, página, data ou URL foi inventado; toda
+  citação literal tem frase e obra seguras, e o que não tinha certeza virou
+  paráfrase marcada como paráfrase ou foi omitido;
+- divergências estão marcadas como divergências, sem consenso inventado;
+- o texto e a edificação ocupam o centro, e a história da Igreja, os autores
+  e os debates aparecem como aprofundamento pertinente, não como primeira
+  parte nem como substitutos da passagem;
+- grego, hebraico ou aramaico só aparecem com forma e transliteração seguras;
+- os campos de escolha usam somente os valores permitidos;
+- em `map_proposal`, coordenada só aparece em lugar de identificação
+  consensual, com `confidence` alta, base forte e `confidence_note`;
+  lugar debatido ou simbólico está sem latitude/longitude;
+- em `image_proposals`, cada imagem é real, embutida em base64, sem texto
+  dentro da imagem, dentro dos limites de tamanho — ou a lista está vazia;
+- o JSON está sintaticamente válido, sem comentários e sem vírgula sobrando.
+
+Devolva somente o JSON.
