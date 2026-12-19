@@ -1,5 +1,6 @@
 import json
 import hashlib
+import os
 import time
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,6 +15,7 @@ from app.schemas.library import NoteRequest, ReviewRequest, StudyDraftRequest, S
 from app.services.studies.kids_pdf import (
     build_kids_story_pdf, kids_story_filename, normalize_audience, plan_kids_story,
 )
+from app.services.studies.share_image import build_share_image, share_image_filename
 from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
@@ -231,6 +233,68 @@ def get_published_study(study_id: int, db: Session = Depends(get_db)):
         content["visualizations"] = build_visualizations(content)
         result["content"] = content
     return result
+
+
+def _approved_image_paths(db: Session, study_id: int) -> dict:
+    """Imagem aprovada mais recente por cena (scene_index -> caminho)."""
+    rows = db.execute(text("""
+        SELECT DISTINCT ON (scene_index) scene_index, storage_filename
+        FROM study_images WHERE study_id=:id AND status='approved'
+        ORDER BY scene_index, reviewed_at DESC NULLS LAST, id DESC
+    """), {"id": study_id}).mappings().all()
+    root = Path(__file__).resolve().parents[3] / "storage" / "study-images"
+    paths = {}
+    for row in rows:
+        filename = row["storage_filename"]
+        if Path(filename).name != filename:
+            continue
+        path = root / filename
+        if path.is_file():
+            paths[row["scene_index"]] = path
+    return paths
+
+
+@router.get("/studies/{study_id}/share-image.png")
+def get_study_share_image(study_id: int, formato: str = Query(default="poster",
+                                                              pattern="^(poster|og)$"),
+                          db: Session = Depends(get_db)):
+    """Pôster do infográfico para compartilhar (WhatsApp/redes) e cartão
+    Open Graph (`?formato=og`, 1200x630) do link no Facebook.
+
+    Só estudo publicado e compartilhado: rascunho e estudo pessoal não
+    compartilham, para não vazar o que ainda está em revisão.
+    """
+    row = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, sr.content
+        FROM shared_studies s
+        JOIN LATERAL (
+            SELECT content FROM study_revisions WHERE study_id=s.id
+              AND id=COALESCE(s.published_revision_id,
+                              (SELECT id FROM study_revisions WHERE study_id=s.id
+                               ORDER BY version_number DESC LIMIT 1))
+        ) sr ON TRUE
+        WHERE s.id=:id AND s.status='published' AND s.visibility='shared'
+    """), {"id": study_id}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
+    content = dict(row["content"] or {})
+    content.setdefault("title", row["title"])
+    content.setdefault("passage_label", row["passage_label"])
+    public_url = (os.environ.get("BEREIA_PUBLIC_URL")
+                  or "https://bereia.hopto.org").rstrip("/")
+    site_label = f"{public_url.split('://', 1)[-1]}/estudo/{study_id}"
+    png = build_share_image(content, row["passage_label"],
+                            _approved_image_paths(db, study_id),
+                            site_label=site_label, og=formato == "og")
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={
+            "Content-Disposition":
+                f'inline; filename="{share_image_filename(content["title"], row["passage_label"])}"',
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
 
 
 @router.get("/studies/{study_id}/images")

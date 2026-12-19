@@ -1,50 +1,91 @@
-"use client";
+import type { Metadata } from "next";
+import { StudyPageClient } from "./study-page-client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { apiFetch, getAccessToken } from "@/lib/api";
-import { saveLastStudy } from "@/lib/last-study";
-import { AppHeader } from "@/components/layout/app-header";
-import { StudyView, type StudyResult } from "@/components/study/study-view";
+// Metadados Open Graph do estudo publicado: é o cartão que o Facebook
+// (e o WhatsApp) monta ao compartilhar o link — título, descrição e a
+// imagem do infográfico em 1200x630. Rascunho/inexistente não vaza
+// nada: metadado genérico e fora dos índices.
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL
+  || process.env.BEREIA_PUBLIC_URL
+  || "https://bereia.hopto.org").replace(/\/$/, "");
+
+function backendBaseUrl(): string {
+  if (process.env.BEREIA_BACKEND_URL) return process.env.BEREIA_BACKEND_URL.replace(/\/$/, "");
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "");
+  // NEXT_PUBLIC_API_URL absoluto aponta para a API; relativo (/api) é o
+  // proxy do Caddy, que o servidor não alcança por esse caminho — em
+  // produção o backend escuta em 127.0.0.1:8001 (atualizar-producao.sh).
+  if (configured && /^https?:\/\//.test(configured)) {
+    return configured.replace(/\/api$/, "");
+  }
+  return "http://127.0.0.1:8001";
+}
+
+type PublishedStudy = {
+  title?: string;
+  passage_label?: string;
+  content?: { title?: string; subtitle?: string; summary?: string };
+};
+
+async function fetchPublishedStudy(id: string): Promise<PublishedStudy | null> {
+  if (!/^\d+$/.test(id)) return null;
+  try {
+    const response = await fetch(
+      `${backendBaseUrl()}/api/v1/library/studies/${id}`,
+      { next: { revalidate: 300 } });
+    if (!response.ok) return null;
+    return await response.json() as PublishedStudy;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata(
+  { params }: { params: Promise<{ id: string }> },
+): Promise<Metadata> {
+  const { id } = await params;
+  const study = await fetchPublishedStudy(id);
+  if (!study) {
+    return {
+      title: "Estudo",
+      robots: { index: false, follow: false },
+    };
+  }
+  const title = study.content?.title || study.title || "Estudo bíblico";
+  const passage = study.passage_label;
+  const heading = passage ? `${passage} — ${title}` : title;
+  const rawDescription = study.content?.summary || study.content?.subtitle
+    || "Estudo bíblico examinado com rigor no Bereia — Bíblia em Profundidade.";
+  const description = rawDescription.replace(/\s+/g, " ").trim().slice(0, 200);
+  const imageUrl = `${SITE_URL}/api/v1/library/studies/${id}/share-image.png?formato=og`;
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: heading,
+    description,
+    alternates: { canonical: `/estudo/${id}` },
+    openGraph: {
+      title: heading,
+      description,
+      url: `/estudo/${id}`,
+      siteName: "Bereia — Bíblia em Profundidade",
+      locale: "pt_BR",
+      type: "article",
+      images: [{
+        url: imageUrl,
+        width: 1200,
+        height: 630,
+        alt: `Infográfico do estudo ${heading}, do Bereia`,
+      }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: heading,
+      description,
+      images: [imageUrl],
+    },
+  };
+}
 
 export default function StudyPage() {
-  const params = useParams<{ id: string }>();
-  const id = Number(params?.id);
-  const [result, setResult] = useState<StudyResult | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!Number.isInteger(id) || id < 1) { setError("Estudo inválido."); setLoading(false); return; }
-    let cancelled = false;
-    (async () => {
-      setLoading(true); setError("");
-      try {
-        // Primeiro a biblioteca pública; se não for publicado, tenta como estudo do próprio usuário.
-        let response = await apiFetch(`/api/v1/library/studies/${id}`);
-        if (response.status === 404 && getAccessToken()) response = await apiFetch(`/api/v1/library/my-studies/${id}`);
-        const data = await response.json();
-        if (!response.ok) throw new Error(response.status === 404 ? "Estudo não encontrado, ou ainda não publicado." : data.detail || "Não foi possível abrir o estudo.");
-        if (cancelled) return;
-        const content = data.content ?? {};
-        setResult({ study_id: String(data.id), status: data.status ?? "published", study: { passage_label: data.passage_label, ...content }, visualizations: content.visualizations, origin: "library" });
-        saveLastStudy({ id: data.id, title: content.title ?? data.title, passage: data.passage_label });
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Erro ao abrir o estudo.");
-      } finally { if (!cancelled) setLoading(false); }
-    })();
-    return () => { cancelled = true; };
-  }, [id]);
-
-  return (
-    <main className="app-shell">
-      <AppHeader />
-      <div className="study-back"><Link href="/biblioteca">← Biblioteca</Link>{result?.study?.passage_label && <span>{result.study.passage_label}{result.study.translation ? ` · ${result.study.translation}` : ""}</span>}</div>
-      {loading && <p className="loading">Abrindo estudo…</p>}
-      {error && <div className="error-banner">{error}</div>}
-      {result && <StudyView key={result.study_id} result={result} onStatusChange={(status) => setResult((c) => c ? { ...c, status } : c)} />}
-      <footer><span>✦ Bereia · Bíblia em Profundidade</span><span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span></footer>
-    </main>
-  );
+  return <StudyPageClient />;
 }
