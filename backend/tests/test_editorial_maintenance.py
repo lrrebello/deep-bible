@@ -465,6 +465,7 @@ def test_fila_endpoint_ganha_campos_sem_quebrar():
     editor = {"id": 5, "email": "ed@example.com", "roles": ["editor_admin"]}
     rows = editorial.editorial_queue(status="waiting", user=editor, db=db)
     assert rows[0]["title"] == "Título"
+    assert rows[0]["audience_age_group"] == "adult"
     assert rows[0]["partes_total"] == 12  # 6 blocos + 6 complementos (sem mapa mental)
     assert "partes_aprovadas" in rows[0]
     assert rows[0]["esperando_voce"].startswith("Esperando você:")
@@ -474,6 +475,44 @@ def test_fila_endpoint_ganha_campos_sem_quebrar():
     with pytest.raises(HTTPException) as exc:
         editorial.editorial_queue(status="waiting", user=USER, db=db)
     assert exc.value.status_code == 403
+
+
+def test_fila_traz_faixa_etaria_para_selo_e_filtro():
+    """Mesma passagem em adulto/jovem/criança: a fila precisa dizer a faixa.
+
+    Antigo sem audience_age_group conta como adulto (como na biblioteca) e
+    faixa gravada só nos metadados de geração também é aproveitada.
+    """
+    def queue_row(study_id, content, metadata=None):
+        return {
+            "id": study_id, "title": f"Estudo {study_id}",
+            "passage_label": "Apocalipse 12", "status": "draft",
+            "visibility": "private", "created_at": None, "updated_at": None,
+            "deleted_at": None, "published_revision_id": None,
+            "author": "Lucas", "revision_id": study_id, "version_number": 1,
+            "generated_by_model": None, "content": content,
+            "generation_metadata": metadata or {},
+            "image_counts": {}, "map_counts": {},
+        }
+
+    legacy = make_content()
+    legacy.pop("audience_age_group", None)
+    metadata_only = make_content()
+    metadata_only.pop("audience_age_group", None)
+    db = FakeDB(queue_rows=[
+        queue_row(1, make_content(audience_age_group="adult")),
+        queue_row(2, make_content(audience_age_group="youth")),
+        queue_row(3, make_content(audience_age_group="criança")),
+        queue_row(4, legacy),
+        queue_row(5, metadata_only, {"audience_age_group": "youth"}),
+    ])
+    editor = {"id": 5, "email": "ed@example.com", "roles": ["editor_admin"]}
+    rows = editorial.editorial_queue(status="all", user=editor, db=db)
+    assert [row["audience_age_group"] for row in rows] == [
+        "adult", "youth", "child", "adult", "youth",
+    ]
+    # A consulta pede a faixa dos metadados, para o caso 5 funcionar no banco.
+    assert "audience_age_group" in db.calls[0][0]
 
 
 def test_apply_block_preserva_geografia_editorial_e_leituras():

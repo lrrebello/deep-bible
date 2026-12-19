@@ -15,11 +15,14 @@ import { GenerationProgress, COMPLETE_FIELDS_PLAN, blockGenerationPlan, type Gen
 
 /* ------------------------------------------------------------------ tipos */
 
+type Audience = "adult" | "youth" | "child";
+
 type StudyRow = {
   id: number;
   title: string;
   passage_label: string;
   status: string;
+  audience_age_group?: string | null;
   author: string | null;
   version_number: number | null;
   generated_by_model: string | null;
@@ -35,6 +38,7 @@ type StudyDetail = {
   title: string;
   passage_label: string;
   status: string;
+  audience_age_group?: string | null;
   deleted_at?: string | null;
   author: string | null;
   revision_id: number;
@@ -88,6 +92,29 @@ const statusLabel: Record<string, string> = {
   draft: "Rascunho", in_review: "Em revisão", changes_requested: "Correções solicitadas",
   published: "Publicado", archived: "Arquivado", deleted: "Excluído",
 };
+
+// Mesmo selo da biblioteca (PR #51): a mesma passagem pode existir em
+// adulto, jovem e criança, e sem a faixa fica difícil achar o certo.
+// Estudo antigo sem audience_age_group conta como adulto.
+const AUDIENCE_LABELS: Record<Audience, string> = {
+  adult: "Adultos", youth: "Jovens", child: "Crianças",
+};
+
+const audienceFilters: { value: "" | Audience; label: string }[] = [
+  { value: "", label: "Todas" },
+  { value: "adult", label: "Adultos" },
+  { value: "youth", label: "Jovens" },
+  { value: "child", label: "Crianças" },
+];
+
+function normalizeAudience(raw?: string | null): Audience {
+  const key = String(raw || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().trim();
+  if (["child", "crianca", "criancas", "infantil"].includes(key)) return "child";
+  if (["youth", "jovem", "jovens"].includes(key)) return "youth";
+  return "adult";
+}
 
 const queueFilters: { value: string; label: string }[] = [
   { value: "waiting", label: "Esperando você" },
@@ -302,6 +329,7 @@ export default function EditorialPage() {
   const [maintenanceFallback, setMaintenanceFallback] = useState(false);
   const [waitingHint, setWaitingHint] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [audienceFilter, setAudienceFilter] = useState<"" | Audience>("");
   const [images, setImages] = useState<ImageRow[]>([]);
   const [imagePreviews, setImagePreviews] = useState<Record<number, string>>({});
   const [maps, setMaps] = useState<MapRow[]>([]);
@@ -462,9 +490,12 @@ export default function EditorialPage() {
 
   useEffect(() => { setEditingMapId(null); }, [selected?.id]);
 
-  const filteredRows = rows.filter((row) =>
-    `${row.title} ${row.passage_label} ${row.author || ""} ${row.id} ${row.esperando_voce || ""}`
-      .toLowerCase().includes(search.trim().toLowerCase()));
+  const filteredRows = rows.filter((row) => {
+    const audience = normalizeAudience(row.audience_age_group);
+    if (audienceFilter && audience !== audienceFilter) return false;
+    return `${row.title} ${row.passage_label} ${row.author || ""} ${row.id} ${row.esperando_voce || ""} ${AUDIENCE_LABELS[audience]}`
+      .toLowerCase().includes(search.trim().toLowerCase());
+  });
   const isTestAdmin = currentUser?.email?.toLowerCase() === "lrrebello@gmail.com";
   const canManageStudies = Boolean(currentUser?.roles?.some((role) => role === "editor_admin" || role === "superadmin"));
   const canReviewMaps = Boolean(
@@ -924,9 +955,11 @@ export default function EditorialPage() {
   const scenes: any[] = content.visual_scenes || [];
   const approvedImages = images.filter((img) => img.status === "approved").length;
   const pendingImages = images.filter((img) => img.status === "pending").length;
-  const audienceRaw = String(content.audience_age_group
-    || content.generation_metadata?.audience_age_group || "adult").toLowerCase();
-  const isChildStudy = ["child", "crianca", "criança", "infantil"].includes(audienceRaw);
+  const selectedAudience = normalizeAudience(selected?.audience_age_group
+    || content.audience_age_group
+    || content.generation_metadata?.audience_age_group
+    || selected?.generation_metadata?.audience_age_group);
+  const isChildStudy = selectedAudience === "child";
   const approvedSceneIndexes = new Set(
     images.filter((img) => img.status === "approved").map((img) => img.scene_index));
   const kidsMissingScenes = scenes
@@ -1118,10 +1151,21 @@ export default function EditorialPage() {
               </div>
             )}
             <div className="admin-maint-filters" role="group" aria-label="Filtrar estudos por estado">
+              <span className="admin-maint-filter-label">Estado</span>
               {queueFilters.map((filter) => (
                 <button key={filter.value} type="button" className="admin-maint-chip"
                   aria-pressed={status === filter.value}
                   onClick={() => setStatus(filter.value)}>
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+            <div className="admin-maint-filters" role="group" aria-label="Filtrar estudos por faixa etária">
+              <span className="admin-maint-filter-label">Faixa etária</span>
+              {audienceFilters.map((filter) => (
+                <button key={filter.value || "all"} type="button" className="admin-maint-chip"
+                  aria-pressed={audienceFilter === filter.value}
+                  onClick={() => setAudienceFilter(filter.value)}>
                   {filter.label}
                 </button>
               ))}
@@ -1136,8 +1180,13 @@ export default function EditorialPage() {
                     className={`admin-maint-study-card ${row.esperando_voce ? "is-waiting" : ""}`}>
                     <div className="admin-maint-card-top">
                       <span className="admin-maint-passage">{row.passage_label}</span>
-                      <span className={`admin-maint-badge tone-${row.deleted_at ? "bad" : row.status === "published" ? "ok" : row.status === "in_review" || row.status === "changes_requested" ? "warn" : "muted"}`}>
-                        {statusLabel[row.deleted_at ? "deleted" : row.status] || row.status}
+                      <span className="admin-maint-card-badges">
+                        <span className="audience-badge">
+                          {AUDIENCE_LABELS[normalizeAudience(row.audience_age_group)]}
+                        </span>
+                        <span className={`admin-maint-badge tone-${row.deleted_at ? "bad" : row.status === "published" ? "ok" : row.status === "in_review" || row.status === "changes_requested" ? "warn" : "muted"}`}>
+                          {statusLabel[row.deleted_at ? "deleted" : row.status] || row.status}
+                        </span>
                       </span>
                     </div>
                     <h3>
@@ -1191,7 +1240,7 @@ export default function EditorialPage() {
             {!queueLoading && !filteredRows.length && (
               <p className="admin-empty">
                 {rows.length
-                  ? "Nenhum estudo corresponde à busca."
+                  ? "Nenhum estudo corresponde à busca e aos filtros."
                   : status === "waiting"
                     ? "Nada esperando você agora. Use “Todos” para ver o acervo inteiro."
                     : "Nenhum estudo neste filtro."}
@@ -1234,6 +1283,7 @@ export default function EditorialPage() {
               <div className="eyebrow">{selected.passage_label}</div>
               <h2>{selected.title}</h2>
               <p className="admin-maint-meta">
+                <span className="audience-badge">{AUDIENCE_LABELS[selectedAudience]}</span>{" "}
                 <span className={`admin-maint-badge tone-${studyStatus === "published" ? "ok" : studyStatus === "deleted" ? "bad" : studyStatus === "in_review" || studyStatus === "changes_requested" ? "warn" : "muted"}`}>
                   {statusLabel[studyStatus] || studyStatus}
                 </span>{" "}
