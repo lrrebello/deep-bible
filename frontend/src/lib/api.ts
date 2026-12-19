@@ -56,3 +56,53 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   return fetch(resolveApiUrl(path), { ...init, headers });
 }
+
+export type KidsStoryReadiness = {
+  study_id: number;
+  audience_age_group: string;
+  can_export: boolean;
+  cover_missing: boolean;
+  missing_scenes: { scene_index: number; title: string }[];
+  stages: number;
+  filename: string;
+};
+
+/** Prontidão da história Kids: quais cenas estão sem imagem aprovada. */
+export async function kidsStoryReadiness(studyId: string | number, working = false): Promise<KidsStoryReadiness> {
+  const response = await apiFetch(
+    `/api/v1/library/studies/${studyId}/kids-story${working ? "?working=true" : ""}`);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "Não foi possível conferir a história Kids deste estudo.");
+  return data as KidsStoryReadiness;
+}
+
+/** Aviso humano do que sai sem imagem; vazio quando está tudo aprovado. */
+export function kidsStoryMissingWarning(readiness: KidsStoryReadiness): string {
+  const parts: string[] = [];
+  if (readiness.cover_missing) parts.push("a capa está sem imagem central aprovada");
+  if (readiness.missing_scenes.length) {
+    parts.push(`sem imagem aprovada: ${readiness.missing_scenes.map((scene) => scene.title).join(", ")}`);
+  }
+  if (!parts.length) return "";
+  return `Atenção: ${parts.join("; ")}. Essas páginas saem só com texto. Exportar mesmo assim?`;
+}
+
+/** Baixa um arquivo da API (com sessão) e devolve o nome salvo. */
+export async function downloadApiFile(path: string, fallbackName: string): Promise<string> {
+  const response = await apiFetch(path);
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.detail || "Não foi possível baixar o arquivo.");
+  }
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const filename = disposition.match(/filename="?([^";]+)"?/)?.[1] || fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return filename;
+}

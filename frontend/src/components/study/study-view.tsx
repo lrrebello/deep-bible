@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { apiFetch, resolveApiUrl } from "@/lib/api";
+import { apiFetch, downloadApiFile, kidsStoryMissingWarning, kidsStoryReadiness, resolveApiUrl } from "@/lib/api";
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
@@ -102,6 +102,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const [workflowBusy, setWorkflowBusy] = useState(false);
   const [workflowMessage, setWorkflowMessage] = useState("");
   const [exportingStudyPdf, setExportingStudyPdf] = useState(false);
+  const [exportingKidsPdf, setExportingKidsPdf] = useState(false);
   useEffect(() => {
     if (!exportingStudyPdf) return;
     const timer = window.setTimeout(() => window.print(), 900);
@@ -395,9 +396,32 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
     }
   }
 
+  async function exportKidsStory() {
+    if (!result?.study_id) return;
+    setExportingKidsPdf(true);
+    setWorkflowMessage("");
+    try {
+      const readiness = await kidsStoryReadiness(result.study_id);
+      const warning = kidsStoryMissingWarning(readiness);
+      if (warning && !window.confirm(warning)) return;
+      const filename = await downloadApiFile(
+        `/api/v1/library/studies/${result.study_id}/kids-story.pdf`,
+        readiness.filename || "historia-kids.pdf");
+      setWorkflowMessage(`História Kids exportada (${filename}), pronta para importar no Ecclesia.`);
+    } catch (error) {
+      setWorkflowMessage(error instanceof Error ? error.message : "Falha ao exportar a história Kids.");
+    } finally {
+      setExportingKidsPdf(false);
+    }
+  }
+
+  const audienceRaw = String(study?.audience_age_group
+    || study?.generation_metadata?.audience_age_group || "adult").toLowerCase();
+  const isChildStudy = ["child", "crianca", "criança", "infantil"].includes(audienceRaw);
+
   return (
         <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
-          <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2>{hasText(study.summary) && <p>{study.summary}</p>}<div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
+          <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2>{hasText(study.summary) && <p>{study.summary}</p>}<div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{isChildStudy && <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>{exportingKidsPdf ? "Exportando…" : "Exportar história Kids (PDF)"}</button>}{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
           {study.subtitle && <p className="study-subtitle">{study.subtitle}</p>}
           <nav className="tabbar" aria-label="Seções do estudo">{TAB_LABELS.map(([id, label, number]) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} className={activeTab === id ? "tab active" : "tab"} onClick={() => setActiveTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</nav>
           <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as quatro áreas do estudo.</p>

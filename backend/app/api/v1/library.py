@@ -3,13 +3,17 @@ import hashlib
 import time
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.security import get_approved_user, require_permission
+from app.core.security import bearer_scheme, get_approved_user, get_current_user, require_permission
 from app.db.session import get_db
 from app.schemas.library import NoteRequest, ReviewRequest, StudyDraftRequest, StudyIdentityRequest, SuggestionRequest
+from app.services.studies.kids_pdf import (
+    build_kids_story_pdf, kids_story_filename, normalize_audience, plan_kids_story,
+)
 from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
@@ -247,6 +251,135 @@ def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
         item["public_url"] = f"/api/v1/library/images/{item['storage_filename']}"
         result.append(item)
     return result
+
+
+def _optional_approved_user(credentials, db):
+    """Usuário aprovado se houver sessão válida; visitante vira None.
+
+    A história Kids de estudo publicado é pública como o próprio estudo;
+    a de rascunho continua restrita ao autor e à equipe editorial.
+    """
+    if credentials is None:
+        return None
+    try:
+        user = get_current_user(credentials, db)
+    except HTTPException:
+        return None
+    return user if user.get("approval_status") == "approved" else None
+
+
+def _kids_story_context(study_id: int, working: bool, credentials, db: Session):
+    user = _optional_approved_user(credentials, db)
+    row = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, s.status, s.visibility, s.created_by,
+               s.published_revision_id
+        FROM shared_studies s
+        WHERE s.id=:id AND s.deleted_at IS NULL
+    """), {"id": study_id}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo não encontrado.")
+    published = row["status"] == "published" and row["visibility"] == "shared"
+    can_manage = bool(user and (row["created_by"] == user["id"]
+                                or set(user["roles"]) & {"reviewer", "editor_admin", "superadmin"}))
+    if not published and not can_manage:
+        # Não confirma a existência de rascunho para quem não pode vê-lo.
+        raise HTTPException(status_code=404, detail="Estudo não encontrado.")
+    # Manutenção exporta a revisão de trabalho; leitura pública, a publicada.
+    use_working = working and can_manage
+    revision = db.execute(text("""
+        SELECT id, version_number, content FROM study_revisions
+        WHERE study_id=:id AND id=COALESCE(
+            CASE WHEN :working THEN NULL ELSE :published_revision END,
+            (SELECT id FROM study_revisions WHERE study_id=:id
+             ORDER BY version_number DESC LIMIT 1))
+    """), {"id": study_id, "working": use_working,
+           "published_revision": row["published_revision_id"]}).mappings().first()
+    if not revision:
+        raise HTTPException(status_code=404, detail="Estudo sem revisão para exportar.")
+    content = dict(revision["content"] or {})
+    content.setdefault("title", row["title"])
+    content.setdefault("passage_label", row["passage_label"])
+    if normalize_audience(content) != "child":
+        raise HTTPException(
+            status_code=422,
+            detail="A história Kids só é exportada de estudo para crianças. "
+                   "Este estudo é de outro público; gere ou importe a versão infantil dele.")
+    image_rows = db.execute(text("""
+        SELECT DISTINCT ON (scene_index) scene_index, storage_filename
+        FROM study_images WHERE study_id=:id AND status='approved'
+        ORDER BY scene_index, reviewed_at DESC NULLS LAST, id DESC
+    """), {"id": study_id}).mappings().all()
+    root = Path(__file__).resolve().parents[3] / "storage" / "study-images"
+    approved_images = {}
+    for image in image_rows:
+        filename = image["storage_filename"]
+        if Path(filename).name != filename:
+            continue
+        path = root / filename
+        if path.is_file():
+            approved_images[image["scene_index"]] = path
+    return row, content, approved_images, user
+
+
+@router.get("/studies/{study_id}/kids-story")
+def kids_story_readiness(
+    study_id: int,
+    working: bool = Query(default=False),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    """O que falta para a história Kids sair completa (aviso antes de exportar)."""
+    row, content, approved_images, _user = _kids_story_context(study_id, working, credentials, db)
+    try:
+        story = plan_kids_story(content, row["passage_label"], set(approved_images))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "study_id": study_id,
+        "audience_age_group": "child",
+        "can_export": True,
+        "cover_missing": story.cover_missing,
+        "missing_scenes": story.missing_scenes,
+        "stages": len(story.stages),
+        "filename": kids_story_filename(story.title, story.passage_label),
+    }
+
+
+@router.get("/studies/{study_id}/kids-story.pdf")
+def export_kids_story_pdf(
+    study_id: int,
+    working: bool = Query(default=False),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    """História Kids em PDF para importar no Ecclesia (sem IA, sem token).
+
+    Capa, uma página por etapa com a imagem aprovada da cena
+    correspondente e página final "Para pensar". Cena sem imagem
+    aprovada sai só com texto; o aviso vem do endpoint de prontidão.
+    """
+    row, content, approved_images, user = _kids_story_context(study_id, working, credentials, db)
+    try:
+        pdf_bytes, story = build_kids_story_pdf(content, row["passage_label"], approved_images)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if user:
+        _audit(db, user["id"], "study.kids_story_exported", "shared_study", study_id,
+               {"cover_missing": story.cover_missing,
+                "missing_scenes": [item["scene_index"] for item in story.missing_scenes],
+                "working_revision": bool(working)})
+        db.commit()
+    filename = kids_story_filename(story.title, story.passage_label)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Bereia-Kids-Cover-Missing": "1" if story.cover_missing else "0",
+            "X-Bereia-Kids-Missing-Scenes": ",".join(
+                str(item["scene_index"]) for item in story.missing_scenes),
+        },
+    )
 
 
 # Regra de visibilidade pública do mapa (compartilhada pela lista e pelo
