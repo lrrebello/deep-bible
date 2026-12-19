@@ -313,8 +313,13 @@ Preencha os campos assim:
   como `"estudo gerado por IA externa a partir de prompt padrão do Bereia"`,
   `model` com o nome do modelo somente se você o souber com segurança (senão,
   `"não informado"`), `passage_label` obrigatoriamente com a passagem exata
-  (é daí que a importação preenche a passagem automaticamente), `version_name`
-  com a tradução de referência e `audience_age_group` com exatamente um destes
+  (é daí que a importação preenche a passagem automaticamente), `passage`
+  com a mesma passagem estruturada — `book` com o nome do livro,
+  `chapter_start`/`chapter_end` com os capítulos inicial e final e
+  `verse_start`/`verse_end` com os versículos inicial e final, ou `null`
+  nos versículos quando o estudo é de capítulo(s) inteiro(s) —,
+  `version_name` e `version_code` com a tradução de referência (nome e
+  código, ex.: `"ARA"`) e `audience_age_group` com exatamente um destes
   valores: `"adult"`, `"youth"` ou `"child"` — nunca `"adultos"`, `"jovens"`
   ou `"crianças"`. Mantenha
   `stages`, `incomplete_blocks`, `unverified_blocks`, `provenance`,
@@ -529,7 +534,15 @@ lista inteira por `[]`.
     "strategy": "estudo gerado por IA externa a partir de prompt padrão do Bereia",
     "model": "não informado",
     "passage_label": "[PASSAGEM]",
+    "passage": {
+      "book": "Nome do livro da passagem",
+      "chapter_start": 1,
+      "verse_start": null,
+      "chapter_end": 1,
+      "verse_end": null
+    },
     "version_name": "ARA",
+    "version_code": "ARA",
     "audience_age_group": "adult",
     "stages": [],
     "blocks": {},
@@ -577,7 +590,8 @@ Antes de devolver o JSON, confira silenciosamente:
   alternativos inventados para campos internos;
 - `pastoral_reflections`, `limitations` e `sources_to_verify` contêm somente
   textos simples, sem objetos;
-- `generation_metadata.passage_label` traz a passagem exata e
+- `generation_metadata.passage_label` traz a passagem exata,
+  `generation_metadata.passage` traz a mesma passagem estruturada e
   `audience_age_group` é `adult`, `youth` ou `child`;
 - todos os textos de exemplo foram substituídos por conteúdo real;
 - nenhuma referência bíblica foi inventada e todas seguem o formato

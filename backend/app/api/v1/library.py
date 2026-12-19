@@ -16,6 +16,14 @@ from app.services.studies.kids_pdf import (
     build_kids_story_pdf, kids_story_filename, normalize_audience, plan_kids_story,
 )
 from app.services.studies.share_image import build_share_image, share_image_filename
+from app.api.v1.bible import (
+    _api_bible_configured, _default_version_code, _version_is_available,
+    fetch_chapter_text,
+)
+from app.services.bible.passage import (
+    is_short_passage, match_version, parse_passage_label, plan_chapters,
+    structured_passage,
+)
 from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
@@ -233,6 +241,146 @@ def get_published_study(study_id: int, db: Session = Depends(get_db)):
         content["visualizations"] = build_visualizations(content)
         result["content"] = content
     return result
+
+
+
+# --- Texto base do estudo ("Ler a passagem") -------------------------------
+# O texto vem da fonte ao exibir (API.Bible com cache/atribuição, ou base
+# local de domínio público) e nunca é copiado para dentro do estudo.
+# Estudo gerado aqui tem passagem estruturada; importado por JSON pode só
+# ter o rótulo em texto, que o parser lê. Sem passagem única identificável
+# o bloco não aparece; tradução/API indisponível vira aviso humano curto
+# e o estudo continua normal.
+
+def _study_passage(db: Session, study_id: int, passage_label, content: dict):
+    rows = db.execute(text("""
+        SELECT sp.book_id, sp.chapter_start, sp.verse_start,
+               sp.chapter_end, sp.verse_end,
+               b.name AS book_name, b.abbreviation AS book_abbreviation,
+               b.chapter_count
+        FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
+        WHERE sp.study_id=:id ORDER BY sp.position
+    """), {"id": study_id}).mappings().all()
+    if rows:
+        row = dict(rows[0])
+        # verse_end 999 é a convenção de capítulo inteiro da geração.
+        if row["verse_end"] and row["verse_end"] >= 999:
+            row["verse_end"] = None
+        if row["verse_start"] == 1 and row["verse_end"] is None:
+            row["verse_start"] = None
+        return row
+    books = [dict(r) for r in db.execute(text(
+        "SELECT id, name, abbreviation, chapter_count FROM bible_books"
+    )).mappings().all()]
+    return structured_passage(content, books) \
+        or parse_passage_label(passage_label, books)
+
+
+def _passage_text(db: Session, study: dict, requested_chapter=None) -> dict:
+    content = study.get("content") or {}
+    passage = _study_passage(db, study["id"], study.get("passage_label"), content)
+    if not passage:
+        return {"available": False, "reason": "no_passage",
+                "message": "Este estudo não tem uma passagem única para mostrar."}
+    versions = [dict(r) for r in db.execute(text("""
+        SELECT id, code, name, can_display_full_text, source_provider, attribution
+        FROM bible_versions WHERE is_active=TRUE ORDER BY id
+    """)).mappings().all()]
+    metadata = content.get("generation_metadata") \
+        if isinstance(content.get("generation_metadata"), dict) else {}
+    version = None
+    if study.get("version_id"):
+        version = next((v for v in versions if v["id"] == study["version_id"]), None)
+    if version is None:
+        version = match_version(versions, [
+            metadata.get("version_code"), content.get("translation"),
+            metadata.get("version_name")])
+    if version is None:
+        # Estudo sem tradução registrada: vale a principal do sistema.
+        code = _default_version_code(versions, _api_bible_configured(db))
+        version = next((v for v in versions if v["code"] == code), None)
+    base = {"passage_label": study.get("passage_label"),
+            "version": version["code"] if version else None,
+            "version_name": version["name"] if version else None,
+            "short": is_short_passage(passage)}
+    if version is None or not _version_is_available(version, _api_bible_configured(db)):
+        return {**base, "available": False, "reason": "version_unavailable",
+                "message": "O texto nesta tradução não está disponível agora. "
+                           "Você pode ler a passagem na sua Bíblia enquanto isso."}
+    plan = plan_chapters(passage, requested_chapter)
+    if plan["mode"] == "invalid":
+        return {**base, "available": False, "reason": "invalid_chapter",
+                "message": "Esse capítulo não faz parte da passagem do estudo."}
+    if plan["mode"] == "long":
+        # Livro inteiro não vira parede de texto: um capítulo por vez.
+        return {**base, "available": True, "mode": "long", "chapters": [],
+                "available_chapters": plan["available_chapters"],
+                "book_name": passage["book_name"], "verse_count": None,
+                "copyright": version.get("attribution")}
+    book = {"id": passage["book_id"], "name": passage["book_name"],
+            "abbreviation": passage["book_abbreviation"],
+            "chapter_count": passage.get("chapter_count")}
+    chapters = []
+    copyright_text = None
+    source = None
+    try:
+        for entry in plan["chapters"]:
+            result = fetch_chapter_text(
+                db, book, entry["chapter"], version["code"],
+                entry["verse_start"], entry["verse_end"])
+            chapters.append({"book": passage["book_name"],
+                             "chapter": entry["chapter"],
+                             "verses": result["verses"]})
+            copyright_text = copyright_text or result.get("copyright")
+            source = source or result.get("source")
+    except HTTPException as exc:
+        return {**base, "available": False, "reason": "source_unavailable",
+                "message": str(exc.detail)}
+    return {**base, "available": True, "mode": plan["mode"],
+            "chapters": chapters,
+            "available_chapters": plan["available_chapters"],
+            "book_name": passage["book_name"],
+            "verse_count": sum(len(c["verses"]) for c in chapters),
+            "copyright": copyright_text or version.get("attribution"),
+            "source": source}
+
+
+def _passage_study_row(db: Session, study_id: int, published_only: bool):
+    where = "AND s.status='published' AND s.visibility='shared'" if published_only else ""
+    return db.execute(text(f"""
+        SELECT s.id, s.passage_label, s.version_id, s.created_by, sr.content
+        FROM shared_studies s
+        JOIN LATERAL (
+            SELECT content FROM study_revisions WHERE study_id=s.id
+              AND id=COALESCE(s.published_revision_id,
+                              (SELECT id FROM study_revisions WHERE study_id=s.id
+                               ORDER BY version_number DESC LIMIT 1))
+        ) sr ON TRUE
+        WHERE s.id=:id AND s.deleted_at IS NULL {where}
+    """), {"id": study_id}).mappings().first()
+
+
+@router.get("/studies/{study_id}/passage-text")
+def get_published_study_passage_text(
+        study_id: int, chapter: int | None = Query(default=None, ge=1),
+        db: Session = Depends(get_db)):
+    row = _passage_study_row(db, study_id, published_only=True)
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
+    return _passage_text(db, dict(row), chapter)
+
+
+@router.get("/my-studies/{study_id}/passage-text")
+def get_my_study_passage_text(
+        study_id: int, chapter: int | None = Query(default=None, ge=1),
+        user=Depends(get_approved_user), db: Session = Depends(get_db)):
+    row = _passage_study_row(db, study_id, published_only=False)
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo não encontrado.")
+    if row["created_by"] != user["id"] and not set(user["roles"]) & {
+            "reviewer", "editor_admin", "superadmin"}:
+        raise HTTPException(status_code=403, detail="Acesso não autorizado.")
+    return _passage_text(db, dict(row), chapter)
 
 
 def _approved_image_paths(db: Session, study_id: int) -> dict:

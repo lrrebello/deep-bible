@@ -116,6 +116,20 @@ def bible_chapter(
         version = _default_version_code(
             active_versions, _api_bible_configured(db)
         ) or FALLBACK_VERSION_CODE
+    return fetch_chapter_text(db, dict(book), chapter, version, verse_start, verse_end)
+
+
+def fetch_chapter_text(db: Session, book: dict, chapter: int, version: str,
+                       verse_start: int | None = None,
+                       verse_end: int | None = None) -> dict:
+    """Texto de um capítulo na tradução pedida, com atribuição.
+
+    Tradução moderna vem da API.Bible (cache de 14 dias e atribuição da
+    integração existente); domínio público vem da fonte local. O texto
+    nunca é copiado para o estudo: é buscado na fonte ao exibir. Quem
+    chama decide o que fazer com o HTTPException (o bloco "Ler a
+    passagem" mostra aviso humano e o estudo continua normal).
+    """
     version_row = db.execute(text("""
         SELECT code, name, license_name, can_display_full_text, source_provider, attribution
         FROM bible_versions WHERE code=:code AND is_active=TRUE

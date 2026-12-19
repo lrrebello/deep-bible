@@ -3389,3 +3389,35 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 }
 .study-pdf-export .share-study { display: none; }
 @media print { .share-study { display: none !important; } }
+
+/* Texto base do estudo ("Ler a passagem"): barrinha recolhível entre o
+   título e o infográfico; o texto é buscado na fonte ao abrir. */
+.passage-text { position: relative; z-index: 1; margin: 4px 0 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 253, 248, .72); overflow: hidden; }
+.passage-text-bar { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 16px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
+.passage-text-bar:hover { background: rgba(183, 121, 31, .07); }
+.passage-text-bar svg { flex: 0 0 auto; color: var(--gold); }
+.passage-text-bar-label { font-size: 14px; font-weight: 700; }
+.passage-text-bar-ref { color: var(--muted); font-size: 12px; }
+.passage-text-chevron { margin-left: auto; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .18s ease; }
+.passage-text-chevron.is-open { transform: rotate(180deg); }
+.passage-text-body { padding: 4px 20px 18px; border-top: 1px solid var(--line); }
+.passage-text-chapter { max-width: 72ch; }
+.passage-text-chapter h4 { margin: 16px 0 8px; font: 600 17px "Playfair Display", serif; color: var(--ink); }
+.passage-text-chapter p { margin: 0 0 10px; font: 400 16.5px/1.75 Georgia, "Times New Roman", serif; color: var(--ink); }
+.passage-text-chapter sup { color: var(--gold); font-size: 11px; font-weight: 700; margin-right: 2px; }
+.passage-text-notice { margin: 14px 0 4px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.passage-text-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 4px; }
+.passage-text-chips button { min-width: 40px; min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.passage-text-chips button:hover { background: rgba(183, 121, 31, .10); }
+.passage-text-chips button.is-active { background: var(--deep); border-color: var(--deep); color: #f5f1e8; }
+.passage-text-attribution { max-width: 72ch; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
+:root[data-theme="dark"] .passage-text { background: #222b25; border-color: var(--line); }
+:root[data-theme="dark"] .passage-text-bar:hover, :root[data-theme="dark"] .passage-text-chips button:hover { background: rgba(212, 166, 92, .12); }
+:root[data-theme="dark"] .passage-text-chips button.is-active { background: #d4a65c; border-color: #d4a65c; color: #171d19; }
+@media (max-width: 760px) {
+  .passage-text-body { padding: 2px 15px 15px; }
+  .passage-text-chapter p { font-size: 16px; }
+  .passage-text-bar-ref { display: none; }
+}
+.study-pdf-export .passage-text { display: none; }
+@media print { .passage-text { display: none !important; } }
