@@ -123,6 +123,10 @@ def build_external_study_prompt(
         f'"version_name": "{metadata_version}"',
     )
     prompt = prompt.replace(
+        '"version_code": "ARA"',
+        f'"version_code": "{metadata_version}"',
+    )
+    prompt = prompt.replace(
         '"audience_age_group": "adult"',
         f'"audience_age_group": "{audience}"',
     )

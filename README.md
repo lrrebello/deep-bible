@@ -153,6 +153,17 @@ Passo a passo para o administrador:
    demais opções. Escolher manualmente uma tradução da API.Bible sem chave
    mostra um aviso claro, e as de domínio público continuam normais.
 
+No estudo, o bloco recolhível **“Ler a passagem”**, entre o título e o
+infográfico, mostra o texto base na tradução do estudo: passagem curta
+nasce aberta, capítulo longo nasce fechado e só busca o texto ao abrir.
+O texto **não fica gravado no estudo** — só a referência estruturada
+(livro, capítulo, versículos, tradução); ao abrir, o sistema busca na
+hora pela API.Bible (cache e atribuição) ou na base local de domínio
+público. Intervalo muito longo, como um livro inteiro, mostra capítulos
+para ler um por vez, sem virar parede de texto. Estudo importado por JSON
+grava a passagem estruturada na importação (campos do prompt padrão ou
+parser do rótulo, ex.: “João 18–21”).
+
 ## Imagens geradas e armazenamento
 
 Os arquivos ficam localmente em `backend/storage/study-images/`, pasta ignorada pelo Git. O diretório não é exposto como conteúdo estático: a rota pública verifica se a imagem foi aprovada e se o estudo está publicado e compartilhado. A prévia de imagens pendentes/rejeitadas exige autenticação e autorização do autor ou da equipe editorial. Quem gerou uma imagem não pode aprová-la.

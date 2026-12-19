@@ -40,6 +40,9 @@ from app.services.studies.import_json import (
     normalize_import_audience, parse_study_json, resolve_import_passage_label,
 )
 from app.services.studies.external_prompt import build_external_study_prompts
+from app.services.bible.passage import (
+    match_version, parse_passage_label, structured_passage,
+)
 
 router = APIRouter(prefix="/editorial", tags=["Central editorial"])
 image_router = APIRouter(prefix="/admin/images", tags=["Administração de imagens"])
@@ -384,13 +387,32 @@ def import_study_json(payload:ImportStudyPayload,user=Depends(require_permission
     cache_key=hashlib.sha256(
         f"import-json:{user['id']}:{time.time_ns()}:{passage_label}:{content['title']}".encode()
     ).hexdigest()
+    # Passagem estruturada e tradução no banco, como na geração interna:
+    # primeiro os campos estruturados do JSON, senão o parser do rótulo.
+    # Sem identificar com segurança, importa igual e o texto base só não
+    # aparece — nunca trava a importação nem inventa passagem.
+    books=[dict(r) for r in db.execute(text(
+        "SELECT id,name,abbreviation,chapter_count FROM bible_books")).mappings().all()]
+    passage=structured_passage(content,books) or parse_passage_label(passage_label,books)
+    versions=[dict(r) for r in db.execute(text(
+        "SELECT id,code,name FROM bible_versions WHERE is_active=TRUE")).mappings().all()]
+    version=match_version(versions,[original_metadata.get("version_code"),
+                                    content.get("translation"),
+                                    original_metadata.get("version_name")])
     study_id=db.execute(text("""
-      INSERT INTO shared_studies (cache_key,title,passage_label,methodology_version,prompt_version,
+      INSERT INTO shared_studies (cache_key,title,passage_label,version_id,methodology_version,prompt_version,
                                   theological_scope,status,visibility,created_by)
-      VALUES (:key,:title,:passage,'3.0','3.0','{}'::jsonb,'draft','private',:user)
+      VALUES (:key,:title,:passage,:version,'3.0','3.0','{}'::jsonb,'draft','private',:user)
       RETURNING id
     """),{"key":cache_key,"title":str(content["title"]).strip()[:250],"passage":passage_label[:500],
-          "user":user["id"]}).scalar_one()
+          "version":version["id"] if version else None,"user":user["id"]}).scalar_one()
+    if passage and passage.get("book_id"):
+        db.execute(text("""
+          INSERT INTO study_passages (study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position)
+          VALUES (:study,:book,:cs,:vs,:ce,:ve,1)
+        """),{"study":study_id,"book":passage["book_id"],
+              "cs":passage["chapter_start"],"vs":passage.get("verse_start") or 1,
+              "ce":passage["chapter_end"],"ve":passage.get("verse_end") or 999})
     revision_id=db.execute(text("""
       INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,
                                   generation_metadata,created_by,change_summary)
