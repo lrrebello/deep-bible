@@ -237,6 +237,7 @@ def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), 
              u.display_name AS author, r.id AS revision_id, r.version_number, r.generated_by_model,
              (r.content - 'generation_metadata' - 'visualizations') AS content,
              jsonb_build_object(
+               'audience_age_group', r.generation_metadata->'audience_age_group',
                'maintenance', r.generation_metadata->'maintenance',
                'generation', jsonb_build_object(
                  'blocks', r.generation_metadata->'generation'->'blocks',
@@ -283,6 +284,11 @@ def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), 
         item["partes_aprovadas"]=aprovadas
         item["partes_total"]=total
         item["esperando_voce"]=esperando
+        # Faixa etária para o selo/filtro da fila: mesma passagem pode
+        # existir em adulto, jovem e criança. Antigo sem o campo = adulto,
+        # como na biblioteca.
+        item["audience_age_group"]=normalize_import_audience(
+            {**content, "generation_metadata": metadata})
         result.append(item)
     return result
 
@@ -450,7 +456,13 @@ def editorial_study(study_id:int,user=Depends(get_approved_user),db:Session=Depe
       WHERE s.id=:id
     """),{"id":study_id}).mappings().first()
     if not row: raise HTTPException(404,"Estudo não encontrado.")
-    return dict(row)
+    result=dict(row)
+    # Faixa etária normalizada para o selo no topo da manutenção
+    # (antigo sem o campo conta como adulto, como na biblioteca).
+    result["audience_age_group"]=normalize_import_audience(
+        {**(result.get("content") or {}),
+         "generation_metadata": result.get("generation_metadata") or {}})
+    return result
 
 @router.delete("/studies/{study_id}")
 def delete_study(study_id: int, user=Depends(require_permission("studies.manage")), db: Session=Depends(get_db)):

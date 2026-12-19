@@ -2208,7 +2208,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 /* Manutenção de estudos (Central Editorial): fila "Esperando você", núcleo,
    cartões de partes/complementos, checklist de publicação e histórico. */
-.admin-maint-filters { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 14px; scrollbar-width: none; }
+.admin-maint-filters { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 4px 0 14px; scrollbar-width: none; }
+.admin-maint-filter-label { flex: 0 0 auto; color: #98733b; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .admin-maint-filters::-webkit-scrollbar { display: none; }
 .admin-maint-chip { white-space: nowrap; min-height: 40px; padding: 8px 15px; border: 1px solid #ded5c7; border-radius: 999px; background: #fffefa; color: #705a38; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
 .admin-maint-chip:hover { border-color: #ad8954; }
@@ -2219,7 +2220,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .admin-maint-study-card h3 { margin: 0; font: 600 19px "Playfair Display", Georgia, serif; line-height: 1.3; }
 .admin-maint-title-button { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .admin-maint-title-button:hover { color: #78613d; text-decoration: underline; }
-.admin-maint-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.admin-maint-card-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; }
+.admin-maint-card-badges { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 .admin-maint-passage { color: #98733b; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .admin-maint-meta { margin: 0; color: #918777; font-size: 11px; line-height: 1.6; }
 .admin-maint-muted { color: #857967; font-size: 12px; line-height: 1.65; }
@@ -2288,6 +2290,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .admin-maint-history time { color: #918777; font-size: 11px; }
 .admin-maint-history small { display: block; color: #857967; font-size: 11px; }
 
+:root[data-theme="dark"] .admin-maint-filter-label { color: #d4a65c; }
 :root[data-theme="dark"] .admin-maint-chip { background: #18211b; border-color: #465448; color: #d5c7ad; }
 :root[data-theme="dark"] .admin-maint-chip[aria-pressed="true"] { background: #496653; border-color: #496653; color: #fff; }
 :root[data-theme="dark"] .admin-maint-study-card,
