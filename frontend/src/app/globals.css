@@ -3307,3 +3307,51 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .admin-image-upload { padding: 12px; }
   .admin-image-upload .secondary-action { justify-self: stretch; }
 }
+
+/* Fluxo em cascata por JSON: exportar prompt e importar na mesma página. */
+.external-json-flow { margin: 18px 0 22px; padding: 20px; border: 1px solid rgba(91,77,57,.2); border-radius: 6px 22px 6px 6px; background: linear-gradient(120deg, rgba(220,228,217,.5), rgba(255,253,248,.9)); color: var(--ink); }
+.external-json-heading { display: flex; justify-content: space-between; align-items: start; gap: 22px; margin-bottom: 16px; }
+.external-json-heading h4 { margin: 4px 0 6px; font: 600 21px "Playfair Display", Georgia, serif; }
+.external-json-heading p { margin: 0; max-width: 760px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.external-json-steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; justify-content: flex-end; }
+.external-json-steps li { display: flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.65); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.external-json-steps strong, .external-json-card h5 span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--deep); color: #f5f1e8; font-size: 11px; }
+.external-json-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.external-json-card { display: grid; gap: 12px; min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 6px 18px 6px 6px; background: rgba(255,255,255,.72); }
+.external-json-card h5 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 15px; }
+.external-json-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.external-json-card .primary-action { justify-self: start; }
+.external-json-card button:disabled { opacity: .45; cursor: not-allowed; }
+.external-json-message { color: #496653 !important; font-weight: 650; }
+.external-prompt-item { display: grid; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fffdf8; }
+.external-prompt-item strong { display: block; font-size: 13px; }
+.external-prompt-item small, .external-imported-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.external-prompt-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.external-prompt-item details { font-size: 12px; }
+.external-prompt-item summary { cursor: pointer; font-weight: 700; }
+.external-prompt-item textarea, .external-json-field textarea { width: 100%; box-sizing: border-box; margin-top: 9px; padding: 10px 12px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.5; resize: vertical; }
+.external-json-field { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.external-json-field textarea { margin-top: 0; font-size: 12px; }
+.external-json-field input[type="file"] { width: 100%; box-sizing: border-box; min-height: 42px; padding: 9px 10px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font: inherit; font-size: 12px; font-weight: 400; }
+.external-imported-list { display: grid; gap: 10px; }
+.external-imported-item { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px; border: 1px solid rgba(73,102,83,.35); border-radius: 6px; background: rgba(220,228,217,.55); }
+.external-imported-item strong { font-size: 13px; }
+.external-imported-item a { flex: none; text-decoration: none; text-align: center; }
+:root[data-theme="dark"] .external-json-flow { background: linear-gradient(120deg, #29392d, #222b25); border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .external-json-heading p, :root[data-theme="dark"] .external-json-card p { color: #c9c0ae; }
+:root[data-theme="dark"] .external-json-steps li, :root[data-theme="dark"] .external-json-card, :root[data-theme="dark"] .external-prompt-item { background: #202a23; border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .external-json-steps strong, :root[data-theme="dark"] .external-json-card h5 span { background: #496653; color: #fff; }
+:root[data-theme="dark"] .external-json-message { color: #a8bfa5 !important; }
+:root[data-theme="dark"] .external-prompt-item textarea, :root[data-theme="dark"] .external-json-field textarea, :root[data-theme="dark"] .external-json-field input[type="file"] { background: #18211b; border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .external-imported-item { background: #26352a; border-color: #496653; }
+@media (max-width: 900px) {
+  .external-json-grid { grid-template-columns: 1fr; }
+  .external-json-heading { flex-direction: column; }
+  .external-json-steps { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .external-json-flow { padding: 14px; }
+  .external-json-card { padding: 14px; }
+  .external-json-card .primary-action, .external-prompt-actions button { width: 100%; justify-content: center; }
+  .external-imported-item { align-items: stretch; flex-direction: column; }
+}
