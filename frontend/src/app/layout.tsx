@@ -2,9 +2,22 @@ import type { Metadata, Viewport } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL
+  || process.env.BEREIA_PUBLIC_URL
+  || "https://bereia.hopto.org").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Bereia — Bíblia em Profundidade", template: "%s · Bereia" },
   description: "Bereia — Bíblia em Profundidade: estudos bíblicos examinados com rigor, como os bereanos de Atos 17,11.",
+  openGraph: {
+    title: "Bereia — Bíblia em Profundidade",
+    description: "Estudos bíblicos examinados com rigor, como os bereanos de Atos 17,11.",
+    url: "/",
+    siteName: "Bereia — Bíblia em Profundidade",
+    locale: "pt_BR",
+    type: "website",
+  },
   applicationName: "Bereia",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Bereia", statusBarStyle: "default" },

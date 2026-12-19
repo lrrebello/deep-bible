@@ -6,6 +6,7 @@ import { apiFetch, getAccessToken } from "@/lib/api";
 import { statusInfo } from "@/lib/study-status";
 import { AppHeader } from "@/components/layout/app-header";
 import { LastStudyCard } from "@/components/library/last-study-card";
+import { ShareStudy } from "@/components/study/share-study";
 
 type Audience = "adult" | "youth" | "child";
 type StudyCard = {
@@ -156,7 +157,7 @@ export default function LibraryPage() {
                 {(study.published_at || study.updated_at) && <span>{mode === "published" ? "Publicado em " : "Atualizado em "}{formatDate(mode === "published" ? study.published_at : study.updated_at)}</span>}
               </div>
               <span className="library-card-open">Abrir estudo →</span>
-            </Link>{mode === "mine" && ["draft","changes_requested"].includes(study.status||"") && <button type="button" className="secondary-action" onClick={()=>deleteMyStudy(study.id,study.title)}>Excluir rascunho</button>}</article>
+            </Link>{(mode === "published" || study.status === "published") && <ShareStudy compact studyId={study.id} title={study.title} passageLabel={study.passage_label} summary={study.summary ?? undefined} />}{mode === "mine" && ["draft","changes_requested"].includes(study.status||"") && <button type="button" className="secondary-action" onClick={()=>deleteMyStudy(study.id,study.title)}>Excluir rascunho</button>}</article>
           );
         })}
       </section>

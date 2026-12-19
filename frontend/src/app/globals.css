@@ -3358,3 +3358,34 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .external-json-card .primary-action, .external-prompt-actions button { width: 100%; justify-content: center; }
   .external-imported-item { align-items: stretch; flex-direction: column; }
 }
+
+/* ===== Compartilhar estudo publicado (nativo, WhatsApp, Facebook,
+   copiar link, infográfico como imagem) ===== */
+.share-study { margin-top: 14px; }
+.share-study-label { display: block; margin-bottom: 8px; color: #98733b; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.share-study-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-button { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 0 16px; border: 1px solid #b7791f; border-radius: 999px; background: #f7f0e2; color: #72552b; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.share-button:hover, .share-button:focus-visible { border-color: #8a5d14; background: #f1e4c8; }
+.share-button:disabled { opacity: .55; cursor: wait; }
+.share-button-native { background: #2e4a38; border-color: #2e4a38; color: #fff; }
+.share-button-native:hover, .share-button-native:focus-visible { background: #243b2d; border-color: #243b2d; }
+.share-button-whatsapp { background: #1faa55; border-color: #1faa55; color: #fff; }
+.share-button-whatsapp:hover, .share-button-whatsapp:focus-visible { background: #178a44; border-color: #178a44; }
+.share-button-facebook { background: #1877f2; border-color: #1877f2; color: #fff; }
+.share-button-facebook:hover, .share-button-facebook:focus-visible { background: #1464cc; border-color: #1464cc; }
+.share-study-message { margin: 10px 0 0; color: #496653; font-size: 13px; }
+.share-study-compact { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.share-study-compact .share-button { min-height: 38px; padding: 0 12px; font-size: 11px; }
+:root[data-theme="dark"] .share-study-label { color: #d4a65c; }
+:root[data-theme="dark"] .share-button { background: #2b362e; border-color: #8a6d3b; color: #f1d5a0; }
+:root[data-theme="dark"] .share-button:hover, :root[data-theme="dark"] .share-button:focus-visible { background: #35443a; border-color: #b7791f; }
+:root[data-theme="dark"] .share-button-native { background: #496653; border-color: #496653; color: #fff; }
+:root[data-theme="dark"] .share-button-whatsapp { background: #178a44; border-color: #178a44; color: #fff; }
+:root[data-theme="dark"] .share-button-facebook { background: #1464cc; border-color: #1464cc; color: #fff; }
+:root[data-theme="dark"] .share-study-message { color: #a8bfa5; }
+@media (max-width: 560px) {
+  .share-study-actions .share-button { flex: 1 1 calc(50% - 8px); }
+  .share-study-compact .share-button { flex: 1 1 auto; }
+}
+.study-pdf-export .share-study { display: none; }
+@media print { .share-study { display: none !important; } }
