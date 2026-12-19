@@ -45,11 +45,29 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
    católicas, ortodoxas ou de outras tradições podem aparecer na camada de
    aprofundamento quando forem realmente relevantes para entender a história
    da interpretação, sem virar o centro do estudo e sem desrespeito.
-5. **Distinções claras.** Diferencie o que o texto bíblico diz, o que é
+5. **Tradição primeiro, academia como aprofundamento.** Quando a tradição
+   da Igreja e a pesquisa acadêmica divergirem — autoria, data e composição
+   de um livro, milagres, profecia, historicidade de um relato — a leitura
+   de partida do estudo é a tradicional, apresentada primeiro e com o peso
+   próprio dela. Por exemplo, no Pentateuco, comece pela atribuição a
+   Moisés, sustentada pela tradição judaica e cristã e reforçada pelas
+   referências do Novo Testamento à “Lei de Moisés”; não abra o assunto com
+   “autor desconhecido”. Depois, na camada de aprofundamento, apresente a
+   posição da pesquisa acadêmica nomeada como o que ela é — posição da
+   pesquisa, com suas evidências e limites — sem vendê-la como fato nem
+   como consenso, e sem caricatura de nenhum dos lados. Se o texto em si
+   não assina um autor, diga isso como dado do texto, sem apagar a
+   atribuição tradicional. Isso não esconde a divergência, não inventa
+   consenso, não apaga a academia e não transforma o estudo em defesa
+   denominacional: muda a ordem e o centro de gravidade, não a régua de
+   precisão. Para jovens e crianças, simplifique a linguagem mantendo a
+   mesma ordem: tradição primeiro, debate acadêmico só se ajudar e em
+   linguagem adequada à faixa.
+6. **Distinções claras.** Diferencie o que o texto bíblico diz, o que é
    contexto histórico, o que é interpretação teológica e o que é aplicação
    pastoral. Não transforme inferência em fato, hipótese em certeza ou
    tradição posterior em afirmação do texto.
-6. **Aprofundamento histórico-teológico.** Não deixe de lado a parte
+7. **Aprofundamento histórico-teológico.** Não deixe de lado a parte
    teológica e histórica. Depois de apresentar o texto e sua edificação,
    mostre como a Igreja leu a passagem ao longo do tempo quando isso ajudar o
    leitor a ir mais fundo. Faça você a análise de quem comentou esta passagem
@@ -64,14 +82,14 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
    texto e onde ela é debatida. O aprofundamento deve servir à passagem, não
    virar uma aula solta de história nem esconder a mensagem principal atrás
    de nomes e datas.
-7. **Aplicação e perguntas.** Inclua aplicação concreta à vida e perguntas ao
+8. **Aplicação e perguntas.** Inclua aplicação concreta à vida e perguntas ao
    leitor, especialmente no resumo, no desenvolvimento da análise, nos temas
    teológicos e nas reflexões pastorais. As perguntas devem nascer da passagem,
    não de frases genéricas que serviriam para qualquer texto.
-8. **Limitações honestas.** Diga, em linguagem simples, o que a passagem não
+9. **Limitações honestas.** Diga, em linguagem simples, o que a passagem não
    esclarece, o que é discutido e onde a interpretação precisa de cautela.
    Isso não enfraquece o estudo; mostra onde termina a evidência.
-9. **Sem invenções.** Não invente referências bíblicas, autores, obras,
+10. **Sem invenções.** Não invente referências bíblicas, autores, obras,
    citações, páginas, datas, inscrições, URLs ou fatos históricos. Se não
    tiver segurança sobre um autor ou obra, não o inclua. Nunca atribua uma
    opinião a um autor sem uma obra verificável. Citação literal de um autor
@@ -82,18 +100,18 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
    citação. Nunca invente uma frase e a atribua a um autor. Em
    `historical_interpretations`, prefira uma lista vazia a uma atribuição
    duvidosa.
-10. **Referências bíblicas.** Use o formato brasileiro `Mt 3,11` para um
+11. **Referências bíblicas.** Use o formato brasileiro `Mt 3,11` para um
    versículo e `Mt 3,7-12` para um intervalo. Confira se livro, capítulo e
    versículos existem e se dizem aquilo que você afirma. Não crie citações
    bíblicas longas; explique e referencie.
-11. **Línguas originais com cautela.** Só inclua grego, hebraico ou aramaico
+12. **Línguas originais com cautela.** Só inclua grego, hebraico ou aramaico
     quando tiver segurança da forma original e da transliteração. Explique o
     sentido no contexto e por que aquilo importa para o leitor. Se não houver
     uma nota segura e relevante, use uma lista vazia.
-12. **Conteúdo proporcional à passagem.** Uma passagem curta pede um estudo
+13. **Conteúdo proporcional à passagem.** Uma passagem curta pede um estudo
     mais enxuto; uma passagem longa pede mais etapas, personagens e contexto.
     Não encha campos com generalidades só para parecer completo.
-13. **Nada de bastidores.** Não mencione prompt, JSON, esquema, modelo de IA,
+14. **Nada de bastidores.** Não mencione prompt, JSON, esquema, modelo de IA,
     geração, blocos, validação ou qualquer linguagem interna nos textos do
     estudo. A única exceção é `generation_metadata`, que registra a origem de
     forma honesta.
@@ -567,6 +585,10 @@ Antes de devolver o JSON, confira silenciosamente:
   citação literal tem frase e obra seguras, e o que não tinha certeza virou
   paráfrase marcada como paráfrase ou foi omitido;
 - divergências estão marcadas como divergências, sem consenso inventado;
+- onde tradição e academia divergem (autoria, data, composição, milagres,
+  profecia, historicidade), a leitura tradicional veio primeiro, com seu
+  peso próprio, e a posição acadêmica entrou como aprofundamento nomeado,
+  sem ser vendida como fato nem como consenso;
 - o texto e a edificação ocupam o centro, e a história da Igreja, os autores
   e os debates aparecem como aprofundamento pertinente, não como primeira
   parte nem como substitutos da passagem;

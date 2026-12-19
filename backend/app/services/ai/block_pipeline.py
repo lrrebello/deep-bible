@@ -140,7 +140,9 @@ BASE_SYSTEM = (
     "estudiosos, diga que é discutido; ancore cada afirmação importante num "
     "versículo da passagem (ex.: Jo 19,30). Não importe conteúdo de outro "
     "livro ou evangelho como se estivesse nesta passagem; se mencionar outro "
-    "texto, avise explicitamente que é outro texto. Responda somente com "
+    "texto, avise explicitamente que é outro texto. "
+    "Calibragem tradição/academia: quando a tradição da Igreja e a pesquisa acadêmica divergirem (autoria, data e composição, milagres, profecia, historicidade), apresente primeiro a leitura tradicional, com o peso próprio dela — por exemplo, o Pentateuco atribuído a Moisés pela tradição judaica e cristã, reforçada pelas referências do Novo Testamento à “Lei de Moisés”, nunca abrindo com “autor desconhecido”. A posição acadêmica entra depois, como aprofundamento nomeado como posição da pesquisa, com evidências e limites, sem ser vendida como fato nem como consenso. Não esconda a divergência, não invente consenso, não apague a academia e não transforme o estudo em defesa denominacional: muda a ordem e o centro de gravidade, não a régua de precisão. "
+    "Responda somente com "
     "JSON válido, sem comentários fora do JSON."
 )
 
@@ -267,6 +269,10 @@ BLOCK_SPECS = {
             "Analise SOMENTE divergências reais de interpretação entre "
             "tradições cristãs e estudiosos sobre pontos desta passagem, com "
             "justiça para cada posição e sem apresentar uma como consenso. "
+            "Quando a divergência for entre tradição da Igreja e pesquisa "
+            "acadêmica, liste a leitura tradicional primeiro, com seu peso "
+            "próprio, e a posição acadêmica depois, nomeada como posição da "
+            "pesquisa, sem vendê-la como fato nem como consenso. "
             "Produza de 3 a 6 divergências reais quando existirem (menos, com "
             "limite declarado, se não existirem). Atribua posições somente a "
             "tradições ou correntes amplas que você possa sustentar; nunca "

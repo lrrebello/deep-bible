@@ -46,6 +46,11 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     # Pegada do prompt padrão preservada.
     assert "igreja evangélica brasileira contemporânea" in " ".join(prompt.split())
     assert "Citação literal" in prompt
+    # Calibragem tradição/academia (decisão do Lucas, 2026-12-19).
+    flat = " ".join(prompt.split())
+    assert "Tradição primeiro, academia como aprofundamento" in flat
+    assert "não abra o assunto com “autor desconhecido”" in flat
+    assert "sem vendê-la como fato nem como consenso" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 
 
