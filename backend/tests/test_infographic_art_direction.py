@@ -4,6 +4,8 @@ from app.api.v1.editorial import (
     IMAGE_ART_DIRECTION_CHILD_PT,
     IMAGE_ART_DIRECTION_EN,
     IMAGE_ART_DIRECTION_PT,
+    IMAGE_ART_DIRECTION_YOUTH_EN,
+    IMAGE_ART_DIRECTION_YOUTH_PT,
     INFOGRAPHIC_SCENE_COMPOSITION_PT,
     ImageGeneratePayload,
 )
@@ -24,6 +26,18 @@ def test_art_direction_infantil_e_moderna_sem_retrô():
     assert "texto" in IMAGE_ART_DIRECTION_CHILD_PT
     assert "Contemporary" in IMAGE_ART_DIRECTION_CHILD_EN
     assert "1970s/1980s" in IMAGE_ART_DIRECTION_CHILD_EN
+
+
+def test_art_direction_jovem_e_anime_shounen_epico():
+    # Padrão aprovado pelo Lucas em 2026-12-19 (cena de prova Jacó e o anjo).
+    assert "anime japonês shounen épico" in IMAGE_ART_DIRECTION_YOUTH_PT.lower()
+    assert "cinematográfica panorâmica" in IMAGE_ART_DIRECTION_YOUTH_PT
+    assert "emoção no rosto" in IMAGE_ART_DIRECTION_YOUTH_PT
+    assert "sem violência gráfica" in IMAGE_ART_DIRECTION_YOUTH_PT
+    assert "sem sexualização" in IMAGE_ART_DIRECTION_YOUTH_PT
+    assert "texto" in IMAGE_ART_DIRECTION_YOUTH_PT
+    assert "shounen anime" in IMAGE_ART_DIRECTION_YOUTH_EN
+    assert "no graphic violence" in IMAGE_ART_DIRECTION_YOUTH_EN
 
 
 def test_composicao_da_prancha_reserva_ceu_para_o_titulo():

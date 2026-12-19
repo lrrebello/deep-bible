@@ -54,9 +54,10 @@ _AUDIENCE_GUIDANCE = {
         "aprofundamento histórico-teológico continua presente, mas enxuto e "
         "explicado em linguagem simples. Nos briefings de imagem "
         "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
-        "direção de arte jovem: **anime japonês** contemporâneo, traço limpo de "
-        "animação japonesa, personagens expressivos em proporções de anime, cores "
-        "vivas e composição dinâmica, com reverência pelo texto bíblico; sem "
+        "direção de arte jovem: **anime japonês shounen épico** contemporâneo, "
+        "composição cinematográfica panorâmica, iluminação dramática, personagens "
+        "expressivos com emoção no rosto, cena de ação quando o texto pede, "
+        "cenário detalhado e cores vivas, com reverência pelo texto bíblico; sem "
         "violência gráfica, sem sexualização e sem visual retrô de desenho "
         "antigo. Nenhum texto, letra ou número dentro da imagem.\n"
     ),

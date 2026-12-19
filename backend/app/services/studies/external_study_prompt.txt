@@ -295,11 +295,12 @@ Preencha os campos assim:
       dourada, atmosfera reverente, proporções adultas naturais e rostos
       maduros; proibido estilo infantil, cartoon, chibi, livro infantil,
       3D/CGI e fotografia.
-    - **`youth` (jovens):** imagens em formato de **anime japonês** —
-      traço limpo de animação japonesa contemporânea, personagens
-      expressivos em proporções de anime, cores vivas e composição
-      dinâmica, com reverência pelo texto bíblico; sem violência gráfica,
-      sem sexualização e sem visual retrô de desenho antigo.
+    - **`youth` (jovens):** imagens em **anime japonês shounen épico**
+      contemporâneo — composição cinematográfica panorâmica, iluminação
+      dramática, personagens expressivos com emoção no rosto, cena de ação
+      quando o texto pede, cenário detalhado e cores vivas, com reverência
+      pelo texto bíblico; sem violência gráfica, sem sexualização e sem
+      visual retrô de desenho antigo.
     - **`child` (crianças):** ilustração contemporânea de livro infantil
       de alta qualidade, formas limpas e arredondadas, cores vivas e
       harmoniosas, personagens expressivos em proporções atuais, cenário

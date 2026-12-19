@@ -165,6 +165,26 @@ IMAGE_ART_DIRECTION_CHILD_EN = (
   "vintage television animation aesthetic, 3D, CGI, photography, modern objects. "
   "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks."
 )
+# Direção de arte jovem (decisão do Lucas, 2026-12-19): anime shounen épico,
+# cinematográfico e expressivo, sem violência gráfica nem sexualização.
+IMAGE_ART_DIRECTION_YOUTH_PT = (
+  "Anime japonês shounen épico contemporâneo: composição cinematográfica panorâmica, iluminação "
+  "dramática, personagens expressivos com emoção no rosto, cena de ação quando o texto pede, "
+  "cenário bíblico detalhado com roupas e arquitetura coerentes com o antigo Oriente Próximo, "
+  "cores vivas e reverência pelo texto bíblico, sem violência gráfica e sem sexualização. "
+  "PROIBIDO: estilo infantil, chibi, livro infantil, visual retrô de desenho antigo, 3D, CGI, "
+  "fotografia, objetos modernos, armaduras fantasiosas, símbolos inventados. "
+  "PROIBIDO qualquer texto, letra, número, legenda, placa escrita, moldura ou marca d'água na imagem."
+)
+IMAGE_ART_DIRECTION_YOUTH_EN = (
+  "Contemporary epic Japanese shounen anime: cinematic panoramic composition, dramatic lighting, "
+  "expressive characters with emotion on their faces, action scene when the text calls for it, "
+  "detailed biblical setting with clothing and architecture coherent with the ancient Near East, "
+  "vivid colors and reverence for the biblical text, no graphic violence and no sexualization. "
+  "FORBIDDEN: childish style, chibi, children's-book look, retro old-cartoon look, 3D, CGI, "
+  "photography, modern objects, fantasy armor, invented symbols. "
+  "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks in the image."
+)
 # Composição da cena central do infográfico: pensada para a prancha, com o
 # título enorme sobreposto na parte superior pelo sistema.
 INFOGRAPHIC_SCENE_COMPOSITION_PT = (
@@ -1703,12 +1723,19 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     if not brief and not base_description and not payload.prompt_override:
         raise HTTPException(422,"Esta cena não possui descrição visual suficiente. Revise o estudo antes de gerar a imagem.")
     audience_age_group=str(content.get("audience_age_group") or "adult")
-    # A direção de arte adulta é o padrão; estudo infantil é a única exceção consciente.
-    art_pt = IMAGE_ART_DIRECTION_CHILD_PT if audience_age_group == "child" else IMAGE_ART_DIRECTION_PT
-    art_en = IMAGE_ART_DIRECTION_CHILD_EN if audience_age_group == "child" else IMAGE_ART_DIRECTION_EN
+    # Direção de arte por público: adulto aquarela, jovem anime shounen épico,
+    # criança livro infantil contemporâneo; adulto é o padrão.
+    art_pt = {
+        "child": IMAGE_ART_DIRECTION_CHILD_PT,
+        "youth": IMAGE_ART_DIRECTION_YOUTH_PT,
+    }.get(audience_age_group, IMAGE_ART_DIRECTION_PT)
+    art_en = {
+        "child": IMAGE_ART_DIRECTION_CHILD_EN,
+        "youth": IMAGE_ART_DIRECTION_YOUTH_EN,
+    }.get(audience_age_group, IMAGE_ART_DIRECTION_EN)
     audience_art_guidance = {
         "child": "Ilustração infantil contemporânea de livro infantil atual, formas limpas, cores vivas, luz suave; nunca desenho antigo anos 70/80; sem violência gráfica.",
-        "youth": "Ilustração editorial contemporânea para adolescentes, expressiva e não infantilizada; sem violência gráfica.",
+        "youth": "Anime japonês shounen épico contemporâneo, composição cinematográfica panorâmica, iluminação dramática, emoção no rosto e cena de ação quando o texto pede; sem violência gráfica nem sexualização.",
         "adult": "Ilustração editorial histórica para adultos, madura e detalhada, proporções humanas naturais, expressões realistas e composição sóbria; não infantil, sem aparência de livro para crianças."
     }.get(audience_age_group, "Ilustração editorial histórica madura para adultos, com proporções naturais e composição sóbria.")
     # A descrição específica da cena vem primeiro para que o modelo priorize o conteúdo bíblico,
