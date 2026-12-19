@@ -21,7 +21,7 @@ def test_one_prompt_per_audience_in_canonical_order():
     "audience,public,art",
     [
         ("adult", "adultos", "aquarela rica e detalhada"),
-        ("youth", "jovens", "anime japonês"),
+        ("youth", "jovens", "anime japonês shounen épico"),
         ("child", "crianças", "livro infantil de alta qualidade"),
     ],
 )
