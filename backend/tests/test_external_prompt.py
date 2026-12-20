@@ -51,6 +51,17 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "Tradição primeiro, academia como aprofundamento" in flat
     assert "não abra o assunto com “autor desconhecido”" in flat
     assert "sem vendê-la como fato nem como consenso" in flat
+    # Camadas reforçadas (decisão do Lucas, 2026-12-20): sem o freio de
+    # tokens, voltam ligações temáticas, sinóticos e aprofundamento rico,
+    # com o infográfico como conclusão devocional e freio de qualidade.
+    assert "Ligações temáticas entre textos distantes" in flat
+    assert "leitura temática que ilumina, nunca como prova" in flat
+    assert "Paralelos sinóticos em estudo de evangelho" in flat
+    assert "incluindo omissões relevantes" in flat
+    assert "conclusão devocional simples" in flat
+    assert "Quem só olhar o pôster deve sair edificado" in flat
+    assert "Robustez não é volume" in flat
+    assert "primeira camada" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 
 

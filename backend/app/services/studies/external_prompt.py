@@ -4,7 +4,10 @@ O texto canônico fica em ``external_study_prompt.txt``, ao lado deste módulo.
 Ele é o mesmo prompt validado manualmente com Claude/ChatGPT: pegada
 devocional primeiro, teologia e história como aprofundamento, centro na
 igreja evangélica brasileira contemporânea, autores pertinentes à passagem
-com citação só verificável e direção de arte por público.
+com citação só verificável, ligações temáticas marcadas como leitura
+temática, paralelos sinóticos em estudo de evangelho, infográfico como
+resumo, porta de entrada e conclusão devocional simples, e direção de arte
+por público. Robustez não é volume: a primeira camada continua no centro.
 
 Este módulo só preenche passagem, público e tradução e acrescenta a
 orientação específica da faixa etária. Um prompt é gerado por faixa: estudo
@@ -39,7 +42,12 @@ _AUDIENCE_GUIDANCE = {
     "adult": (
         "### Público deste estudo: adultos\n\n"
         "Escreva o estudo completo para adultos: texto e edificação no centro, "
-        "com o aprofundamento histórico-teológico depois. Nos briefings de imagem "
+        "com o aprofundamento histórico-teológico depois — autores pertinentes "
+        "com obra verificável, contexto histórico rico, línguas originais com "
+        "calma, ligações temáticas com textos distantes marcadas como leitura "
+        "temática e, em evangelho, paralelos sinóticos cruzados. O infográfico "
+        "é resumo, porta de entrada e conclusão devocional simples do estudo. "
+        "Nos briefings de imagem "
         "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
         "direção de arte adulta: aquarela rica e detalhada, tinta fina, luz "
         "dourada, atmosfera reverente, proporções adultas naturais e rostos "
@@ -51,8 +59,12 @@ _AUDIENCE_GUIDANCE = {
         "Escreva para adolescentes e jovens, em linguagem contemporânea e direta, "
         "ligando a passagem à vida real deles (escola, trabalho, amizades, redes, "
         "culpa, medo e esperança) sem perder rigor nem virar sermão genérico. O "
-        "aprofundamento histórico-teológico continua presente, mas enxuto e "
-        "explicado em linguagem simples. Nos briefings de imagem "
+        "aprofundamento histórico-teológico continua presente e explicado em "
+        "linguagem simples, sem virar tese: autores pertinentes, contexto, "
+        "ligações temáticas com outros textos marcadas como leitura temática "
+        "e, em evangelho, paralelos sinóticos quando ajudarem. O infográfico "
+        "guarda a verdade central e a resposta que a passagem pede, em "
+        "linguagem que o jovem leva consigo. Nos briefings de imagem "
         "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
         "direção de arte jovem: **anime japonês shounen épico** contemporâneo, "
         "composição cinematográfica panorâmica, iluminação dramática, personagens "
@@ -67,7 +79,11 @@ _AUDIENCE_GUIDANCE = {
         "frases curtas e perguntas que uma criança entende. Conte a história sem "
         "violência gráfica e sem esconder o essencial da passagem; quando houver "
         "divergência entre cristãos, diga com simplicidade que os cristãos "
-        "conversam sobre isso, sem transformar a divergência no centro. A camada "
+        "conversam sobre isso, sem transformar a divergência no centro. "
+        "Ligação com outra história da Bíblia só entra de forma simples e "
+        "concreta, como quem lembra uma história conhecida, sem forçar. O "
+        "infográfico guarda uma verdade central simples e a resposta do "
+        "coração, para a criança sair edificada só de olhar o pôster. A camada "
         "acadêmica pode ficar vazia quando não ajudar a criança: "
         "`historical_interpretations`, `traditions_and_evidence` e "
         "`original_language_notes` podem ser `[]`, mas todas as chaves do modelo "
