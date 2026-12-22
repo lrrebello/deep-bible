@@ -47,6 +47,11 @@ type StudyDetail = {
   generated_by_model: string | null;
   generation_metadata?: any;
   change_summary: string | null;
+  published_revision_id?: number | null;
+  has_pending_revision?: boolean;
+  published_version_number?: number | null;
+  pending_changed_fields?: string[];
+  pending_review_decision?: string | null;
 };
 
 type ImageRow = { id: number; scene_index: number; title: string; prompt?: string; model_name?: string; public_url: string; status: string };
@@ -126,6 +131,22 @@ const queueFilters: { value: string; label: string }[] = [
   { value: "archived", label: "Arquivados" },
   { value: "deleted", label: "Excluídos" },
 ];
+
+const pendingFieldLabels: Record<string, string> = {
+  title: "título", subtitle: "subtítulo", summary: "resumo",
+  visual_purpose: "objetivo visual (bastidor)",
+  interpretive_context: "leitura contextual / sentido original",
+  exegetical_analysis: "análise exegética / tese",
+  study_plan: "plano do estudo", pastoral_reflections: "reflexões pastorais",
+  theological_topics: "temas teológicos", historical_context: "contexto histórico",
+  historical_interpretations: "interpretações históricas",
+  traditions_and_evidence: "tradições e evidências",
+  original_language_notes: "línguas originais", cross_references: "referências cruzadas",
+  text_observations: "observações do texto", characters: "personagens",
+  geography: "geografia", near_context: "contexto próximo",
+  structure: "etapas da passagem", visual_scenes: "cenas e briefings de imagem",
+  limitations: "limitações", sources_to_verify: "fontes a verificar",
+};
 
 const blockDefinitions: { block: string; label: string; hint: string; fields: string[] }[] = [
   { block: "contexto_historico", label: "Contexto histórico", hint: "O mundo do texto: época, lugares, costumes e acontecimentos.", fields: ["historical_context"] },
@@ -697,8 +718,8 @@ export default function EditorialPage() {
 
   async function savePendingEdits() {
     if (!selected || !editorDirty) return;
-    if (selected.status === "published" || selected.status === "archived") {
-      throw new Error("Há alterações não salvas e o estudo está publicado/arquivado. Despublique antes de editar, ou descarte as alterações voltando à fila.");
+    if (selected.status === "archived" || selected.deleted_at) {
+      throw new Error("Há alterações não salvas, mas estudo arquivado/excluído não pode ser editado. Descarte as alterações voltando à fila.");
     }
     const saved = await apiFetch("/api/v1/editorial/studies/" + selected.id + "/revision", {
       method: "PUT",
@@ -719,7 +740,7 @@ export default function EditorialPage() {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || "Falha ao salvar revisão.");
-      setMessage(`Nova versão ${d.version_number} salva como rascunho. Ela ainda precisa passar pela revisão antes de ir ao ar.`);
+      setMessage(d.message || `Nova versão ${d.version_number} salva como rascunho. Ela ainda precisa passar pela revisão antes de ir ao ar.`);
       await openStudy(selected.id);
       await load();
     } catch (e) {
@@ -1040,11 +1061,18 @@ export default function EditorialPage() {
   const checklistPendentes = checklist.filter((item) => !item.ok).length;
 
   const studyStatus = selected?.deleted_at ? "deleted" : selected?.status || "";
-  const canSubmit = studyStatus === "draft" || studyStatus === "changes_requested";
-  const canReview = studyStatus === "in_review";
-  const canPublishDirect = isTestAdmin && canSubmit;
+  const hasPendingRevision = Boolean(selected?.has_pending_revision)
+    && studyStatus === "published";
+  const pendingApproved = selected?.pending_review_decision === "approved";
+  const canSubmit = studyStatus === "draft" || studyStatus === "changes_requested"
+    || hasPendingRevision;
+  const canReview = studyStatus === "in_review" || hasPendingRevision;
+  const canPublishDirect = isTestAdmin && (studyStatus === "draft" || studyStatus === "changes_requested");
   const publishBlockReason = !selected ? ""
-    : studyStatus === "published" ? "Este estudo já está publicado. Partes geradas depois da publicação só entram no ar após aprovação e republicação."
+    : hasPendingRevision ? (pendingApproved || isTestAdmin
+      ? "Revisão pendente aprovada: republicar troca a versão no ar pela nova. Até lá, o leitor continua vendo a versão publicada."
+      : "Há uma revisão nova fora do ar. Envie para revisão e aguarde o parecer aprovado antes de republicar; a versão no ar não muda até lá.")
+    : studyStatus === "published" ? "Este estudo já está publicado e não há revisão nova aguardando decisão. Editar ou gerar uma parte cria uma revisão fora do ar para aprovar e republicar."
     : studyStatus === "deleted" ? "Estudo excluído: restaure antes de publicar."
     : studyStatus === "archived" ? "Estudo arquivado: ele não pode ser publicado neste estado."
     : canReview ? (checklistPendentes
@@ -1053,15 +1081,15 @@ export default function EditorialPage() {
     : canPublishDirect ? "Publicação direta liberada só para a conta de testes; o fluxo normal exige envio para revisão e parecer aprovado."
     : "Para publicar, envie o estudo para revisão e aguarde o parecer aprovado da versão atual.";
   const reviewBlockReason = !selected || canReview ? ""
-    : studyStatus === "published" ? "Já publicado: o parecer desta versão já foi dado."
+    : studyStatus === "published" ? "Sem revisão nova fora do ar, não há parecer a registrar. Edite ou gere uma parte para criar a revisão pendente."
     : "O parecer (aprovar, solicitar correções ou reprovar) só pode ser registrado com o estudo em revisão.";
   const submitBlockReason = !selected || canSubmit ? ""
     : studyStatus === "in_review" ? "Já está em revisão, aguardando parecer."
-    : studyStatus === "published" ? "Já está publicado."
+    : studyStatus === "published" ? "Sem revisão nova fora do ar, não há o que enviar. Edite ou gere uma parte primeiro."
     : "Só rascunho ou estudo com correções solicitadas pode ser enviado para revisão.";
   const saveBlockReason = !selected ? ""
-    : studyStatus === "published" || studyStatus === "archived"
-      ? "Despublique o estudo antes de editar ou salvar uma nova versão."
+    : studyStatus === "archived"
+      ? "Estudo arquivado não pode ser editado."
       : studyStatus === "deleted" ? "Restaure o estudo antes de editar." : "";
 
   const sceneImages = Object.fromEntries(
@@ -1298,10 +1326,32 @@ export default function EditorialPage() {
             </button>
           </div>
 
-          {studyStatus === "published" && (
+          {studyStatus === "published" && !hasPendingRevision && (
             <div className="admin-maint-alert info">
-              Este estudo está no ar. Gerar ou regenerar uma parte aqui <strong>não muda o que o leitor vê</strong>:
-              a nova parte nasce como rascunho e só entra depois de aprovada e republicada.
+              Este estudo está no ar. Editar, gerar ou regenerar uma parte aqui <strong>não muda o que o leitor vê</strong>:
+              a alteração nasce como revisão nova fora do ar e só entra depois de aprovada e republicada,
+              sem precisar despublicar.
+            </div>
+          )}
+          {hasPendingRevision && (
+            <div className="admin-maint-alert info" role="status">
+              <strong>Há uma revisão nova aguardando decisão</strong>
+              {selected.published_version_number
+                ? <> — versão {selected.version_number} fora do ar, versão {selected.published_version_number} continua publicada</>
+                : <> — versão {selected.version_number} fora do ar</>}.
+              {" "}O leitor continua vendo a versão publicada; nada muda no ar até aprovar e republicar
+              na seção Publicação, no fim desta tela.
+              {selected.pending_changed_fields?.length ? (
+                <> Campos alterados em relação à versão no ar:{" "}
+                  {selected.pending_changed_fields
+                    .map((field) => pendingFieldLabels[field] || field).join(", ")}.</>
+              ) : null}
+              {selected.pending_review_decision ? (
+                <> Parecer mais recente sobre esta revisão:{" "}
+                  {selected.pending_review_decision === "approved" ? "aprovado"
+                    : selected.pending_review_decision === "changes_requested" ? "correções solicitadas"
+                    : selected.pending_review_decision === "rejected" ? "reprovado" : "comentário registrado"}.</>
+              ) : <> Ainda sem parecer sobre esta revisão.</>}
             </div>
           )}
           {maintenanceFallback && (
@@ -1880,8 +1930,11 @@ export default function EditorialPage() {
 
             <div className="admin-maint-actions">
               <button type="button" className="secondary-action" disabled={busy || !canSubmit}
-                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/submit`, {}, "Estudo enviado para revisão. Agora ele aguarda o parecer de um revisor.")}>
-                Enviar para revisão
+                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/submit`, {},
+                  hasPendingRevision
+                    ? "Revisão nova enviada para revisão. O estudo publicado continua no ar sem alterações."
+                    : "Estudo enviado para revisão. Agora ele aguarda o parecer de um revisor.")}>
+                {hasPendingRevision ? "Enviar revisão nova para revisão" : "Enviar para revisão"}
               </button>
               <button type="button" className="secondary-action" disabled={busy || !canReview}
                 onClick={() => action(`/api/v1/editorial/studies/${selected.id}/review`,
@@ -1901,10 +1954,14 @@ export default function EditorialPage() {
                   "Estudo reprovado no parecer editorial.")}>
                 Reprovar
               </button>
-              <button type="button" className="primary-action" disabled={busy || !(canReview || canPublishDirect)}
+              <button type="button" className="primary-action"
+                disabled={busy || !(hasPendingRevision ? (pendingApproved || isTestAdmin) : (canReview || canPublishDirect))}
                 onClick={() => action(`/api/v1/editorial/studies/${selected.id}/publish`, {},
-                  "Estudo publicado. Só as partes aprovadas acompanham a publicação.")}>
-                {canPublishDirect && !canReview ? "Publicar direto (modo de testes)" : "Publicar versão aprovada"}
+                  hasPendingRevision
+                    ? "Revisão nova republicada. Agora o leitor vê a versão corrigida."
+                    : "Estudo publicado. Só as partes aprovadas acompanham a publicação.")}>
+                {hasPendingRevision ? "Republicar revisão aprovada"
+                  : canPublishDirect && !canReview ? "Publicar direto (modo de testes)" : "Publicar versão aprovada"}
               </button>
             </div>
             {(submitBlockReason || reviewBlockReason || publishBlockReason) && (
