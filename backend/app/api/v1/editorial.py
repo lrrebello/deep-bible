@@ -504,6 +504,34 @@ def editorial_study(study_id:int,user=Depends(get_approved_user),db:Session=Depe
     result["audience_age_group"]=normalize_import_audience(
         {**(result.get("content") or {}),
          "generation_metadata": result.get("generation_metadata") or {}})
+    # Revisão pendente fora do ar: estudo publicado cuja revisão mais nova
+    # ainda não é a publicada. A tela usa isto para habilitar enviar para
+    # revisão, registrar parecer e republicar sem despublicar, e para mostrar
+    # quais campos mudaram em relação à versão que está no ar.
+    published_id=result.get("published_revision_id")
+    latest_id=result.get("revision_id")
+    pending=(result.get("status")=="published" and published_id is not None
+             and latest_id is not None and int(latest_id)!=int(published_id))
+    result["has_pending_revision"]=bool(pending)
+    result["published_version_number"]=None
+    result["pending_changed_fields"]=[]
+    result["pending_review_decision"]=None
+    if pending:
+        published=db.execute(text("""
+          SELECT version_number,content FROM study_revisions WHERE id=:id
+        """),{"id":published_id}).mappings().first()
+        if published:
+            result["published_version_number"]=published["version_number"]
+            before=published["content"] or {}
+            after=result.get("content") or {}
+            result["pending_changed_fields"]=sorted(
+                key for key in set(before)|set(after)
+                if before.get(key)!=after.get(key))
+        result["pending_review_decision"]=db.execute(text("""
+          SELECT decision FROM study_reviews
+          WHERE study_id=:study AND revision_id=:revision
+          ORDER BY id DESC LIMIT 1
+        """),{"study":study_id,"revision":latest_id}).scalar()
     return result
 
 @router.delete("/studies/{study_id}")
@@ -571,15 +599,54 @@ def unpublish_study(study_id:int,user=Depends(require_permission("studies.manage
 
 @router.put("/studies/{study_id}/revision")
 def save_revision(study_id:int,payload:RevisionPayload,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
-    study=db.execute(text("SELECT id,status FROM shared_studies WHERE id=:id FOR UPDATE"),{"id":study_id}).mappings().first()
+    study=db.execute(text("""
+      SELECT id,status,visibility,published_revision_id
+      FROM shared_studies WHERE id=:id AND deleted_at IS NULL FOR UPDATE
+    """),{"id":study_id}).mappings().first()
     if not study: raise HTTPException(404,"Estudo não encontrado.")
-    if study["status"] in ("published","archived"):
-        raise HTTPException(409,"Para editar, o estudo precisa estar como rascunho ou em correção.")
+    if study["status"]=="archived":
+        raise HTTPException(409,"Estudo arquivado não pode ser editado. Restaure ou despublique pelo caminho próprio antes de editar.")
+    previous=db.execute(text("""
+      SELECT id,generation_metadata FROM study_revisions
+      WHERE study_id=:id ORDER BY version_number DESC LIMIT 1
+    """),{"id":study_id}).mappings().first()
+    published=study["status"]=="published"
+    if published and not previous:
+        raise HTTPException(409,"Este estudo publicado ainda não tem revisão registrada; não é seguro editar sem uma versão anterior para manter no ar.")
+    # Preserva a proveniência/checklist da revisão anterior e registra a
+    # edição manual por cima, sem apagar os metadados de geração.
+    metadata=deepcopy(previous["generation_metadata"]) if previous and isinstance(previous["generation_metadata"],dict) else {}
+    metadata["manual_edit"]={
+        "by":user["id"],
+        "at":datetime.now(timezone.utc).isoformat(),
+        "change_summary":payload.change_summary,
+        "based_on_revision_id":previous["id"] if previous else None,
+        "pending_published_revision":published,
+    }
     version=db.execute(text("SELECT COALESCE(MAX(version_number),0)+1 FROM study_revisions WHERE study_id=:id"),{"id":study_id}).scalar_one()
     revision_id=db.execute(text("""
       INSERT INTO study_revisions(study_id,version_number,content,created_by,change_summary,generation_metadata)
-      VALUES(:id,:version,CAST(:content AS jsonb),:user,:summary,'{}'::jsonb) RETURNING id
-    """),{"id":study_id,"version":version,"content":json.dumps(payload.content,ensure_ascii=False),"user":user["id"],"summary":payload.change_summary}).scalar_one()
+      VALUES(:id,:version,CAST(:content AS jsonb),:user,:summary,CAST(:metadata AS jsonb)) RETURNING id
+    """),{"id":study_id,"version":version,"content":json.dumps(payload.content,ensure_ascii=False),
+          "user":user["id"],"summary":payload.change_summary,
+          "metadata":json.dumps(metadata,ensure_ascii=False)}).scalar_one()
+    if published:
+        # Revisão nova fora do ar: status, visibilidade e a revisão publicada
+        # não mudam. Legado sem published_revision_id fixa a revisão anterior
+        # como a que está no ar, para a edição não vazar para o leitor.
+        db.execute(text("""
+          UPDATE shared_studies
+          SET published_revision_id=COALESCE(published_revision_id,:previous),
+              updated_at=NOW()
+          WHERE id=:id
+        """),{"id":study_id,"previous":previous["id"]})
+        _audit(db,user["id"],"study.revision_saved","shared_study",study_id,
+               {"revision_id":revision_id,"version":version,
+                "pending_published_revision":True,"published_unchanged":True})
+        db.commit()
+        return {"revision_id":revision_id,"version_number":version,"status":"published",
+                "pending_revision":True,"published_unchanged":True,
+                "message":"Nova versão salva fora do ar. O estudo publicado continua exatamente como estava; ela só aparece para o leitor depois de aprovada e republicada."}
     db.execute(text("UPDATE shared_studies SET status='draft',updated_at=NOW() WHERE id=:id"),{"id":study_id})
     _audit(db,user["id"],"study.revision_saved","shared_study",study_id,{"revision_id":revision_id,"version":version})
     db.commit()
