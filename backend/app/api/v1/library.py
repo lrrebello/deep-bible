@@ -21,9 +21,10 @@ from app.api.v1.bible import (
     fetch_chapter_text,
 )
 from app.services.bible.passage import (
-    is_short_passage, match_version, parse_passage_label, plan_chapters,
-    structured_passage,
+    is_short_passage, match_version, normalize_text, parse_passage_label,
+    plan_chapters, structured_passage,
 )
+from app.services.bible.passage_backfill import derive_study_passage
 from app.services.studies.visualizations import build_visualizations
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
@@ -66,17 +67,68 @@ def _audit(db: Session, actor_id: int, action: str, entity_type: str, entity_id:
 # Ordenações da biblioteca. O padrão é a ordem bíblica: quem segue uma
 # trilha (Gênesis 1, 2, 3, 4…) encontra os estudos em sequência, com as
 # faixas da mesma passagem adjacentes (adulto, jovem, criança).
-_LIBRARY_SORTS = {
-    "bible": """
-        fp.canonical_order ASC NULLS LAST, fp.chapter_start ASC NULLS LAST,
-        fp.verse_start ASC NULLS LAST, fp.chapter_end ASC NULLS LAST,
-        CASE ({audience}) WHEN 'adult' THEN 0 WHEN 'youth' THEN 1 ELSE 2 END,
-        s.published_at DESC NULLS LAST, s.id DESC
-    """,
-    "recent": "s.published_at DESC NULLS LAST, s.id DESC",
-    "oldest": "s.published_at ASC NULLS LAST, s.id ASC",
-    "title": "lower(s.title) ASC, s.id ASC",
-}
+#
+# A passagem que ordena vem de study_passages quando existe. Estudo
+# legado importado antes da passagem estruturada só tem o rótulo em
+# texto ("Gênesis 2"): sem derivar do rótulo, ele caía no fim da ordem
+# bíblica (NULLS LAST), depois de João. Por isso a lista resolve a
+# passagem em Python com o mesmo parser do texto base e só depois
+# filtra, ordena e pagina — divisória por livro e filtro por
+# livro/testamento usam a mesma fonte resolvida. O backfill em
+# apply_migrations grava a linha que falta; este fallback cobre o que
+# ele não alcançar, sem inventar passagem.
+_AUDIENCE_ORDER = {"adult": 0, "youth": 1, "child": 2}
+
+
+def _resolve_library_passage(row: dict, books: list[dict], books_by_id: dict):
+    """Preenche book_name/books e a chave de ordem bíblica da linha."""
+    book_ids = list(row.pop("_book_ids") or [])
+    testaments = list(row.pop("_testaments") or [])
+    if row.get("_canonical_order") is None:
+        content = {
+            "passage_label": row.pop("_content_passage_label", None),
+            "generation_metadata": row.pop("_generation_metadata", None) or {},
+        }
+        passage = derive_study_passage(content, row.get("passage_label"), books)
+        if passage and passage.get("book_id") in books_by_id:
+            book = books_by_id[passage["book_id"]]
+            row["_canonical_order"] = book["canonical_order"]
+            row["_chapter_start"] = passage["chapter_start"]
+            row["_verse_start"] = passage.get("verse_start") or 1
+            row["_chapter_end"] = passage["chapter_end"]
+            row["book_name"] = book["name"]
+            if book["id"] not in book_ids:
+                book_ids.append(book["id"])
+            if book["testament"] not in testaments:
+                testaments.append(book["testament"])
+    else:
+        row.pop("_content_passage_label", None)
+        row.pop("_generation_metadata", None)
+    row["books"] = list(row.get("books") or [])
+    if row.get("book_name") and row["book_name"] not in row["books"]:
+        row["books"].append(row["book_name"])
+    row["_book_ids"] = book_ids
+    row["_testaments"] = testaments
+    return row
+
+
+def _library_sort_key(row: dict, sort: str):
+    published = row.get("published_at")
+    stamp = published.timestamp() if published else None
+    if sort == "recent":
+        return (stamp is None, -(stamp or 0), -row["id"])
+    if sort == "oldest":
+        return (stamp is None, stamp or 0, row["id"])
+    if sort == "title":
+        return ((row.get("title") or "").lower(), row["id"])
+    return (
+        row.get("_canonical_order") or 999,
+        row.get("_chapter_start") or 999,
+        row.get("_verse_start") or 999,
+        row.get("_chapter_end") or 999,
+        _AUDIENCE_ORDER.get(row.get("audience_age_group"), 0),
+        stamp is None, -(stamp or 0), -row["id"],
+    )
 
 
 @router.get("/studies")
@@ -94,19 +146,34 @@ def list_published_studies(
 
     Devolve um resumo leve de cada estudo; o conteúdo completo vem de /studies/{id}.
     A busca cobre título, passagem, livro, subtítulo, resumo e temas; a
-    ordenação padrão é a ordem bíblica da primeira passagem do estudo.
+    ordenação padrão é a ordem bíblica da primeira passagem do estudo,
+    derivada do rótulo quando o estudo legado não tem passagem gravada.
     """
-    order_by = _LIBRARY_SORTS[sort].format(audience=_AUDIENCE_SQL)
+    books = [dict(r) for r in db.execute(text(
+        "SELECT id, name, abbreviation, testament, canonical_order, chapter_count "
+        "FROM bible_books ORDER BY canonical_order")).mappings().all()]
+    books_by_id = {book["id"]: book for book in books}
     rows = db.execute(text(f"""
         SELECT s.id, s.title, s.passage_label, s.published_at, s.updated_at,
                sr.version_number,
                sr.content->>'subtitle' AS subtitle,
-               left(sr.content->>'summary', 400) AS summary,
+               sr.content->>'summary' AS _summary_full,
+               sr.content->>'passage_label' AS _content_passage_label,
+               sr.content->'generation_metadata' AS _generation_metadata,
+               (sr.content->'theological_topics')::text AS _topics_text,
                COALESCE(sr.content->>'translation', v.name) AS translation,
                ({_AUDIENCE_SQL}) AS audience_age_group,
                fp.book_name,
+               fp.canonical_order AS _canonical_order,
+               fp.chapter_start AS _chapter_start,
+               fp.verse_start AS _verse_start,
+               fp.chapter_end AS _chapter_end,
                (SELECT COALESCE(array_agg(DISTINCT b.name), '{{}}') FROM study_passages sp
-                  JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS books
+                  JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS books,
+               (SELECT COALESCE(array_agg(DISTINCT sp.book_id), '{{}}') FROM study_passages sp
+                  WHERE sp.study_id=s.id) AS _book_ids,
+               (SELECT COALESCE(array_agg(DISTINCT b.testament), '{{}}') FROM study_passages sp
+                  JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS _testaments
         FROM shared_studies s
         LEFT JOIN bible_versions v ON v.id=s.version_id
         LEFT JOIN LATERAL (
@@ -125,25 +192,32 @@ def list_published_studies(
             LIMIT 1
         ) fp ON TRUE
         WHERE s.status='published' AND s.visibility='shared'
+          AND s.deleted_at IS NULL
           AND (CAST(:audience AS text) IS NULL OR ({_AUDIENCE_SQL}) = CAST(:audience AS text))
-          AND (CAST(:q AS text) IS NULL
-               OR s.title ILIKE '%' || CAST(:q AS text) || '%'
-               OR s.passage_label ILIKE '%' || CAST(:q AS text) || '%'
-               OR sr.content->>'subtitle' ILIKE '%' || CAST(:q AS text) || '%'
-               OR sr.content->>'summary' ILIKE '%' || CAST(:q AS text) || '%'
-               OR (sr.content->'theological_topics')::text ILIKE '%' || CAST(:q AS text) || '%'
-               OR EXISTS (SELECT 1 FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
-                          WHERE sp.study_id=s.id
-                            AND b.name ILIKE '%' || CAST(:q AS text) || '%'))
-          AND ((CAST(:book AS bigint) IS NULL AND CAST(:testament AS text) IS NULL) OR EXISTS (
-                SELECT 1 FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
-                WHERE sp.study_id=s.id
-                  AND (CAST(:book AS bigint) IS NULL OR sp.book_id=CAST(:book AS bigint))
-                  AND (CAST(:testament AS text) IS NULL OR b.testament=CAST(:testament AS text))))
-        ORDER BY {order_by}
-        LIMIT :limit OFFSET :offset
-    """), {"q": q.strip() if q and q.strip() else None, "book": book_id, "testament": testament, "audience": audience, "limit": limit, "offset": offset}).mappings().all()
-    return [dict(row) for row in rows]
+    """), {"audience": audience}).mappings().all()
+
+    items = [_resolve_library_passage(dict(row), books, books_by_id) for row in rows]
+    needle = normalize_text(q) if q and q.strip() else ""
+    if needle:
+        def matches(row):
+            haystack = normalize_text(" ".join(str(row.get(field) or "") for field in (
+                "title", "passage_label", "subtitle", "_summary_full",
+                "_topics_text", "book_name")) + " " + " ".join(row.get("books") or []))
+            return needle in haystack
+        items = [row for row in items if matches(row)]
+    if book_id is not None:
+        items = [row for row in items if book_id in row["_book_ids"]]
+    if testament is not None:
+        items = [row for row in items if testament in row["_testaments"]]
+    items.sort(key=lambda row: _library_sort_key(row, sort))
+
+    page = []
+    for row in items[offset:offset + limit]:
+        row["summary"] = (row.pop("_summary_full") or "")[:400] or None
+        page.append({key: value for key, value in row.items()
+                     if not key.startswith("_")})
+    return page
+
 
 
 @router.get("/my-studies")
