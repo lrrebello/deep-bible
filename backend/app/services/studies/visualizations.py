@@ -333,6 +333,7 @@ def build_visualizations(study: dict) -> dict:
             continue
         visual_scenes.append({
             "title": title,
+            "caption": _clean(item.get("caption"), 300),
             "description": _clean(item.get("description"), 500),
             "reference": _clean(item.get("reference"), 100),
             "kind": _clean(item.get("kind"), 30) or "narrative",

@@ -24,6 +24,37 @@ function first(...values: unknown[]): string {
   for (const value of values) { const found = known(value); if (found) return found; }
   return "";
 }
+// Legenda do leitor diz o sentido da etapa no texto. Descrição de
+// composição ("ao fundo", "lado a lado", "sem mostrar...") é briefing
+// de imagem: bastidor, nunca legenda.
+const BRIEFING_LANGUAGE = /(ao fundo|em primeiro plano|lado a lado|sem mostrar|sem violência|sem texto|sem letras|composição|enquadramento|ilustraç|aquarela|anime|estilo de arte|no rosto|expressão de|olhar (tenso|sereno)|luz (dourada|suave) (sobre|vindo|repousando))/i;
+function readerCaption(value: unknown): string {
+  const text = plain(value);
+  return text && !BRIEFING_LANGUAGE.test(text) ? text : "";
+}
+function verseSet(reference: unknown): Set<string> {
+  const verses = new Set<string>();
+  for (const match of str(reference).matchAll(/(\d+)\s*[:,.]\s*(\d+)(?:\s*[-–]\s*(\d+))?/g)) {
+    const chapter = Number(match[1]); const start = Number(match[2]);
+    const end = Math.min(Number(match[3] ?? match[2]), start + 80);
+    for (let verse = start; verse <= end; verse += 1) verses.add(`${chapter}:${verse}`);
+  }
+  return verses;
+}
+// A explicação de structure é o sentido da etapa; casa com a cena pela
+// referência (maior sobreposição de versículos), não pela posição, porque
+// cenas e etapas nem sempre têm a mesma contagem.
+function structureMeaning(scene: any, structure: any[]): string {
+  const sceneVerses = verseSet(first(scene?.reference, scene?.references?.[0]));
+  let best = ""; let bestScore = 0;
+  for (const item of structure) {
+    const itemVerses = verseSet(first(item?.reference, item?.references?.[0]));
+    let score = 0;
+    for (const verse of sceneVerses) if (itemVerses.has(verse)) score += 1;
+    if (score > bestScore && known(item?.explanation)) { bestScore = score; best = known(item.explanation); }
+  }
+  return best;
+}
 function plain(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") return known(value);
   if (value && typeof value === "object") {
@@ -125,7 +156,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const hero = sceneImages[-1] ?? sceneImages[0] ?? Object.entries(sceneImages).filter(([a]) => Number(a) >= 0).sort(([a], [b]) => Number(a) - Number(b))[0]?.[1];
 
   const passageLabel = str(study?.passage_label);
-  const ribbon = fit(first(study?.subtitle, study?.title, "Leitura bíblica contextualizada"), 64);
+  const ribbon = fit(first(study?.subtitle, study?.title, "Leitura bíblica contextualizada"), 90);
   const authorText = fit(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience), 105);
   const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · ")), 88);
   const contextText = fit(first(infographic.context, context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
@@ -139,8 +170,8 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   // visual_purpose é bastidor de produção: nunca vai para a tela do leitor.
   // A caixa verde diz o que o TEXTO quer dizer (sentido para os primeiros
   // ouvintes), uma vez só — não se repete na caixa de resumo.
-  const meaningText = fit(first(infographic.original_meaning, context.original_meaning), 340);
-  const summaryText = fit(first(infographic.summary, study?.summary), 560);
+  const meaningText = fit(first(infographic.original_meaning, context.original_meaning), 460);
+  const summaryText = fit(first(infographic.summary, study?.summary), 760);
   const peopleItems = (arr(infographic.people).length ? arr(infographic.people) : characters)
     .filter((item: any) => first(item.name))
     .slice(0, 5)
@@ -149,13 +180,13 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
 
   const topicItems = (arr(infographic.topics).length ? arr(infographic.topics) : topics.slice(0, 5)).slice(0, 5)
     .map((item: any) => ({
-      title: fit(first(item.title, item.topic), 48),
+      title: fit(first(item.title, item.topic), 72),
     }))
     .filter((item) => item.title);
   // Só a primeira reflexão no pôster (conclusão devocional); a lista
   // completa fica abaixo, começando da segunda, sem repetir esta.
   const lessonItems = (arr(infographic.lessons).length ? arr(infographic.lessons) : reflections)
-    .slice(0, 1).map((item: any) => fit(item, 220)).filter(Boolean);
+    .slice(0, 1).map((item: any) => fit(item, 320)).filter(Boolean);
   if (!lessonItems.length && known(context.contemporary_application)) {
     lessonItems.push(fit(context.contemporary_application, 180));
   }
@@ -216,7 +247,8 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           </div>
 
           <header className="poster-center">
-            {hero ? <img src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} /> : <HeroFallback />}
+            <HeroFallback />
+            {hero && <img src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} onError={(event) => event.currentTarget.remove()} />}
             <div className="poster-veil" aria-hidden="true" />
             <div className="poster-title">
               <div className="poster-crown" aria-hidden="true">♛</div>
@@ -260,18 +292,21 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
             {steps.map((item: any, i: number) => {
               const image = sceneImages[i];
               const stepTitle = fit(first(item.title, item.topic, `Momento ${i + 1}`), 52);
-              const stepBody = fit(first(item.description, item.explanation, item.content), 145);
+              const stepBody = fit(first(readerCaption(item.caption), structureMeaning(item, structure), readerCaption(item.explanation), readerCaption(item.content), readerCaption(item.description)), 240);
               return (
                 <article key={i} className={`poster-step ${STEP_COLORS[i % STEP_COLORS.length]}`}>
                   <div className="poster-step-head">
                     {fit(first(item.period, item.day, `${i + 1}ª ETAPA`), 24)}
                     {first(item.reference, item.references?.[0], passageLabel) && <span>{fit(first(item.reference, item.references?.[0], passageLabel), 30)}</span>}
                   </div>
-                  {image ? <img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} /> : <StepFallback index={i} />}
+                  <div className="poster-step-art-wrap">
+                    <StepFallback index={i} />
+                    {image && <img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} onError={(event) => event.currentTarget.remove()} />}
+                  </div>
                   <div className="poster-step-body">
                     <b>{stepTitle}.</b>{stepBody && <>{" "}{stepBody}</>}
                   </div>
-                  <div className="poster-step-foot">{fit(first(item.footer, item.motto, item.title, item.topic, `Etapa ${i + 1}`), 34)}</div>
+                  {(() => { const foot = fit(first(item.footer, item.motto), 34); return foot && foot.toLowerCase() !== stepTitle.toLowerCase() ? <div className="poster-step-foot">{foot}</div> : null; })()}
                 </article>
               );
             })}

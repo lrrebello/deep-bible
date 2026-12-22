@@ -135,7 +135,7 @@ export function EditorialStructuredFields({content:rawContent,onChange,disabled=
    {key:"summary",label:"Síntese",rows:3},{key:"connection_to_passage",label:"Relação com a passagem",rows:3},{key:"verification_status",label:"Situação da verificação"},{key:"research_note",label:"Nota de pesquisa",rows:2}
   ]} onChange={items=>set("historical_interpretations",items)}/>
   <ObjectList title="Cenas e briefings para imagens" items={content.visual_scenes||[]} disabled={disabled} fields={[
-   {key:"title",label:"Título"},{key:"reference",label:"Referência bíblica"},{key:"kind",label:"Tipo"},{key:"description",label:"Descrição da cena",rows:3},{key:"image_brief",label:"Texto-chave / briefing para geração da imagem",rows:5}
+   {key:"title",label:"Título"},{key:"reference",label:"Referência bíblica"},{key:"kind",label:"Tipo"},{key:"caption",label:"Legenda do leitor (sentido da etapa)",rows:2},{key:"description",label:"Descrição da cena (o que acontece no texto)",rows:3},{key:"image_brief",label:"Texto-chave / briefing para geração da imagem",rows:5}
   ]} onChange={items=>set("visual_scenes",items)}/>
   <ObjectList title="Estrutura do texto" items={content.structure||[]} disabled={disabled} fields={[{key:"title",label:"Título"},{key:"reference",label:"Referência"},{key:"explanation",label:"Explicação",rows:3}]} onChange={items=>set("structure",items)}/>
   <details className="editorial-section-editor"><summary>Plano global do estudo</summary>
