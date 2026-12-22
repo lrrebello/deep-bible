@@ -334,8 +334,10 @@ SYNTHESIS_INSTRUCTION = (
     "blocos. Se um bloco falhou ou um ponto ficou em aberto, declare isso em "
     "interpretive_context.interpretive_limits, em linguagem editorial para o "
     "leitor (nunca mencione etapas, blocos ou bastidores de geração), em vez de preencher a lacuna. "
-    'JSON: {"title": str, "subtitle": str, "visual_purpose": str (propósito '
-    "de uma eventual ilustração do estudo, sem descrever cena inventada), "
+    'JSON: {"title": str, "subtitle": str, "visual_purpose": str (campo '
+    "interno, nunca exibido ao leitor: o que uma eventual ilustração deve "
+    "representar visualmente, sem linguagem meta sobre infográfico e sem "
+    "repetir a tese), "
     '"summary": str (resumo do estudo, '
     "diferente da tese das âncoras e sem copiá-la), "
     '"interpretive_context": {"literary_context": str, "book_context": str, '
@@ -911,7 +913,7 @@ def _minimal_synthesis(anchors, passage_label):
             "geographical_context": "",
             "biblical_canonical_context": "",
             "theological_context": "",
-            "original_meaning": _clean(anchors.get("tese")),
+            "original_meaning": "",  # nunca copiar a tese: sentido original vazio é omitido na tela
             "interpretive_limits": (
                 "; ".join(discussed) if discussed else
                 "Pontos em aberto devem ser conferidos no texto antes da "

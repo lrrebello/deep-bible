@@ -117,8 +117,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
     .filter((item: any) => first(item.title, item.topic, item.description, item.explanation, item.content));
   const topics = arr(study?.theological_topics);
   const characters = arr(study?.characters);
-  const observations = arr(study?.text_observations);
-  const history = arr(study?.historical_context);
+    const history = arr(study?.historical_context);
   const crossRefs = arr(study?.cross_references);
   const reflections = arr(study?.pastoral_reflections);
   // sceneImages só traz imagens APROVADAS (biblioteca publicada / Central Editorial).
@@ -131,16 +130,17 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · ")), 88);
   const contextText = fit(first(infographic.context, context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
   const mainTopic = topics[0];
-  const topicText = fit(first(infographic.main_topic, mainTopic?.topic, study?.visual_purpose, context.original_meaning), 88);
+  const topicText = fit(first(infographic.main_topic, mainTopic?.topic), 88);
   const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
   const keyVerseReference = first(infographic.key_verse_reference, typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, passageLabel);
   const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 110);
   const whereRaw = first(infographic.where, context.literary_context, context.book_context);
   const whereText = whereRaw && whereRaw !== passageLabel ? fit(whereRaw, 300) : "";
-  const purposeText = fit(first(infographic.purpose, study?.visual_purpose, context.original_meaning, mainTopic?.description, study?.summary), 340);
-  const summaryText = fit(first(infographic.summary, study?.summary, context.original_meaning, study?.visual_purpose), 560);
-  const originalMeaningRaw = fit(first(infographic.original_meaning, context.original_meaning), 260);
-  const originalMeaning = originalMeaningRaw && !summaryText.startsWith(originalMeaningRaw.slice(0, 60)) ? originalMeaningRaw : "";
+  // visual_purpose é bastidor de produção: nunca vai para a tela do leitor.
+  // A caixa verde diz o que o TEXTO quer dizer (sentido para os primeiros
+  // ouvintes), uma vez só — não se repete na caixa de resumo.
+  const meaningText = fit(first(infographic.original_meaning, context.original_meaning), 340);
+  const summaryText = fit(first(infographic.summary, study?.summary), 560);
   const peopleItems = (arr(infographic.people).length ? arr(infographic.people) : characters)
     .filter((item: any) => first(item.name))
     .slice(0, 5)
@@ -149,33 +149,31 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
 
   const topicItems = (arr(infographic.topics).length ? arr(infographic.topics) : topics.slice(0, 5)).slice(0, 5)
     .map((item: any) => ({
-      title: fit(first(item.title, item.topic), 34),
-      body: fit(first(item.body, arr(item.interpretations).map(plain).find(Boolean), item.description, item.reference), 60),
+      title: fit(first(item.title, item.topic), 48),
     }))
     .filter((item) => item.title);
+  // Só a primeira reflexão no pôster (conclusão devocional); a lista
+  // completa fica abaixo, começando da segunda, sem repetir esta.
   const lessonItems = (arr(infographic.lessons).length ? arr(infographic.lessons) : reflections)
-    .slice(0, 4).map((item: any) => fit(item, 145)).filter(Boolean);
+    .slice(0, 1).map((item: any) => fit(item, 220)).filter(Boolean);
   if (!lessonItems.length && known(context.contemporary_application)) {
     lessonItems.push(fit(context.contemporary_application, 180));
   }
   // Versículos só com texto citado: referência sozinha não vira caixa.
-  const verseItems = (arr(infographic.verses).length ? arr(infographic.verses) : [
-    ...(keyVerseText ? [{ reference: keyVerseReference, body: keyVerseText }] : []),
-    ...crossRefs.slice(0, 3).map((item: any) => ({ reference: item.reference, body: first(item.text, item.excerpt, item.content) })),
-  ]).slice(0, 4)
+  // O versículo-chave já está sobre a imagem central: a lista só traz
+  // versículos diferentes dele, e não há faixa final repetindo o primeiro.
+  const verseItems = (arr(infographic.verses).length ? arr(infographic.verses) :
+    crossRefs.slice(0, 4).map((item: any) => ({ reference: item.reference, body: first(item.text, item.excerpt, item.content) })))
+    .filter((item: any) => first(item.reference) !== keyVerseReference && fit(first(item.body, item.text, item.excerpt), 105) !== keyVerseText)
+    .slice(0, 4)
     .map((item: any) => ({ reference: fit(item.reference, 42), body: fit(first(item.body, item.text, item.excerpt), 105) }))
     .filter((item) => item.body);
-  const reflectionSource = arr(infographic.reflections).length ? arr(infographic.reflections)
-    : [...reflections, ...observations].map((item: any) => first(item?.question, item?.reflection_question)).filter(Boolean);
-  const reflectionItems = reflectionSource.slice(0, 3).map((item: any) => fit(item, 130)).filter(Boolean);
-  const bannerVerse = verseItems[0];
   const dataRows = [
     authorText && { label: "Autor e destinatários", value: authorText },
     periodText && { label: "Período", value: periodText },
     contextText && { label: "Contexto", value: contextText },
     topicText && { label: "Tema principal", value: topicText },
   ].filter(Boolean) as { label: string; value: string }[];
-  const limitsText = fit(first(infographic.limits, context.interpretive_limits), 150);
 
   const pageRef = useRef<HTMLElement | null>(null);
   function exportPdf() {
@@ -229,10 +227,10 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           </header>
 
           <div className="poster-col">
-            {purposeText && (
+            {meaningText && (
               <section className="poster-box poster-green">
-                <h3>🎯 Propósito</h3>
-                <ul className="poster-check"><li>{purposeText}</li></ul>
+                <h3>O que o texto quer dizer</h3>
+                <ul className="poster-check"><li>{meaningText}</li></ul>
               </section>
             )}
             {(peopleItems.length > 0 || speakerText) && (
@@ -249,11 +247,10 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           </div>
         </div>
 
-        {(summaryText || originalMeaning) && (
+        {summaryText && (
           <section className="poster-box poster-pink poster-summary">
             <h3>Resumo da passagem</h3>
-            {summaryText && <p>{summaryText}</p>}
-            {originalMeaning && <p><b>Sentido original:</b>{" "}{originalMeaning}</p>}
+            <p>{summaryText}</p>
           </section>
         )}
 
@@ -281,7 +278,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
           </div>
         </>}
 
-        {(topicItems.length > 0 || lessonItems.length > 0 || verseItems.length > 0 || reflectionItems.length > 0) && (
+        {(topicItems.length > 0 || lessonItems.length > 0 || verseItems.length > 0) && (
           <div className="poster-foot">
             {topicItems.length > 0 && (
               <section className="poster-box poster-pink">
@@ -290,7 +287,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
                   {topicItems.map((item, i) => (
                     <div key={i} className="poster-theme">
                       <svg viewBox="0 0 48 48" aria-hidden="true">{THEME_ICONS[i % THEME_ICONS.length]}</svg>
-                      <b>{item.title}</b>{item.body && <>{" "}<span>{item.body}</span></>}
+                      <b>{item.title}</b>
                     </div>
                   ))}
                 </div>
@@ -298,7 +295,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
             )}
             {lessonItems.length > 0 && (
               <section className="poster-box poster-green">
-                <h3>✓ Lições que aprendemos</h3>
+                <h3>✓ Para guardar</h3>
                 <ul className="poster-check">
                   {lessonItems.map((item, i) => <li key={i}>{item}</li>)}
                 </ul>
@@ -312,24 +309,12 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
                 </ul>
               </section>
             )}
-            {reflectionItems.length > 0 && (
-              <section className="poster-box poster-purple">
-                <h3>💡 Para refletir</h3>
-                <ul className="poster-check">
-                  {reflectionItems.map((item, i) => <li key={i}>{item}</li>)}
-                </ul>
-              </section>
-            )}
           </div>
         )}
 
-        {bannerVerse?.body && (
-          <div className="poster-banner">🌿 “{bannerVerse.body}”{bannerVerse.reference && <>{" — "}{bannerVerse.reference}</>} 🌿</div>
-        )}
         <p className="poster-note">
           {passageLabel}{passageLabel && " · "}Bereia · Bíblia em Profundidade.
           Ilustrações são representações artísticas, não evidência histórica.
-          {limitsText && <>{" "}{limitsText}</>}
         </p>
       </article>
     </section>

@@ -117,18 +117,20 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
    **conclusão devocional simples** do estudo. Quem só olhar o pôster deve
    sair edificado, guardando a verdade central da passagem e a resposta que
    ela pede, em linguagem simples que a pessoa leva consigo. Na prática, isso
-   se escreve nos campos que alimentam o pôster: o `title` carrega a verdade
-   central sem sensacionalismo; o `summary` diz o que a passagem mostra e
-   termina na resposta devocional, não num resumo frio; as etapas de
-   `structure` contam o caminho da passagem com sentido devocional, não só
-   com rótulos; e a primeira de `pastoral_reflections` funciona sozinha no
-   pôster, curta e memorável. O infográfico continua sendo resumo e porta de
+   se escreve nos campos que alimentam o pôster, cada um com um papel só,
+   sem repetir a mesma frase em vários campos: o `title` nomeia a verdade
+   central sem sensacionalismo; o `summary` conta o que a passagem mostra;
+   as etapas de `structure` contam o caminho da passagem; e a primeira de
+   `pastoral_reflections` traz a resposta do coração, curta e memorável,
+   funcionando sozinha no pôster. O infográfico continua sendo resumo e porta de
    entrada — o aprofundamento fica no estudo —, mas nunca um resumo vazio:
    verdade central, caminho da passagem e resposta do coração cabem nele.
-11. **Aplicação e perguntas.** Inclua aplicação concreta à vida e perguntas ao
-   leitor, especialmente no resumo, no desenvolvimento da análise, nos temas
-   teológicos e nas reflexões pastorais. As perguntas devem nascer da passagem,
-   não de frases genéricas que serviriam para qualquer texto.
+11. **Aplicação e perguntas num lugar só.** Aplicação concreta à vida e
+   perguntas ao leitor vivem em `pastoral_reflections` — e só lá. Resumo,
+   desenvolvimento da análise e temas teológicos explicam o texto sem
+   repetir a aplicação nem a pergunta, para o estudo não dizer a mesma
+   coisa em quatro lugares. As perguntas devem nascer da passagem, não de
+   frases genéricas que serviriam para qualquer texto.
 12. **Limitações honestas.** Diga, em linguagem simples, o que a passagem não
    esclarece, o que é discutido e onde a interpretação precisa de cautela.
    Isso não enfraquece o estudo; mostra onde termina a evidência.
@@ -178,13 +180,13 @@ Preencha os campos assim:
   `"Quando Deus chama pelo nome"`.
 - `subtitle`: subtítulo curto, indicando a passagem e o caminho do estudo.
   Exemplo: `"Um caminho devocional por Mateus 3,1-17"`.
-- `summary`: resumo acolhedor do estudo e coração do infográfico: a verdade
-  central da passagem em linguagem simples e a resposta devocional que ela
-  pede, podendo terminar com uma pergunta ao leitor. Quem ler só o resumo no
-  pôster deve sair edificado, não apenas informado.
-- `visual_purpose`: objetivo das ilustrações e do infográfico do estudo, em
-  uma ou duas frases: o que o pôster deve fazer o leitor guardar — verdade
-  central e resposta devocional — além de convidar a entrar no estudo.
+- `summary`: o que a passagem mostra, em linguagem simples e acolhedora —
+  conta o texto, sem aplicação, sem pergunta ao leitor e sem repetir a
+  tese da análise. A resposta do coração fica na primeira reflexão.
+- `visual_purpose`: campo interno de produção, nunca exibido ao leitor:
+  em uma frase, o que as ilustrações devem representar visualmente. Não
+  escreva linguagem meta sobre o infográfico (“o infográfico quer…”, “o
+  objetivo do pôster é…”) nem repita a verdade central aqui.
 - `historical_interpretations`: camada de aprofundamento com interpretações
   históricas atribuídas a autores e obras verificáveis. Analise quem fez um
   comentário importante sobre esta passagem específica e, quando houver
@@ -211,15 +213,19 @@ Preencha os campos assim:
     marcadas como leitura temática e não como prova;
   - `theological_context`: temas teológicos que atravessam a passagem e,
     quando ajudar, como eles foram compreendidos na história da Igreja;
-  - `original_meaning`: sentido provável para os primeiros ouvintes/leitores;
+  - `original_meaning`: sentido provável para os primeiros ouvintes/leitores,
+    sem aplicação para hoje e sem repetir o resumo — é o que o texto quis
+    dizer lá, não o que ele pede de nós agora;
   - `interpretive_limits`: o que não dá para afirmar com segurança.
 - `exegetical_analysis`: objeto com a análise do texto:
   - `central_question`: a pergunta principal que a passagem levanta;
-  - `main_thesis`: a resposta central do estudo, em linguagem clara;
+  - `main_thesis`: a resposta argumentada à questão central, para a análise
+    — não copie o resumo nem a primeira reflexão com outras palavras;
   - `development`: lista de etapas da passagem. Cada item tem `reference`,
     `observation` (o que o texto mostra), `reasoning` (como chegamos à
-    leitura), `interpretation` (sentido e aplicação, podendo terminar com
-    “Para a sua vida:” e uma pergunta) e `limits` (cautelas daquela etapa);
+    leitura), `interpretation` (o sentido daquela etapa no argumento, sem
+    aplicação à vida nem pergunta ao leitor — isso vive nas reflexões) e
+    `limits` (cautelas daquela etapa);
   - `alternative_readings`: camada de aprofundamento com leituras
     alternativas e debates históricos relevantes. Cada item tem `reading`,
     `arguments` e `assessment`. Quando uma leitura estiver ligada a um autor
@@ -239,7 +245,10 @@ Preencha os campos assim:
   - cada item de `references` tem `source`, `locator` e `url`; use texto
     vazio quando não souber, sem inventar. Se não houver item responsável,
     use `[]`.
-- `visual_scenes`: lista de cenas para ilustração, sustentadas pelo texto.
+- `visual_scenes`: as mesmas etapas de `structure`, na mesma ordem e com
+  os mesmos títulos — `structure` é o roteiro da passagem e `visual_scenes`
+  só acrescenta o briefing de imagem de cada etapa, sem criar um segundo
+  roteiro diferente. Lista de cenas para ilustração, sustentadas pelo texto.
   Cada item tem `title`, `description`, `reference`, `kind` e `image_brief`.
   `kind` deve ser `narrative`, `setting`, `symbol` ou `character`. O
   `image_brief` deve descrever a cena sem pedir texto, letras, números ou
@@ -259,16 +268,16 @@ Preencha os campos assim:
   da época — sempre ligada ao que ajuda a entender o texto. Cada item tem
   `title`, `content` e `confidence`, sendo `confidence` um destes valores:
   `estabelecido`, `provável` ou `discutido`.
-- `structure`: lista das etapas da passagem, na ordem do texto. Cada item tem
+- `structure`: o roteiro único da passagem, na ordem do texto. Cada item tem
   `title`, `reference` e `explanation`. Estas etapas aparecem no
-  infográfico: a explicação deve ser simples, contar o caminho da passagem e
-  trazer o sentido devocional da etapa, de modo que o pôster inteiro funcione
-  como conclusão devocional simples do estudo.
+  infográfico: a explicação conta o que acontece na etapa, simples e fiel
+  ao texto, sem aplicação nem pergunta — a conclusão devocional do pôster
+  é a primeira reflexão, não cada etapa repetindo a lição.
 - `characters`: lista de personagens relevantes. Cada item tem `name`, `role`
   e `notes`. Não transforme grupos genéricos em personagens inventados.
 - `theological_topics`: lista de temas teológicos. Cada item tem `topic` e
   `interpretations`, uma lista de objetos com `position` e `explanation`.
-  Comece pela leitura central e sua aplicação à vida; depois, como
+  Comece pela leitura central do tema; depois, como
   aprofundamento, inclua divergências e desenvolvimentos históricos
   relevantes com justiça. Quando houver uma leitura central compartilhada,
   explique-a sem transformar divergências reais em consenso.
@@ -421,8 +430,8 @@ lista inteira por `[]`.
 {
   "title": "Título devocional do estudo",
   "subtitle": "Um caminho devocional por [PASSAGEM]",
-  "summary": "Resumo acolhedor, com a mensagem central e uma pergunta ao leitor.",
-  "visual_purpose": "Objetivo das ilustrações do estudo.",
+  "summary": "O que a passagem mostra, em linguagem simples, sem aplicação nem pergunta.",
+  "visual_purpose": "Campo interno: o que as ilustrações devem representar visualmente.",
   "historical_interpretations": [
     {
       "author": "Nome do autor, somente se a atribuição for segura",
