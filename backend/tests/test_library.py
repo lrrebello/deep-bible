@@ -6,19 +6,25 @@ from sqlalchemy import text
 from app.db.session import SessionLocal
 
 
-def _insert_study(owner_id, status="draft", visibility="private", title=None, book_abbr="Gn", audience=None):
+def _insert_study(owner_id, status="draft", visibility="private", title=None, book_abbr="Gn", audience=None,
+                  chapter=1, published_days_ago=0, topics=None, passage_label=None):
     title = title or f"Estudo {uuid.uuid4().hex[:6]}"
     with SessionLocal() as db:
         sid = db.execute(text("""INSERT INTO shared_studies(cache_key,title,passage_label,status,visibility,created_by,published_at)
-            VALUES (:k,:t,'Gênesis 1',CAST(:s AS varchar),:v,:u, CASE WHEN CAST(:s AS varchar)='published' THEN NOW() END) RETURNING id"""),
-            {"k": uuid.uuid4().hex + uuid.uuid4().hex, "t": title, "s": status, "v": visibility, "u": owner_id}).scalar_one()
+            VALUES (:k,:t,:p,CAST(:s AS varchar),:v,:u,
+                    CASE WHEN CAST(:s AS varchar)='published'
+                         THEN NOW() - make_interval(days => CAST(:d AS int)) END) RETURNING id"""),
+            {"k": uuid.uuid4().hex + uuid.uuid4().hex, "t": title, "p": passage_label or f"Gênesis {chapter}",
+             "s": status, "v": visibility, "u": owner_id, "d": published_days_ago}).scalar_one()
         content = {"title": title, "summary": "Resumo " * 100, "subtitle": "Sub", "translation": "Bíblia X"}
         if audience:
             content["audience_age_group"] = audience
+        if topics is not None:
+            content["theological_topics"] = topics
         db.execute(text("INSERT INTO study_revisions(study_id,version_number,content) VALUES (:i,1,CAST(:c AS jsonb))"),
                    {"i": sid, "c": json.dumps(content)})
-        db.execute(text("INSERT INTO study_passages(study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) SELECT :i,id,1,1,1,31,1 FROM bible_books WHERE abbreviation=:a"),
-                   {"i": sid, "a": book_abbr})
+        db.execute(text("INSERT INTO study_passages(study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) SELECT :i,id,:ch,1,:ch,31,1 FROM bible_books WHERE abbreviation=:a"),
+                   {"i": sid, "a": book_abbr, "ch": chapter})
         db.commit()
     return sid, title
 
@@ -71,6 +77,49 @@ def test_gallery_audience_filter(client, make_user):
     # Combina com os outros filtros e rejeita valor fora da lista.
     assert ids({"audience": "child", "testament": "NT"})[0] == set()
     assert client.get("/api/v1/library/studies", params={"audience": "idosos"}).status_code == 422
+
+
+def test_gallery_bible_order_is_default_and_sorts_work(client, make_user):
+    # Publicados fora de ordem de propósito: o padrão é a ordem bíblica,
+    # com as faixas da mesma passagem adjacentes (adulto, jovem, criança).
+    owner = make_user()
+    marker = uuid.uuid4().hex[:6]
+    gn4_child, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn4 criança",
+                                 chapter=4, audience="child", published_days_ago=1)
+    gn1, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn1",
+                           chapter=1, audience="adult", published_days_ago=5)
+    gn4_adult, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn4 adulto",
+                                 chapter=4, audience="adult", published_days_ago=9)
+    mt, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Mt",
+                          book_abbr="Mt", chapter=3, audience="adult", published_days_ago=2,
+                          passage_label="Mateus 3")
+    mine = [gn4_child, gn1, gn4_adult, mt]
+
+    def ordered(params):
+        rows = client.get("/api/v1/library/studies", params={"q": marker, **params}).json()
+        return [x["id"] for x in rows if x["id"] in mine], rows
+
+    bible, rows = ordered({})
+    assert bible == [gn1, gn4_adult, gn4_child, mt]
+    assert next(x for x in rows if x["id"] == gn1)["book_name"] == "Gênesis"
+    assert ordered({"sort": "recent"})[0] == [gn4_child, mt, gn1, gn4_adult]
+    assert ordered({"sort": "oldest"})[0] == [gn4_adult, gn1, mt, gn4_child]
+    assert ordered({"sort": "title"})[0] == [gn1, gn4_adult, gn4_child, mt]
+    assert client.get("/api/v1/library/studies", params={"sort": "aleatorio"}).status_code == 422
+
+
+def test_gallery_search_covers_book_and_theme(client, make_user):
+    owner = make_user()
+    marker = uuid.uuid4().hex[:6]
+    themed, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} tema",
+                              chapter=4, topics=[{"title": "Ira e reconciliação"}])
+    other, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} outro", chapter=2)
+    by_theme = [x["id"] for x in client.get(
+        "/api/v1/library/studies", params={"q": "reconciliação"}).json()]
+    assert themed in by_theme and other not in by_theme
+    by_passage = [x["id"] for x in client.get(
+        "/api/v1/library/studies", params={"q": f"{marker}"}).json()]
+    assert set(by_passage) == {themed, other}
 
 
 def test_published_detail_hides_drafts(client, make_user):
