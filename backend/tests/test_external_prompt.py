@@ -66,6 +66,10 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "campo interno de produção, nunca exibido ao leitor" in flat
     assert "Aplicação e perguntas num lugar só" in flat
     assert "sem repetir a mesma frase em vários campos" in flat
+    # Legenda do leitor x briefing (print Gênesis 4 jovem, 2026-12-22).
+    assert "`caption` é a legenda que o LEITOR vê" in flat
+    assert "Proibida linguagem de composição de imagem" in flat
+    assert "`image_brief` é bastidor de produção, nunca exibido ao leitor" in flat
     assert "primeira camada" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 

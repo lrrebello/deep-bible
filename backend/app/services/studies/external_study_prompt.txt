@@ -249,10 +249,20 @@ Preencha os campos assim:
   os mesmos títulos — `structure` é o roteiro da passagem e `visual_scenes`
   só acrescenta o briefing de imagem de cada etapa, sem criar um segundo
   roteiro diferente. Lista de cenas para ilustração, sustentadas pelo texto.
-  Cada item tem `title`, `description`, `reference`, `kind` e `image_brief`.
-  `kind` deve ser `narrative`, `setting`, `symbol` ou `character`. O
-  `image_brief` deve descrever a cena sem pedir texto, letras, números ou
-  placas dentro da imagem e sem acrescentar elementos que o texto não traz.
+  Cada item tem `title`, `caption`, `description`, `reference`, `kind` e
+  `image_brief`. `kind` deve ser `narrative`, `setting`, `symbol` ou
+  `character`. Cada campo tem função única e não se mistura:
+  - `caption` é a legenda que o LEITOR vê no cartão da etapa: uma frase
+    sobre o sentido daquela etapa no texto, na voz do estudo. Proibida
+    linguagem de composição de imagem ("ao fundo", "lado a lado", "em
+    primeiro plano", "sem mostrar...", "com esperança no rosto", estilo de
+    arte) — isso não é legenda, é briefing.
+  - `description` conta o que acontece na cena conforme o texto, sem
+    descrever como a ilustração deve ser desenhada.
+  - `image_brief` é bastidor de produção, nunca exibido ao leitor: é ele
+    que descreve composição, posição, expressão, luz e estilo, sem pedir
+    texto, letras, números ou placas dentro da imagem e sem acrescentar
+    elementos que o texto não traz.
 - `original_language_notes`: lista de notas de língua original. Cada item tem
   `language` (`greek`, `hebrew` ou `aramaic`), `kind` (`lexical`,
   `grammatical`, `literary` ou `textual_variant`), `original_text`,
@@ -497,6 +507,7 @@ lista inteira por `[]`.
   "visual_scenes": [
     {
       "title": "Título curto da cena",
+      "caption": "O sentido desta etapa no texto, em uma frase para o leitor.",
       "description": "O que acontece na cena, conforme o texto.",
       "reference": "Mt 3,1-6",
       "kind": "narrative",

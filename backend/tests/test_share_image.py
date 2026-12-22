@@ -128,3 +128,29 @@ def test_share_image_endpoint_only_for_published(client, make_user):
     assert client.get(
         f"/api/v1/library/studies/{published}/share-image.png",
         params={"formato": "story"}).status_code == 422
+
+
+def test_plan_step_body_is_reader_caption_not_image_briefing():
+    content = {
+        "title": "Antes que a raiva decida por você",
+        "structure": [
+            {"title": "Dois irmãos", "reference": "Gn 4,1-2",
+             "explanation": "Caim e Abel nascem e crescem com dons diferentes."},
+            {"title": "Deus fala", "reference": "Gn 4,6-7",
+             "explanation": "Antes da tragédia, Deus chama Caim a dominar o pecado."},
+        ],
+        "visual_scenes": [
+            {"title": "Um bebê chamado Caim", "reference": "Gn 4,1-2",
+             "description": "Adão e Eva com o bebê nos braços, com esperança e cansaço no rosto."},
+            {"title": "O rosto que caiu", "reference": "Gn 4,5-7",
+             "caption": "Deus avisa antes que a raiva vire crime.",
+             "description": "Caim irado, enquanto Abel aparece ao fundo com o rebanho."},
+            {"title": "Sem legenda nem estrutura", "reference": "Gn 4,16",
+             "description": "Caim sozinho no campo, sem mostrar violência."},
+        ],
+    }
+    plan = plan_share_image(content, "Gênesis 4")
+    bodies = [step["body"] for step in plan["steps"]]
+    assert bodies[0] == "Caim e Abel nascem e crescem com dons diferentes."
+    assert bodies[1] == "Deus avisa antes que a raiva vire crime."
+    assert bodies[2] == ""

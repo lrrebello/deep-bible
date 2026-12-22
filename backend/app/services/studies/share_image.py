@@ -85,6 +85,41 @@ def _first(*values) -> str:
     return ""
 
 
+# Legenda do leitor diz o sentido da etapa; descrição de composição é
+# briefing de imagem (bastidor) e nunca vira legenda no pôster.
+_BRIEFING_LANGUAGE = re.compile(
+    r"(ao fundo|em primeiro plano|lado a lado|sem mostrar|sem violência|"
+    r"sem texto|sem letras|composição|enquadramento|ilustraç|aquarela|"
+    r"anime|estilo de arte|no rosto|expressão de)", re.IGNORECASE)
+
+
+def _reader_caption(value) -> str:
+    text = _text(value)
+    return text if text and not _BRIEFING_LANGUAGE.search(text) else ""
+
+
+def _verse_set(reference) -> set:
+    verses = set()
+    for chapter, start, end in re.findall(
+            r"(\d+)\s*[:,.]\s*(\d+)(?:\s*[-–]\s*(\d+))?", _text(reference)):
+        start_i = int(start)
+        for verse in range(start_i, min(int(end or start), start_i + 80) + 1):
+            verses.add((int(chapter), verse))
+    return verses
+
+
+def _structure_meaning(scene: dict, structure: list) -> str:
+    scene_verses = _verse_set(scene.get("reference"))
+    best, best_score = "", 0
+    for item in structure:
+        if not isinstance(item, dict):
+            continue
+        score = len(scene_verses & _verse_set(item.get("reference")))
+        if score > best_score and _text(item.get("explanation")):
+            best, best_score = _text(item.get("explanation")), score
+    return best
+
+
 def _arr(value) -> list:
     return value if isinstance(value, list) else []
 
@@ -113,8 +148,11 @@ def plan_share_image(content: dict, passage_label: str) -> dict:
             "title": title,
             "reference": _first(item.get("reference"),
                                  (_arr(item.get("references")) or [None])[0]),
-            "body": _first(item.get("description"), item.get("explanation"),
-                           item.get("content")),
+            "body": _first(_reader_caption(item.get("caption")),
+                           _structure_meaning(item, _arr(content.get("structure"))),
+                           _reader_caption(item.get("explanation")),
+                           _reader_caption(item.get("content")),
+                           _reader_caption(item.get("description"))),
         })
     key_verse = content.get("key_verse") or (_arr(content.get("key_verses")) or [None])[0]
     return {

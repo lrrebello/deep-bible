@@ -108,7 +108,7 @@ def _stages(content: dict) -> list[KidsStage]:
             stages.append(KidsStage(
                 title=_field(scene, "title", "titulo") or "A história continua",
                 reference=_field(scene, "reference", "referencia"),
-                body=_field(scene, "description", "descricao"),
+                body=_field(scene, "caption", "legenda", "explanation", "explicacao"),
             ))
     if stages:
         return stages
