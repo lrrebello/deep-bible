@@ -63,12 +63,29 @@ def _audit(db: Session, actor_id: int, action: str, entity_type: str, entity_id:
     """), {"actor": actor_id, "action": action, "entity_type": entity_type, "entity_id": str(entity_id), "details": json.dumps(details or {})})
 
 
+# Ordenações da biblioteca. O padrão é a ordem bíblica: quem segue uma
+# trilha (Gênesis 1, 2, 3, 4…) encontra os estudos em sequência, com as
+# faixas da mesma passagem adjacentes (adulto, jovem, criança).
+_LIBRARY_SORTS = {
+    "bible": """
+        fp.canonical_order ASC NULLS LAST, fp.chapter_start ASC NULLS LAST,
+        fp.verse_start ASC NULLS LAST, fp.chapter_end ASC NULLS LAST,
+        CASE ({audience}) WHEN 'adult' THEN 0 WHEN 'youth' THEN 1 ELSE 2 END,
+        s.published_at DESC NULLS LAST, s.id DESC
+    """,
+    "recent": "s.published_at DESC NULLS LAST, s.id DESC",
+    "oldest": "s.published_at ASC NULLS LAST, s.id ASC",
+    "title": "lower(s.title) ASC, s.id ASC",
+}
+
+
 @router.get("/studies")
 def list_published_studies(
     q: str | None = Query(default=None, max_length=120),
     book_id: int | None = Query(default=None, ge=1),
     testament: str | None = Query(default=None, pattern="^(AT|NT)$"),
     audience: str | None = Query(default=None, pattern="^(adult|youth|child)$"),
+    sort: str = Query(default="bible", pattern="^(bible|recent|oldest|title)$"),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -76,7 +93,10 @@ def list_published_studies(
     """Galeria pública: somente estudos publicados e compartilhados (não exige login).
 
     Devolve um resumo leve de cada estudo; o conteúdo completo vem de /studies/{id}.
+    A busca cobre título, passagem, livro, subtítulo, resumo e temas; a
+    ordenação padrão é a ordem bíblica da primeira passagem do estudo.
     """
+    order_by = _LIBRARY_SORTS[sort].format(audience=_AUDIENCE_SQL)
     rows = db.execute(text(f"""
         SELECT s.id, s.title, s.passage_label, s.published_at, s.updated_at,
                sr.version_number,
@@ -84,6 +104,7 @@ def list_published_studies(
                left(sr.content->>'summary', 400) AS summary,
                COALESCE(sr.content->>'translation', v.name) AS translation,
                ({_AUDIENCE_SQL}) AS audience_age_group,
+               fp.book_name,
                (SELECT COALESCE(array_agg(DISTINCT b.name), '{{}}') FROM study_passages sp
                   JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS books
         FROM shared_studies s
@@ -95,15 +116,31 @@ def list_published_studies(
                               (SELECT id FROM study_revisions WHERE study_id=s.id
                                ORDER BY version_number DESC LIMIT 1))
         ) sr ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT b.name AS book_name, b.canonical_order,
+                   sp.chapter_start, sp.verse_start, sp.chapter_end
+            FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
+            WHERE sp.study_id=s.id
+            ORDER BY sp.position ASC, b.canonical_order ASC, sp.chapter_start ASC
+            LIMIT 1
+        ) fp ON TRUE
         WHERE s.status='published' AND s.visibility='shared'
           AND (CAST(:audience AS text) IS NULL OR ({_AUDIENCE_SQL}) = CAST(:audience AS text))
-          AND (CAST(:q AS text) IS NULL OR s.title ILIKE '%' || CAST(:q AS text) || '%' OR s.passage_label ILIKE '%' || CAST(:q AS text) || '%')
+          AND (CAST(:q AS text) IS NULL
+               OR s.title ILIKE '%' || CAST(:q AS text) || '%'
+               OR s.passage_label ILIKE '%' || CAST(:q AS text) || '%'
+               OR sr.content->>'subtitle' ILIKE '%' || CAST(:q AS text) || '%'
+               OR sr.content->>'summary' ILIKE '%' || CAST(:q AS text) || '%'
+               OR (sr.content->'theological_topics')::text ILIKE '%' || CAST(:q AS text) || '%'
+               OR EXISTS (SELECT 1 FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
+                          WHERE sp.study_id=s.id
+                            AND b.name ILIKE '%' || CAST(:q AS text) || '%'))
           AND ((CAST(:book AS bigint) IS NULL AND CAST(:testament AS text) IS NULL) OR EXISTS (
                 SELECT 1 FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
                 WHERE sp.study_id=s.id
                   AND (CAST(:book AS bigint) IS NULL OR sp.book_id=CAST(:book AS bigint))
                   AND (CAST(:testament AS text) IS NULL OR b.testament=CAST(:testament AS text))))
-        ORDER BY s.published_at DESC NULLS LAST, s.id DESC
+        ORDER BY {order_by}
         LIMIT :limit OFFSET :offset
     """), {"q": q.strip() if q and q.strip() else None, "book": book_id, "testament": testament, "audience": audience, "limit": limit, "offset": offset}).mappings().all()
     return [dict(row) for row in rows]
