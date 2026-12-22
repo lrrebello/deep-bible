@@ -7,7 +7,8 @@ from app.db.session import SessionLocal
 
 
 def _insert_study(owner_id, status="draft", visibility="private", title=None, book_abbr="Gn", audience=None,
-                  chapter=1, published_days_ago=0, topics=None, passage_label=None):
+                  chapter=1, published_days_ago=0, topics=None, passage_label=None,
+                  with_passage=True, content_extra=None):
     title = title or f"Estudo {uuid.uuid4().hex[:6]}"
     with SessionLocal() as db:
         sid = db.execute(text("""INSERT INTO shared_studies(cache_key,title,passage_label,status,visibility,created_by,published_at)
@@ -21,10 +22,13 @@ def _insert_study(owner_id, status="draft", visibility="private", title=None, bo
             content["audience_age_group"] = audience
         if topics is not None:
             content["theological_topics"] = topics
+        if content_extra:
+            content.update(content_extra)
         db.execute(text("INSERT INTO study_revisions(study_id,version_number,content) VALUES (:i,1,CAST(:c AS jsonb))"),
                    {"i": sid, "c": json.dumps(content)})
-        db.execute(text("INSERT INTO study_passages(study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) SELECT :i,id,:ch,1,:ch,31,1 FROM bible_books WHERE abbreviation=:a"),
-                   {"i": sid, "a": book_abbr, "ch": chapter})
+        if with_passage:
+            db.execute(text("INSERT INTO study_passages(study_id,book_id,chapter_start,verse_start,chapter_end,verse_end,position) SELECT :i,id,:ch,1,:ch,31,1 FROM bible_books WHERE abbreviation=:a"),
+                       {"i": sid, "a": book_abbr, "ch": chapter})
         db.commit()
     return sid, title
 
@@ -106,6 +110,82 @@ def test_gallery_bible_order_is_default_and_sorts_work(client, make_user):
     assert ordered({"sort": "oldest"})[0] == [gn4_adult, gn1, mt, gn4_child]
     assert ordered({"sort": "title"})[0] == [gn1, gn4_adult, gn4_child, mt]
     assert client.get("/api/v1/library/studies", params={"sort": "aleatorio"}).status_code == 422
+
+
+def test_gallery_legacy_study_without_passages_keeps_bible_place(client, make_user):
+    # Regressão 2026-12-22: Gênesis 2 adulto, importado antes da passagem
+    # estruturada, aparecia depois de João 18–21 na ordem bíblica porque
+    # não tinha linha em study_passages (NULLS LAST). O rótulo legível
+    # tem que colocá-lo entre Gênesis 1 e 3, com as faixas adjacentes,
+    # divisória e filtro por livro/testamento acompanhando.
+    owner = make_user()
+    marker = uuid.uuid4().hex[:6]
+    gn1, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn1",
+                           chapter=1, audience="adult")
+    gn2_adult, _ = _insert_study(owner["id"], "published", "shared",
+                                 title=f"{marker} Pó, fôlego e comunhão",
+                                 chapter=2, audience="adult", with_passage=False,
+                                 passage_label="Gênesis 2")
+    gn2_youth, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn2 jovem",
+                                 chapter=2, audience="youth", passage_label="Gênesis 2")
+    gn2_child, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn2 criança",
+                                 chapter=2, audience="child", passage_label="Gênesis 2")
+    gn3, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} Gn3",
+                           chapter=3, audience="adult")
+    joao, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} João",
+                            book_abbr="Jo", chapter=18, audience="adult",
+                            passage_label="João 18–21")
+    unknown, _ = _insert_study(owner["id"], "published", "shared", title=f"{marker} tema livre",
+                               audience="adult", with_passage=False,
+                               passage_label="Estudo temático sem passagem única")
+    mine = [gn1, gn2_adult, gn2_youth, gn2_child, gn3, joao, unknown]
+
+    rows = client.get("/api/v1/library/studies", params={"q": marker, "limit": 100}).json()
+    ordered = [x["id"] for x in rows if x["id"] in mine]
+    assert ordered == mine
+    legacy = next(x for x in rows if x["id"] == gn2_adult)
+    assert legacy["book_name"] == "Gênesis" and legacy["books"] == ["Gênesis"]
+    assert next(x for x in rows if x["id"] == unknown)["book_name"] is None
+
+    with SessionLocal() as db:
+        genesis_id = db.execute(text(
+            "SELECT id FROM bible_books WHERE abbreviation='Gn'")).scalar_one()
+    by_book = [x["id"] for x in client.get(
+        "/api/v1/library/studies",
+        params={"q": marker, "book_id": genesis_id, "limit": 100}).json()]
+    assert by_book == [gn1, gn2_adult, gn2_youth, gn2_child, gn3]
+    by_testament = [x["id"] for x in client.get(
+        "/api/v1/library/studies",
+        params={"q": marker, "testament": "AT", "limit": 100}).json()]
+    assert gn2_adult in by_testament and joao not in by_testament
+    by_search = [x["id"] for x in client.get(
+        "/api/v1/library/studies", params={"q": "Gênesis 2", "limit": 100}).json()]
+    assert gn2_adult in by_search
+
+    # Backfill idempotente: grava a passagem que falta uma vez, sem
+    # tocar no conteúdo e sem duplicar na segunda rodada.
+    from app.services.bible.passage_backfill import backfill_study_passages
+    with SessionLocal() as db:
+        before = db.execute(text(
+            "SELECT content FROM study_revisions WHERE study_id=:i"),
+            {"i": gn2_adult}).scalar_one()
+        assert backfill_study_passages(db) >= 1
+        db.commit()
+        assert backfill_study_passages(db) == 0
+        db.commit()
+        passages = db.execute(text(
+            "SELECT book_id, chapter_start, chapter_end FROM study_passages "
+            "WHERE study_id=:i"), {"i": gn2_adult}).mappings().all()
+        assert len(passages) == 1
+        assert passages[0]["book_id"] == genesis_id
+        assert passages[0]["chapter_start"] == 2
+        assert db.execute(text(
+            "SELECT content FROM study_revisions WHERE study_id=:i"),
+            {"i": gn2_adult}).scalar_one() == before
+        # Sem passagem identificável, o backfill não inventa nada.
+        assert db.execute(text(
+            "SELECT COUNT(*) FROM study_passages WHERE study_id=:i"),
+            {"i": unknown}).scalar_one() == 0
 
 
 def test_gallery_search_covers_book_and_theme(client, make_user):

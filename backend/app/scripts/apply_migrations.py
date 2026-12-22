@@ -40,6 +40,16 @@ def main():
             print(f"Aplicando {path.name}...")
             conn.execute(path.read_text(encoding="utf-8"), prepare=False)
         conn.commit()
+    # Backfill idempotente: estudo legado sem study_passages ganha a
+    # passagem derivada do conteúdo/rótulo, para a ordem bíblica da
+    # biblioteca não jogá-lo para o fim. Não toca conteúdo publicado.
+    from app.db.session import SessionLocal
+    from app.services.bible.passage_backfill import backfill_study_passages
+    with SessionLocal() as db:
+        inserted = backfill_study_passages(db)
+        db.commit()
+    if inserted:
+        print(f"Passagens legadas preenchidas: {inserted}.")
     print("Migrações aplicadas com sucesso.")
 
 
