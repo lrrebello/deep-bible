@@ -2273,6 +2273,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .admin-maint-card .scene-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-top: 14px; }
 .admin-maint-card .editorial-scene-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-top: 12px; }
 .admin-maint-card .editorial-scene-row p { font-size: 12px; line-height: 1.6; }
+.admin-maint-card .scene-card { padding: 12px; }
+.admin-maint-card .scene-card > img { display: block; }
+.admin-maint-card .scene-card h4 { margin: 10px 0 4px; }
 .admin-maint-publish .bible-field { margin-top: 16px; }
 .admin-maint-checklist { list-style: none; margin: 0; padding: 0; }
 .admin-maint-checklist li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee5d7; color: #4e473c; font-size: 13px; line-height: 1.6; }
@@ -2297,6 +2300,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .admin-maint-card,
 :root[data-theme="dark"] .admin-maint-details { background: #222b25; border-color: var(--line); color: #eee9df; }
 :root[data-theme="dark"] .admin-maint-card .admin-maint-details { background: #1b241e; border-color: #465448; }
+:root[data-theme="dark"] .admin-maint-card .scene-card { background: #1b241e; border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .admin-maint-card .scene-card h4 { color: #ead9b9; }
 :root[data-theme="dark"] .admin-maint-core { background: #202a23; border-color: #465448; }
 :root[data-theme="dark"] .admin-maint-detail-head h2,
 :root[data-theme="dark"] .admin-maint-section-title,
@@ -2331,6 +2336,28 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .admin-maint-card, .admin-maint-study-card { padding: 15px; }
   .admin-maint-history li { grid-template-columns: 1fr; gap: 2px; }
   .admin-maint-actions .primary-action, .admin-maint-actions .secondary-action { flex: 1 1 auto; }
+  /* Cartão de cena no celular: texto em largura cheia e botões abaixo,
+     empilhados. Sem isto o flex espreme o texto numa coluna de palavras
+     ao lado dos botões de largura intrínseca. */
+  .admin-maint-card .editorial-scene-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+  }
+  .admin-maint-card .editorial-scene-row > div { width: 100%; min-width: 0; }
+  .admin-maint-card .editorial-scene-row > button {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+  /* Galeria de imagens/mapas da manutenção: cartão em coluna única,
+     sem a grade de miniatura herdada da vitrine pública. */
+  .admin-maint-card .scene-gallery-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-maint-card .scene-card { display: block; }
+  .admin-maint-card .scene-card .bible-actions { flex-direction: column; align-items: stretch; }
+  .admin-maint-card .scene-card .bible-actions button { width: 100%; min-height: 44px; }
 }
 
 /* ---------------------------------------------------------
