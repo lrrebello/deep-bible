@@ -61,6 +61,11 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "conclusão devocional simples" in flat
     assert "Quem só olhar o pôster deve sair edificado" in flat
     assert "Robustez não é volume" in flat
+    # Sem repetição entre campos (auditoria Gênesis 1/4, 2026-12-22):
+    # visual_purpose é bastidor e aplicação vive só nas reflexões.
+    assert "campo interno de produção, nunca exibido ao leitor" in flat
+    assert "Aplicação e perguntas num lugar só" in flat
+    assert "sem repetir a mesma frase em vários campos" in flat
     assert "primeira camada" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 

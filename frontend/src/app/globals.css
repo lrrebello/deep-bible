@@ -3448,3 +3448,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 }
 .study-pdf-export .passage-text { display: none; }
 @media print { .passage-text { display: none !important; } }
+
+/* Estudo completo recolhido: o infográfico é a primeira visão e não deve
+   ser relido em seguida na mesma rolagem. */
+.full-study-details { margin-top: 22px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 253, 248, .55); }
+.full-study-details > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 20px; cursor: pointer; list-style: none; }
+.full-study-details > summary::-webkit-details-marker { display: none; }
+.full-study-details > summary strong { font: 700 19px "Playfair Display", serif; color: var(--ink); }
+.full-study-details > summary span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.full-study-details > summary::after { content: "▾"; margin-left: auto; color: var(--gold); font-size: 18px; }
+.full-study-details[open] > summary::after { content: "▴"; }
+.full-study-details > .panel, .full-study-details > .context-grid, .full-study-details > .notice { margin: 0 14px 14px; }
+:root[data-theme="dark"] .full-study-details { background: #202822; }
+@media print { .full-study-details > summary { display: none; } }

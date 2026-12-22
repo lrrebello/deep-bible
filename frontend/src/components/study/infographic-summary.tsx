@@ -21,7 +21,7 @@ export function InfographicSummary({ study, visualizations, sceneImages }: Props
    <div className="infographic-center"><div className="infographic-artwork">
     {heroImage ? <img src={heroImage.url} alt={heroImage.title || "Ilustração principal do estudo"} /> : <div className="infographic-artwork-placeholder" aria-hidden="true"><span>✦</span></div>}
     <div className="infographic-artwork-shade" /><div className="infographic-artwork-caption"><span>{passage}</span><h4>{txt(study?.title)}</h4><p>{txt(study?.subtitle, "Leitura, contexto e teologia")}</p></div>
-   </div>{(generated.visual_purpose || study?.visual_purpose) && <blockquote className="infographic-purpose">{excerpt(generated.visual_purpose ?? study.visual_purpose, 150)}</blockquote>}</div>
+   </div></div>
    <div className="infographic-column infographic-column-right">
     <article className="infographic-note-card infographic-key-ideas"><span className="infographic-note-kicker">IDEIAS CENTRAIS</span><h4>Temas que merecem atenção</h4>{topics.length ? <ul>{topics.map((item: any, i: number) => <li key={i}>{txt(item.topic)}</li>)}</ul> : <p>O sentido da passagem, seu contexto e suas implicações.</p>}</article>
     <article className="infographic-note-card infographic-reading-invitation"><span className="infographic-note-kicker">CONVITE À LEITURA</span><h4>Vamos aprofundar?</h4><p>Nas próximas seções, veremos o contexto histórico, a estrutura do texto, as questões teológicas, as referências cruzadas e as aplicações com mais profundidade.</p></article>
