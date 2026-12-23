@@ -445,9 +445,12 @@ def build_imported_map_plan(proposal: dict) -> dict:
     """Converte a proposta externa no map_plan que a Central Editorial exibe.
 
     Lugares com coordenada (só os de identificação consensual, validados na
-    importação) entram em verified_locations para o mapa renderizar, mas
-    marcados como proposta aguardando aprovação — não são coordenadas do
-    catálogo editorial. Lugares sem coordenada ficam listados sem ponto.
+    importação) entram em verified_locations para o mapa renderizar. A
+    proveniência (proposta importada, fora do catálogo editorial) fica só
+    em coordinate_origin/coordinate_status, campos de bastidor — a note
+    visível ao leitor traz apenas a nota do lugar e a do consenso, sem
+    frase de fluxo editorial ("aguardando aprovação"). Lugares sem
+    coordenada ficam listados sem ponto.
     """
     places = [place for place in proposal.get("places") or [] if isinstance(place, dict)]
     route_stages, context_places, verified_locations = [], [], []
@@ -487,11 +490,7 @@ def build_imported_map_plan(proposal: dict) -> dict:
                 "identification_basis": str(place.get("identification_basis") or "")[:40],
                 "passage": str(place.get("reference") or "")[:100],
                 "visit_order": place.get("visit_order"),
-                "note": (
-                    f"{note} {confidence_note} "
-                    "Coordenada proposta por IA externa na importação, aguardando "
-                    "aprovação editorial — não veio do catálogo editorial."
-                ).strip()[:700],
+                "note": " ".join(part for part in (note, confidence_note) if part)[:700],
                 "sources": [],
                 "coordinate_origin": "imported_proposal",
             })

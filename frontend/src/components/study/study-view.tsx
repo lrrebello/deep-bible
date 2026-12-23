@@ -139,6 +139,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
   const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
   const timelineGraphScrollRef = useRef<HTMLDivElement>(null);
+  const timelineCompactScrollRef = useRef<HTMLDivElement>(null);
   const [studyEventsListOpen, setStudyEventsListOpen] = useState(false);
   const studyEventsDialogRef = useRef<HTMLElement | null>(null);
   const studyEventsOpenerRef = useRef<HTMLElement | null>(null);
@@ -147,7 +148,9 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     studyEventsOpenerRef.current = document.activeElement as HTMLElement | null;
     const dialog = studyEventsDialogRef.current;
     const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []);
-    focusables()[0]?.focus();
+    const currentEvent = dialog?.querySelector<HTMLElement>(".is-current-study-event");
+    (currentEvent ?? focusables()[0])?.focus();
+    currentEvent?.scrollIntoView({ block: "center" });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") { setStudyEventsListOpen(false); return; }
       if (event.key !== "Tab") return;
@@ -235,16 +238,30 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     }
   }, [globalTimeline, study?.passage_label]);
   useEffect(() => {
-    if (timelineView !== "graphical" || !selectedGraphicalItem) return;
+    if (activeTab !== "timeline" || timelineView !== "graphical") return;
     const container = timelineGraphScrollRef.current;
     if (!container) return;
-    const marker = container.querySelector<HTMLElement>(".timeline-public-bar.is-selected");
+    // Ao abrir, rola até o cursor (marco do estudo); barra selecionada tem prioridade.
+    const marker = container.querySelector<HTMLElement>(".timeline-public-bar.is-selected")
+      ?? container.querySelector<HTMLElement>(".timeline-unified-track-cursor");
     if (!marker) return;
     const containerRect = container.getBoundingClientRect();
     const markerRect = marker.getBoundingClientRect();
     const targetLeft = markerRect.left - containerRect.left + container.scrollLeft + markerRect.width / 2 - container.clientWidth / 2;
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-  }, [timelineView, selectedGraphicalItem, globalTimeline]);
+  }, [activeTab, timelineView, selectedGraphicalItem, globalTimeline]);
+  useEffect(() => {
+    if (activeTab !== "timeline" || timelineView !== "compact") return;
+    const container = timelineCompactScrollRef.current;
+    if (!container) return;
+    const marker = container.querySelector<HTMLElement>(".timeline-unified-event.is-selected")
+      ?? container.querySelector<HTMLElement>(".timeline-unified-event.is-current");
+    if (!marker) return;
+    const containerRect = container.getBoundingClientRect();
+    const markerRect = marker.getBoundingClientRect();
+    const targetLeft = markerRect.left - containerRect.left + container.scrollLeft + markerRect.width / 2 - container.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, [activeTab, timelineView, globalTimeline]); // clique num cartão não recentra a rolagem
   const visualizations = result?.visualizations ?? study?.visualizations ?? {};
   const highlightedTimelineIds = new Set<string>(globalTimeline?.highlighted_event_ids ?? []);
   const highlightedTimelineSpanIds = new Set<string>(globalTimeline?.highlighted_span_ids ?? []);
@@ -287,7 +304,23 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     const local = (value - scale.min) / Math.max(1, scale.max - scale.min);
     return segment.left + Math.max(0, Math.min(1, local)) * segment.width;
   };
-  const studyCompactEvents = timelineEvents.filter((event: any) => studyEraIds.includes(event.era_id)).sort((a: any, b: any) => studyTimelinePositionOf(a) - studyTimelinePositionOf(b));
+  const studyCompactAllEvents = timelineEvents.filter((event: any) => studyEraIds.includes(event.era_id)).sort((a: any, b: any) => studyTimelinePositionOf(a) - studyTimelinePositionOf(b));
+  // Resumida do estudo: só os marcos do estudo e os vizinhos imediatos
+  // (2 antes, 2 depois); a era inteira fica na gráfica/completa e na
+  // cronologia geral. Sem marco associado, mantém a era para não esvaziar.
+  const studyCompactEvents = (() => {
+    const highlightedIndexes = studyCompactAllEvents
+      .map((event: any, index: number) => highlightedTimelineIds.has(event.id) ? index : -1)
+      .filter((index: number) => index >= 0);
+    if (!highlightedIndexes.length) return studyCompactAllEvents;
+    const keep = new Set<number>();
+    highlightedIndexes.forEach((index: number) => {
+      for (let offset = -2; offset <= 2; offset += 1) {
+        if (index + offset >= 0 && index + offset < studyCompactAllEvents.length) keep.add(index + offset);
+      }
+    });
+    return studyCompactAllEvents.filter((_: any, index: number) => keep.has(index));
+  })();
   const compactCursorEvent = studyCompactEvents.find((item: any) => item.id === selectedCompactEventId) ?? studyCompactEvents.find((item: any) => highlightedTimelineIds.has(item.id));
   const compactCursorPosition = compactCursorEvent ? studyTimelinePositionOf(compactCursorEvent) : null;
   const activeTimelineEra = (globalTimeline?.eras ?? []).find((era: any) => era.id === activeTimelineEraId);
@@ -367,6 +400,40 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     });
   });
   const limitationItems = (study?.limitations ?? []).map((item: any) => editorialText(item)).filter((item: string) => item.trim());
+  const hasNearContext = Boolean(study.near_context && ((study.near_context.preceding_events ?? []).some((item: any) => hasText(item?.event)) || (study.near_context.later_developments ?? []).some((item: any) => hasText(item?.development)) || (study.near_context.character_trajectories ?? []).some((item: any) => hasText(item?.character) && (hasText(item?.prior_history) || hasText(item?.relation_to_passage))) || (study.near_context.narrative_echoes ?? []).some((item: any) => hasText(item?.shared_detail))));
+  const hasExegesis = Boolean(study.exegetical_analysis && (hasText(study.exegetical_analysis.central_question) || hasText(study.exegetical_analysis.main_thesis) || (study.exegetical_analysis.development ?? []).some((item: any) => hasText(item?.observation))));
+  // Lugares do estudo para a aba de geografia sem mapa aprovado.
+  const geographyPlaces: { name: string; detail: string }[] = (() => {
+    const rows: { name: string; detail: string }[] = [];
+    const seen = new Set<string>();
+    const push = (name: any, detailParts: any[]) => {
+      if (!hasText(name)) return;
+      const key = normalizeReferenceText(String(name));
+      if (seen.has(key)) return;
+      seen.add(key);
+      rows.push({ name: String(name), detail: detailParts.filter(hasText).join(" · ") });
+    };
+    (geography?.points ?? []).forEach((item: any) => push(item?.name, [item?.modern_name, item?.passage, item?.note]));
+    (geography?.map_plan?.route_stages ?? []).forEach((item: any) => push(item?.place, [item?.modern_equivalent, item?.reference, item?.note]));
+    (study?.geography ?? []).forEach((item: any) => push(item?.place_name ?? item?.name, [item?.reference, item?.note]));
+    (geography?.contextual_references ?? []).forEach((item: any) => push(item?.name, [item?.reference, item?.note]));
+    (geography?.unresolved_places ?? []).forEach((item: any) => push(item?.name, [item?.reference, item?.note]));
+    return rows.slice(0, 12);
+  })();
+  const hasUsableMap = publishedMaps.length > 0 && Boolean(
+    publishedMaps[0].map_plan?.verified_locations?.length
+    || publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key);
+  const fullStudySections: [string, string][] = ([
+    contextEntries.length ? ["leitura-contextual", "Leitura contextual"] : null,
+    hasNearContext ? ["contexto-narrativo", "Antes e depois"] : null,
+    hasExegesis ? ["analise-exegetica", "Análise exegética"] : null,
+    historicalContextItems.length ? ["contexto-historico", "Contexto histórico"] : null,
+    originalLanguageItems.length ? ["idiomas-originais", "Idiomas originais"] : null,
+    textObservations.length ? ["observacoes-texto", "Observações do texto"] : null,
+    crossReferences.length ? ["referencias-cruzadas", "Referências cruzadas"] : null,
+    pastoralReflections.length ? ["reflexoes-pastorais", "Reflexões pastorais"] : null,
+    limitationItems.length ? ["limitacoes", "Limitações"] : null,
+  ] as ([string, string] | null)[]).filter(Boolean) as [string, string][];
   // Etapas do mapa aprovado, com o MESMO id que dynamic-study-map deriva
   // (item.id || item.name || índice) — é essa chave que liga texto e mapa.
   const narrativeStages: { id: string; name: string; passage: string }[] = (
@@ -500,22 +567,25 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     }
   }
 
-  // Pôster do infográfico: reusa a exportação da própria prancha (que
-  // nomeia o arquivo), abrindo a aba do infográfico antes se preciso.
+  // Pôster do infográfico: um botão só (em "Mais ações"). Abre a aba do
+  // infográfico se preciso e imprime a prancha, nomeando o arquivo.
   function exportPosterPdf() {
     setPosterMessage("");
-    const clickPosterButton = () => {
-      const button = document.querySelector<HTMLButtonElement>(".infographic-illustrated-toolbar button");
-      if (button) { button.click(); return true; }
-      return false;
-    };
-    if (activeTab === "infographic" && clickPosterButton()) return;
-    selectTab("infographic");
-    window.setTimeout(() => {
-      if (!clickPosterButton()) {
-        setPosterMessage("Abra a aba Infográfico e use o botão de PDF logo acima do pôster.");
+    const printPoster = () => {
+      if (!document.querySelector(".poster-infographic")) {
+        setPosterMessage("Não foi possível preparar o pôster agora. Abra a aba Infográfico e tente de novo.");
+        return;
       }
-    }, 350);
+      const oldTitle = document.title;
+      const safe = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._ -]/g, "").replace(/\s+/g, " ").trim().replaceAll(" ", "-");
+      document.title = `Biblia-em-Profundidade-${safe(study?.passage_label || "Estudo")}-${safe(study?.title || "Infografico")}${result?.study_id ? `-ID-${safe(String(result.study_id))}` : ""}`;
+      const restore = () => { document.title = oldTitle; window.removeEventListener("afterprint", restore); };
+      window.addEventListener("afterprint", restore);
+      window.print();
+    };
+    if (activeTab === "infographic") { printPoster(); return; }
+    selectTab("infographic");
+    window.setTimeout(printPoster, 350);
   }
 
   const audienceRaw = String(study?.audience_age_group
@@ -558,8 +628,6 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
           <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as quatro áreas do estudo.</p>
 
 
-          {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} /></div>}
-
           {!exportingStudyPdf && (
             <details className="study-actions-more">
               <summary>Mais ações — compartilhar e PDFs</summary>
@@ -592,6 +660,8 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             </details>
           )}
 
+          {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} hideExportButton /></div>}
+
           {(activeTab === "timeline" || exportingStudyPdf) && <section id="study-panel-timeline" role="tabpanel" aria-labelledby="study-tab-timeline" className="panel global-history-timeline">
             <div className="panel-heading"><div><h3>Linha do tempo do período do estudo</h3><p>Só o período da passagem, com os marcos relacionados destacados. A cronologia completa fica na página própria.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">PERÍODO DO ESTUDO</span></div>
             {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
@@ -603,10 +673,10 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                 <button type="button" className={timelineView === "compact" ? "is-active" : ""} onClick={() => setTimelineView("compact")}>Resumida</button>
                 <button type="button" className={timelineView === "detailed" ? "is-active" : ""} onClick={() => setTimelineView("detailed")}>Completa</button>
               </div>
+              <div className="timeline-public-filters study-timeline-filters">
+                {([["events","Acontecimentos"],["rulers","Reis e governantes"],["prophets","Profetas"],["empires","Impérios"],["other","Outras figuras"]] as const).map(([key,label])=><label key={key}><input type="checkbox" checked={timelineCategories[key]} onChange={(event)=>setTimelineCategories((current)=>({...current,[key]:event.target.checked}))}/>{label}</label>)}
+              </div>
               {timelineView === "graphical" && <>
-                <div className="timeline-public-filters study-timeline-filters">
-                  {([["events","Acontecimentos"],["rulers","Reis e governantes"],["prophets","Profetas"],["empires","Impérios"],["other","Outras figuras"]] as const).map(([key,label])=><label key={key}><input type="checkbox" checked={timelineCategories[key]} onChange={(event)=>setTimelineCategories((current)=>({...current,[key]:event.target.checked}))}/>{label}</label>)}
-                </div>
                 {activeTimelineEraId && activeEraSpans.length === 0 && <p className="timeline-no-spans">Ainda não há marcos catalogados para este período.</p>}
                 {!activeTimelineEraId && <p className="timeline-no-spans">Sem marco associado a esta passagem, não há período para focar aqui. Use “Abrir cronologia completa” acima para explorar todos os períodos.</p>}
                 {activeTimelineEraId && <section className="timeline-graphical" aria-label="Linha do tempo histórica em faixas paralelas">
@@ -723,7 +793,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                 </section>}
               </>}
               {timelineView === "compact" ? <>
-                {timelineCategories.events ? <div className="timeline-unified-compact-scroll">
+                {timelineCategories.events ? <div className="timeline-unified-compact-scroll" ref={timelineCompactScrollRef}>
                   {(() => {
                     // Cartões de 142px: a largura cresce com a densidade e os
                     // cartões empacotam em níveis acima/abaixo sem sobrepor.
@@ -803,7 +873,21 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             </>}
           </section>}
 
-          {(activeTab === "geography" || exportingStudyPdf) && <section id="study-panel-geography" role="tabpanel" aria-labelledby="study-tab-geography" className="panel"><div className="panel-heading"><div><h3>Mapas bíblicos e geográficos</h3><p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p></div><span className="panel-hint">MAPA DE ÉPOCA</span></div>{publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card"><div className="panel-heading"><div><h4>{publishedMaps[0].title}</h4>{hasText(publishedMaps[0].event_description) && <p>{publishedMaps[0].event_description}</p>}</div><span className="panel-hint">MAPA HISTÓRICO</span></div>{publishedMaps[0].map_plan?.verified_locations?.length ? <><DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} selectedPointId={selectedNarrativeStageId} onStageSelect={(point) => setSelectedNarrativeStageId(point.id)} /><p className="narrative-map-reference-hint">Mapa e texto caminham juntos: percorra as etapas na ordem da narrativa e a referência correspondente é destacada no estudo; as referências sublinhadas no texto do estudo levam direto à etapa correspondente aqui.</p></> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">O mapa deste estudo não está disponível nesta versão.</p>}</article></div> : isPublicView ? <p className="notice">Este estudo ainda não tem um mapa histórico disponível. O contexto geográfico da passagem está descrito no texto abaixo.</p> : <div className="notice"><strong>Este estudo ainda não possui um mapa histórico aprovado.</strong><p>{result.map_generation?.status === "queued" ? "A proposta de mapa está sendo preparada em segundo plano e ficará pendente de avaliação na Central Editorial. Ela só será exibida aqui depois de aprovada." : result.map_generation?.status === "provider_unavailable" ? "Este estudo tem um acontecimento geográfico relevante, mas a geração automática de mapas não está configurada ou ativa. A equipe poderá gerar a proposta depois de configurar o provedor de imagens." : result.map_generation?.status === "not_available" ? "Este estudo tem um acontecimento geográfico relevante, mas ainda não existe uma proposta de mapa disponível para esta versão. A equipe editorial poderá prepará-la." : "Quando houver um acontecimento geográfico relevante, a equipe editorial poderá preparar uma proposta de mapa. O mapa só será exibido aqui depois de aprovado, e suas localidades e hipóteses serão apresentadas separadamente."}</p></div>}</section>}
+          {(activeTab === "geography" || exportingStudyPdf) && <section id="study-panel-geography" role="tabpanel" aria-labelledby="study-tab-geography" className="panel">
+            <div className="panel-heading"><div>
+              <h3>{publishedMaps.length > 0 ? publishedMaps[0].title : "Mapa geográfico"}</h3>
+              {publishedMaps.length > 0 && hasText(publishedMaps[0].event_description)
+                ? <p>{publishedMaps[0].event_description}</p>
+                : <p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p>}
+            </div></div>
+            {publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card">{publishedMaps[0].map_plan?.verified_locations?.length ? <><DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} selectedPointId={selectedNarrativeStageId} onStageSelect={(point) => setSelectedNarrativeStageId(point.id)} /><p className="narrative-map-reference-hint">Mapa e texto caminham juntos: percorra as etapas na ordem da narrativa e a referência correspondente é destacada no estudo; as referências sublinhadas no texto do estudo levam direto à etapa correspondente aqui.</p></> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">O mapa deste estudo não está disponível nesta versão.</p>}</article></div>
+            : isPublicView ? <p className="notice">Este estudo ainda não tem um mapa histórico disponível.</p>
+            : <div className="notice"><strong>Este estudo ainda não possui um mapa histórico aprovado.</strong><p>{result.map_generation?.status === "queued" ? "A proposta de mapa está sendo preparada em segundo plano e ficará pendente de avaliação na Central Editorial. Ela só será exibida aqui depois de aprovada." : result.map_generation?.status === "provider_unavailable" ? "Este estudo tem um acontecimento geográfico relevante, mas a geração automática de mapas não está configurada ou ativa. A equipe poderá gerar a proposta depois de configurar o provedor de imagens." : result.map_generation?.status === "not_available" ? "Este estudo tem um acontecimento geográfico relevante, mas ainda não existe uma proposta de mapa disponível para esta versão. A equipe editorial poderá prepará-la." : "Quando houver um acontecimento geográfico relevante, a equipe editorial poderá preparar uma proposta de mapa. O mapa só será exibido aqui depois de aprovado, e suas localidades e hipóteses serão apresentadas separadamente."}</p></div>}
+            {!hasUsableMap && (hasText(study?.interpretive_context?.geographical_context) || geographyPlaces.length > 0) && <div className="geography-context-fallback">
+              {hasText(study?.interpretive_context?.geographical_context) && <article className="context-card"><h4>Contexto geográfico</h4><p>{study.interpretive_context.geographical_context}</p></article>}
+              {geographyPlaces.length > 0 && <article className="context-card"><h4>Lugares do estudo</h4><ul className="geography-places-list">{geographyPlaces.map((place) => <li key={place.name}><strong>{place.name}</strong>{place.detail && <span>{place.detail}</span>}</li>)}</ul></article>}
+            </div>}
+          </section>}
 
           {(activeTab === "commentary" || exportingStudyPdf) && <section id="study-panel-commentary" role="tabpanel" aria-labelledby="study-tab-commentary" className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>Esta aba reúne a análise teológica completa do estudo. A leitura contextual que fundamenta estas posições vem logo abaixo das abas, sem repetir esta lista.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div>
             {theologicalTopics.length > 0 ? <div className="commentary-grid">{theologicalTopics.map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).filter((position: any) => hasText(position?.explanation)).map((position: any, i: number) => <p key={i}><strong>{hasText(position.position) ? position.position : "Perspectiva"}:</strong>{" "}{position.explanation}</p>)}</article>)}</div>
@@ -816,20 +900,22 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
 
           <details id="estudo-completo" className="full-study-details" open={exportingStudyPdf || fullStudyOpen} onToggle={(event) => setFullStudyOpen((event.target as HTMLDetailsElement).open)}>
             <summary><strong>Estudo completo</strong><span>Contexto, análise, línguas originais, referências e reflexões — o aprofundamento além do infográfico.</span></summary>
+          {fullStudySections.length > 1 && <nav className="full-study-index" aria-label="Índice do estudo completo">{fullStudySections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>}
           {contextEntries.length > 0 && <section id="leitura-contextual" className="panel interpretive-context-panel"><div className="panel-heading"><div><h3>Leitura contextual obrigatória</h3><p>A interpretação começa pelo contexto original do texto; esta leitura orienta todas as demais partes do estudo.</p></div><span className="panel-hint">BASE EXEGÉTICA</span></div><div className="context-grid">{contextEntries.map(([title, content]) => <article className="context-card" key={title}><h4>{title}</h4><p>{content}</p></article>)}</div></section>}
-          {study.near_context && ((study.near_context.preceding_events ?? []).some((item: any) => hasText(item?.event)) || (study.near_context.later_developments ?? []).some((item: any) => hasText(item?.development)) || (study.near_context.character_trajectories ?? []).some((item: any) => hasText(item?.character) && (hasText(item?.prior_history) || hasText(item?.relation_to_passage))) || (study.near_context.narrative_echoes ?? []).some((item: any) => hasText(item?.shared_detail))) && <section className="panel near-context-panel"><div className="panel-heading"><div><h3>O que aconteceu antes e depois?</h3><p>A trajetória dos acontecimentos e dos personagens ajuda a compreender o peso desta passagem.</p></div><span className="panel-hint">CONTEXTO NARRATIVO</span></div>
+          {hasNearContext && study.near_context && ((study.near_context.preceding_events ?? []).some((item: any) => hasText(item?.event)) || (study.near_context.later_developments ?? []).some((item: any) => hasText(item?.development)) || (study.near_context.character_trajectories ?? []).some((item: any) => hasText(item?.character) && (hasText(item?.prior_history) || hasText(item?.relation_to_passage))) || (study.near_context.narrative_echoes ?? []).some((item: any) => hasText(item?.shared_detail))) && <section id="contexto-narrativo" className="panel near-context-panel"><div className="panel-heading"><div><h3>O que aconteceu antes e depois?</h3><p>A trajetória dos acontecimentos e dos personagens ajuda a compreender o peso desta passagem.</p></div><span className="panel-hint">CONTEXTO NARRATIVO</span></div>
             {(study.near_context.preceding_events ?? []).some((item: any) => hasText(item?.event)) && <article className="context-card"><h4>O que veio antes</h4>{study.near_context.preceding_events.filter((item: any) => hasText(item?.event)).map((item: any, i: number) => <div key={i}><strong>{[item.reference, item.event].filter(hasText).join(" · ")}</strong>{hasText(item.connection) && <p>{item.connection}</p>}{EVIDENCE_LEVEL_LABELS[item.evidence_level] && <small>{EVIDENCE_LEVEL_LABELS[item.evidence_level]}</small>}</div>)}</article>}
             {(study.near_context.character_trajectories ?? []).some((item: any) => hasText(item?.character) && (hasText(item?.prior_history) || hasText(item?.relation_to_passage))) && <div className="context-grid">{study.near_context.character_trajectories.filter((item: any) => hasText(item?.character) && (hasText(item?.prior_history) || hasText(item?.relation_to_passage))).map((item: any, i: number) => <article className="context-card" key={i}><h4>Trajetória de{" "}{item.character}</h4>{hasText(item.prior_history) && <p><strong>Histórico:</strong>{" "}{item.prior_history}</p>}{hasText(item.relation_to_passage) && <p><strong>Relação com a passagem:</strong>{" "}{item.relation_to_passage}</p>}{hasText(item.textual_emotional_evidence) && <p><strong>O que o texto revela:</strong>{" "}{item.textual_emotional_evidence}</p>}{hasText(item.cautious_inference) && <p><strong>Inferência cautelosa:</strong>{" "}{item.cautious_inference}</p>}</article>)}</div>}
             {(study.near_context.narrative_echoes ?? []).some((item: any) => hasText(item?.shared_detail)) && <div className="context-grid">{study.near_context.narrative_echoes.filter((item: any) => hasText(item?.shared_detail)).map((item: any, i: number) => <article className="context-card" key={i}><h4>Conexão narrativa</h4>{(hasText(item.earlier_reference) || hasText(item.current_reference)) && <p><strong>{item.earlier_reference}</strong>{hasText(item.earlier_reference) && hasText(item.current_reference) ? " ↔ " : ""}<strong>{item.current_reference}</strong></p>}<p>{item.shared_detail}</p>{hasText(item.interpretive_significance) && <p>{item.interpretive_significance}</p>}{EVIDENCE_LEVEL_LABELS[item.evidence_level] && <small>{EVIDENCE_LEVEL_LABELS[item.evidence_level]}</small>}</article>)}</div>}
             {(study.near_context.later_developments ?? []).some((item: any) => hasText(item?.development)) && <article className="context-card"><h4>O que acontece depois</h4>{study.near_context.later_developments.filter((item: any) => hasText(item?.development)).map((item: any, i: number) => <div key={i}><strong>{[item.reference, item.development].filter(hasText).join(" · ")}</strong>{hasText(item.connection) && <p>{item.connection}</p>}{EVIDENCE_LEVEL_LABELS[item.evidence_level] && <small>{EVIDENCE_LEVEL_LABELS[item.evidence_level]}</small>}</div>)}</article>}
           </section>}
-          {study.exegetical_analysis && (hasText(study.exegetical_analysis.central_question) || hasText(study.exegetical_analysis.main_thesis) || (study.exegetical_analysis.development ?? []).some((item: any) => hasText(item?.observation))) && <section className="panel exegetical-analysis-panel"><div className="panel-heading"><div><h3>Análise exegética</h3><p>Como as evidências do texto sustentam sua interpretação.</p></div><span className="panel-hint">ARGUMENTO DO TEXTO</span></div>{hasText(study.exegetical_analysis.central_question) && <article className="context-card"><h4>Questão central</h4><p>{study.exegetical_analysis.central_question}</p></article>}{hasText(study.exegetical_analysis.main_thesis) && <article className="context-card"><h4>Tese interpretativa</h4><p>{study.exegetical_analysis.main_thesis}</p></article>}<div className="context-grid">{(study.exegetical_analysis.development ?? []).filter((item: any) => hasText(item?.observation)).map((item: any, i: number) => <article className="context-card exegetical-step" key={i}><span>{hasText(item.reference) ? item.reference : `Movimento ${i + 1}`}</span><h4>{item.observation}</h4>{hasText(item.reasoning) && <p><strong>Raciocínio:</strong>{" "}{item.reasoning}</p>}{hasText(item.interpretation) && <p><strong>Interpretação:</strong>{" "}{item.interpretation}</p>}{hasText(item.limits) && <p><strong>Limites:</strong>{" "}{item.limits}</p>}</article>)}</div>{alternativeReadings.length > 0 && <div className="exegetical-alternatives"><h4>Leituras alternativas relevantes</h4>{alternativeReadings.map((item: any, i: number) => <article className="context-card" key={i}><h4>{item.reading}</h4>{hasText(item.arguments) && <p><strong>Argumentos:</strong>{" "}{item.arguments}</p>}{hasText(item.assessment) && <p><strong>Avaliação:</strong>{" "}{item.assessment}</p>}</article>)}</div>}</section>}
-          {historicalContextItems.length > 0 && <section className="context-grid">{historicalContextItems.map((item: any, index: number) => <article className="context-card" key={`${item.title}-${index}`}><span>CONTEXTO{confidenceLabel(item.confidence) ? ` · ${confidenceLabel(item.confidence)}` : ""}</span><h4>{item.title}</h4><p>{item.content}</p></article>)}</section>}
-          {originalLanguageItems.length > 0 && <section className="panel original-language-panel"><div className="panel-heading"><div><h3>Idiomas originais: o que o texto revela</h3><p>Nuances do hebraico, aramaico e grego que ajudam a perceber aspectos nem sempre evidentes nas traduções.</p></div><span className="panel-hint">ANÁLISE LINGUÍSTICA</span></div><div className="context-grid">{originalLanguageItems.map((item: any, i: number) => { const meta = [({ greek: "GREGO KOINÉ", hebrew: "HEBRAICO", aramaic: "ARAMAICO" } as Record<string, string>)[item.language], ({ lexical: "VOCABULÁRIO", grammatical: "GRAMÁTICA", literary: "RECURSO LITERÁRIO", textual_variant: "VARIANTE TEXTUAL" } as Record<string, string>)[item.kind], confidenceLabel(item.confidence)].filter(Boolean); return <article className="context-card original-language-card" key={i}>{meta.length > 0 && <div className="original-language-meta">{meta.map((label: string) => <span key={label}>{label}</span>)}</div>}<h4>{item.original_text}{hasText(item.transliteration) ? ` · ${item.transliteration}` : ""}</h4>{hasText(item.grammatical_form) && <p><strong>Forma:</strong>{" "}{item.grammatical_form}</p>}<p><strong>Sentido no contexto:</strong>{" "}{item.contextual_meaning}</p>{hasText(item.translation_note) && <p><strong>O que a tradução pode não mostrar:</strong>{" "}{item.translation_note}</p>}{hasText(item.interpretive_significance) && <p><strong>Importância para a interpretação:</strong>{" "}{item.interpretive_significance}</p>}{(item.references ?? []).filter(hasText).length > 0 && <small>Referências: {item.references.filter(hasText).join(" · ")}</small>}</article>; })}</div></section>}
-          {textObservations.length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Observações do texto</h3><p>Leitura orientada pelas referências bíblicas fornecidas.</p></div></div>{textObservations.map((item: any, i: number) => <article className="context-card" key={i}><h4>{item.title}</h4><p>{item.content}</p>{(item.references ?? []).filter(hasText).length > 0 && <small>{item.references.filter(hasText).join(" · ")}</small>}</article>)}</section>}
-          {crossReferences.length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Referências cruzadas</h3></div></div><ul>{crossReferences.map((item: any, i: number) => <li key={i}><strong>{item.reference}:</strong>{" "}{item.relationship}</li>)}</ul></section>}
-          {pastoralReflections.length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Reflexões pastorais</h3></div></div><ul>{pastoralReflections.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></section>}
-          {limitationItems.length > 0 && <div className="notice"><strong>Limitações e pontos de atenção</strong><ul>{limitationItems.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
+          {hasExegesis && study.exegetical_analysis && (hasText(study.exegetical_analysis.central_question) || hasText(study.exegetical_analysis.main_thesis) || (study.exegetical_analysis.development ?? []).some((item: any) => hasText(item?.observation))) && <section id="analise-exegetica" className="panel exegetical-analysis-panel"><div className="panel-heading"><div><h3>Análise exegética</h3><p>Como as evidências do texto sustentam sua interpretação.</p></div><span className="panel-hint">ARGUMENTO DO TEXTO</span></div>{hasText(study.exegetical_analysis.central_question) && <article className="context-card"><h4>Questão central</h4><p>{study.exegetical_analysis.central_question}</p></article>}{hasText(study.exegetical_analysis.main_thesis) && <article className="context-card"><h4>Tese interpretativa</h4><p>{study.exegetical_analysis.main_thesis}</p></article>}<div className="context-grid">{(study.exegetical_analysis.development ?? []).filter((item: any) => hasText(item?.observation)).map((item: any, i: number) => <article className="context-card exegetical-step" key={i}><span>{hasText(item.reference) ? item.reference : `Movimento ${i + 1}`}</span><h4>{item.observation}</h4>{hasText(item.reasoning) && <p><strong>Raciocínio:</strong>{" "}{item.reasoning}</p>}{hasText(item.interpretation) && <p><strong>Interpretação:</strong>{" "}{item.interpretation}</p>}{hasText(item.limits) && <p><strong>Limites:</strong>{" "}{item.limits}</p>}</article>)}</div>{alternativeReadings.length > 0 && <div className="exegetical-alternatives"><h4>Leituras alternativas relevantes</h4>{alternativeReadings.map((item: any, i: number) => <article className="context-card" key={i}><h4>{item.reading}</h4>{hasText(item.arguments) && <p><strong>Argumentos:</strong>{" "}{item.arguments}</p>}{hasText(item.assessment) && <p><strong>Avaliação:</strong>{" "}{item.assessment}</p>}</article>)}</div>}</section>}
+          {historicalContextItems.length > 0 && <section id="contexto-historico" className="context-grid">{historicalContextItems.map((item: any, index: number) => <article className="context-card" key={`${item.title}-${index}`}><span>CONTEXTO{confidenceLabel(item.confidence) ? ` · ${confidenceLabel(item.confidence)}` : ""}</span><h4>{item.title}</h4><p>{item.content}</p></article>)}</section>}
+          {originalLanguageItems.length > 0 && <section id="idiomas-originais" className="panel original-language-panel"><div className="panel-heading"><div><h3>Idiomas originais: o que o texto revela</h3><p>Nuances do hebraico, aramaico e grego que ajudam a perceber aspectos nem sempre evidentes nas traduções.</p></div><span className="panel-hint">ANÁLISE LINGUÍSTICA</span></div><div className="context-grid">{originalLanguageItems.map((item: any, i: number) => { const meta = [({ greek: "GREGO KOINÉ", hebrew: "HEBRAICO", aramaic: "ARAMAICO" } as Record<string, string>)[item.language], ({ lexical: "VOCABULÁRIO", grammatical: "GRAMÁTICA", literary: "RECURSO LITERÁRIO", textual_variant: "VARIANTE TEXTUAL" } as Record<string, string>)[item.kind], confidenceLabel(item.confidence)].filter(Boolean); return <article className="context-card original-language-card" key={i}>{meta.length > 0 && <div className="original-language-meta">{meta.map((label: string) => <span key={label}>{label}</span>)}</div>}<h4>{item.original_text}{hasText(item.transliteration) ? ` · ${item.transliteration}` : ""}</h4>{hasText(item.grammatical_form) && <p><strong>Forma:</strong>{" "}{item.grammatical_form}</p>}<p><strong>Sentido no contexto:</strong>{" "}{item.contextual_meaning}</p>{hasText(item.translation_note) && <p><strong>O que a tradução pode não mostrar:</strong>{" "}{item.translation_note}</p>}{hasText(item.interpretive_significance) && <p><strong>Importância para a interpretação:</strong>{" "}{item.interpretive_significance}</p>}{(item.references ?? []).filter(hasText).length > 0 && <small>Referências: {item.references.filter(hasText).join(" · ")}</small>}</article>; })}</div></section>}
+          {textObservations.length > 0 && <section id="observacoes-texto" className="panel"><div className="panel-heading"><div><h3>Observações do texto</h3><p>Leitura orientada pelas referências bíblicas fornecidas.</p></div></div>{textObservations.map((item: any, i: number) => <article className="context-card" key={i}><h4>{item.title}</h4><p>{item.content}</p>{(item.references ?? []).filter(hasText).length > 0 && <small>{item.references.filter(hasText).join(" · ")}</small>}</article>)}</section>}
+          {crossReferences.length > 0 && <section id="referencias-cruzadas" className="panel"><div className="panel-heading"><div><h3>Referências cruzadas</h3></div></div><ul>{crossReferences.map((item: any, i: number) => <li key={i}><strong>{item.reference}:</strong>{" "}{item.relationship}</li>)}</ul></section>}
+          {pastoralReflections.length > 0 && <section id="reflexoes-pastorais" className="panel"><div className="panel-heading"><div><h3>Reflexões pastorais</h3></div></div><ul>{pastoralReflections.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></section>}
+          {limitationItems.length > 0 && <div id="limitacoes" className="notice"><strong>Limitações e pontos de atenção</strong><ul>{limitationItems.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
+          {!exportingStudyPdf && <div className="full-study-close"><button type="button" className="secondary-action" onClick={() => { setFullStudyOpen(false); document.getElementById("estudo-completo")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Fechar estudo completo ↑</button></div>}
           </details>
           {isChildStudy && !exportingStudyPdf && (
             <section className="study-actions-kids" aria-label="História Kids para o Ecclesia">

@@ -915,8 +915,9 @@ export default function EditorialPage() {
   /** Gera/regenera um bloco de texto pelo endpoint de manutenção. */
   async function generateBlock(bloco: Bloco) {
     if (!selected) return;
-    if (isAprovado(bloco.estado)
-      && !window.confirm(`Regenerar “${bloco.label}”? A nova versão nasce como rascunho e volta a precisar de aprovação; o que está aprovado/publicado não muda até lá.`)) return;
+    if (!window.confirm(isAprovado(bloco.estado)
+      ? `Regenerar “${bloco.label}”? Isso consome cota de IA do sistema. A nova versão nasce como rascunho e volta a precisar de aprovação; o que está aprovado/publicado não muda até lá.`
+      : `Gerar “${bloco.label}” consome cota de IA do sistema (a cota gratuita do dia é curta). Gerar agora?`)) return;
     setBusy(true); setGeneratingKey(`bloco:${bloco.block}`); setError(""); setMessage("");
     try {
       await savePendingEdits();
@@ -939,7 +940,9 @@ export default function EditorialPage() {
   }
 
   async function generateImage(index: number) {
-    if (!selected || !beginSyncGeneration(`imagem:${index}`)) return;
+    if (!selected) return;
+    if (!window.confirm("Gerar esta imagem consome cota do provedor de imagens configurado. Para não gastar cota, envie uma imagem pronta em “Enviar imagem”. Gerar mesmo assim?")) return;
+    if (!beginSyncGeneration(`imagem:${index}`)) return;
     setBusy(true); setGeneratingKey(`imagem:${index}`); setError("");
     try {
       await savePendingEdits();
@@ -1123,8 +1126,9 @@ export default function EditorialPage() {
     } finally { setKidsExporting(false); }
   }
 
-  async function runEditorialGeneration(path: string, success: string, key: string) {
+  async function runEditorialGeneration(path: string, success: string, key: string, quotaAlreadyConfirmed = false) {
     if (!selected) return;
+    if (!quotaAlreadyConfirmed && !window.confirm(`Gerar ${generationLabel(key)} consome cota de IA do sistema (a cota gratuita do dia é curta). Gerar agora?`)) return;
     const isJob = key === "completar-campos";
     if (!isJob && !beginSyncGeneration(key)) return;
     setBusy(true); setGeneratingKey(key); setError(""); setMessage("");
@@ -1162,18 +1166,21 @@ export default function EditorialPage() {
     "Infográfico ilustrado para PDF gerado.", "infografico-ilustrado");
   async function generateVisualScenes() {
     if (!selected) return;
-    if ((selected.content?.visual_scenes || []).length
-      && !window.confirm("Atualizar as cenas pode alterar a ordem dos briefings. As imagens já geradas serão preservadas na galeria, mas podem não corresponder às novas cenas. Continuar?")) return;
+    const hasScenes = (selected.content?.visual_scenes || []).length > 0;
+    if (hasScenes
+      && !window.confirm("Atualizar as cenas consome cota de IA e pode alterar a ordem dos briefings. As imagens já geradas serão preservadas na galeria, mas podem não corresponder às novas cenas. Continuar?")) return;
     await runEditorialGeneration(
       `/api/v1/editorial/studies/${selected.id}/visual-scenes/generate`,
-      "Roteiro visual e textos-chave para as imagens preparados.", "cenas");
+      "Roteiro visual e textos-chave para as imagens preparados.", "cenas", hasScenes);
   }
   const completeMissingFields = () => selected && runEditorialGeneration(
     `/api/v1/editorial/studies/${selected.id}/complete-missing`,
     "Complementação dos campos ausentes concluída.", "completar-campos");
 
   async function generateMap() {
-    if (!selected || !beginSyncGeneration("mapa")) return;
+    if (!selected) return;
+    if (!window.confirm("Gerar a proposta de mapa consome cota de IA do sistema. Gerar agora?")) return;
+    if (!beginSyncGeneration("mapa")) return;
     setBusy(true); setGeneratingKey("mapa"); setError(""); setMessage("");
     try {
       await savePendingEdits();
@@ -1221,6 +1228,37 @@ export default function EditorialPage() {
     } finally { setBusy(false); }
   }
 
+  /** Aprova de uma vez todas as imagens pendentes que esta conta pode aprovar. */
+  async function approveAllPendingImages() {
+    if (!selected) return;
+    const approvable = images.filter((img) => img.status === "pending"
+      && (img.created_by !== currentUser?.id || isTestAdmin));
+    if (!approvable.length) return;
+    const ownPending = images.filter((img) => img.status === "pending").length - approvable.length;
+    if (!window.confirm(
+      `Aprovar ${approvable.length} imagem(ns) pendente(s) de uma vez? Confira a galeria antes: ` +
+      "imagem aprovada acompanha a publicação do estudo." +
+      (ownPending > 0 ? ` ${ownPending} imagem(ns) sua(s) fica(m) de fora — quem enviou não aprova o próprio material.` : ""))) return;
+    setBusy(true); setError(""); setMessage("");
+    let approved = 0;
+    const failures: string[] = [];
+    try {
+      for (const img of approvable) {
+        const r = await apiFetch(`/api/v1/admin/images/${img.id}/review?decision=approved`, { method: "POST" });
+        if (r.ok) approved += 1;
+        else {
+          const d = await r.json().catch(() => ({}));
+          failures.push(`“${img.title}”: ${d.detail || "não foi possível aprovar"}`);
+        }
+      }
+      await openStudy(selected.id);
+      if (approved) setMessage(`${approved} imagem(ns) aprovada(s).`);
+      if (failures.length) setError(`Não aprovadas: ${failures.join("; ")}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erro ao aprovar as imagens.");
+    } finally { setBusy(false); }
+  }
+
   function openPreview() {
     const preview = document.getElementById("admin-maint-preview") as HTMLDetailsElement | null;
     if (preview) {
@@ -1265,6 +1303,11 @@ export default function EditorialPage() {
   type ComplementCard = Complemento & { canonical: string };
   const knownComplements: ComplementCard[] = selected ? [
     {
+      canonical: "cenas", tipo: "cenas", label: "Cenas e briefings",
+      estado: scenes.length ? parteEstadoAtual : "nao_gerado",
+      detalhe: scenes.length ? `${scenes.length} cena(s) preparada(s) com texto-chave para as imagens.` : "Roteiro visual ainda não preparado; isso não gera imagens.",
+    },
+    {
       canonical: "imagens", tipo: "imagens", label: "Imagens das cenas",
       estado: pendingImages ? "aguardando_aprovacao" : approvedImages ? "aprovado" : images.length ? "rascunho" : "nao_gerado",
       detalhe: images.length
@@ -1277,11 +1320,6 @@ export default function EditorialPage() {
       detalhe: maps.length
         ? `${approvedMaps} aprovado(s), ${pendingMaps} aguardando avaliação. Identificações incertas e rotas esquemáticas são sinalizadas.`
         : "Nenhum mapa gerado para esta versão.",
-    },
-    {
-      canonical: "cenas", tipo: "cenas", label: "Cenas e briefings",
-      estado: scenes.length ? parteEstadoAtual : "nao_gerado",
-      detalhe: scenes.length ? `${scenes.length} cena(s) preparada(s) com texto-chave para as imagens.` : "Roteiro visual ainda não preparado; isso não gera imagens.",
     },
     {
       canonical: "infograficos", tipo: "infograficos", label: "Infográficos",
@@ -1309,9 +1347,13 @@ export default function EditorialPage() {
       const canonical = complementAliases[normalizeEstado(item.tipo)] || normalizeEstado(item.tipo);
       const existing = cards.find((card) => card.canonical === canonical);
       if (existing) {
-        if (item.estado) existing.estado = item.estado;
-        if (item.label) existing.label = item.label;
-        if (item.detalhe) existing.detalhe = item.detalhe;
+        // Selo próprio de cada complemento: o estado genérico do estudo
+        // (ex.: "em revisão" para todos) não sobrescreve o estado real
+        // calculado aqui. Só desatualizado/erro do servidor prevalece.
+        if (item.estado && (isDesatualizado(item.estado)
+          || ["erro", "falhou", "error", "rejeitado", "rejeitada"].includes(normalizeEstado(item.estado)))) {
+          existing.estado = item.estado;
+        }
       } else {
         cards.push({ ...item, canonical });
       }
@@ -1335,6 +1377,49 @@ export default function EditorialPage() {
     || hasPendingRevision;
   const canReview = studyStatus === "in_review" || hasPendingRevision;
   const canPublishDirect = isTestAdmin && (studyStatus === "draft" || studyStatus === "changes_requested");
+  // Parecer aprovado da versão atual: o item do checklist (servidor) ou a
+  // decisão registrada sobre a revisão pendente. Estar "em revisão" não basta.
+  const parecerAprovado = pendingApproved
+    || checklist.some((item) => /parecer/i.test(item.item) && item.ok);
+  const canPublish = hasPendingRevision
+    ? (pendingApproved || isTestAdmin)
+    : (studyStatus === "in_review" && (parecerAprovado || isTestAdmin)) || canPublishDirect;
+  const publishPendencias = [
+    ...checklist.filter((item) => !item.ok).map((item) => item.detalhe ? `${item.item} — ${item.detalhe}` : item.item),
+    ...(pendingImages ? [`${pendingImages} imagem(ns) ainda aguardando aprovação (não acompanha(m) a publicação)`] : []),
+    ...(pendingMaps ? [`${pendingMaps} mapa(s) ainda aguardando avaliação (não acompanha(m) a publicação)`] : []),
+    ...(editorDirty ? ["Há alterações não salvas nesta tela — elas serão salvas como nova versão antes de publicar, e essa versão nova não terá parecer"] : []),
+  ];
+  function confirmPublish() {
+    if (!selected || !canPublish) return;
+    // Sem parecer aprovado (só conta de testes) ou com pendências na lista:
+    // confirmação explícita listando o que falta, nunca publicação silenciosa.
+    if ((!parecerAprovado && !pendingApproved) || publishPendencias.length) {
+      const lines = publishPendencias.length
+        ? publishPendencias.map((item) => `• ${item}`).join("\n")
+        : "• Ainda sem parecer de aprovação da versão atual.";
+      if (!window.confirm(
+        `${hasPendingRevision ? "Republicar" : "Publicar"} mesmo assim? Pendências:\n${lines}\n\nSó as partes aprovadas acompanham a publicação.`)) return;
+    }
+    action(`/api/v1/editorial/studies/${selected.id}/publish`, {},
+      hasPendingRevision
+        ? "Revisão nova republicada. Agora o leitor vê a versão corrigida."
+        : "Estudo publicado. Só as partes aprovadas acompanham a publicação.");
+  }
+  // Âncora para Imagens/Mapa também abre o bloco recolhido do cartão.
+  function openAnchorDetails(anchor: string) {
+    const details = document.querySelector(`${anchor} details`) as HTMLDetailsElement | null;
+    if (details) details.open = true;
+  }
+  // Âncora da seção de cada item do checklist (links na lista de verificação).
+  function checklistAnchor(item: ChecklistItem): string {
+    const text = `${item.item} ${item.detalhe || ""}`.toLowerCase();
+    if (/imagem|cena/.test(text)) return "#maint-imagens";
+    if (/mapa/.test(text)) return "#maint-mapa";
+    if (/n[úu]cleo|pergunta central|tese/.test(text)) return "#maint-nucleo";
+    if (/parecer|publica|vers[ãa]o no ar|revis[ãa]o nova/.test(text)) return "#maint-publicacao";
+    return "#maint-partes";
+  }
   const publishBlockReason = !selected ? ""
     : hasPendingRevision ? (pendingApproved || isTestAdmin
       ? "Revisão pendente aprovada: republicar troca a versão no ar pela nova. Até lá, o leitor continua vendo a versão publicada."
@@ -1342,8 +1427,10 @@ export default function EditorialPage() {
     : studyStatus === "published" ? "Este estudo já está publicado e não há revisão nova aguardando decisão. Editar ou gerar uma parte cria uma revisão fora do ar para aprovar e republicar."
     : studyStatus === "deleted" ? "Estudo excluído: restaure antes de publicar."
     : studyStatus === "archived" ? "Estudo arquivado: ele não pode ser publicado neste estado."
-    : canReview ? (checklistPendentes
-      ? `Há ${checklistPendentes} item(ns) da lista ainda não atendido(s) — confira acima; o servidor pode recusar a publicação ou deixar partes fora do ar.`
+    : studyStatus === "in_review" && !parecerAprovado && !isTestAdmin
+      ? "Falta o parecer de aprovação da versão atual: registre “Aprovar conteúdo” acima e o botão de publicar libera. Estar em revisão, sozinho, não publica."
+    : canPublish ? (checklistPendentes
+      ? `Há ${checklistPendentes} item(ns) da lista ainda não atendido(s) — ao publicar, pedimos confirmação listando as pendências; partes não aprovadas ficam fora do ar.`
       : "")
     : canPublishDirect ? "Publicação direta liberada só para a conta de testes; o fluxo normal exige envio para revisão e parecer aprovado."
     : "Para publicar, envie o estudo para revisão e aguarde o parecer aprovado da versão atual.";
@@ -1566,8 +1653,8 @@ export default function EditorialPage() {
                             <button type="button" className="secondary-action" disabled={busy}
                               onClick={() => manageStudy(row.id, "unpublish")}>Despublicar</button>
                           )}
-                          <button type="button" className="secondary-action" disabled={busy}
-                            onClick={() => manageStudy(row.id, "delete")}>Excluir</button>
+                          <button type="button" className="account-text-button" style={{ margin: 0 }} disabled={busy}
+                            onClick={() => manageStudy(row.id, "delete")}>Excluir…</button>
                         </>
                       )}
                     </div>
@@ -1636,6 +1723,16 @@ export default function EditorialPage() {
             </button>
           </div>
 
+          <nav className="tabbar" aria-label="Seções da manutenção"
+            style={{ position: "sticky", top: 0, zIndex: 20, overflowX: "auto" }}>
+            <a className="header-link" href="#maint-nucleo">Núcleo</a>
+            <a className="header-link" href="#maint-partes">Partes</a>
+            <a className="header-link" href="#maint-imagens" onClick={() => openAnchorDetails("#maint-imagens")}>Imagens</a>
+            <a className="header-link" href="#maint-mapa" onClick={() => openAnchorDetails("#maint-mapa")}>Mapa</a>
+            <a className="header-link" href="#maint-publicacao">Publicação</a>
+            {editorDirty && <span className="admin-maint-waiting">Alterações não salvas</span>}
+          </nav>
+
           {studyStatus === "published" && !hasPendingRevision && (
             <div className="admin-maint-alert info">
               Este estudo está no ar. Editar, gerar ou regenerar uma parte aqui <strong>não muda o que o leitor vê</strong>:
@@ -1671,52 +1768,8 @@ export default function EditorialPage() {
             </div>
           )}
 
-          <section className="admin-maint-alert info" aria-label="História Kids para o Ecclesia">
-            <strong>História Kids para o Ecclesia</strong>
-            {isChildStudy ? (
-              <>
-                <p>
-                  Exporta capa, uma página por etapa com a imagem aprovada da cena e a página
-                  “Para pensar”, em PDF com texto extraível para a professora importar no
-                  Espaço Kids do Ecclesia — lá ela confirma a capa, gera quiz e palavras
-                  dos jogos, revisa e publica.
-                </p>
-                {(kidsCoverMissing || kidsMissingScenes.length > 0) && (
-                  <p role="status">
-                    <strong>Aviso:</strong>{" "}
-                    {kidsCoverMissing ? "a capa está sem imagem central aprovada" : ""}
-                    {kidsCoverMissing && kidsMissingScenes.length ? "; " : ""}
-                    {kidsMissingScenes.length
-                      ? `sem imagem aprovada: ${kidsMissingScenes.map((scene) => scene.title).join(", ")}`
-                      : ""}
-                    . Essas páginas saem só com texto.
-                  </p>
-                )}
-                <div className="admin-maint-actions">
-                  <button type="button" className="secondary-action"
-                    disabled={busy || kidsExporting || studyStatus === "deleted"}
-                    onClick={exportKidsStory}>
-                    {kidsExporting ? "Exportando…" : "Exportar história Kids (PDF)"}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p>
-                  Disponível só no estudo para crianças: este estudo é de outro público.
-                  Gere ou importe a versão infantil da passagem para exportar a historinha.
-                </p>
-                <div className="admin-maint-actions">
-                  <button type="button" className="secondary-action" disabled>
-                    Exportar história Kids (PDF)
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
-
           {/* ------------------------------------------------------ núcleo */}
-          <section className="admin-maint-core" aria-label="Núcleo do estudo">
+          <section className="admin-maint-core" id="maint-nucleo" style={{ scrollMarginTop: 72 }} aria-label="Núcleo do estudo">
             <div className="eyebrow">NÚCLEO — A BASE DE TODAS AS PARTES</div>
             {maintenance?.nucleo ? (
               <>
@@ -1752,6 +1805,36 @@ export default function EditorialPage() {
             )}
           </section>
 
+          {isChildStudy && (
+          <section className="admin-maint-alert info" aria-label="História Kids para o Ecclesia">
+            <strong>História Kids para o Ecclesia</strong>
+            <p>
+              Exporta capa, uma página por etapa com a imagem aprovada da cena e a página
+              “Para pensar”, em PDF com texto extraível para a professora importar no
+              Espaço Kids do Ecclesia — lá ela confirma a capa, gera quiz e palavras
+              dos jogos, revisa e publica.
+            </p>
+            {(kidsCoverMissing || kidsMissingScenes.length > 0) && (
+              <p role="status">
+                <strong>Aviso:</strong>{" "}
+                {kidsCoverMissing ? "a capa está sem imagem central aprovada" : ""}
+                {kidsCoverMissing && kidsMissingScenes.length ? "; " : ""}
+                {kidsMissingScenes.length
+                  ? `sem imagem aprovada: ${kidsMissingScenes.map((scene) => scene.title).join(", ")}`
+                  : ""}
+                . Essas páginas saem só com texto.
+              </p>
+            )}
+            <div className="admin-maint-actions">
+              <button type="button" className="secondary-action"
+                disabled={busy || kidsExporting || studyStatus === "deleted"}
+                onClick={exportKidsStory}>
+                {kidsExporting ? "Exportando…" : "Exportar história Kids (PDF)"}
+              </button>
+            </div>
+          </section>
+          )}
+
           {/* ------------------------------------------- edição básica */}
           <details className="admin-maint-details">
             <summary>
@@ -1780,8 +1863,8 @@ export default function EditorialPage() {
               </div>
               <div className="admin-maint-actions">
                 <button type="button" className="primary-action"
-                  disabled={busy || Boolean(saveBlockReason)} onClick={saveRevision}>
-                  Salvar nova versão
+                  disabled={busy || !editorDirty || Boolean(saveBlockReason)} onClick={saveRevision}>
+                  {editorDirty ? "Salvar nova versão" : "Sem alterações para salvar"}
                 </button>
                 {saveBlockReason && <span className="admin-maint-muted">{saveBlockReason}</span>}
               </div>
@@ -1789,7 +1872,7 @@ export default function EditorialPage() {
           </details>
 
           {/* ------------------------------------------------------ blocos */}
-          <h2 className="admin-maint-section-title">Partes do texto</h2>
+          <h2 className="admin-maint-section-title" id="maint-partes" style={{ scrollMarginTop: 72 }}>Partes do texto</h2>
           <p className="admin-maint-section-hint">
             Cada parte é gerada sob demanda, com estado próprio. Falha numa parte não derruba o estudo,
             e regenerar uma parte aprovada a devolve a rascunho até nova aprovação.
@@ -1833,7 +1916,9 @@ export default function EditorialPage() {
                   )}
                   {generating && progressPanel(`bloco:${bloco.block}`)}
                   <div className="admin-maint-actions">
-                    <button type="button" className="primary-action" disabled={busy || studyStatus === "deleted"}
+                    <button type="button"
+                      className={isNaoGerado(bloco.estado) || bloco.itens === 0 ? "primary-action" : "secondary-action"}
+                      disabled={busy || studyStatus === "deleted"}
                       onClick={() => generateBlock(bloco)}>
                       {generating ? "Gerando…"
                         : isNaoGerado(bloco.estado) || bloco.itens === 0 ? "Gerar agora"
@@ -1845,8 +1930,11 @@ export default function EditorialPage() {
                       <span className="admin-maint-muted">Restaure o estudo para gerar partes.</span>
                     )}
                   </div>
-                  {prov && (prov.modelo || prov.gerado_em || prov.duracao_s || prov.itens_removidos
-                    || prov.itens_qualificados || prov.discordancias) ? (
+                  {prov && ([prov.modelo, prov.gerado_em].some((v) => typeof v === "string" && v.trim() !== "" && v.trim() !== "—")
+                    || [prov.duracao_s, prov.itens_removidos, prov.itens_qualificados]
+                      .some((v) => typeof v === "number" && v > 0)
+                    || (prov.discordancias !== null && prov.discordancias !== undefined
+                      && String(prov.discordancias).trim() !== "" && String(prov.discordancias).trim() !== "0")) ? (
                     <details className="admin-maint-details admin-maint-prov">
                       <summary>Proveniência</summary>
                       <dl>
@@ -1859,6 +1947,21 @@ export default function EditorialPage() {
                       </dl>
                     </details>
                   ) : null}
+
+                  {bloco.block !== "teologia" && def && def.fields.some((field) => countItems(content[field]) > 0) && (
+                    <details className="admin-maint-details">
+                      <summary>Prévia do conteúdo atual</summary>
+                      {def.fields.map((field) => {
+                        const text = readableValue(content[field]);
+                        if (!text) return null;
+                        return (
+                          <p key={field} className="admin-maint-muted">
+                            {text.length > 700 ? `${text.slice(0, 700)}…` : text}
+                          </p>
+                        );
+                      })}
+                    </details>
+                  )}
 
                   {bloco.block === "teologia" && (
                     <details className="admin-maint-details">
@@ -1914,12 +2017,14 @@ export default function EditorialPage() {
           {/* ------------------------------------------------ complementos */}
           <h2 className="admin-maint-section-title">Complementos</h2>
           <p className="admin-maint-section-hint">
-            Imagens, mapa, cenas, infográficos e linha do tempo no mesmo padrão das partes:
+            Cenas, imagens, mapa, infográficos e linha do tempo no mesmo padrão das partes:
             gerar, revisar e aprovar separadamente. Só complemento aprovado acompanha a publicação.
           </p>
           <div className="admin-maint-grid">
             {complementCards.map((card) => (
               <article key={card.canonical}
+                id={card.canonical === "imagens" ? "maint-imagens" : card.canonical === "mapa" ? "maint-mapa" : undefined}
+                style={{ scrollMarginTop: 72 }}
                 className={`admin-maint-card ${["mapa", "infograficos", "imagens"].includes(card.canonical) ? "is-wide" : ""} ${isDesatualizado(card.estado) ? "is-stale" : ""}`}>
                 <div className="admin-maint-card-head">
                   <h3>{card.label}</h3>
@@ -2041,7 +2146,7 @@ export default function EditorialPage() {
                           <p><b>Referência:</b> {scene.reference || selected.passage_label}</p>
                           {scene.description && <p>{scene.description}</p>}
                           <details>
-                            <summary>Texto-chave para geração</summary>
+                            <summary>Briefing da cena (texto-chave para geração)</summary>
                             <p>{scene.image_brief || scene.image_prompt || "Briefing ainda não preparado. Atualize as cenas no cartão “Cenas e briefings”."}</p>
                           </details>
                           {(!scene.image_brief && !scene.image_prompt) && (
@@ -2070,6 +2175,17 @@ export default function EditorialPage() {
                         os textos-chave; isso não gera imagens.
                       </p>
                     )}
+                    {pendingImages > 0 && (
+                      <div className="admin-maint-actions">
+                        <button type="button" className="primary-action" disabled={busy}
+                          onClick={approveAllPendingImages}>
+                          Aprovar todas as {pendingImages} pendente(s)
+                        </button>
+                        <span className="admin-maint-muted">
+                          Pede confirmação antes; imagem sua fica de fora.
+                        </span>
+                      </div>
+                    )}
                     <div className="scene-gallery-grid">
                       {images.map((img) => (
                         <article className="scene-card" key={img.id}>
@@ -2086,8 +2202,8 @@ export default function EditorialPage() {
                           )}
                           {img.status === "pending" && (img.created_by !== currentUser?.id || isTestAdmin) && (
                             <div className="bible-actions">
-                              <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "approved")}>Aprovar imagem</button>
-                              <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "rejected")}>Rejeitar imagem</button>
+                              <button type="button" className="primary-action" disabled={busy} onClick={() => reviewImage(img.id, "approved")}>Aprovar imagem</button>
+                              <button type="button" className="secondary-action" disabled={busy} onClick={() => reviewImage(img.id, "rejected")}>Rejeitar imagem</button>
                             </div>
                           )}
                           {img.status === "pending" && img.created_by === currentUser?.id && !isTestAdmin && (
@@ -2156,8 +2272,8 @@ export default function EditorialPage() {
                             )}
                             {item.status === "pending" && canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin) && (
                               <div className="bible-actions">
-                                <button type="button" disabled={busy || (item.map_plan?.imported_proposal && !item.map_plan?.verified_locations?.length)} onClick={() => reviewMap(item.id, "approved")}>Aprovar mapa</button>
-                                <button type="button" disabled={busy} onClick={() => reviewMap(item.id, "rejected")}>Rejeitar mapa</button>
+                                <button type="button" className="primary-action" disabled={busy || (item.map_plan?.imported_proposal && !item.map_plan?.verified_locations?.length)} onClick={() => reviewMap(item.id, "approved")}>Aprovar mapa</button>
+                                <button type="button" className="secondary-action" disabled={busy} onClick={() => reviewMap(item.id, "rejected")}>Rejeitar mapa</button>
                               </div>
                             )}
                             {item.status === "pending" && !(canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin)) && (
@@ -2237,7 +2353,7 @@ export default function EditorialPage() {
           </div>
 
           {/* -------------------------------------------------- publicação */}
-          <h2 className="admin-maint-section-title">Publicação</h2>
+          <h2 className="admin-maint-section-title" id="maint-publicacao" style={{ scrollMarginTop: 72 }}>Publicação</h2>
           <p className="admin-maint-section-hint">
             O que já está pronto, o que falta e o que fica fora do ar — antes de apertar qualquer botão.
           </p>
@@ -2248,7 +2364,7 @@ export default function EditorialPage() {
                   <li key={index} className={item.ok ? "is-ok" : "is-pending"}>
                     <span className="admin-maint-check-mark" aria-hidden="true">{item.ok ? "✓" : "!"}</span>
                     <span>
-                      {item.item}
+                      <a className="header-link" style={{ minHeight: 0, padding: 0 }} href={checklistAnchor(item)} onClick={() => openAnchorDetails(checklistAnchor(item))}>{item.item}</a>
                       {item.detalhe && <small>{item.detalhe}</small>}
                     </span>
                   </li>
@@ -2298,11 +2414,8 @@ export default function EditorialPage() {
                 Reprovar
               </button>
               <button type="button" className="primary-action"
-                disabled={busy || !(hasPendingRevision ? (pendingApproved || isTestAdmin) : (canReview || canPublishDirect))}
-                onClick={() => action(`/api/v1/editorial/studies/${selected.id}/publish`, {},
-                  hasPendingRevision
-                    ? "Revisão nova republicada. Agora o leitor vê a versão corrigida."
-                    : "Estudo publicado. Só as partes aprovadas acompanham a publicação.")}>
+                disabled={busy || !canPublish}
+                onClick={confirmPublish}>
                 {hasPendingRevision ? "Republicar revisão aprovada"
                   : canPublishDirect && !canReview ? "Publicar direto (modo de testes)" : "Publicar versão aprovada"}
               </button>
@@ -2320,10 +2433,6 @@ export default function EditorialPage() {
             </p>
 
             <div className="admin-maint-actions admin-maint-danger-zone">
-              <button type="button" className="secondary-action" disabled={busy || Boolean(saveBlockReason)}
-                onClick={saveRevision}>
-                Salvar nova versão
-              </button>
               {studyStatus === "deleted" ? (
                 canManageStudies && (
                   <button type="button" className="secondary-action" disabled={busy}
@@ -2352,9 +2461,9 @@ export default function EditorialPage() {
               disabled={busy}
             />
             <div className="admin-maint-actions">
-              <button type="button" className="primary-action" disabled={busy || Boolean(saveBlockReason)}
-                onClick={saveRevision}>
-                Salvar nova versão
+              <button type="button" className="primary-action"
+                disabled={busy || !editorDirty || Boolean(saveBlockReason)} onClick={saveRevision}>
+                {editorDirty ? "Salvar nova versão" : "Sem alterações para salvar"}
               </button>
               {saveBlockReason && <span className="admin-maint-muted">{saveBlockReason}</span>}
             </div>
@@ -2399,6 +2508,13 @@ export default function EditorialPage() {
               }}
               className="admin-maint-json"
             />
+            <div className="admin-maint-actions">
+              <button type="button" className="primary-action"
+                disabled={busy || !editorDirty || Boolean(saveBlockReason)} onClick={saveRevision}>
+                {editorDirty ? "Salvar nova versão" : "Sem alterações para salvar"}
+              </button>
+              {saveBlockReason && <span className="admin-maint-muted">{saveBlockReason}</span>}
+            </div>
           </details>
 
           {/* ---------------------------------------------------- histórico */}

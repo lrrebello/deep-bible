@@ -3710,3 +3710,115 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .historical-atlas-notes small{color:#c9b995}
 :root[data-theme="dark"] .library-age-filter{background:#2a2f22;border-color:#5c5136;color:#eee9df}
 :root[data-theme="dark"] .library-share-menu{background:#222b25}
+
+/* ===== Auditoria como usuário (2026-12-23): lote ESTUDO+CSS ===== */
+
+/* --panel era usado sem definição (marcadores transparentes) */
+:root { --panel: #fffdf8; }
+:root[data-theme="dark"] { --panel: #222b25; }
+
+/* 1) Teologia legível no escuro + fontes de leitura dos cartões (13-14px) */
+.commentary-card p, .historical-commentary-card p { font-size: 13px; line-height: 1.7; }
+.context-card p { font-size: 13px; }
+.timeline-graphical-detail p { font-size: 13px; line-height: 1.65; }
+.compact-timeline-detail > p, .compact-timeline-detail li { font-size: 13px; line-height: 1.65; }
+.timeline-public-detail p { font-size: 13px; line-height: 1.65; }
+.scene-card p { font-size: 12.5px; }
+:root[data-theme="dark"] .commentary-card p,
+:root[data-theme="dark"] .historical-commentary-card p { color: #ddd5c4; }
+:root[data-theme="dark"] .commentary-card small,
+:root[data-theme="dark"] .historical-commentary-card small { color: #c9b995; }
+:root[data-theme="dark"] .commentary-card .commentary-tradition,
+:root[data-theme="dark"] .historical-commentary-card > div > span { color: #e3b96a; }
+:root[data-theme="dark"] .historical-commentary-card .historical-research-note { color: #eac07c; }
+:root[data-theme="dark"] .historical-commentary-card li { color: #ddd5c4; }
+
+/* 2) Rótulo da barra gráfica legível fora da barra curta, sem truncar.
+   O empacotamento por fileira já reserva a largura do rótulo
+   (labelWidthPercent no estudo e na cronologia geral), então o texto
+   pode sair da barra sem sobrepor a vizinha da mesma fileira. */
+.timeline-unified-graph .timeline-unified-track .timeline-public-bar {
+  overflow: visible; text-overflow: clip; white-space: nowrap;
+  text-align: left; color: #fff;
+  text-shadow: 0 1px 2px rgba(20,16,8,.9), 0 0 4px rgba(20,16,8,.75), 1px 0 2px rgba(20,16,8,.65), -1px 0 2px rgba(20,16,8,.65);
+}
+.timeline-unified-graph .timeline-unified-track .timeline-public-bar:hover,
+.timeline-unified-graph .timeline-unified-track .timeline-public-bar:focus-visible { z-index: 6; }
+
+/* 2) Faixa Registros: texto à esquerda e sticky na rolagem horizontal */
+.timeline-event-period-index > button { align-items: flex-start; text-align: left; }
+.timeline-event-period-index > button > b,
+.timeline-event-period-index > button > span {
+  position: sticky; left: 12px; align-self: flex-start; max-width: calc(100vw - 190px);
+}
+
+/* 4) Geografia sem mapa: contexto + lugares */
+.geography-context-fallback { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 16px; }
+.geography-places-list { display: grid; gap: 9px; margin: 10px 0 0; padding-left: 18px; }
+.geography-places-list li { font-size: 13px; line-height: 1.55; }
+.geography-places-list li span { display: block; color: var(--muted); font-size: 12px; }
+
+/* 5) Rodapé do pôster sem coluna vazia (2 ou 3 caixas preenchem a largura) */
+.poster-foot { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+@media (max-width: 1000px) { .poster-foot { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); } }
+@media (max-width: 560px) { .poster-foot { grid-template-columns: 1fr; } }
+
+/* 9) Estudo completo: índice, fechar no fim, tipografia de listas */
+.full-study-index { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 14px 14px; }
+.full-study-index a {
+  padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--ink); font-size: 12px; font-weight: 650; text-decoration: none;
+  background: rgba(128,128,128,.05);
+}
+.full-study-index a:hover { border-color: var(--gold); }
+.full-study-details section[id], .full-study-details div[id] { scroll-margin-top: 18px; }
+.full-study-close { display: flex; justify-content: center; margin: 0 14px 16px; }
+.full-study-close button { min-height: 44px; }
+.full-study-details ul, .full-study-details ol { margin: 10px 0; padding-left: 22px; }
+.full-study-details li { font-size: 14px; line-height: 1.7; margin: 6px 0; }
+@media print { .full-study-index, .full-study-close { display: none !important; } }
+
+/* 11) Caixas claras restantes no tema escuro */
+:root[data-theme="dark"] .compact-timeline-hint { background: #222b25; color: #d8cebd; }
+:root[data-theme="dark"] .compact-timeline-detail-heading button,
+:root[data-theme="dark"] .timeline-events-dialog > header > button { background: #2b362e; border-color: #465448; color: #eee9df; }
+.compact-timeline-detail-heading button { width: 44px; height: 44px; flex: 0 0 44px; }
+:root[data-theme="dark"] .global-timeline-event-marker { background: #222b25; border-color: #8a7a5c; }
+:root[data-theme="dark"] .global-timeline-event.is-current .global-timeline-event-marker { background: #238f7d; border-color: #238f7d; }
+:root[data-theme="dark"] .timeline-unified-event > i,
+:root[data-theme="dark"] .compact-timeline-dot { background: #222b25; }
+:root[data-theme="dark"] .editorial-completion-action { background: #2a2417; border-color: #6b5a35; }
+:root[data-theme="dark"] .editorial-completion-action strong { color: #ead9b9; }
+:root[data-theme="dark"] .editorial-completion-action p { color: #d8cebd; }
+:root[data-theme="dark"] .editorial-back-button,
+:root[data-theme="dark"] .editorial-study-row .admin-user-meta button,
+:root[data-theme="dark"] .editorial-queue-controls select { background: #222b25; border-color: #465448; color: #eac07c; }
+:root[data-theme="dark"] .bible-field label,
+:root[data-theme="dark"] .editorial-form-card .bible-field label,
+:root[data-theme="dark"] .admin-role-actions label { color: #d5c7ad; }
+:root[data-theme="dark"] .scene-card .notice p { color: #e8d9b8; }
+
+/* 11) Fila editorial no celular: busca sem altura de flex-basis e
+   chips sem espremer/quebrar */
+@media (max-width: 520px) {
+  .editorial-queue-controls input, .editorial-queue-controls select { flex: 0 0 auto; }
+}
+.admin-maint-filters .admin-maint-chip,
+.admin-maint-filters .admin-maint-filter-label { flex: 0 0 auto; }
+
+/* 11) Seletor de época do atlas sem estourar a largura */
+.era-atlas-era-picker { min-width: 0; max-width: 100%; }
+.era-atlas-era-picker select { width: 100%; min-width: 0; max-width: 320px; }
+@media (max-width: 860px) { .era-atlas-era-picker { flex: 1 1 100%; } .era-atlas-era-picker select { max-width: 100%; } }
+
+/* 11) Galeria de imagens no desktop em 2-3 colunas (cartão largo) */
+@media (min-width: 1100px) {
+  .admin-maint-card.is-wide .scene-gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  .admin-maint-card.is-wide .scene-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 11) Núcleo em colunas sem título órfão no fim da coluna */
+.admin-maint-core h3 { break-inside: avoid; break-after: avoid; }
+.admin-maint-core p, .admin-maint-core li { orphans: 3; widows: 3; }

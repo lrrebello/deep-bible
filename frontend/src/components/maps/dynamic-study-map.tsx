@@ -113,7 +113,12 @@ export function DynamicStudyMap({
         selectedPointId={selectedPointId}
         onSelectPoint={onStageSelect}
       />
-      {mapPlan?.uncertainty_note && <p className="map-warning">{mapPlan.uncertainty_note}</p>}
+      {mapPlan?.uncertainty_note && (
+        <details className="map-warning">
+          <summary>Incerteza deste mapa</summary>
+          <p>{mapPlan.uncertainty_note}</p>
+        </details>
+      )}
       {Array.isArray(mapPlan?.alternative_routes) && mapPlan.alternative_routes.length > 0 && (
         <div className="historical-atlas-notes">
           <h4>Hipóteses e alternativas</h4>

@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { PassageSelector } from "@/components/bible/passage-selector";
 import { PassageSummaryBar } from "@/components/bible/passage-summary-bar";
 import { AppHeader } from "@/components/layout/app-header";
-import { LastStudyCard } from "@/components/library/last-study-card";
 import { StudyView, type StudyResult } from "@/components/study/study-view";
 import { saveLastStudy } from "@/lib/last-study";
 import { apiFetch, getAccessToken } from "@/lib/api";
@@ -83,10 +82,6 @@ export default function NewStudyPage() {
           <h1>Novo estudo bíblico</h1>
           <p>Escolha um livro, capítulo ou trecho da Bíblia para criar um estudo completo. Depois da geração, você poderá explorar o conteúdo e enviá-lo para revisão editorial.</p>
         </div>
-        <div className="study-creation-actions">
-          <LastStudyCard />
-          <Link className="secondary-action" href="/biblioteca">← Voltar à biblioteca</Link>
-        </div>
       </section>
 
       {accessState === "checking" && <p className="loading">Verificando acesso…</p>}
@@ -143,12 +138,6 @@ export default function NewStudyPage() {
               result={result}
               onStatusChange={(status) => setResult((current) => current ? { ...current, status } : current)}
             />
-          )}
-          {!result && (
-            <section className="study-creation-intro">
-              <h2>Comece pelo texto bíblico</h2>
-              <p>A pesquisa por passagens e a geração de novos estudos ficam concentradas aqui. A biblioteca continua sendo o lugar para descobrir e consultar estudos já publicados.</p>
-            </section>
           )}
         </>
       )}

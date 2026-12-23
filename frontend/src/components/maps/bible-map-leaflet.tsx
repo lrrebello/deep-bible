@@ -45,25 +45,6 @@ const basisLabels: Record<string, string> = {
   regional_marker: "Marcador regional aproximado",
 };
 
-const sourceRoleLabels: Record<string, string> = {
-  supports_location: "apoia a localização",
-  documents_tradition: "documenta a tradição",
-  supports_historical_context: "apoia o contexto histórico",
-  alternative_hypothesis: "registra hipótese alternativa",
-  context_only: "referência contextual",
-};
-
-const sourceTypeLabels: Record<string, string> = {
-  biblical_text: "Texto bíblico",
-  ancient_literature: "Literatura antiga",
-  historical_record: "Registro histórico",
-  archaeology: "Fonte arqueológica",
-  religious_tradition: "Tradição religiosa",
-  local_tradition: "Tradição local",
-  academic_research: "Pesquisa acadêmica",
-  modern_reference: "Referência geográfica moderna",
-};
-
 const confidenceLabels: Record<LocationConfidence, string> = {
   high: "Localização bem estabelecida",
   approximate: "Localização aproximada — área provável",
@@ -103,13 +84,25 @@ function haversineKm(a: MapPoint, b: MapPoint): number {
 
 type Leg = { km: number; hours: number; fromData: boolean; regionJump: boolean };
 
+/**
+ * Número vindo do dado, ou null quando ausente. null/undefined/"" são
+ * ausência, não zero: Number(null) e Number("") valem 0, e foi assim que
+ * etapa sem distância cadastrada aparecia como "no mesmo lugar" em vez de
+ * cair na estimativa por haversine.
+ */
+function dataNumber(value: unknown): number | null {
+  if (value === null || value === undefined || typeof value === "boolean") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 function legFromPrevious(previous: MapPoint, point: MapPoint): Leg {
-  const kmFromData = Number(point.distance_from_previous_km);
-  const hoursFromData = Number(point.walking_hours_from_previous);
-  const km = Number.isFinite(kmFromData) && kmFromData >= 0 ? kmFromData : haversineKm(previous, point);
-  const hours =
-    Number.isFinite(hoursFromData) && hoursFromData >= 0 ? hoursFromData : km / WALKING_KM_PER_HOUR;
-  return { km, hours, fromData: Number.isFinite(kmFromData), regionJump: km > REGION_JUMP_KM };
+  const kmFromData = dataNumber(point.distance_from_previous_km);
+  const hoursFromData = dataNumber(point.walking_hours_from_previous);
+  const km = kmFromData ?? haversineKm(previous, point);
+  const hours = hoursFromData ?? km / WALKING_KM_PER_HOUR;
+  return { km, hours, fromData: kmFromData !== null, regionJump: km > REGION_JUMP_KM };
 }
 
 function formatKm(km: number): string {
@@ -466,10 +459,14 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
 
   return (
     <div className="map-section narrative-map">
+      {/* Título e descrição do mapa aparecem uma vez só, aqui no componente
+          do mapa — quem monta a página não os repete acima. */}
       <div className="map-caption">
         <strong>{routeData.title}</strong>
         <span>{routeData.period}</span>
-        <p>{routeData.description}</p>
+        {routeData.description && routeData.description.trim() !== routeData.title.trim() && (
+          <p>{routeData.description}</p>
+        )}
       </div>
 
       <div className="narrative-map-layout">
@@ -810,26 +807,33 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
             </MapContainer>
           </div>
 
+          {/* Legenda do leitor: duas frases. Detalhe de planta/fontes fica
+              no bloco recolhível abaixo, não na legenda. */}
           <p className="map-warning narrative-map-legend">
-            Pino firme numerado = localização bem estabelecida. Área tracejada = localização
-            provável ou debatida, não um ponto exato. Marcador de região = representação
-            simbólica.
+            Pino firme é lugar bem estabelecido; área tracejada é localização
+            provável ou debatida, não um ponto exato
             {hasVisitOrder && stages.length > 1
-              ? " A linha tracejada liga as etapas na ordem dos acontecimentos; não representa estrada nem o traçado do deslocamento."
+              ? ", e a linha liga as etapas na ordem do texto, sem ser estrada"
               : ""}
-            {selectedLeg && !selectedLeg.fromData
-              ? " Distâncias calculadas em linha reta entre as etapas; tempos a pé são estimativas."
-              : ""}{" "}
-            Fundo contínuo de relevo sombreado com véu de atlas, do regional à cidade;
-            por cima, no zoom regional, a base desenhada do estudo (costa, rios e nomes
-            da época — esquemática, não é mapa moderno nem afirma fronteiras).
-            {layers.modern
-              ? " Camada de hoje ligada: ruas atuais sobre a base antiga, para comparação."
-              : " Ligue “Então / hoje” para comparar com as ruas atuais."}
-            {cityPlanOn && cityPlan
-              ? ` Planta ligada: ${cityPlan.title} (${cityPlan.periodLabel}). ${cityPlan.summary}${suggestedPlan && !suggestedPlan.inferred ? " Sem sinal de datação no estudo, é mostrada a planta mais recente disponível; as plantas das demais épocas ficam no atlas da linha do tempo." : ""} Planta esquemática aproximada, baseada em arqueologia publicada — tracejado é reconstrução, área rosada é localização discutida. Fontes: ${cityPlan.sources.join("; ")}.`
-              : ""}
+            .{" "}
+            {legs.some((leg) => leg && !leg.fromData)
+              ? "Distâncias são em linha reta entre as etapas e tempos a pé são estimativas — toque numa etapa para ver versículo, nota e fontes."
+              : "Toque numa etapa para ver versículo, nota, distância e fontes."}
           </p>
+          {cityPlanOn && cityPlan && (
+            <details className="map-warning narrative-map-legend">
+              <summary>Planta da cidade: incerteza e fontes</summary>
+              <p>
+                <strong>{cityPlan.title}</strong> ({cityPlan.periodLabel}). {cityPlan.summary}
+                {suggestedPlan && !suggestedPlan.inferred
+                  ? " Sem sinal de datação no estudo, é mostrada a planta mais recente disponível; as plantas das demais épocas ficam no atlas da linha do tempo."
+                  : ""}{" "}
+                Planta esquemática aproximada, baseada em arqueologia publicada —
+                tracejado é reconstrução, área rosada é localização discutida.
+                Fontes: {cityPlan.sources.join("; ")}.
+              </p>
+            </details>
+          )}
         </div>
 
         <aside className="narrative-map-panel" aria-label="Detalhes do lugar selecionado" aria-live="polite">
@@ -913,12 +917,6 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                       {source.label}
                     </a>
                     {source.note && <small> — {source.note}</small>}
-                    {source.source_type && sourceTypeLabels[source.source_type] && (
-                      <small> · Natureza: {sourceTypeLabels[source.source_type]}</small>
-                    )}
-                    {source.evidence_role && sourceRoleLabels[source.evidence_role] && (
-                      <small> · Papel: {sourceRoleLabels[source.evidence_role]}</small>
-                    )}
                   </li>
                 ))}
               </ul>

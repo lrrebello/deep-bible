@@ -137,7 +137,8 @@ export default function PerfilPage() {
                 </small>
               </label>
               {message && <div className={messageOk ? "account-message is-success" : "account-message"} role="alert">{message}</div>}
-              <button className="account-submit" type="submit" disabled={busy}>
+              <button className="account-submit" type="submit"
+                disabled={busy || (displayName.trim() === (profile.display_name || "") && dateOfBirth === (profile.date_of_birth || ""))}>
                 {busy ? "Salvando…" : "Salvar perfil"}
               </button>
             </form>

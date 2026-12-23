@@ -7,7 +7,7 @@ import { useRef } from "react";
 // todo o texto é texto de verdade sobreposto pelo sistema, derivado
 // dos campos já verificados do estudo e resumido para caber nos quadros.
 // Quadro sem conteúdo é omitido — nada de caixa vazia nem "não informado".
-type Props = { study: any; sceneImages: Record<number, { url: string; title: string }> };
+type Props = { study: any; sceneImages: Record<number, { url: string; title: string }>; hideExportButton?: boolean };
 
 function str(value: unknown): string {
   if (typeof value === "string") return value.trim();
@@ -83,6 +83,13 @@ function fit(value: unknown, limit: number): string {
   return (cut.slice(0, boundary > limit * 0.65 ? boundary : limit).replace(/[ ,;:.–—-]+$/, "") + "…");
 }
 
+// Só a primeira frase (autor/destinatários no pôster não vira parágrafo).
+function firstSentence(value: unknown, limit: number): string {
+  const text = plain(value).replace(/\s+/g, " ").trim();
+  const match = text.match(/^[^.!?…]+[.!?…]+["”)]?/);
+  return fit(match ? match[0].trim() : text, limit);
+}
+
 // Ícones decorativos simples por tema (SVG desenhado, sem texto).
 const THEME_ICONS = [
   <path key="cross" d="M20 6h8v12h12v8H28v16h-8V26H8v-8h12z" fill="#b71c1c" />,
@@ -139,7 +146,7 @@ function HeroFallback() {
   );
 }
 
-export function IllustratedInfographic({ study, sceneImages }: Props) {
+export function IllustratedInfographic({ study, sceneImages, hideExportButton }: Props) {
   const context = study?.interpretive_context ?? {};
   const infographic = study?.editorial_infographics?.illustrated ?? {};
   const structure = arr(study?.structure);
@@ -156,8 +163,8 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const hero = sceneImages[-1] ?? sceneImages[0] ?? Object.entries(sceneImages).filter(([a]) => Number(a) >= 0).sort(([a], [b]) => Number(a) - Number(b))[0]?.[1];
 
   const passageLabel = str(study?.passage_label);
-  const ribbon = fit(first(study?.subtitle, study?.title, "Leitura bíblica contextualizada"), 90);
-  const authorText = fit(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience), 105);
+  const ribbon = fit(first(study?.title, study?.subtitle, "Leitura bíblica contextualizada"), 90);
+  const authorText = firstSentence(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience), 105);
   const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · ")), 88);
   const contextText = fit(first(infographic.context, context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
   const mainTopic = topics[0];
@@ -165,13 +172,13 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
   const keyVerseReference = first(infographic.key_verse_reference, typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, passageLabel);
   const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 240);
-  const whereRaw = first(infographic.where, context.literary_context, context.book_context);
-  const whereText = whereRaw && whereRaw !== passageLabel ? fit(whereRaw, 300) : "";
+  const whereRaw = first(infographic.where, context.geographical_context);
+  const whereText = whereRaw && whereRaw !== passageLabel ? fit(whereRaw, 170) : "";
   // visual_purpose é bastidor de produção: nunca vai para a tela do leitor.
   // A caixa verde diz o que o TEXTO quer dizer (sentido para os primeiros
   // ouvintes), uma vez só — não se repete na caixa de resumo.
   const meaningText = fit(first(infographic.original_meaning, context.original_meaning), 460);
-  const summaryText = fit(first(infographic.summary, study?.summary), 760);
+  const summaryText = fit(first(infographic.summary, study?.summary), 340);
   const peopleItems = (arr(infographic.people).length ? arr(infographic.people) : characters)
     .filter((item: any) => first(item.name))
     .slice(0, 5)
@@ -225,7 +232,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
     <section className="infographic-illustrated-wrap" aria-label="Infográfico ilustrado para PDF">
       <div className="infographic-illustrated-toolbar">
         <div><strong>Infográfico ilustrado</strong><span>Prancha única para leitura e impressão</span></div>
-        <button type="button" onClick={exportPdf}>Pôster do infográfico (PDF)</button>
+        {!hideExportButton && <button type="button" onClick={exportPdf}>Pôster do infográfico (PDF)</button>}
       </div>
       <article ref={pageRef} className="poster-infographic">
         <div className="poster-top">
