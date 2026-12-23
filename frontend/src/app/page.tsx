@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/layout/app-header";
+import { HomeRecentStudies } from "@/components/library/last-study-card";
 
 export default function Home() {
   return (
@@ -23,6 +24,7 @@ export default function Home() {
           <Link className="home-cta secondary" href="/linha-do-tempo">Explorar a linha do tempo</Link>
         </div>
       </section>
+      <HomeRecentStudies />
       <section className="home-cards" aria-label="O que dá para fazer sem conta">
         <article className="home-card">
           <h2>Sem conta, você já pode</h2>

@@ -47,6 +47,8 @@ class SlidingWindowRateLimiter:
             self._events.pop(key, None)
 
 
-# Instâncias do processo: falhas de login e tentativas de cadastro.
+# Instâncias do processo: falhas de login, tentativas de cadastro e
+# recuperação de senha (pedidos e tentativas de uso do link).
 login_limiter = SlidingWindowRateLimiter()
 register_limiter = SlidingWindowRateLimiter()
+password_reset_limiter = SlidingWindowRateLimiter()

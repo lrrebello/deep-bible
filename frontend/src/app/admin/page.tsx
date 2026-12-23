@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
+import { audienceLabel, roleLabel } from "@/lib/account-labels";
 import { AppHeader } from "@/components/layout/app-header";
 
 type AdminUser = {
@@ -12,7 +14,9 @@ type AdminUser = {
   approval_status?: string;
   created_at: string;
   roles: string[];
+  audience_age_group?: string | null;
 };
+type ResetLink = { url: string; expiresAt: string };
 type Role = { slug: string; name: string; description: string | null };
 type CurrentUser = { id: number; email: string; display_name: string; roles: string[] };
 
@@ -25,6 +29,9 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  // Trava de clique duplo: uma ação por vez em toda a tela.
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [resetLinks, setResetLinks] = useState<Record<number, ResetLink>>({});
 
   const loadData = useCallback(async () => {
     const [meResponse, usersResponse, rolesResponse] = await Promise.all([
@@ -63,6 +70,8 @@ export default function AdminPage() {
   const pendingUsers = users.filter((user) => user.approval_status === "pending");
 
   async function decideApproval(userId: number, decision: "approved" | "rejected") {
+    if (busyAction) return;
+    setBusyAction(`approval-${userId}`);
     setMessage("");
     setError("");
     try {
@@ -76,10 +85,14 @@ export default function AdminPage() {
       await loadData();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Erro ao registrar a decisão.");
+    } finally {
+      setBusyAction(null);
     }
   }
 
   async function changeRole(userId: number, roleSlug: string, action: "add" | "remove") {
+    if (busyAction) return;
+    setBusyAction(`role-${userId}-${action}`);
     setMessage("");
     setError("");
     try {
@@ -92,6 +105,49 @@ export default function AdminPage() {
       await loadData();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Erro ao atualizar o papel.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function generateResetLink(user: AdminUser) {
+    if (busyAction) return;
+    const confirmed = window.confirm(
+      `Gerar um link de redefinição de senha para ${user.display_name}? ` +
+      "O link é de uso único, tem prazo, e gerar outro invalida o anterior. " +
+      "Entregue o link só à pessoa dona da conta.");
+    if (!confirmed) return;
+    setBusyAction(`reset-${user.id}`);
+    setMessage("");
+    setError("");
+    try {
+      const response = await apiFetch(`/api/v1/admin/users/${user.id}/password-reset-link`, {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail || "Não foi possível gerar o link.");
+      const url = `${window.location.origin}${data.reset_path}`;
+      setResetLinks((previous) => ({
+        ...previous,
+        [user.id]: { url, expiresAt: data.expires_at },
+      }));
+      setMessage(`Link gerado para ${user.display_name}. Copie e entregue só a essa pessoa.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Erro ao gerar o link.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function copyResetLink(userId: number) {
+    const link = resetLinks[userId];
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link.url);
+      setMessage("Link copiado.");
+      setError("");
+    } catch {
+      setError("Não consegui copiar automaticamente. Toque no campo do link, selecione tudo e copie.");
     }
   }
 
@@ -107,7 +163,8 @@ export default function AdminPage() {
         <div className="eyebrow">PAINEL RESTRITO</div>
         <h1>Administração de usuários</h1>
         <p>Gerencie os papéis e acompanhe quem tem acesso às funções da plataforma.</p>
-        {currentUser && <small>Conectado como {currentUser.display_name} · {currentUser.roles.join(", ")}</small>}
+        {currentUser && <small>Conectado como {currentUser.display_name} · {currentUser.roles.map(roleLabel).join(", ")}</small>}
+        <p><Link href="/perfil">Meu perfil</Link></p>
       </section>
       {message && <div className="admin-alert success">{message}</div>}
       {error && <div className="admin-alert" role="alert">{error}</div>}
@@ -119,7 +176,7 @@ export default function AdminPage() {
             {pendingUsers.map((user) => (
               <article className="admin-user" key={user.id}>
                 <div className="admin-user-main"><div className="admin-avatar">{user.display_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div><h3>{user.display_name}</h3><p>{user.email}</p><small>Cadastro em {new Date(user.created_at).toLocaleDateString("pt-BR")}</small></div></div>
-                <div className="admin-role-actions"><label htmlFor={`approval-role-${user.id}`}>Papel ao aprovar</label><div><select id={`approval-role-${user.id}`} value={approvalRoles[user.id] ?? "reader"} onChange={(event) => setApprovalRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}>{roles.filter((role) => role.slug !== "superadmin" || currentUser?.roles.includes("superadmin")).map((role) => <option value={role.slug} key={role.slug}>{role.name}{role.slug === "reader" ? " (sem geração)" : role.slug === "contributor" ? " (pode gerar)" : ""}</option>)}</select><button type="button" onClick={() => decideApproval(user.id, "approved")}>Aprovar</button><button type="button" onClick={() => { if (window.confirm(`Recusar o cadastro de ${user.display_name}?`)) decideApproval(user.id, "rejected"); }}>Recusar</button></div></div>
+                <div className="admin-role-actions"><label htmlFor={`approval-role-${user.id}`}>Papel ao aprovar</label><div><select id={`approval-role-${user.id}`} value={approvalRoles[user.id] ?? "reader"} onChange={(event) => setApprovalRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}>{roles.filter((role) => role.slug !== "superadmin" || currentUser?.roles.includes("superadmin")).map((role) => <option value={role.slug} key={role.slug}>{role.name}{role.slug === "reader" ? " (sem geração)" : role.slug === "contributor" ? " (pode gerar)" : ""}</option>)}</select><button type="button" disabled={busyAction !== null} onClick={() => decideApproval(user.id, "approved")}>{busyAction === `approval-${user.id}` ? "Aguarde…" : "Aprovar"}</button><button type="button" disabled={busyAction !== null} onClick={() => { if (window.confirm(`Recusar o cadastro de ${user.display_name}?`)) decideApproval(user.id, "rejected"); }}>Recusar</button></div></div>
               </article>
             ))}
             {pendingUsers.length === 0 && <p className="admin-empty">Nenhum cadastro aguardando aprovação.</p>}
@@ -131,9 +188,25 @@ export default function AdminPage() {
             {filteredUsers.map((user) => (
               <article className="admin-user" key={user.id}>
                 <div className="admin-user-main"><div className="admin-avatar">{user.display_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div><h3>{user.display_name}</h3><p>{user.email}</p><small>Conta #{user.id} · {new Date(user.created_at).toLocaleDateString("pt-BR")}</small></div></div>
-                <div className="admin-user-meta"><span className={user.is_active ? "status-active" : "status-inactive"}>{!user.is_active ? "Desativada" : user.approval_status === "pending" ? "Aguardando aprovação" : user.approval_status === "rejected" ? "Recusada" : "Ativa"}</span><div className="role-chips">{user.roles.map((role) => <span className="role-chip" key={role}>{role}</span>)}</div></div>
-                <div className="admin-role-actions"><label htmlFor={`role-${user.id}`}>Adicionar papel</label><div><select id={`role-${user.id}`} value={selectedRoles[user.id] ?? ""} onChange={(event) => setSelectedRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}><option value="">Selecione…</option>{roles.filter((role) => !user.roles.includes(role.slug) && (role.slug !== "superadmin" || currentUser?.roles.includes("superadmin"))).map((role) => <option value={role.slug} key={role.slug}>{role.name}</option>)}</select><button type="button" disabled={!selectedRoles[user.id]} onClick={() => changeRole(user.id, selectedRoles[user.id], "add")}>Atribuir</button></div></div>
-                {user.roles.length > 0 && <div className="admin-revoke-actions"><span>Remover papel:</span>{user.roles.filter((role) => role !== "user").map((role) => <button type="button" key={role} onClick={() => { if (window.confirm(`Remover o papel ${role} de ${user.display_name}?`)) changeRole(user.id, role, "remove"); }}>− {role}</button>)}</div>}
+                <div className="admin-user-meta"><span className={user.is_active ? "status-active" : "status-inactive"}>{!user.is_active ? "Desativada" : user.approval_status === "pending" ? "Aguardando aprovação" : user.approval_status === "rejected" ? "Recusada" : "Ativa"}</span><div className="role-chips">{user.roles.map((role) => <span className="role-chip" key={role}>{roleLabel(role)}</span>)}</div><small>{audienceLabel(user.audience_age_group)}</small></div>
+                <div className="admin-role-actions"><label htmlFor={`role-${user.id}`}>Adicionar papel</label><div><select id={`role-${user.id}`} value={selectedRoles[user.id] ?? ""} onChange={(event) => setSelectedRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}><option value="">Selecione…</option>{roles.filter((role) => !user.roles.includes(role.slug) && (role.slug !== "superadmin" || currentUser?.roles.includes("superadmin"))).map((role) => <option value={role.slug} key={role.slug}>{role.name}</option>)}</select><button type="button" disabled={!selectedRoles[user.id] || busyAction !== null} onClick={() => changeRole(user.id, selectedRoles[user.id], "add")}>{busyAction === `role-${user.id}-add` ? "Aguarde…" : "Atribuir"}</button></div></div>
+                {user.roles.length > 0 && <div className="admin-revoke-actions"><span>Remover papel:</span>{user.roles.filter((role) => role !== "user").map((role) => <button type="button" key={role} disabled={busyAction !== null} onClick={() => { if (window.confirm(`Remover o papel ${roleLabel(role)} de ${user.display_name}?`)) changeRole(user.id, role, "remove"); }}>− {roleLabel(role)}</button>)}</div>}
+                <div className="account-reset-actions">
+                  <button type="button" disabled={busyAction !== null || !user.is_active} onClick={() => generateResetLink(user)}>
+                    {busyAction === `reset-${user.id}` ? "Gerando link…" : resetLinks[user.id] ? "Gerar novo link de redefinição" : "Gerar link de redefinição de senha"}
+                  </button>
+                  {resetLinks[user.id] && (
+                    <div className="account-reset-result">
+                      <input readOnly value={resetLinks[user.id].url} aria-label={`Link de redefinição para ${user.display_name}`}
+                        onFocus={(event) => event.target.select()} />
+                      <button type="button" onClick={() => copyResetLink(user.id)}>Copiar link</button>
+                      <small>
+                        Uso único, válido até {new Date(resetLinks[user.id].expiresAt).toLocaleString("pt-BR")}.
+                        Entregue só a {user.display_name}; gerar outro link invalida este.
+                      </small>
+                    </div>
+                  )}
+                </div>
               </article>
             ))}
             {filteredUsers.length === 0 && <p className="admin-empty">Nenhum usuário encontrado.</p>}

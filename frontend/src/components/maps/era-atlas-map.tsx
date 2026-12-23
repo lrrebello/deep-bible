@@ -119,7 +119,7 @@ const CONFIDENCE_LABELS: Record<string, string> = {
 
 export function eraAtlasConfidenceLabel(confidence?: string | null): string {
   if (!confidence) return "não informada";
-  return CONFIDENCE_LABELS[confidence.toLowerCase().trim()] || confidence;
+  return CONFIDENCE_LABELS[confidence.toLowerCase().trim()] || "identificação em estudo";
 }
 
 /** Só identificação bem estabelecida merece pino firme; o resto é área provável. */
@@ -185,7 +185,7 @@ const KIND_LABELS: Record<string, string> = {
 
 function kindLabel(kind?: string | null): string {
   if (!kind) return "território";
-  return KIND_LABELS[kind.toLowerCase().trim()] || kind;
+  return KIND_LABELS[kind.toLowerCase().trim()] || "território";
 }
 
 /* ------------------------------------------------------------- busca/cache */
@@ -217,10 +217,13 @@ export function EraAtlasMap({
   eraId,
   highlightedPlaceName,
   onSelectPlace,
+  hint,
 }: {
   eraId: string | null;
   highlightedPlaceName?: string | null;
   onSelectPlace?: (selection: EraAtlasPlaceSelection) => void;
+  /** Dica sob o mapa, no contexto da página (atlas próprio ≠ linha do tempo). */
+  hint?: string;
 }) {
   const [detail, setDetail] = useState<EraAtlasDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -478,8 +481,8 @@ export function EraAtlasMap({
   if (!eraId) {
     return (
       <p className="era-atlas-empty">
-        Ainda não há mapa de atlas para este período. A linha do tempo continua
-        disponível acima; quando o atlas cobrir esta época, o mapa aparece aqui.
+        Ainda não há mapa de atlas para este período. Quando o atlas cobrir
+        esta época, o mapa aparece aqui.
       </p>
     );
   }
@@ -534,8 +537,8 @@ export function EraAtlasMap({
         {loading && <p className="era-atlas-overlay">Carregando o mapa desta época…</p>}
         {failed && !loading && (
           <p className="era-atlas-overlay" role="status">
-            O mapa desta época não pôde ser carregado agora. A linha do tempo
-            continua funcionando — tente de novo em instantes.
+            O mapa desta época não pôde ser carregado agora. Tente de novo
+            em instantes.
           </p>
         )}
       </div>
@@ -560,7 +563,7 @@ export function EraAtlasMap({
               <i className="era-atlas-swatch is-area" /> área provável (identificação incerta)
             </span>
             <span className="era-atlas-legend-item">
-              fundo contínuo de relevo sombreado (Esri, com véu de atlas; sem internet, imagens locais Natural Earth); fronteiras e lugares são camada editorial aproximada
+              relevo sombreado para situar a região; fronteiras e lugares são reconstrução aproximada da época
             </span>
           </div>
           {cityPlanOn && cityPlan && (
@@ -589,7 +592,7 @@ export function EraAtlasMap({
             </p>
           )}
           <p className="era-atlas-hint">
-            Clique num território, cidade ou rota para focar esta época na linha do tempo.
+            {hint ?? "Clique num território, cidade ou rota para focar esta época na linha do tempo."}
           </p>
         </>
       )}

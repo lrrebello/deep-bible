@@ -43,7 +43,6 @@ const basisLabels: Record<string, string> = {
   academic_consensus: "Identificação predominante na pesquisa acadêmica",
   scholarly_hypothesis: "Hipótese acadêmica",
   regional_marker: "Marcador regional aproximado",
-  not_assessed: "Origem da identificação ainda não avaliada",
 };
 
 const sourceRoleLabels: Record<string, string> = {
@@ -52,7 +51,6 @@ const sourceRoleLabels: Record<string, string> = {
   supports_historical_context: "apoia o contexto histórico",
   alternative_hypothesis: "registra hipótese alternativa",
   context_only: "referência contextual",
-  not_assessed: "papel da fonte não avaliado",
 };
 
 const sourceTypeLabels: Record<string, string> = {
@@ -64,7 +62,6 @@ const sourceTypeLabels: Record<string, string> = {
   local_tradition: "Tradição local",
   academic_research: "Pesquisa acadêmica",
   modern_reference: "Referência geográfica moderna",
-  not_classified: "Natureza não classificada",
 };
 
 const confidenceLabels: Record<LocationConfidence, string> = {
@@ -572,7 +569,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
               />
               <span>
                 Então / hoje
-                <small>Ruas e nomes atuais (OpenStreetMap) sobre o cenário antigo.</small>
+                <small>Ruas e nomes atuais sobre o cenário antigo, para comparar.</small>
               </span>
             </label>
             {cityPlan && (
@@ -827,8 +824,8 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
             por cima, no zoom regional, a base desenhada do estudo (costa, rios e nomes
             da época — esquemática, não é mapa moderno nem afirma fronteiras).
             {layers.modern
-              ? " Camada de hoje ligada: ruas atuais do OpenStreetMap sobre a base antiga, para comparação."
-              : " Ligue “Então / hoje” para comparar com as ruas atuais (OpenStreetMap)."}
+              ? " Camada de hoje ligada: ruas atuais sobre a base antiga, para comparação."
+              : " Ligue “Então / hoje” para comparar com as ruas atuais."}
             {cityPlanOn && cityPlan
               ? ` Planta ligada: ${cityPlan.title} (${cityPlan.periodLabel}). ${cityPlan.summary}${suggestedPlan && !suggestedPlan.inferred ? " Sem sinal de datação no estudo, é mostrada a planta mais recente disponível; as plantas das demais épocas ficam no atlas da linha do tempo." : ""} Planta esquemática aproximada, baseada em arqueologia publicada — tracejado é reconstrução, área rosada é localização discutida. Fontes: ${cityPlan.sources.join("; ")}.`
               : ""}
@@ -895,10 +892,10 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
             </p>
           )}
 
-          {selected.identification_basis && (
+          {selected.identification_basis && basisLabels[selected.identification_basis] && (
             <p className="narrative-map-panel-basis">
               <strong>Base da identificação:</strong>{" "}
-              {basisLabels[selected.identification_basis] || selected.identification_basis}
+              {basisLabels[selected.identification_basis]}
               {selected.identification_basis === "religious_tradition" ||
               selected.identification_basis === "local_tradition"
                 ? " — tradição é registrada como tradição, sem autoridade arqueológica emprestada."
@@ -916,11 +913,11 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                       {source.label}
                     </a>
                     {source.note && <small> — {source.note}</small>}
-                    {source.source_type && (
-                      <small> · Natureza: {sourceTypeLabels[source.source_type] || source.source_type}</small>
+                    {source.source_type && sourceTypeLabels[source.source_type] && (
+                      <small> · Natureza: {sourceTypeLabels[source.source_type]}</small>
                     )}
-                    {source.evidence_role && (
-                      <small> · Papel: {sourceRoleLabels[source.evidence_role] || source.evidence_role}</small>
+                    {source.evidence_role && sourceRoleLabels[source.evidence_role] && (
+                      <small> · Papel: {sourceRoleLabels[source.evidence_role]}</small>
                     )}
                   </li>
                 ))}

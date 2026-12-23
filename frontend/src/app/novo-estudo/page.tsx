@@ -9,6 +9,7 @@ import { LastStudyCard } from "@/components/library/last-study-card";
 import { StudyView, type StudyResult } from "@/components/study/study-view";
 import { saveLastStudy } from "@/lib/last-study";
 import { apiFetch, getAccessToken } from "@/lib/api";
+import { generationAccessFromUser, type GenerationAccess } from "@/lib/generation-access";
 
 export default function NewStudyPage() {
   const [result, setResult] = useState<StudyResult | null>(null);
@@ -16,6 +17,9 @@ export default function NewStudyPage() {
   const [batchErrors, setBatchErrors] = useState<any[]>([]);
   const [selectorOpen, setSelectorOpen] = useState(true);
   const [accessState, setAccessState] = useState<"checking" | "authenticated" | "guest">("checking");
+  // Estado da conta logo no início: pendente/leitor descobre a trava
+  // aqui, com explicação — não depois de montar o estudo inteiro.
+  const [generationAccess, setGenerationAccess] = useState<GenerationAccess | null>(null);
 
   useEffect(() => {
     if (!getAccessToken()) {
@@ -24,9 +28,11 @@ export default function NewStudyPage() {
       return;
     }
     apiFetch("/api/v1/auth/me")
-      .then((response) => {
-        if (response.ok) setAccessState("authenticated");
-        else {
+      .then(async (response) => {
+        if (response.ok) {
+          setGenerationAccess(generationAccessFromUser(await response.json().catch(() => null)));
+          setAccessState("authenticated");
+        } else {
           setAccessState("guest");
           window.location.replace("/login");
         }
@@ -85,7 +91,18 @@ export default function NewStudyPage() {
 
       {accessState === "checking" && <p className="loading">Verificando acesso…</p>}
 
-      {accessState === "authenticated" && (
+      {accessState === "authenticated" && generationAccess && !generationAccess.canGenerate && (
+        <section className="panel library-access-gate" role="status">
+          <div className="eyebrow">SUA CONTA</div>
+          <h2>{generationAccess.title}</h2>
+          <p>{generationAccess.explanation}</p>
+          <p>
+            <Link className="primary-action" href="/biblioteca">Ler os estudos publicados</Link>
+          </p>
+        </section>
+      )}
+
+      {accessState === "authenticated" && generationAccess?.canGenerate && (
         <>
           {result && (
             <PassageSummaryBar

@@ -1,4 +1,4 @@
-from pydantic import model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Valores de exemplo que já circularam no repositório/README. Se um deles
@@ -35,6 +35,28 @@ class Settings(BaseSettings):
     auth_login_window_minutes: int = 15
     auth_register_max_attempts: int = 20
     auth_register_window_minutes: int = 60
+    # Recuperação de senha: pedidos de "esqueci minha senha" por IP+e-mail
+    # e tentativas de usar um link, por IP (resposta sempre neutra).
+    auth_password_reset_max_attempts: int = 5
+    auth_password_reset_window_minutes: int = 60
+    # Validade do link: curto no e-mail; o gerado pelo administrador dura
+    # mais para dar tempo de entregar à pessoa, mas continua uso único.
+    password_reset_token_minutes: int = 60
+    admin_password_reset_token_minutes: int = 1440
+    # URL pública do frontend para montar o link do e-mail (ex.:
+    # https://bereia.exemplo.org). Sem ela, usa FRONTEND_ORIGIN.
+    public_frontend_url: str = ""
+    # SMTP opcional para enviar o link de redefinição. Sem SMTP_HOST e
+    # SMTP_FROM, nenhum e-mail sai e a recuperação é pelo link gerado na
+    # Administração. A senha do SMTP mora só no backend/.env do servidor.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+    smtp_timeout_seconds: int = 10
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -83,6 +105,11 @@ class Settings(BaseSettings):
             if extra and extra not in origins:
                 origins.append(extra)
         return [o for o in origins if o]
+
+    @property
+    def public_base_url(self) -> str:
+        """Base pública do frontend (link do e-mail de redefinição)."""
+        return (self.public_frontend_url.strip() or self.frontend_origin.strip()).rstrip("/")
 
 
 settings = Settings()

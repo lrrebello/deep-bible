@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 type ExternalPrompt = {
@@ -72,7 +72,26 @@ export function ExternalJsonFlow({
   // Mudou a escolha do passo 1, o prompt exportado não vale mais: limpar
   // para ninguém colar na IA externa um prompt de outra passagem/faixa.
   const selectionKey = `${passageLabel}|${versionCode}|${[...audiences].sort().join(",")}`;
+  const restoredKeyRef = useRef<string | null>(null);
+  // Reabrir o seletor (ele desmonta ao fechar) não apaga prompt exportado,
+  // JSON colado nem a lista de importados da MESMA seleção: fica guardado
+  // na aba e só volta se a seleção for exatamente a mesma.
   useEffect(() => {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem("bep_external_json_flow") || "null");
+      if (saved && saved.selectionKey === selectionKey) {
+        restoredKeyRef.current = selectionKey;
+        if (Array.isArray(saved.prompts)) setPrompts(saved.prompts);
+        if (typeof saved.importRaw === "string") setImportRaw(saved.importRaw);
+        if (typeof saved.importFileName === "string") setImportFileName(saved.importFileName);
+        if (Array.isArray(saved.imported)) setImported(saved.imported);
+      }
+    } catch { /* guardado ilegível: começa limpo */ }
+    // Só na montagem; troca de seleção depois disso limpa pelo efeito abaixo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (restoredKeyRef.current === selectionKey) { restoredKeyRef.current = null; return; }
     setPrompts([]);
     setPromptMessage("");
     setPromptError("");
@@ -82,6 +101,13 @@ export function ExternalJsonFlow({
     setImportFileName("");
     setImportError("");
   }, [selectionKey]);
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("bep_external_json_flow", JSON.stringify({
+        selectionKey, prompts, importRaw, importFileName, imported,
+      }));
+    } catch { /* JSON grande demais para o armazenamento da aba: vale só nesta montagem */ }
+  }, [selectionKey, prompts, importRaw, importFileName, imported]);
 
   async function exportPrompts() {
     setExporting(true);

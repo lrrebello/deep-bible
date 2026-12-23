@@ -34,9 +34,14 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, token_version: int = 0) -> str:
     expires = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_minutes)
-    return jwt.encode({"sub": str(user_id), "exp": expires}, settings.secret_key, algorithm=JWT_ALGORITHM)
+    # "tv" é a versão de sessão da conta: redefinir a senha sobe a versão
+    # no banco e todo JWT emitido antes deixa de ser aceito.
+    return jwt.encode(
+        {"sub": str(user_id), "exp": expires, "tv": int(token_version or 0)},
+        settings.secret_key, algorithm=JWT_ALGORITHM,
+    )
 
 
 def get_current_user(
@@ -48,11 +53,16 @@ def get_current_user(
     try:
         payload = jwt.decode(credentials.credentials, settings.secret_key, algorithms=[JWT_ALGORITHM])
         user_id = int(payload.get("sub", ""))
+        # Token antigo, sem "tv", vale como versão 0: continua aceito até a
+        # primeira redefinição de senha subir a versão da conta.
+        token_version = int(payload.get("tv", 0))
     except (jwt.PyJWTError, ValueError, TypeError):
         raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.", headers={"WWW-Authenticate": "Bearer"})
-    user = db.execute(text("SELECT id, email, display_name, is_active, approval_status FROM app_users WHERE id = :id"), {"id": user_id}).mappings().first()
+    user = db.execute(text("SELECT id, email, display_name, is_active, approval_status, date_of_birth, token_version FROM app_users WHERE id = :id"), {"id": user_id}).mappings().first()
     if not user or not user["is_active"]:
         raise HTTPException(status_code=401, detail="Conta não encontrada ou desativada.")
+    if token_version != int(user["token_version"] or 0):
+        raise HTTPException(status_code=401, detail="Sua sessão foi encerrada porque a senha foi redefinida. Entre novamente.", headers={"WWW-Authenticate": "Bearer"})
     roles = db.execute(text("SELECT r.slug FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=:id ORDER BY r.slug"), {"id": user_id}).scalars().all()
     return {**dict(user), "roles": list(roles)}
 

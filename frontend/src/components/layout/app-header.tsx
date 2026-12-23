@@ -67,7 +67,7 @@ export function AppHeader() {
         {canAdmin && <Link className={pathname === "/admin" ? "header-link active" : "header-link"} href="/admin" onClick={() => setMenuOpen(false)}>Administração</Link>}
         {pathname.startsWith("/admin") && <Link className="header-link" href="/" onClick={() => setMenuOpen(false)}>Voltar à biblioteca</Link>}
         {checked && (user
-          ? <span className="header-account"><span className="header-user" title={user.email}>{user.display_name}</span><button type="button" className="header-link header-logout" onClick={logout}>Sair</button></span>
+          ? <span className="header-account"><Link className="header-user" href="/perfil" title={`${user.email} — meu perfil`} onClick={() => setMenuOpen(false)}>{user.display_name}</Link><button type="button" className="header-link header-logout" onClick={logout}>Sair</button></span>
           : <Link className="header-cta" href="/login" onClick={() => setMenuOpen(false)}>Entrar / Criar conta</Link>)}
       </nav>
     </header>

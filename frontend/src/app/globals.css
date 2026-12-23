@@ -3545,3 +3545,139 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .account-switch { background: #18211b; }
 :root[data-theme="dark"] .account-form label { color: #d8cebd; }
 .passage-text-retry { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px 2px; }
+
+/* Frente B (2026-12-23): biblioteca por faixa, compartilhar compacto,
+   ações do estudo, recentes na home e gate do novo estudo. */
+.library-age-filter { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 14px; padding: 12px 16px; border: 1px solid #c9b991; border-left: 3px solid var(--gold); background: #fffaf0; font-size: 13px; line-height: 1.55; }
+.library-age-filter-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.library-share-compact { position: relative; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.library-share-toggle { min-height: 38px; padding: 0 14px; font-size: 11px; }
+.library-share-menu { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf8; box-shadow: 0 14px 34px rgba(48,38,22,.18); }
+.library-share-menu .share-button { justify-content: flex-start; min-height: 40px; white-space: nowrap; }
+.library-home-recent { position: relative; z-index: 1; padding: 10px 0 6px; }
+.library-home-continue { margin-bottom: 18px; }
+.library-home-recent-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin: 6px 0 14px; }
+.library-home-recent-heading h2 { margin: 0; font: 600 26px "Playfair Display", serif; }
+.library-access-gate { position: relative; z-index: 1; max-width: 760px; }
+.library-access-gate h2 { margin: 8px 0 10px; font: 600 26px "Playfair Display", serif; }
+.library-access-gate p { line-height: 1.65; color: var(--muted); }
+.study-actions-more { position: relative; z-index: 1; margin: 18px 0 8px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,253,248,.72); }
+.study-actions-more > summary { padding: 13px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.study-actions-body { padding: 2px 16px 16px; }
+.study-actions-pdfs { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 16px; }
+.study-actions-pdf { display: grid; gap: 6px; max-width: 340px; align-content: start; }
+.study-actions-pdf small, .study-actions-pdf-note { color: var(--muted); font-size: 12px; line-height: 1.55; }
+.study-actions-kids { position: relative; z-index: 1; margin: 22px 0 8px; padding: 18px; border: 1px solid #c9b991; border-left: 3px solid var(--gold); background: #fffaf0; }
+.study-actions-kids h3 { margin: 0 0 8px; font: 600 21px "Playfair Display", serif; }
+.study-actions-kids p { margin: 0 0 14px; line-height: 1.65; color: var(--muted); max-width: 760px; }
+:root[data-theme="dark"] .library-age-filter, :root[data-theme="dark"] .study-actions-kids { background: #2a2f22; border-color: #6b5a35; color: #eee9df; }
+:root[data-theme="dark"] .library-share-menu { background: #222b25; border-color: var(--line); }
+:root[data-theme="dark"] .study-actions-more { background: rgba(34,43,37,.72); }
+@media print { .study-actions-more, .study-actions-kids, .library-share-compact { display: none !important; } }
+
+/* Contas: recuperação de senha, perfil e link do administrador */
+.account-message.is-success { border-color: #d3e2cf; background: #edf4e9; color: #536f4c; }
+.account-text-button { display: block; margin: 18px auto 0; padding: 6px 10px; border: 0; background: transparent; color: #80643d; font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.account-text-button:disabled { opacity: .55; cursor: wait; }
+.account-detail-list { display: grid; gap: 6px; margin: 0 0 20px; color: #82796b; font-size: 12px; line-height: 1.6; }
+.account-reset-actions { grid-column: 1 / -1; display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid #f0ebe3; }
+.account-reset-actions > button, .account-reset-result button { justify-self: start; min-height: 38px; padding: 8px 12px; border: 0; border-radius: 4px; background: #78613d; color: white; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.account-reset-actions > button:disabled { opacity: .55; cursor: wait; }
+.account-reset-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account-reset-result input { flex: 1 1 280px; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font: inherit; font-size: 11px; }
+.account-reset-result small { flex-basis: 100%; color: #938a7c; font-size: 10px; line-height: 1.6; }
+:root[data-theme="dark"] .account-message.is-success { border-color: #3d5a43; background: #1d2b21; color: #b9d6c0; }
+:root[data-theme="dark"] .account-text-button { color: #d5c7ad; }
+:root[data-theme="dark"] .account-detail-list { color: #b8b0a2; }
+:root[data-theme="dark"] .account-reset-actions { border-top-color: #465448; }
+:root[data-theme="dark"] .account-reset-result input { background: #18211b; border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .account-reset-result small { color: #b8b0a2; }
+
+/* ===== Frente C (2026-12-23): editorial, mapa, pôster, acessibilidade ===== */
+
+/* Referência do estudo que leva ao mapa: affordance visível, nunca salto
+   surpresa. Sublinhado pontilhado + foco de teclado. */
+.narrative-map-reference-link {
+  text-decoration: underline dotted var(--gold, #b7791f) 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.narrative-map-reference-link:hover { background: rgba(183, 121, 31, .14); border-radius: 4px; }
+.narrative-map-reference-link:focus-visible { outline: 2px solid var(--gold, #b7791f); outline-offset: 2px; border-radius: 4px; }
+@media print { .narrative-map-reference-link { text-decoration: none; } }
+
+/* Abas do estudo/atlas: foco visível no padrão tablist */
+.tab:focus-visible, .atlas-era-chip:focus-visible { outline: 2px solid var(--gold, #b7791f); outline-offset: 2px; }
+.atlas-era-chip { min-height: 44px; }
+
+/* Mapa do estudo no celular: mapa primeiro, detalhes depois, lista de
+   etapas e camadas por último (reforça a ordem já definida acima). */
+@media (max-width: 760px) {
+  .narrative-map-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .narrative-map-main { order: 1; }
+  .narrative-map-panel { order: 2; }
+  .narrative-map-stages { order: 3; }
+  .narrative-map .map-caption p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Atlas da época: título, mapa, ferramentas/camadas, legenda */
+  .era-atlas { display: flex; flex-direction: column; }
+  .era-atlas-head { order: 1; }
+  .era-atlas-frame { order: 2; }
+  .era-atlas-layer-tools { order: 3; margin-top: 10px; }
+  .era-atlas-legend { order: 4; }
+  .era-atlas-uncertainty { order: 5; }
+  .era-atlas-sources { order: 6; }
+  .era-atlas-hint { order: 7; }
+}
+
+/* Alvos de toque >= 44px onde a mão toca (timeline, mapas, chips) */
+.leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+.era-atlas-chip, .era-atlas-modern-toggle, .map-edit-modern-toggle,
+.era-atlas-era-action, .era-atlas-notice-action { min-height: 44px; }
+.era-atlas-era-picker select { min-height: 44px; }
+.narrative-map-stage { min-height: 44px; }
+.narrative-map-nav button { min-height: 44px; padding: 10px 14px; }
+.narrative-map-layers label { min-height: 44px; align-items: center; }
+.narrative-map-layers input { width: 20px; height: 20px; flex: 0 0 auto; }
+.timeline-view-switch button { min-height: 44px; }
+.timeline-explorer .timeline-period-index button { min-height: 44px; }
+.timeline-events-dialog > header > button { width: 44px; height: 44px; flex-basis: 44px; }
+.timeline-public-detail > button { width: 44px; height: 44px; }
+.timeline-public-filters label { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.timeline-public-filters input { width: 20px; height: 20px; }
+/* Barras da cronologia: área de toque expandida sem mudar o desenho
+   (a faixa visual continua fina; o toque pega 44px de altura). */
+.timeline-unified-graph .timeline-public-bar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  height: 44px; transform: translateY(-50%);
+}
+.timeline-event-period-index > button { min-height: 44px; }
+
+/* Pôster: contraste dos cabeçalhos de etapa (branco sobre laranja/amarelo/
+   ciano era fraco) e versículo legível sem truncar feio */
+.poster-step.c2 .poster-step-head { background: #bf4a00; }
+.poster-step.c6 .poster-step-head { background: #8a5a00; }
+.poster-step.c7 .poster-step-head { background: #006978; }
+.poster-step-head { padding: 6px 4px; overflow-wrap: break-word; }
+.poster-band { background: linear-gradient(90deg, #0d47a1, #1565c0, #0d47a1); }
+.poster-verse {
+  display: inline-block; max-width: 92%; padding: 6px 12px; border-radius: 10px;
+  background: rgba(255, 253, 248, .88); line-height: 1.4; overflow-wrap: break-word;
+}
+.poster-verse.is-long { font-size: clamp(11px, 1.05cqw, 14px); }
+:root[data-theme="dark"] .poster-verse { background: rgba(23, 29, 25, .82); }
+
+/* Central Editorial: banner de geração e progresso indeterminado honesto */
+.editorial-generation-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.editorial-generation-banner-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.editorial-generation-banner-actions .secondary-action { min-height: 44px; }
+.generation-progress-track.is-indeterminate { position: relative; overflow: hidden; }
+.generation-progress-track.is-indeterminate i {
+  position: absolute; top: 0; bottom: 0; width: 38%;
+  animation: generation-indeterminate 1.4s ease-in-out infinite;
+}
+@keyframes generation-indeterminate {
+  0% { left: -38%; } 100% { left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .generation-progress-track.is-indeterminate i { animation: none; left: 0; width: 100%; opacity: .55; }
+}

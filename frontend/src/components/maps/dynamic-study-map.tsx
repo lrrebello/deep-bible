@@ -24,6 +24,16 @@ type Props = {
   onStageSelect?: (point: MapPoint) => void;
 };
 
+const CONFIDENCE_LABELS: Record<string, string> = {
+  high: "localização bem estabelecida", approximate: "localização aproximada",
+  disputed: "localização debatida", symbolic: "representação simbólica",
+  biblical: "referência bíblica", historical: "identificação histórica",
+  traditional: "tradição antiga",
+};
+function confidenceLabel(value: any): string {
+  return CONFIDENCE_LABELS[String(value ?? "").toLowerCase().trim()] ?? "";
+}
+
 function finiteOrNull(value: any): number | null {
   const parsed = Number(value);
   return value !== null && value !== undefined && value !== "" && Number.isFinite(parsed)
@@ -90,7 +100,7 @@ export function DynamicStudyMap({
   const route: BiblicalRoute = {
     id: "study-dynamic-map",
     title,
-    description: eventDescription + " As localizações vêm do catálogo geográfico editorial compartilhado.",
+    description: eventDescription,
     period: String(mapPlan?.period_label || mapPlan?.period || mapPlan?.dating || mapPlan?.era_title || "Contexto geográfico bíblico"),
     passage_references: points.map((point) => point.passage || "").filter(Boolean),
     route_is_schematic: Boolean(mapPlan?.route_is_schematic) && ["itinerary", "migration"].includes(String(mapPlan?.map_type)),
@@ -108,7 +118,7 @@ export function DynamicStudyMap({
         <div className="historical-atlas-notes">
           <h4>Hipóteses e alternativas</h4>
           {mapPlan.alternative_routes.map((item: any, index: number) => (
-            <p key={index}><strong>{item.name}:</strong> {item.description} <em>({item.confidence})</em></p>
+            <p key={index}><strong>{item.name}:</strong> {item.description}{confidenceLabel(item.confidence) && <> <em>({confidenceLabel(item.confidence)})</em></>}</p>
           ))}
         </div>
       )}

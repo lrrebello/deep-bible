@@ -49,6 +49,8 @@ Segurança da configuração:
 
 - **CORS fechado por padrão**: só `FRONTEND_ORIGIN` e localhost acessam a API. Domínio de produção entra em `CORS_ORIGINS` (origens separadas por vírgula). Acesso pelo IP da rede local (celular em casa) só com `CORS_ALLOW_LAN=true`.
 - **Rate limit de autenticação**: login bloqueia temporariamente após 5 senhas erradas em 15 minutos (por IP+e-mail, resposta 429); cadastro tem limite por IP. Contador em memória, pensado para instância única.
+- **Recuperação de senha**: link de uso único com validade, guardado só como hash; redefinir invalida as sessões antigas. Sem SMTP, o administrador gera o link em Administração e entrega à pessoa; com `SMTP_HOST`/`SMTP_FROM` (e demais `SMTP_*`) no `backend/.env`, “esqueci minha senha” envia por e-mail com resposta neutra. Ninguém precisa mexer no banco.
+- **Data de nascimento opcional** no cadastro/perfil serve só para a biblioteca abrir filtrada na faixa da idade (infantil até 11 anos, jovem de 12 a 18, adulto a partir de 19), sem impedir ver as outras faixas; sem data, a biblioteca mostra tudo.
 - **Trocar a `SECRET_KEY`** invalida os logins atuais e, se `AI_ENCRYPTION_KEY` estiver vazia, as chaves de IA cadastradas (criptografadas com ela) deixam de ser lidas: copie antes a chave antiga para `AI_ENCRYPTION_KEY` ou recadastre os provedores depois.
 
 Aplique as migrações e inicie a API:
