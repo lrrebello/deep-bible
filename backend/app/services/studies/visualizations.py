@@ -327,7 +327,7 @@ def build_visualizations(study: dict) -> dict:
 
     # Cenas são briefings editoriais, não imagens nem evidência histórica.
     visual_scenes = []
-    for item in scenes[:6]:
+    for item in scenes[:12]:
         title = _clean(item.get("title"), 120)
         if not title:
             continue

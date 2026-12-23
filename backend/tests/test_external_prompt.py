@@ -71,6 +71,12 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "Proibida linguagem de composição de imagem" in flat
     assert "`image_brief` é bastidor de produção, nunca exibido ao leitor" in flat
     assert "primeira camada" in flat
+    # Quantidade de imagens desamarrada (decisão do Lucas, 2026-12-23):
+    # proporcional à passagem, teto de importação é limite, não meta.
+    assert "Não existe número fixo de imagens por estudo" in flat
+    assert "passagem curta pode ter 2 ou 3 cenas" in flat
+    assert "teto de 6 imagens embutidas é limite técnico da importação, não meta" in flat
+    assert "não é obrigatório ilustrar todas as cenas" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 
 
