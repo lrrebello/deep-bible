@@ -255,7 +255,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton }:
 
           <header className="poster-center">
             <HeroFallback />
-            {hero && <img src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} onError={(event) => event.currentTarget.remove()} />}
+            {hero && <img key={hero.url} className="poster-hero-image" src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} decoding="async" fetchPriority="high" onError={(event) => event.currentTarget.remove()} />}
             <div className="poster-veil" aria-hidden="true" />
             <div className="poster-title">
               <div className="poster-crown" aria-hidden="true">♛</div>
