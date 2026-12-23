@@ -33,7 +33,7 @@ function ObjectList({ title, items, fields, onChange, disabled }: {
     <summary>{title} · {items.length}</summary>
     <div className="editorial-form-list">
       {items.map((item,index)=><article className="editorial-form-card" key={index}>
-        <div className="admin-panel-head"><strong>{title} {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div>
+        <div className="admin-panel-head"><strong>{title} {index+1}</strong><button type="button" disabled={disabled} onClick={()=>{const hasContent=Object.values(item||{}).some(v=>String(v??"").trim());if(hasContent&&!window.confirm("Remover este item? O conteúdo dele sai do rascunho."))return;onChange(items.filter((_,i)=>i!==index));}}>Remover</button></div>
         {fields.map(field=><div className="bible-field" key={field.key}>
           <label>{field.label}</label>
           {(field.rows||0)>1
@@ -52,7 +52,7 @@ function StringList({title,items:rawItems,onChange,disabled}:{title:string;items
  const textOf=(item:any)=>asText(item);
  const update=(index:number,value:string)=>{const next=[...items];const current=next[index];if(current&&typeof current==="object"&&!Array.isArray(current)){const key=["reflection","text","content","description"].find(k=>typeof current[k]==="string")||"reflection";next[index]={...current,[key]:value};}else{next[index]=value;}onChange(next);};
  return <details className="editorial-section-editor"><summary>{title} · {items.length}</summary><div className="editorial-form-list">
-  {items.map((item,index)=><div className="bible-field" key={index}><label>{title} {index+1}</label><div className="editorial-inline-edit"><textarea rows={2} value={textOf(item)} onChange={e=>update(index,e.target.value)}/><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div></div>)}
+  {items.map((item,index)=><div className="bible-field" key={index}><label>{title} {index+1}</label><div className="editorial-inline-edit"><textarea rows={2} value={textOf(item)} onChange={e=>update(index,e.target.value)}/><button type="button" disabled={disabled} onClick={()=>{const hasContent=Object.values(item||{}).some(v=>String(v??"").trim());if(hasContent&&!window.confirm("Remover este item? O conteúdo dele sai do rascunho."))return;onChange(items.filter((_,i)=>i!==index));}}>Remover</button></div></div>)}
   <button type="button" disabled={disabled} onClick={()=>onChange([...items,""])}>Adicionar item</button>
  </div></details>;
 }
@@ -77,7 +77,7 @@ function TraditionsEditor({items:rawItems,onChange,disabled}:{items:any;onChange
  const updateRef=(index:number,refIndex:number,key:string,value:string)=>{const next=[...items];const refs=[...(next[index].references||[])];refs[refIndex]={...(refs[refIndex]||{}),[key]:value};next[index]={...next[index],references:refs};onChange(next);};
  const fields=[["tradition_or_claim","Tradição ou afirmação"],["description","Descrição"],["earliest_attestation","Atestação mais antiga"],["source_type","Tipo de fonte"],["evidence","Evidências"],["assessment","Avaliação"],["confidence","Grau de confiança"]];
  return <details className="editorial-section-editor"><summary>Tradições e evidências · {items.length}</summary><div className="editorial-form-list">
-  {items.map((item,index)=><article className="editorial-form-card" key={index}><div className="admin-panel-head"><strong>Registro {index+1}</strong><button type="button" disabled={disabled} onClick={()=>onChange(items.filter((_,i)=>i!==index))}>Remover</button></div>
+  {items.map((item,index)=><article className="editorial-form-card" key={index}><div className="admin-panel-head"><strong>Registro {index+1}</strong><button type="button" disabled={disabled} onClick={()=>{const hasContent=Object.values(item||{}).some(v=>String(v??"").trim());if(hasContent&&!window.confirm("Remover este item? O conteúdo dele sai do rascunho."))return;onChange(items.filter((_,i)=>i!==index));}}>Remover</button></div>
    {fields.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={key==="description"||key==="evidence"||key==="assessment"?3:1} value={asText(item[key])} onChange={e=>update(index,key,e.target.value)}/></div>)}
    <h4>Referências</h4>{(item.references||[]).map((ref:any,refIndex:number)=><div className="editorial-form-card" key={refIndex}>{[["source","Fonte"],["locator","Localizador"],["url","URL"]].map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><input value={asText(ref[key])} onChange={e=>updateRef(index,refIndex,key,e.target.value)}/></div>)}<button type="button" disabled={disabled} onClick={()=>update(index,"references",(item.references||[]).filter((_:any,n:number)=>n!==refIndex))}>Remover referência</button></div>)}
    <button type="button" disabled={disabled} onClick={()=>update(index,"references",[...(item.references||[]),{source:"",locator:"",url:""}])}>Adicionar referência</button>
@@ -104,7 +104,7 @@ export function EditorialStructuredFields({content:rawContent,onChange,disabled=
   ["character_trajectories","Trajetórias dos personagens",[["character","Personagem"],["prior_history","Histórico anterior"],["relation_to_passage","Relação com a passagem"],["textual_emotional_evidence","Evidências textuais e emocionais"],["cautious_inference","Inferência cautelosa"]]],
   ["narrative_echoes","Ecos narrativos",[["earlier_reference","Referência anterior"],["current_reference","Referência atual"],["shared_detail","Detalhe compartilhado"],["interpretive_significance","Relevância interpretativa"],["evidence_level","Nível de evidência"]]]
  ] as [string,string,string[][]][];
- return <section className="editorial-production-section editorial-structured-editor">
+ return <section className="editorial-production-section editorial-structured-editor"><fieldset disabled={disabled} className="editorial-fieldset-lock">
   <div className="admin-panel-head"><div><h3>Edição estruturada do conteúdo</h3><p>Edite os campos diretamente. As alterações ficam no rascunho até salvar a versão.</p></div></div>
   <details className="editorial-section-editor" open><summary>Contextualização interpretativa</summary><div className="editorial-form-list">
    {contexts.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={3} value={asText(asRecord(content.interpretive_context)[key])} onChange={e=>setNested("interpretive_context",key,e.target.value)}/></div>)}
@@ -148,5 +148,5 @@ export function EditorialStructuredFields({content:rawContent,onChange,disabled=
   <StringList title="Reflexões pastorais" items={content.pastoral_reflections||[]} disabled={disabled} onChange={items=>set("pastoral_reflections",items)}/>
   <StringList title="Limitações e ressalvas" items={content.limitations||[]} disabled={disabled} onChange={items=>set("limitations",items)}/>
   <StringList title="Fontes a verificar" items={content.sources_to_verify||[]} disabled={disabled} onChange={items=>set("sources_to_verify",items)}/>
- </section>;
+ </fieldset></section>;
 }

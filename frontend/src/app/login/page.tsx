@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { resolveApiUrl, saveSession } from "@/lib/api";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
@@ -14,6 +14,17 @@ export default function LoginPage() {
   const [displayName, setDisplayName] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [returnTo, setReturnTo] = useState("/biblioteca");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const voltar = params.get("voltar") || "";
+    // Só rota interna: nada de redirecionar para fora do Bereia.
+    if (voltar.startsWith("/") && !voltar.startsWith("//")) setReturnTo(voltar);
+    if (params.get("motivo") === "expirada") {
+      setMessage("Sua sessão expirou. Entre de novo para continuar de onde estava.");
+    }
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,8 +40,13 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Não foi possível concluir o acesso.");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = Array.isArray(data.detail)
+          ? data.detail[0]?.msg
+          : data.detail;
+        throw new Error(detail || "Não foi possível concluir o acesso. Confira e-mail e senha e tente de novo.");
+      }
       saveSession(data.access_token, data.user);
       if (data.user?.approval_status === "pending") {
         setMessage("Conta criada e aguardando aprovação do administrador. Você já pode ler os estudos publicados; a geração de estudos é liberada depois da aprovação.");
@@ -42,9 +58,12 @@ export default function LoginPage() {
         setBusy(false);
         return;
       }
-      window.location.href = "/biblioteca";
+      window.location.replace(returnTo);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Erro ao conectar com o servidor.");
+      const raw = error instanceof Error ? error.message : "";
+      setMessage(/fetch|load failed|network/i.test(raw)
+        ? "Não consegui falar com o servidor agora. Confira a conexão e tente de novo; sua senha não foi o problema."
+        : raw || "Erro ao conectar com o servidor.");
     } finally {
       setBusy(false);
     }
@@ -69,8 +88,9 @@ export default function LoginPage() {
           {message && <div className="account-message" role="alert">{message}</div>}
           <button className="account-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : mode === "login" ? "Entrar na minha conta" : "Criar minha conta"}</button>
         </form>
+        {mode === "login" && <p className="account-footnote">Esqueceu a senha? Fale com o administrador para redefinir o seu acesso.</p>}
         <p className="account-footnote">Novas contas ficam aguardando aprovação do administrador. Depois de aprovadas, recebem o papel definido por ele; gerar estudos com IA exige papel de colaborador ou acima.</p>
-        <Link className="account-back" href="/">Voltar à biblioteca</Link>
+        <Link className="account-back" href="/biblioteca">Voltar à biblioteca</Link>
       </section>
     </main>
   );

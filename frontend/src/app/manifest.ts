@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Estudos bíblicos examinados com rigor, como os bereanos de Atos 17,11: infográfico, mapa, linha do tempo e teologia.",
     lang: "pt-BR",
-    start_url: "/",
+    start_url: "/biblioteca",
     scope: "/",
     display: "standalone",
     background_color: "#f5f1e8",

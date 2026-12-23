@@ -132,12 +132,12 @@ export function PassageText({ studyId, status, editorialPreview, passageLabel, t
       {open && (
         <div className="passage-text-body">
           {loading && !data && <p className="passage-text-notice" role="status">Buscando o texto…</p>}
-          {!loading && error && !chapterData && (
-            <p className="passage-text-notice" role="status">{error}</p>
-          )}
-          {data && !data.available && data.reason !== "no_passage" && (
+          {!loading && (error || (data && !data.available && data.reason !== "no_passage")) && !chapterData && (
             <p className="passage-text-notice" role="status">
-              {data.message || "O texto da passagem não está disponível agora. Você pode ler na sua Bíblia enquanto isso."}
+              {error || data?.message || "O texto da passagem não está disponível agora. Você pode ler na sua Bíblia enquanto isso."}{" "}
+              <button type="button" className="passage-text-retry" onClick={() => { setData(null); void load(); }}>
+                Tentar de novo
+              </button>
             </p>
           )}
           {data?.available && data.mode === "long" && (

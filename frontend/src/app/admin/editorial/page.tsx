@@ -54,7 +54,11 @@ type StudyDetail = {
   pending_review_decision?: string | null;
 };
 
-type ImageRow = { id: number; scene_index: number; title: string; prompt?: string; model_name?: string; public_url: string; status: string };
+type ImageRow = { id: number; scene_index: number; title: string; prompt?: string; model_name?: string; public_url: string; status: string; created_by?: number };
+type UploadItem = {
+  key: string; file: File; preview: string; scene: number; caption: string;
+  status: "queued" | "sending" | "done" | "error"; progress: number; error?: string;
+};
 type MapRow = {
   id: number; title: string; event_description: string; map_type: string; map_plan: any;
   public_url?: string | null; storage_filename?: string | null; status: string;
@@ -356,12 +360,14 @@ export default function EditorialPage() {
   const [maps, setMaps] = useState<MapRow[]>([]);
   const [mapPreviews, setMapPreviews] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
-  const [uploadScene, setUploadScene] = useState(-1);
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploadPreview, setUploadPreview] = useState("");
-  const [uploadCaption, setUploadCaption] = useState("Cena central do infográfico");
-  const [uploadAlt, setUploadAlt] = useState("");
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  // Fila de upload: selecionar todas as imagens de uma vez, conferir a cena
+  // de cada uma e enviar em sequência sem sair do lugar. Antes era uma por
+  // vez e cada envio limpava a galeria (clearStudyScopedState), a página
+  // encolhia, a rolagem caía para baixo de todas as imagens e era preciso
+  // subir de novo a cada imagem.
+  const [uploadQueue, setUploadQueue] = useState<UploadItem[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [preferredUploadScene, setPreferredUploadScene] = useState<number | null>(null);
   const [kidsExporting, setKidsExporting] = useState(false);
   // Remonta o <input type="file"> ao limpar: sem isso o navegador continua
   // mostrando o nome do arquivo escolhido para o estudo anterior.
@@ -383,12 +389,8 @@ export default function EditorialPage() {
     setImagePreviews({});
     setMaps([]);
     setMapPreviews({});
-    setUploadScene(-1);
-    setUploadFile(null);
-    setUploadPreview((old) => { if (old) URL.revokeObjectURL(old); return ""; });
-    setUploadCaption("Cena central do infográfico");
-    setUploadAlt("");
-    setUploadProgress(null);
+    setUploadQueue((old) => { old.forEach((item) => URL.revokeObjectURL(item.preview)); return []; });
+    setPreferredUploadScene(null);
     setUploadInputKey((key) => key + 1);
   }
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
@@ -500,6 +502,13 @@ export default function EditorialPage() {
   const [comment, setComment] = useState("");
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
+  // Fechar/recarregar com edição não salva pede confirmação do navegador.
+  useEffect(() => {
+    if (!editorDirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [editorDirty]);
   const [geographyCoverage, setGeographyCoverage] = useState<GeographyPeriod[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -554,40 +563,46 @@ export default function EditorialPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const imagePreviewCache = useRef<Record<number, string>>({});
   useEffect(() => {
     let cancelled = false;
-    const urls: string[] = [];
     (async () => {
-      const entries = await Promise.all(images.map(async (img) => {
+      const cache = imagePreviewCache.current;
+      const wanted = new Set(images.map((img) => img.id));
+      Object.keys(cache).forEach((key) => {
+        if (!wanted.has(Number(key))) { URL.revokeObjectURL(cache[Number(key)]); delete cache[Number(key)]; }
+      });
+      const missing = images.filter((img) => !cache[img.id]);
+      await Promise.all(missing.map(async (img) => {
         try {
           const response = await apiFetch(img.public_url);
-          if (!response.ok) return [img.id, ""] as const;
-          const url = URL.createObjectURL(await response.blob());
-          urls.push(url);
-          return [img.id, url] as const;
-        } catch { return [img.id, ""] as const; }
+          if (response.ok) cache[img.id] = URL.createObjectURL(await response.blob());
+        } catch { /* prévia indisponível para esta imagem */ }
       }));
-      if (!cancelled) setImagePreviews(Object.fromEntries(entries.filter(([, url]) => url)));
+      if (!cancelled) setImagePreviews({ ...cache });
     })();
-    return () => { cancelled = true; urls.forEach((url) => URL.revokeObjectURL(url)); };
+    return () => { cancelled = true; };
   }, [images]);
 
+  const mapPreviewCache = useRef<Record<number, string>>({});
   useEffect(() => {
     let cancelled = false;
-    const urls: string[] = [];
     (async () => {
-      const entries = await Promise.all(maps.filter((item) => item.storage_filename && item.public_url).map(async (item) => {
+      const cache = mapPreviewCache.current;
+      const wanted = new Set(maps.map((item) => item.id));
+      Object.keys(cache).forEach((key) => {
+        if (!wanted.has(Number(key))) { URL.revokeObjectURL(cache[Number(key)]); delete cache[Number(key)]; }
+      });
+      const missing = maps.filter((item) => item.storage_filename && item.public_url && !cache[item.id]);
+      await Promise.all(missing.map(async (item) => {
         try {
           const response = await apiFetch(item.public_url!);
-          if (!response.ok) return [item.id, ""] as const;
-          const url = URL.createObjectURL(await response.blob());
-          urls.push(url);
-          return [item.id, url] as const;
-        } catch { return [item.id, ""] as const; }
+          if (response.ok) cache[item.id] = URL.createObjectURL(await response.blob());
+        } catch { /* prévia indisponível para este mapa */ }
       }));
-      if (!cancelled) setMapPreviews(Object.fromEntries(entries.filter(([, url]) => url)));
+      if (!cancelled) setMapPreviews({ ...cache });
     })();
-    return () => { cancelled = true; urls.forEach((url) => URL.revokeObjectURL(url)); };
+    return () => { cancelled = true; };
   }, [maps]);
 
   async function manageStudy(id: number, operation: "delete" | "restore" | "unpublish") {
@@ -662,7 +677,7 @@ export default function EditorialPage() {
       setEditorDirty(false);
       setImages(imageRows);
       setMaps(mapRows);
-      setPreviewOpen(false);
+      if (selected?.id !== id) setPreviewOpen(false);
       if (maintR && maintR.ok) {
         const maint = await maintR.json();
         if (seq !== openStudySeq.current) return;
@@ -699,10 +714,14 @@ export default function EditorialPage() {
     if (!selected) return;
     setBusy(true); setError(""); setMessage("");
     try {
+      // Edição não salva entra junto: publicar/aprovar nunca descarta o
+      // rascunho em silêncio.
+      await savePendingEdits();
       const r = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || "Ação não concluída.");
       setMessage(success);
+      setComment("");
       await load();
       await openStudy(selected.id);
     } catch (e) {
@@ -791,62 +810,154 @@ export default function EditorialPage() {
     } finally { setBusy(false); setGeneratingKey(null); }
   }
 
-  function chooseUploadScene(index: number) {
-    setUploadScene(index);
+  function sceneCaption(index: number) {
     const sceneList: any[] = selected?.content?.visual_scenes || [];
-    setUploadCaption(index === -1 ? "Cena central do infográfico" : (sceneList[index]?.title || `Cena ${index + 1}`));
+    return index === -1 ? "Cena central do infográfico" : (sceneList[index]?.title || `Cena ${index + 1}`);
+  }
+
+  function chooseUploadScene(index: number) {
+    setPreferredUploadScene(index);
     document.getElementById("admin-image-upload")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  function onUploadFile(file: File | null) {
-    setUploadFile(file);
-    setUploadPreview((old) => { if (old) URL.revokeObjectURL(old); return file ? URL.createObjectURL(file) : ""; });
+  /**
+   * Acrescenta arquivos à fila já com a cena sugerida: pelo número no nome
+   * (00 = cena central, 01 = cena 1…) ou pela próxima cena ainda sem imagem
+   * e sem item na fila. A cena continua trocável em cada item antes de enviar.
+   */
+  function addUploadFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const sceneList: any[] = selected?.content?.visual_scenes || [];
+    const taken = new Set<number>([
+      ...images.filter((img) => img.status !== "rejected").map((img) => img.scene_index),
+      ...uploadQueue.filter((item) => item.status !== "done").map((item) => item.scene),
+    ]);
+    const rejected: string[] = [];
+    const items: UploadItem[] = [];
+    Array.from(files).forEach((file) => {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        rejected.push(`“${file.name}” não é PNG, JPEG ou WebP`);
+        return;
+      }
+      if (file.size > 8_000_000) {
+        rejected.push(`“${file.name}” passa de 8 MB`);
+        return;
+      }
+      const numbered = file.name.match(/^(\d{1,2})\D/);
+      let scene: number | null = null;
+      if (numbered) {
+        const n = Number(numbered[1]);
+        if (n === 0) scene = -1;
+        else if (n - 1 < sceneList.length) scene = n - 1;
+      }
+      if (scene === null && preferredUploadScene !== null && !taken.has(preferredUploadScene)) {
+        scene = preferredUploadScene;
+      }
+      if (scene === null) {
+        const order = [-1, ...sceneList.map((_: any, index: number) => index)];
+        scene = order.find((candidate) => !taken.has(candidate)) ?? -1;
+      }
+      taken.add(scene);
+      items.push({
+        key: `${file.name}-${file.size}-${Date.now()}-${items.length}`,
+        file, preview: URL.createObjectURL(file), scene,
+        caption: sceneCaption(scene), status: "queued", progress: 0,
+      });
+    });
+    if (items.length) setUploadQueue((old) => [...old, ...items]);
+    setPreferredUploadScene(null);
+    setUploadInputKey((key) => key + 1);
+    if (rejected.length) {
+      setError(`Não entraram na fila: ${rejected.join("; ")}. Exporte num formato aceito, comprima se preciso e selecione de novo.`);
+    } else if (items.length) {
+      setError("");
+    }
   }
 
-  /** Upload manual (imagem gerada fora, sem token): XHR para mostrar progresso. */
-  async function uploadImage() {
-    if (!selected || !uploadFile) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(uploadFile.type)) {
-      setError("Esse arquivo não é PNG, JPEG ou WebP. Exporte a imagem num desses formatos e tente de novo.");
-      return;
-    }
-    if (uploadFile.size > 8_000_000) {
-      setError("Imagem grande demais (limite de 8 MB). Comprima ou reduza a imagem e envie de novo.");
-      return;
-    }
-    setBusy(true); setError(""); setMessage(""); setUploadProgress(0);
+  function updateUploadItem(key: string, patch: Partial<UploadItem>) {
+    setUploadQueue((old) => old.map((item) => item.key === key ? { ...item, ...patch } : item));
+  }
+
+  function removeUploadItem(key: string) {
+    setUploadQueue((old) => {
+      old.filter((item) => item.key === key).forEach((item) => URL.revokeObjectURL(item.preview));
+      return old.filter((item) => item.key !== key);
+    });
+  }
+
+  /**
+   * Envia a fila em sequência, no mesmo lugar da página: a galeria não é
+   * limpa durante o envio e, ao recarregar o estudo no fim, a rolagem é
+   * devolvida ao ponto do formulário de upload.
+   */
+  async function uploadQueuedImages() {
+    if (!selected || uploading) return;
+    const pending = uploadQueue.filter((item) => item.status === "queued" || item.status === "error");
+    if (!pending.length) return;
+    const anchor = document.getElementById("admin-image-upload");
+    const anchorTop = anchor ? anchor.getBoundingClientRect().top : null;
+    setUploading(true); setBusy(true); setError(""); setMessage("");
+    let sent = 0;
     try {
       await savePendingEdits();
-      const form = new FormData();
-      form.append("file", uploadFile);
-      form.append("scene_index", String(uploadScene));
-      form.append("caption", uploadCaption.trim());
-      form.append("alt_text", uploadAlt.trim());
-      const result = await new Promise<{ ok: boolean; data: any }>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", resolveApiUrl(`/api/v1/admin/images/studies/${selected.id}/upload`));
-        const token = getAccessToken();
-        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 100));
-        };
-        xhr.onload = () => {
-          let data: any = {};
-          try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* resposta sem JSON */ }
-          resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
-        };
-        xhr.onerror = () => reject(new Error("Falha de rede ao enviar a imagem. Confira a conexão e tente de novo; nada foi salvo."));
-        xhr.send(form);
-      });
-      if (!result.ok) throw new Error(result.data.detail || "Não foi possível enviar a imagem. Nada foi salvo.");
-      setMessage(result.data.message || "Imagem enviada e aguardando aprovação.");
-      // Limpa o formulário inteiro (arquivo, prévia, cena, legenda): nada
-      // desta imagem pode sobrar carregado ao abrir outro estudo.
-      clearStudyScopedState();
-      await openStudy(selected.id);
+      for (const item of pending) {
+        updateUploadItem(item.key, { status: "sending", progress: 0, error: undefined });
+        try {
+          const form = new FormData();
+          form.append("file", item.file);
+          form.append("scene_index", String(item.scene));
+          form.append("caption", item.caption.trim() || sceneCaption(item.scene));
+          form.append("alt_text", item.caption.trim() || sceneCaption(item.scene));
+          const result = await new Promise<{ ok: boolean; data: any }>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", resolveApiUrl(`/api/v1/admin/images/studies/${selected.id}/upload`));
+            const token = getAccessToken();
+            if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+            xhr.upload.onprogress = (event) => {
+              if (event.lengthComputable) {
+                updateUploadItem(item.key, { progress: Math.round((event.loaded / event.total) * 100) });
+              }
+            };
+            xhr.onload = () => {
+              let data: any = {};
+              try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* resposta sem JSON */ }
+              resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
+            };
+            xhr.onerror = () => reject(new Error("Falha de rede ao enviar. Confira a conexão e tente de novo; esta imagem não foi salva."));
+            xhr.send(form);
+          });
+          if (!result.ok) throw new Error(result.data.detail || "Não foi possível enviar esta imagem. Nada foi salvo.");
+          sent += 1;
+          updateUploadItem(item.key, { status: "done", progress: 100 });
+        } catch (e) {
+          updateUploadItem(item.key, {
+            status: "error", progress: 0,
+            error: e instanceof Error ? e.message : "Falha ao enviar esta imagem.",
+          });
+        }
+      }
+      if (sent) {
+        await openStudy(selected.id);
+        setMessage(sent === 1
+          ? "Imagem enviada e aguardando aprovação, na galeria abaixo."
+          : `${sent} imagens enviadas e aguardando aprovação, na galeria abaixo.`);
+        // Itens enviados saem da fila; os que falharam ficam para tentar de novo.
+        setUploadQueue((old) => {
+          old.filter((item) => item.status === "done").forEach((item) => URL.revokeObjectURL(item.preview));
+          return old.filter((item) => item.status !== "done");
+        });
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha ao enviar a imagem.");
-    } finally { setBusy(false); setUploadProgress(null); }
+      setError(e instanceof Error ? e.message : "Falha ao enviar as imagens.");
+    } finally {
+      setUploading(false); setBusy(false);
+      if (anchorTop !== null) {
+        requestAnimationFrame(() => {
+          const current = document.getElementById("admin-image-upload");
+          if (current) window.scrollBy(0, current.getBoundingClientRect().top - anchorTop);
+        });
+      }
+    }
   }
 
   /** História Kids em PDF para importar no Ecclesia (sem IA, sem token). */
@@ -933,6 +1044,7 @@ export default function EditorialPage() {
 
   async function reviewMap(id: number, decision: string) {
     if (!selected) return;
+    if (decision === "rejected" && !window.confirm("Rejeitar este mapa? Ele não será exibido e uma nova proposta precisará ser gerada.")) return;
     setBusy(true); setError("");
     try {
       const r = await apiFetch(`/api/v1/admin/images/maps/${id}/review?decision=${decision}`, { method: "POST" });
@@ -949,6 +1061,7 @@ export default function EditorialPage() {
 
   async function reviewImage(id: number, decision: string) {
     if (!selected) return;
+    if (decision === "rejected" && !window.confirm("Rejeitar esta imagem? Ela não será exibida publicamente.")) return;
     setBusy(true);
     try {
       const r = await apiFetch(`/api/v1/admin/images/${id}/review?decision=${decision}`, { method: "POST" });
@@ -983,6 +1096,13 @@ export default function EditorialPage() {
   const isChildStudy = selectedAudience === "child";
   const approvedSceneIndexes = new Set(
     images.filter((img) => img.status === "approved").map((img) => img.scene_index));
+  // Estado da imagem de cada cena, para o editor ver de relance o que falta.
+  const sceneImageStatus = (sceneIndex: number) => {
+    const rows = images.filter((img) => img.scene_index === sceneIndex && img.status !== "rejected");
+    if (rows.some((img) => img.status === "approved")) return { label: "imagem aprovada", tone: "ok" };
+    if (rows.length) return { label: "imagem aguardando aprovação", tone: "pendente" };
+    return { label: "sem imagem", tone: "falta" };
+  };
   const kidsMissingScenes = scenes
     .map((scene: any, index: number) => ({ index, title: scene.title || `Cena ${index + 1}` }))
     .filter((scene) => !approvedSceneIndexes.has(scene.index));
@@ -1109,8 +1229,18 @@ export default function EditorialPage() {
           : "Comece pelo que espera você. Abra um estudo para ver o núcleo, as partes e o que falta para publicar."}</p>
       </section>
 
-      {message && <div className="admin-alert success" role="status">{message}</div>}
-      {error && <div className="admin-alert" role="alert">{error}</div>}
+      {message && (
+        <div className="admin-toast success" role="status">
+          <span>{message}</span>
+          <button type="button" aria-label="Fechar aviso" onClick={() => setMessage("")}>×</button>
+        </div>
+      )}
+      {error && (
+        <div className="admin-toast erro" role="alert">
+          <span>{error}</span>
+          <button type="button" aria-label="Fechar aviso" onClick={() => setError("")}>×</button>
+        </div>
+      )}
 
       {!selected && (
         <>
@@ -1451,22 +1581,22 @@ export default function EditorialPage() {
               <div className="bible-field">
                 <label htmlFor="maint-title">Título</label>
                 <input id="maint-title" value={content.title || ""}
-                  onChange={(e) => updateContentField("title", e.target.value)} />
+                  disabled={busy} onChange={(e) => updateContentField("title", e.target.value)} />
               </div>
               <div className="bible-field">
                 <label htmlFor="maint-subtitle">Subtítulo</label>
                 <input id="maint-subtitle" value={content.subtitle || ""}
-                  onChange={(e) => updateContentField("subtitle", e.target.value)} />
+                  disabled={busy} onChange={(e) => updateContentField("subtitle", e.target.value)} />
               </div>
               <div className="bible-field">
                 <label htmlFor="maint-summary">Resumo</label>
                 <textarea id="maint-summary" rows={5} value={content.summary || ""}
-                  onChange={(e) => updateContentField("summary", e.target.value)} />
+                  disabled={busy} onChange={(e) => updateContentField("summary", e.target.value)} />
               </div>
               <div className="bible-field">
                 <label htmlFor="maint-visual-purpose">Objetivo visual do estudo</label>
                 <textarea id="maint-visual-purpose" rows={2} value={content.visual_purpose || ""}
-                  onChange={(e) => updateContentField("visual_purpose", e.target.value)} />
+                  disabled={busy} onChange={(e) => updateContentField("visual_purpose", e.target.value)} />
               </div>
               <div className="admin-maint-actions">
                 <button type="button" className="primary-action"
@@ -1623,7 +1753,7 @@ export default function EditorialPage() {
                 )}
 
                 {card.canonical === "imagens" && (
-                  <details className="admin-maint-details" open={pendingImages > 0}>
+                  <details className="admin-maint-details" key={`imagens-${selected.id}`} ref={(el) => { if (el && !el.dataset.init) { el.open = pendingImages > 0; el.dataset.init = "1"; } }}>
                     <summary>Cenas, geração e aprovação de imagens</summary>
                     <p className="admin-maint-muted">
                       Cada imagem é gerada a partir do briefing da cena — ou enviada manualmente,
@@ -1631,64 +1761,85 @@ export default function EditorialPage() {
                       Quem gerou ou enviou não aprova o próprio material.
                     </p>
                     <div className="admin-image-upload" id="admin-image-upload">
-                      <strong>Enviar imagem manualmente</strong>
+                      <strong>Enviar imagens manualmente</strong>
                       <p className="admin-maint-muted">
-                        PNG, JPEG ou WebP até 8 MB. A imagem nasce pendente e só fica pública
-                        depois de aprovada por outra pessoa. <strong>Escolher o arquivo não
-                        envia nada</strong>: ela só entra neste estudo depois de clicar em
-                        “Enviar imagem para aprovação”. Trocar de estudo limpa este formulário.
+                        Selecione <strong>todas as imagens de uma vez</strong> (PNG, JPEG ou WebP
+                        até 8 MB cada). A cena de cada uma é sugerida pelo número no nome do
+                        arquivo (00 = cena central, 01 = cena 1…) ou pela próxima cena sem
+                        imagem — confira e troque se precisar. <strong>Selecionar não envia
+                        nada</strong>: elas só entram neste estudo ao clicar em “Enviar”.
+                        Cada imagem nasce pendente e só fica pública depois de aprovada por
+                        outra pessoa. Trocar de estudo limpa esta fila.
                       </p>
                       <label>
-                        Cena
-                        <select value={uploadScene} disabled={busy}
-                          onChange={(e) => chooseUploadScene(Number(e.target.value))}>
-                          <option value={-1}>Cena central do infográfico</option>
-                          {scenes.map((scene: any, index: number) => (
-                            <option key={index} value={index}>{scene.title || `Cena ${index + 1}`}</option>
-                          ))}
-                        </select>
+                        Arquivos das imagens
+                        <input key={uploadInputKey} type="file" multiple accept="image/png,image/jpeg,image/webp"
+                          disabled={uploading}
+                          onChange={(e) => addUploadFiles(e.target.files)} />
                       </label>
-                      <label>
-                        Arquivo da imagem
-                        <input key={uploadInputKey} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
-                          onChange={(e) => onUploadFile(e.target.files?.[0] || null)} />
-                      </label>
-                      {uploadPreview && uploadFile && (
-                        <>
-                          <img className="admin-image-upload-preview" src={uploadPreview}
-                            alt={uploadAlt || uploadCaption || "Pré-visualização da imagem a enviar"} />
-                          <p className="admin-maint-muted" role="status">
-                            “{uploadFile.name}” escolhida, <strong>ainda não enviada</strong> —
-                            ela só entra neste estudo ao clicar em “Enviar imagem para aprovação”.
-                          </p>
-                        </>
+                      {preferredUploadScene !== null && !uploadQueue.length && (
+                        <p className="admin-maint-muted" role="status">
+                          Próxima imagem selecionada vai para: <strong>{sceneCaption(preferredUploadScene)}</strong>.
+                        </p>
                       )}
-                      <label>
-                        Legenda
-                        <input type="text" value={uploadCaption} maxLength={250} disabled={busy}
-                          placeholder="Legenda da imagem"
-                          onChange={(e) => setUploadCaption(e.target.value)} />
-                      </label>
-                      <label>
-                        Texto alternativo (acessibilidade)
-                        <input type="text" value={uploadAlt} maxLength={500} disabled={busy}
-                          placeholder="Descreva a imagem para quem não pode vê-la"
-                          onChange={(e) => setUploadAlt(e.target.value)} />
-                      </label>
-                      {uploadProgress !== null && (
-                        <div className="admin-maint-progress" role="status">
-                          <span>Enviando… {uploadProgress}%</span>
-                          <span className="admin-maint-progress-bar"><i style={{ width: `${uploadProgress}%` }} /></span>
+                      {uploadQueue.length > 0 && (
+                        <div className="admin-upload-queue">
+                          {uploadQueue.map((item) => (
+                            <article key={item.key} className={`admin-upload-item is-${item.status}`}>
+                              <img src={item.preview} alt="" />
+                              <div className="admin-upload-item-fields">
+                                <strong title={item.file.name}>{item.file.name}</strong>
+                                <label>
+                                  Cena
+                                  <select value={item.scene} disabled={uploading || item.status === "done"}
+                                    onChange={(e) => {
+                                      const scene = Number(e.target.value);
+                                      updateUploadItem(item.key, { scene, caption: sceneCaption(scene) });
+                                    }}>
+                                    <option value={-1}>Cena central do infográfico</option>
+                                    {scenes.map((scene: any, index: number) => (
+                                      <option key={index} value={index}>{scene.title || `Cena ${index + 1}`}</option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <label>
+                                  Legenda
+                                  <input type="text" value={item.caption} maxLength={250}
+                                    disabled={uploading || item.status === "done"}
+                                    onChange={(e) => updateUploadItem(item.key, { caption: e.target.value })} />
+                                </label>
+                                {item.status === "sending" && (
+                                  <div className="admin-maint-progress" role="status">
+                                    <span>Enviando… {item.progress}%</span>
+                                    <span className="admin-maint-progress-bar"><i style={{ width: `${item.progress}%` }} /></span>
+                                  </div>
+                                )}
+                                {item.status === "done" && <p className="admin-upload-status ok" role="status">Enviada, aguardando aprovação.</p>}
+                                {item.status === "error" && <p className="admin-upload-status erro" role="alert">{item.error}</p>}
+                              </div>
+                              {item.status !== "done" && (
+                                <button type="button" className="secondary-action" disabled={uploading}
+                                  onClick={() => removeUploadItem(item.key)}>
+                                  Remover
+                                </button>
+                              )}
+                            </article>
+                          ))}
                         </div>
                       )}
-                      <button type="button" className="secondary-action" disabled={busy || !uploadFile}
-                        onClick={uploadImage}>
-                        {uploadProgress !== null ? "Enviando…" : "Enviar imagem para aprovação"}
+                      <button type="button" className="secondary-action"
+                        disabled={uploading || !uploadQueue.some((item) => item.status === "queued" || item.status === "error")}
+                        onClick={uploadQueuedImages}>
+                        {uploading
+                          ? `Enviando ${uploadQueue.filter((item) => item.status === "done").length + 1} de ${uploadQueue.length}…`
+                          : uploadQueue.length > 1
+                            ? `Enviar ${uploadQueue.filter((item) => item.status !== "done").length} imagens para aprovação`
+                            : "Enviar imagem para aprovação"}
                       </button>
                     </div>
                     <article className="admin-user editorial-scene-row">
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <strong>Cena central do infográfico</strong>
+                        <strong>Cena central do infográfico <span className={`scene-image-status is-${sceneImageStatus(-1).tone}`}>{sceneImageStatus(-1).label}</span></strong>
                         <p>Ilustração própria da prancha, gerada e aprovada separadamente — o infográfico não depende da imagem principal do estudo (ela entra só como reserva).</p>
                       </div>
                       <button type="button" className="secondary-action" disabled={busy}
@@ -1703,7 +1854,7 @@ export default function EditorialPage() {
                     {scenes.map((scene: any, index: number) => (
                       <article className="admin-user editorial-scene-row" key={index}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <strong>{scene.title || scene.description?.slice(0, 90) || `Cena ${index + 1} — briefing incompleto`}</strong>
+                          <strong>{scene.title || scene.description?.slice(0, 90) || `Cena ${index + 1} — briefing incompleto`} <span className={`scene-image-status is-${sceneImageStatus(index).tone}`}>{sceneImageStatus(index).label}</span></strong>
                           <p><b>Referência:</b> {scene.reference || selected.passage_label}</p>
                           {scene.description && <p>{scene.description}</p>}
                           <details>
@@ -1748,11 +1899,14 @@ export default function EditorialPage() {
                               <p>{img.prompt}</p>
                             </details>
                           )}
-                          {img.status === "pending" && (
+                          {img.status === "pending" && (img.created_by !== currentUser?.id || isTestAdmin) && (
                             <div className="bible-actions">
                               <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "approved")}>Aprovar imagem</button>
                               <button type="button" disabled={busy} onClick={() => reviewImage(img.id, "rejected")}>Rejeitar imagem</button>
                             </div>
+                          )}
+                          {img.status === "pending" && img.created_by === currentUser?.id && !isTestAdmin && (
+                            <small>Aguardando avaliação de outra pessoa: quem gerou ou enviou a imagem não aprova o próprio material.</small>
                           )}
                         </article>
                       ))}
@@ -1761,7 +1915,7 @@ export default function EditorialPage() {
                 )}
 
                 {card.canonical === "mapa" && (
-                  <details className="admin-maint-details" open={pendingMaps > 0}>
+                  <details className="admin-maint-details" key={`mapa-${selected.id}`} ref={(el) => { if (el && !el.dataset.init) { el.open = pendingMaps > 0; el.dataset.init = "1"; } }}>
                     <summary>Geração e avaliação do mapa</summary>
                     <p className="admin-maint-muted">
                       A IA identifica o acontecimento e organiza as referências; a aplicação monta o mapa

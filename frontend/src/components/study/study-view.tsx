@@ -6,6 +6,7 @@ import { PassageText } from "@/components/study/passage-text";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
+import { labelWidthPercent, packAlternating, packRows } from "@/lib/timeline-layout";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
 type Tab = "infographic" | "timeline" | "geography" | "commentary";
@@ -480,19 +481,30 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                   <div className="timeline-unified-graph-scroll" ref={timelineGraphScrollRef}>
                     <div className="timeline-unified-graph study-timeline-unified-graph" style={{ minWidth: "1050px" }}>
                       <div className="timeline-unified-graph-rows">
-                        {timelineCategories.events && activeEraEvents.length > 0 && <div className="timeline-unified-lane timeline-event-index-lane">
-                          <strong>Acontecimentos</strong>
-                          <div className="timeline-unified-track timeline-unified-events">
-                            <div className="timeline-unified-track-cursor" style={{ left: cursorPosition + "%" }}/>
-                            {activeEraEvents.map((event: any, index: number) => {
-                              const value = activeEraAxisMode === "sequence" ? event.sequence_order : event.year;
-                              const left = ((value - timelineMinYear) / timelineYearRange) * 100;
-                              const selected = selectedGraphicalItem?.type === "event" && selectedGraphicalItem.id === event.id;
-                              const current = highlightedTimelineIds.has(event.id);
-                              return <button type="button" key={event.id} className={`timeline-unified-event-marker ${current ? "is-current " : ""}${selected ? "is-selected" : ""}`} style={{ left: left + "%", top: (7 + (index % 3) * 20) + "px" }} title={event.title} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); setTimelineCursorYear(value); }}>{event.title}</button>;
-                            })}
-                          </div>
-                        </div>}
+                        {timelineCategories.events && activeEraEvents.length > 0 && (() => {
+                          // Mesma solução das barras da cronologia geral: medir o
+                          // rótulo e empacotar em fileiras livres. Antes eram 3
+                          // fileiras fixas por índice e eventos próximos se
+                          // sobrepunham. Faixa útil ≈ 1050 − 190 do rótulo da faixa.
+                          const positioned = activeEraEvents.map((event: any) => {
+                            const value = activeEraAxisMode === "sequence" ? event.sequence_order : event.year;
+                            const left = ((value - timelineMinYear) / timelineYearRange) * 100;
+                            const width = labelWidthPercent(String(event.title ?? ""), 860, 4.6, 14, 145);
+                            return { event, value, left: Math.min(left, Math.max(0, 100 - width)), width };
+                          });
+                          const { rows, rowCount } = packRows(positioned);
+                          return <div className="timeline-unified-lane timeline-event-index-lane">
+                            <strong>Acontecimentos</strong>
+                            <div className="timeline-unified-track timeline-unified-events" style={{ height: `${rowCount * 21 + 14}px` }}>
+                              <div className="timeline-unified-track-cursor" style={{ left: cursorPosition + "%" }}/>
+                              {positioned.map(({ event, value, left }: any, index: number) => {
+                                const selected = selectedGraphicalItem?.type === "event" && selectedGraphicalItem.id === event.id;
+                                const current = highlightedTimelineIds.has(event.id);
+                                return <button type="button" key={event.id} className={`timeline-unified-event-marker ${current ? "is-current " : ""}${selected ? "is-selected" : ""}`} style={{ left: left + "%", top: (7 + rows[index] * 21) + "px" }} title={event.title} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); setTimelineCursorYear(value); }}>{event.title}</button>;
+                              })}
+                            </div>
+                          </div>;
+                        })()}
                         {[
                           {id:"empires",label:"Impérios e períodos",color:"empire",filter:"empires",items:activeEraSpans.filter((item:any)=>item.category==="empires")},
                           {id:"united",label:"Monarquia unida",color:"united",filter:"rulers",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
@@ -522,7 +534,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
                           const items=positioned.map(({item,left,width}:any)=>{
                             let row=rows.findIndex((rowEnd)=>rowEnd<=left);
                             if(row<0)row=rows.length;
-                            rows[row]=left+Math.max(width,2.8)+0.6;
+                            rows[row]=left+Math.max(width,labelWidthPercent(String(item.name ?? ""),860,5.4,12))+0.6;
                             return {item,left,width,row};
                           });
                           return <div className="timeline-unified-lane" key={lane.id}>
@@ -560,21 +572,32 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
               </>}
               {timelineView === "compact" ? <>
                 {timelineCategories.events ? <div className="timeline-unified-compact-scroll">
-                  <div className="timeline-unified-compact study-timeline-unified-compact" style={{ minWidth: `${Math.max(studyTimelineSegments.length * 190, 1100)}px` }}>
+                  {(() => {
+                    // Cartões de 142px: a largura cresce com a densidade e os
+                    // cartões empacotam em níveis acima/abaixo sem sobrepor.
+                    // Antes alternavam acima/abaixo por índice e colidiam.
+                    const compactWidth = Math.max(studyTimelineSegments.length * 190, 1100, studyCompactEvents.length * 82);
+                    const cardWidth = (150 / compactWidth) * 100;
+                    const { placements, aboveLevels, belowLevels } = packAlternating(
+                      studyCompactEvents.map((event: any) => ({ left: Math.min(studyTimelinePositionOf(event), Math.max(0, 100 - cardWidth)), width: cardWidth })));
+                    const lineTop = 132 + (aboveLevels - 1) * 102;
+                    return <div className="timeline-unified-compact study-timeline-unified-compact" style={{ minWidth: `${compactWidth}px` }}>
                     <div className="timeline-unified-era-band">{studyTimelineSegments.map((segment: any) => <div key={segment.id} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
-                    <div className="timeline-unified-event-track">
+                    <div className="timeline-unified-event-track" style={{ height: `${270 + (aboveLevels - 1) * 102 + (belowLevels - 1) * 102}px`, ["--tl-line-top" as any]: `${lineTop}px` }}>
                       <div className="timeline-unified-main-line"/>
                       {compactCursorPosition !== null && <div className="timeline-study-compact-cursor" style={{ left: `${compactCursorPosition}%` }} aria-label="Posição histórica do acontecimento relacionado ao estudo"/>}
                       {studyCompactEvents.map((event: any, index: number) => {
                         const era = (globalTimeline.eras ?? []).find((item: any) => item.id === event.era_id);
                         const active = highlightedTimelineIds.has(event.id);
                         const selected = selectedCompactEventId === event.id;
-                        return <button type="button" key={event.id} title={(era?.title ?? "") + " — " + event.title} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${timelineEventMarkerClass(event)} ${active ? "is-current" : ""} ${selected ? "is-selected" : ""}`} style={{ left: `${studyTimelinePositionOf(event)}%` }} onClick={() => setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
+                        const placement = placements[index];
+                        return <button type="button" key={event.id} title={(era?.title ?? "") + " — " + event.title} className={`timeline-unified-event ${placement.side} ${timelineEventMarkerClass(event)} ${active ? "is-current" : ""} ${selected ? "is-selected" : ""}`} style={{ left: `${Math.min(studyTimelinePositionOf(event), Math.max(0, 100 - cardWidth))}%`, ["--tl-level" as any]: placement.level }} onClick={() => setSelectedCompactEventId(selected ? "" : event.id)} aria-pressed={selected}>
                           <i/><span><small>{event.date_label}</small><strong>{event.title}</strong></span>
                         </button>;
                       })}
                     </div>
-                  </div>
+                  </div>;
+                  })()}
                 </div> : <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para exibir os marcos bíblicos.</p>}
                 {(() => {
                   const selected=visibleTimelineEvents.find((event:any)=>event.id===selectedCompactEventId);

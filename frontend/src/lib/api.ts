@@ -54,7 +54,17 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   const token = getAccessToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  return fetch(resolveApiUrl(path), { ...init, headers });
+  const response = await fetch(resolveApiUrl(path), { ...init, headers });
+  // Sessão expirada numa área que exige login: volta ao login guardando o
+  // destino, em vez de mostrar erro cru ou sumir com o menu em silêncio.
+  if (response.status === 401 && token && typeof window !== "undefined") {
+    const here = window.location.pathname + window.location.search;
+    if (here.startsWith("/admin") || here.startsWith("/novo-estudo")) {
+      clearSession();
+      window.location.replace(`/login?voltar=${encodeURIComponent(here)}&motivo=expirada`);
+    }
+  }
+  return response;
 }
 
 export type KidsStoryReadiness = {
