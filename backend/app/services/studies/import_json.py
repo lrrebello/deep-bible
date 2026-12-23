@@ -16,7 +16,8 @@ import re
 from app.services.ai.client import STUDY_RESPONSE_SCHEMA
 
 # O pacote pode trazer imagens embutidas em base64; o teto total acompanha
-# os limites por imagem abaixo (6 imagens, 6 MB decodificados no total).
+# os limites por imagem abaixo. O teto de imagens embutidas é limite
+# técnico do pacote, não meta de quantidade por estudo.
 MAX_IMPORT_BYTES = 10_000_000
 MAX_IMPORTED_IMAGES = 6
 MAX_IMPORTED_IMAGE_BYTES = 1_500_000
@@ -344,7 +345,9 @@ def _validate_image_proposals(data: dict, problems: list[str]) -> None:
         return  # o tipo errado já é reportado pela checagem de EXTRA_KEYS
     if len(proposals) > MAX_IMPORTED_IMAGES:
         problems.append(
-            f"image_proposals tem imagens demais (máximo {MAX_IMPORTED_IMAGES} por estudo)"
+            f"image_proposals passou do teto técnico de imagens embutidas "
+            f"(máximo {MAX_IMPORTED_IMAGES} no pacote; as demais cenas podem "
+            "subir depois pelo upload manual)"
         )
     scenes = data.get("visual_scenes")
     scene_count = len(scenes) if isinstance(scenes, list) else 0

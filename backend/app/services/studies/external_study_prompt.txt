@@ -157,9 +157,14 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
     importa para o leitor — sem transformar a nota em aula de gramática nem
     apoiar uma leitura inteira numa palavra isolada. Se não houver uma nota
     segura e relevante, use uma lista vazia.
-16. **Conteúdo proporcional à passagem.** Uma passagem curta pede um estudo
-    mais enxuto; uma passagem longa pede mais etapas, personagens e contexto.
-    Não encha campos com generalidades só para parecer completo. Robustez
+16. **Conteúdo e imagens proporcionais à passagem.** Uma passagem curta pede
+    um estudo mais enxuto e poucas cenas — por exemplo, um texto de poucos
+    versículos pode ter só 2 ou 3 etapas/cenas; uma passagem longa pode ter
+    mais, conforme as etapas reais do texto. Não existe número fixo de
+    imagens por estudo: não encha campos, etapas ou cenas com generalidades
+    nem repita uma cena só para bater uma quantidade. A ilustração do
+    infográfico entra quando fizer sentido como cena própria, além das cenas
+    das etapas. Robustez
     não é volume: estudo mais completo é estudo em que cada camada cumpre o
     seu papel, não estudo em que tudo ficou mais longo. A primeira camada —
     texto e edificação — continua sendo o centro e não pode ficar soterrada
@@ -245,10 +250,13 @@ Preencha os campos assim:
   - cada item de `references` tem `source`, `locator` e `url`; use texto
     vazio quando não souber, sem inventar. Se não houver item responsável,
     use `[]`.
-- `visual_scenes`: as mesmas etapas de `structure`, na mesma ordem e com
-  os mesmos títulos — `structure` é o roteiro da passagem e `visual_scenes`
-  só acrescenta o briefing de imagem de cada etapa, sem criar um segundo
-  roteiro diferente. Lista de cenas para ilustração, sustentadas pelo texto.
+- `visual_scenes`: cenas das etapas reais de `structure` que merecem
+  ilustração, na mesma ordem e com os mesmos títulos — `structure` é o
+  roteiro da passagem e `visual_scenes` só acrescenta o briefing de imagem,
+  sem criar um segundo roteiro diferente. A quantidade é proporcional à
+  passagem e às etapas reais: passagem curta pode ter 2 ou 3 cenas, capítulo
+  longo pode ter mais. Não crie etapa nem cena repetida só para completar um
+  número, e não ilustre etapa que não ganha nada com imagem só por simetria.
   Cada item tem `title`, `caption`, `description`, `reference`, `kind` e
   `image_brief`. `kind` deve ser `narrative`, `setting`, `symbol` ou
   `character`. Cada campo tem função única e não se mistura:
@@ -278,8 +286,10 @@ Preencha os campos assim:
   da época — sempre ligada ao que ajuda a entender o texto. Cada item tem
   `title`, `content` e `confidence`, sendo `confidence` um destes valores:
   `estabelecido`, `provável` ou `discutido`.
-- `structure`: o roteiro único da passagem, na ordem do texto. Cada item tem
-  `title`, `reference` e `explanation`. Estas etapas aparecem no
+- `structure`: o roteiro único da passagem, na ordem do texto, com a
+  quantidade de etapas que o texto realmente tem — poucas numa passagem
+  curta, mais numa longa, sem fatiar versículo só para encher o infográfico.
+  Cada item tem `title`, `reference` e `explanation`. Estas etapas aparecem no
   infográfico: a explicação conta o que acontece na etapa, simples e fiel
   ao texto, sem aplicação nem pergunta — a conclusão devocional do pôster
   é a primeira reflexão, não cada etapa repetindo a lição.
@@ -358,9 +368,14 @@ Preencha os campos assim:
   para parecer precisão. A proposta entra aguardando aprovação editorial;
   ela não é publicada direto.
 - `image_proposals`: **opcional** — lista de imagens geradas para o estudo,
-  embutidas no próprio JSON, ou `[]`. Máximo de 6 imagens, cada uma com no
-  máximo 1,5 MB já decodificada (prefira JPEG ou WebP comprimido, até
-  ~800 KB) e no máximo 6 MB somando todas. Cada item tem:
+  embutidas no próprio JSON, ou `[]`. Traga só as imagens que fizerem
+  sentido para as cenas escolhidas e, quando ajudar, a do infográfico; não
+  é obrigatório ilustrar todas as cenas. O teto de 6 imagens embutidas é
+  limite técnico da importação, não meta: cada uma com no máximo 1,5 MB já
+  decodificada (prefira JPEG ou WebP comprimido, até ~800 KB) e no máximo
+  6 MB somando todas. Se houver mais cenas que o teto, escolha as mais
+  importantes para embutir e deixe as demais só com briefing, para upload
+  manual depois. Cada item tem:
   - `scene_index`: `-1` para a cena central do infográfico (composição
     panorâmica, céu amplo para o título sobreposto) ou o índice da cena
     correspondente em `visual_scenes` (`0`, `1`, `2`...), uma imagem por cena;
@@ -711,8 +726,11 @@ Antes de devolver o JSON, confira silenciosamente:
 - em `map_proposal`, coordenada só aparece em lugar de identificação
   consensual, com `confidence` alta, base forte e `confidence_note`;
   lugar debatido ou simbólico está sem latitude/longitude;
+- a quantidade de etapas, cenas e imagens é proporcional à passagem, sem
+  cena repetida nem imagem de enchimento para bater número fixo;
 - em `image_proposals`, cada imagem é real, embutida em base64, sem texto
-  dentro da imagem, dentro dos limites de tamanho — ou a lista está vazia;
+  dentro da imagem, dentro dos limites técnicos de tamanho — ou a lista
+  está vazia;
 - o JSON está sintaticamente válido, sem comentários e sem vírgula sobrando.
 
 Devolva somente o JSON.

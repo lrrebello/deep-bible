@@ -121,7 +121,7 @@ VISUAL_SCENES_SCHEMA = {
     "required": ["visual_scenes"],
     "additionalProperties": False,
 }
-VISUAL_SCENES_SYSTEM = """Crie de 2 a 9 propostas de cenas visuais, uma por etapa principal da passagem quando houver etapas distintas, para este estudo, em quantidade proporcional ao conteúdo. Cada cena deve ter título, caption (legenda do leitor: o sentido da etapa no texto, proibida linguagem de composição como "ao fundo", "lado a lado" ou "sem mostrar"), descrição do que acontece conforme o texto, referência bíblica precisa, tipo e image_brief autossuficiente para o gerador de imagens (bastidor, nunca exibido ao leitor).
+VISUAL_SCENES_SYSTEM = """Crie propostas de cenas visuais para este estudo, uma por etapa principal da passagem que mereça ilustração, em quantidade proporcional à passagem e às etapas reais: passagem curta pode ter só 2 ou 3 cenas, passagem longa pode ter mais. Não existe número fixo de imagens por estudo; não repita cena nem crie etapa só para bater quantidade. A ilustração do infográfico é cena própria separada, quando fizer sentido. Cada cena deve ter título, caption (legenda do leitor: o sentido da etapa no texto, proibida linguagem de composição como "ao fundo", "lado a lado" ou "sem mostrar"), descrição do que acontece conforme o texto, referência bíblica precisa, tipo e image_brief autossuficiente para o gerador de imagens (bastidor, nunca exibido ao leitor).
 Escolha acontecimentos ou ambientes visualmente distintos e centrais. O image_brief deve descrever pessoas, ação, cenário, composição, roupas e objetos sustentados pelo texto. Não acrescente personagens, gestos, falas, objetos ou detalhes históricos sem base. Não inclua texto, letras, números, legendas, placas escritas nem marcas d'água na imagem — o texto do infográfico é sobreposto pelo sistema. Evite violência gráfica e não transforme símbolos em acontecimentos literais. Retorne somente JSON."""
 
 
@@ -918,7 +918,7 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
         "near_context":content.get("near_context") if isinstance(content.get("near_context"),dict) else {},
         "geography":[item for item in (content.get("geography") or [])[:12] if isinstance(item,dict)],
         "sources_to_verify":[str(item)[:250] for item in (content.get("sources_to_verify") or [])[:8]],
-        "visual_scenes":[item for item in (content.get("visual_scenes") or [])[:5] if isinstance(item,dict)],
+        "visual_scenes":[item for item in (content.get("visual_scenes") or [])[:12] if isinstance(item,dict)],
         "visual_purpose":str(content.get("visual_purpose") or "")[:300],
         "study_plan":content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {},
         "theological_scope":(content.get("study_plan") if isinstance(content.get("study_plan"),dict) else {}).get("theological_scope",{}),
@@ -955,8 +955,8 @@ def _compact_editorial_input(ai_input: dict, stage: str) -> dict:
     elif stage == "visual_scenes":
         base.update({
             "biblical_text": ai_input.get("biblical_text", "")[:7000],
-            "development": ai_input.get("development", [])[:6],
-            "structure": ai_input.get("structure", [])[:6],
+            "development": ai_input.get("development", [])[:12],
+            "structure": ai_input.get("structure", [])[:12],
             "interpretive_context": {k: str(v)[:220] for k, v in (ai_input.get("interpretive_context") or {}).items()},
             "characters": ai_input.get("characters", [])[:8],
             "geography": ai_input.get("geography", [])[:6],
@@ -1753,13 +1753,13 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
 - Cada caption deve dizer o sentido da etapa no texto em uma frase para o leitor, sem linguagem de composição de imagem. Cada description deve ter pelo menos 70 caracteres e explicar o que está acontecendo conforme o texto, sem descrever como a ilustração deve ser desenhada.
 - Cada image_brief deve ter pelo menos 180 caracteres e ser um briefing autossuficiente: personagens identificáveis pelo texto, ação, ambiente, composição, posição relativa, roupas e objetos somente quando sustentados pelo texto ou contexto histórico seguro.
 - Não repita o mesmo acontecimento em cenas diferentes. Escolha momentos visualmente distintos e importantes.
-- Se o estudo não fornecer base suficiente para 2 cenas, produza somente as cenas que puder fundamentar; nunca preencha campos com frases genéricas.
+- Produza somente as cenas que puder fundamentar nas etapas reais, mesmo que sejam poucas numa passagem curta; nunca preencha campos com frases genéricas nem repita cena para bater número.
 """
     messages=[{"role":"system","content":visual_system},{"role":"user","content":json.dumps(ai_input,ensure_ascii=False)}]
     parsed,provider,attempts=_run_editorial_ai(db,messages,VISUAL_SCENES_SCHEMA,2000)
     raw_scenes=parsed.get("visual_scenes") if isinstance(parsed.get("visual_scenes"),list) else []
     scenes=[]
-    for scene in raw_scenes[:5]:
+    for scene in raw_scenes[:12]:
         if not isinstance(scene,dict):
             continue
         title=str(scene.get("title") or "").strip()
@@ -1774,7 +1774,7 @@ REGRAS DE QUALIDADE OBRIGATÓRIAS:
     content["visual_scenes"]=scenes
     content["visualizations"]=build_visualizations(content)
     revision_id,version,new_status=_save_editorial_generation(study,content,user,db,provider,"visual_scenes",["visual_scenes"],attempts)
-    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes[:5]),"status":new_status}
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,"scene_count":len(scenes),"status":new_status}
 
 
 @image_router.post("/studies/{study_id}/generate")

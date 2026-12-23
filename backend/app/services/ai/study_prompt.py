@@ -74,7 +74,7 @@ OUTRAS SEÇÕES
 - theological_topics: desenvolva temas que realmente emergem da passagem, com argumentos e limites; não gere lista de doutrinas genéricas.
 - cross_references: selecione conexões que iluminem a interpretação e explique a relação contextual concreta.
 - pastoral_reflections: derive aplicações do sentido original e explique a ponte entre exegese e prática.
-- visual_scenes: proponha cenas distintas sustentadas pelo texto, em quantidade proporcional à passagem. Cada cena tem caption (legenda do leitor: o sentido da etapa no texto, proibida linguagem de composição como "ao fundo", "lado a lado" ou "sem mostrar"), description (o que acontece conforme o texto) e image_brief (bastidor de produção, nunca exibido: composição, posição, expressão, luz e estilo). Não acrescente elementos não atestados.
+- visual_scenes: proponha cenas distintas sustentadas pelo texto, em quantidade proporcional à passagem e às etapas reais — passagem curta pode ter só 2 ou 3 cenas, passagem longa pode ter mais; não existe número fixo de imagens por estudo, não repita cena nem crie etapa só para bater quantidade. A ilustração do infográfico é cena própria separada, quando fizer sentido. Cada cena tem caption (legenda do leitor: o sentido da etapa no texto, proibida linguagem de composição como "ao fundo", "lado a lado" ou "sem mostrar"), description (o que acontece conforme o texto) e image_brief (bastidor de produção, nunca exibido: composição, posição, expressão, luz e estilo). Não acrescente elementos não atestados.
 - timeline: represente sequência literária e contexto; não invente datas absolutas.
 - geography: inclua apenas lugares relevantes para compreender a passagem e justifique sua relação textual; não planeje mapas.
 
