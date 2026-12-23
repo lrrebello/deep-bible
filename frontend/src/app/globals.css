@@ -627,7 +627,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .global-timeline-event p{margin:0 0 7px;color:var(--muted);font-size:11px;line-height:1.65}
 .global-timeline-event-content>small{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5}
 .global-timeline-source{opacity:.82}
-.global-timeline-dating-note{margin:16px 0 0;padding:12px;background:#f0ece3;border-radius:9px;color:var(--muted);font-size:10px;line-height:1.65}
 @media(max-width:600px){.global-timeline-era>summary{gap:9px;padding:12px}.global-timeline-era-count{font-size:8px}.global-timeline-era-description{padding-left:53px;padding-right:12px}.global-timeline-events{padding-left:22px;padding-right:10px}.global-timeline-event{gap:9px}.global-timeline-event h4{font-size:15px}.global-timeline-event.is-current .global-timeline-event-content{padding:10px}.timeline-current-study{padding:12px}}
 
 .global-timeline-event-details{margin-top:10px;border:1px solid var(--line);border-radius:9px;background:rgba(245,242,233,.65);overflow:hidden}
@@ -1018,7 +1017,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-lane-details summary{width:fit-content;color:var(--ink);font-weight:650;cursor:pointer}
 .timeline-lane-details p{margin:5px 0;line-height:1.5}
 .timeline-lane-details small{display:block;line-height:1.5}
-.timeline-lane-caveat{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:9px;line-height:1.6}
 :root[data-theme="dark"] .timeline-layer-filter{background:#222b25;color:#eee9df}
 :root[data-theme="dark"] .timeline-layer-filter:has(input:checked){background:rgba(83,123,102,.18)}
 @media(max-width:760px){
@@ -2042,7 +2040,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
     break-before: page !important;
     page-break-before: always !important;
   }
-  .study-pdf-export .timeline-lane-caveat,
+  .study-pdf-export .timeline-reading-note,
   .study-pdf-export .timeline-graphical-detail,
   .study-pdf-export .timeline-cursor-control,
   .study-pdf-export .timeline-public-filters,
@@ -3697,3 +3695,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 }
 :root[data-theme="dark"] .timeline-study-event-badge { background: rgba(38,155,136,.22); color: #8fd8c6; }
 .timeline-unified-graph.study-timeline-unified-graph .timeline-unified-track .timeline-public-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Nota metodológica da cronologia: recolhida, curta no estudo e completa uma
+   vez só na cronologia geral. Fundo e texto seguem o tema (nada de caixa
+   clara com texto claro no tema escuro). */
+.timeline-reading-note{margin:16px 0 0;padding:4px 14px;border:1px solid var(--line);border-radius:9px;background:rgba(128,128,128,.05);color:var(--muted);font-size:11px;line-height:1.65}
+.timeline-reading-note summary{cursor:pointer;padding:8px 0;font-weight:600;color:var(--ink)}
+.timeline-reading-note p{margin:0 0 10px}
+.timeline-reading-note a{color:var(--gold);font-weight:600}
+:root[data-theme="dark"] .global-timeline-era-number,
+:root[data-theme="dark"] .compact-timeline-era-heading>span{background:rgba(222,211,190,.12);color:#d8cbb2}
+:root[data-theme="dark"] .historical-atlas-notes{background:rgba(53,47,37,.55)}
+:root[data-theme="dark"] .historical-atlas-notes p{color:#e3d7bd}
+:root[data-theme="dark"] .historical-atlas-notes small{color:#c9b995}
+:root[data-theme="dark"] .library-age-filter{background:#2a2f22;border-color:#5c5136;color:#eee9df}
+:root[data-theme="dark"] .library-share-menu{background:#222b25}
