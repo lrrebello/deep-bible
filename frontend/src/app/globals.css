@@ -2763,10 +2763,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .poster-green{border-color:#43a047;background:linear-gradient(#e8f5e9,#fff)}.poster-green h3{color:#1b5e20}
 .poster-purple{border-color:#8e24aa;background:linear-gradient(#f3e5f5,#fff)}.poster-purple h3{color:#6a1b9a}
 .poster-pink{border-color:#ec407a;background:linear-gradient(#fce4ec,#fff)}.poster-pink h3{color:#ad1457}
-.poster-center{position:relative;border-radius:16px;overflow:hidden;border:3.5px solid #5d4037;min-height:340px;min-width:0;background:linear-gradient(#cfe4ea,#9db98f)}
-.poster-center>img,.poster-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.poster-veil{position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.85) 0,rgba(255,255,255,.53) 34%,transparent 62%)}
-.poster-title{position:relative;text-align:center;padding:14px 10px}
+.poster-center{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;border:3.5px solid #5d4037;min-height:340px;min-width:0;background:linear-gradient(#cfe4ea,#9db98f)}
+.poster-hero-art{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;display:block}
+.poster-center>img.poster-hero-image{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block;background:transparent;transform:translateZ(0)}
+.poster-veil{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(rgba(255,255,255,.72) 0,rgba(255,255,255,.38) 34%,transparent 58%)}
+.poster-title{position:relative;z-index:3;text-align:center;padding:14px 10px}
 .poster-crown{font-size:34px;color:#f9a825;text-shadow:0 2px #8d6e63;line-height:1}
 .poster-ribbon{display:inline-block;margin-top:6px;background:linear-gradient(#ffe082,#ffb300);border:2.5px solid #8d6e63;border-radius:6px;padding:5px 26px;font-weight:900;font-size:clamp(13px,1.5cqw,21px);text-transform:uppercase;box-shadow:0 3px 0 #8d6e63}
 .poster-verse{margin:9px 0 0;font-style:italic;font-weight:700;font-size:clamp(12px,1.25cqw,17px);text-shadow:1px 1px #fff}
@@ -2775,8 +2776,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .poster-band{margin:12px 0 8px;text-align:center;color:#fff;font-weight:900;font-size:clamp(17px,2.2cqw,30px);letter-spacing:1px;background:linear-gradient(90deg,#1565c0,#42a5f5,#1565c0);border:3px solid #0d47a1;border-radius:12px;padding:6px;text-transform:uppercase;text-shadow:1px 2px rgba(0,0,0,.4)}
 .poster-steps{display:grid;gap:7px}
 .poster-step{border:3px solid;border-radius:13px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
-.poster-step-art-wrap{position:relative;height:104px;flex:0 0 auto;overflow:hidden;background:#cfe4ea}
+.poster-step-art-wrap{position:relative;isolation:isolate;height:104px;flex:0 0 auto;overflow:hidden;background:#cfe4ea}
 .poster-step-art-wrap .poster-step-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.poster-step-art-wrap svg.poster-step-art{z-index:0}
+.poster-step-art-wrap img.poster-step-art{z-index:1;background:transparent;transform:translateZ(0)}
 .poster-step-head{color:#fff;font-weight:900;text-align:center;padding:4px 2px;font-size:clamp(10px,.95cqw,14px);line-height:1.15;text-transform:uppercase}
 .poster-step-head span{display:block;font-weight:700;font-size:.92em;text-transform:none}
 .poster-step-body{padding:6px 7px;font-size:clamp(10px,.88cqw,13px);line-height:1.32;flex:1}
@@ -2799,7 +2802,21 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .poster-banner{margin-top:10px;text-align:center;background:linear-gradient(#fff3c4,#ffe082);border:2.5px solid #8d6e63;border-radius:8px;padding:7px;font-style:italic;font-weight:800;font-size:clamp(13px,1.4cqw,19px)}
 .poster-note{font-size:11px;color:#666;text-align:center;margin:6px 0 0}
 @media(max-width:1000px){.poster-top{grid-template-columns:1fr}.poster-steps{grid-template-columns:repeat(3,1fr)!important}.poster-foot{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.poster-steps{grid-template-columns:1fr 1fr!important}.poster-foot{grid-template-columns:1fr}.poster-center{min-height:260px}}
+@media(max-width:560px){
+ .poster-steps{grid-template-columns:1fr 1fr!important}
+ .poster-foot{grid-template-columns:1fr}
+ /* Celular em pé: título e faixa moram no topo, sobre o céu/gradiente,
+    e o centro da ilustração fica livre para o conteúdo da cena. */
+ .poster-center{min-height:360px}
+ .poster-center>img.poster-hero-image{object-position:center 62%}
+ .poster-veil{background:linear-gradient(rgba(255,255,255,.88) 0,rgba(255,255,255,.55) 24%,transparent 44%)}
+ .poster-title{padding:10px 12px}
+ .poster-crown{font-size:24px}
+ .poster-title h2{margin:2px 0 0;font-size:24px;line-height:1.05}
+ .poster-ribbon{max-width:94%;margin-top:5px;padding:4px 12px;font-size:12px;line-height:1.25;overflow-wrap:break-word}
+ .poster-verse{max-width:94%;margin-top:6px;padding:5px 9px;font-size:11px}
+ :root[data-theme="dark"] .poster-veil{background:linear-gradient(rgba(16,22,18,.52) 0,rgba(16,22,18,.28) 24%,transparent 44%)}
+}
 @media print{
  .poster-infographic{width:100%!important;max-width:none!important;box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .poster-box,.poster-step,.poster-center,.poster-band,.poster-banner{break-inside:avoid!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -3157,9 +3174,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .poster-pink { border-color: #f48fb1; }
 :root[data-theme="dark"] .poster-pink h3 { color: #f8bbd0; }
 :root[data-theme="dark"] .poster-check li:before { color: #81c784; }
-:root[data-theme="dark"] .poster-center { border-color: #6d5a3f; background: #24333a; }
+:root[data-theme="dark"] .poster-center { border-color: #6d5a3f; background: linear-gradient(#cfe4ea,#9db98f); }
 :root[data-theme="dark"] .poster-veil {
-  background: linear-gradient(rgba(16,22,18,.82) 0, rgba(16,22,18,.5) 34%, transparent 62%);
+  background: linear-gradient(rgba(16,22,18,.42) 0, rgba(16,22,18,.2) 34%, transparent 56%);
 }
 :root[data-theme="dark"] .poster-crown { color: #ffca28; text-shadow: 0 2px rgba(0,0,0,.6); }
 :root[data-theme="dark"] .poster-title h2 {
@@ -3662,7 +3679,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   background: rgba(255, 253, 248, .88); line-height: 1.4; overflow-wrap: break-word;
 }
 .poster-verse.is-long { font-size: clamp(11px, 1.05cqw, 14px); }
-:root[data-theme="dark"] .poster-verse { background: rgba(23, 29, 25, .82); }
+:root[data-theme="dark"] .poster-verse { background: rgba(23, 29, 25, .58); backdrop-filter: blur(3px); }
 
 /* Central Editorial: banner de geração e progresso indeterminado honesto */
 .editorial-generation-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
