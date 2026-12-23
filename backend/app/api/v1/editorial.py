@@ -1982,7 +1982,7 @@ def list_study_images(study_id:int,user=Depends(get_approved_user),db:Session=De
     if not row: raise HTTPException(404,"Estudo não encontrado.")
     if row["created_by"]!=user["id"] and not set(user["roles"]) & {"reviewer","editor_admin","superadmin"}:
         raise HTTPException(403,"Acesso não autorizado.")
-    rows=db.execute(text("SELECT id,scene_index,title,prompt,storage_filename,model_name,status,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
+    rows=db.execute(text("SELECT id,scene_index,title,prompt,storage_filename,model_name,status,created_by,created_at FROM study_images WHERE study_id=:id ORDER BY scene_index,created_at DESC"),{"id":study_id}).mappings().all()
     return [{**dict(x), "public_url": "/api/v1/admin/images/files/" + x["storage_filename"]} for x in rows]
 
 

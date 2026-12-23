@@ -76,6 +76,11 @@ export function ExternalJsonFlow({
     setPrompts([]);
     setPromptMessage("");
     setPromptError("");
+    // O JSON colado também é da seleção anterior: importar depois de trocar
+    // a passagem rotulava o estudo com a passagem nova.
+    setImportRaw("");
+    setImportFileName("");
+    setImportError("");
   }, [selectionKey]);
 
   async function exportPrompts() {
@@ -254,6 +259,7 @@ export function ExternalJsonFlow({
               disabled={blocked || importing}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
+                event.target.value = "";
                 if (!file) return;
                 if (file.size > 10_000_000) {
                   setImportError("Arquivo grande demais para importar (limite de 10 MB, já contando imagens embutidas). Comprima as imagens e tente de novo.");

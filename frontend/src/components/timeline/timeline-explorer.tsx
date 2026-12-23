@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
 import { apiFetch } from "@/lib/api";
 import {
   EraAtlasMap,
@@ -282,7 +283,7 @@ export function TimelineExplorer() {
         .sort((a, b) => a.position.left - b.position.left)
         .map(({ item, position }) => {
           const start = position.left;
-          const end = position.left + Math.max(position.width, 4.2);
+          const end = position.left + Math.max(position.width, labelWidthPercent(item.name ?? "", Math.max(860, segments.length * 380 - 190), 5.4, 12));
           let row = rowEnds.findIndex((rowEnd) => rowEnd <= start);
           if (row < 0) row = rowEnds.length;
           rowEnds[row] = end + 0.6;
@@ -495,10 +496,18 @@ export function TimelineExplorer() {
             ))}
           </nav>
 
-          {mode === "compact" && <div className="timeline-unified-compact-scroll" ref={compactScrollRef}><div className="timeline-unified-compact" style={{ minWidth: `${Math.max(segments.length * 190, 1100)}px` }}>
+          {mode === "compact" && (() => {
+            const compactEvents = sortedEvents.filter((item) => filters.events);
+            const compactWidth = Math.max(segments.length * 190, 1100, compactEvents.length * 82);
+            const cardWidth = (150 / compactWidth) * 100;
+            const { placements, aboveLevels, belowLevels } = packAlternating(
+              compactEvents.map((item) => ({ left: Math.min(positionOf(item, true).center, Math.max(0, 100 - cardWidth)), width: cardWidth })));
+            const lineTop = 132 + (aboveLevels - 1) * 102;
+            return <div className="timeline-unified-compact-scroll" ref={compactScrollRef}><div className="timeline-unified-compact" style={{ minWidth: `${compactWidth}px` }}>
             <div className="timeline-unified-era-band">{segments.map((segment) => <div key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.period}</small></div>)}</div>
-            <div className="timeline-unified-event-track"><div className="timeline-unified-main-line"/>{sortedEvents.filter((item) => filters.events).map((item, index) => { const position = positionOf(item, true); return <button type="button" key={item.id} className={`timeline-unified-event ${index % 2 ? "below" : "above"} ${itemKindClass(item)}`} style={{ left: `${position.center}%` }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong></span></button>; })}</div>
-          </div></div>}
+            <div className="timeline-unified-event-track" style={{ height: `${270 + (aboveLevels - 1) * 102 + (belowLevels - 1) * 102}px`, ["--tl-line-top" as any]: `${lineTop}px` }}><div className="timeline-unified-main-line"/>{compactEvents.map((item, index) => { const position = positionOf(item, true); const placement = placements[index]; return <button type="button" key={item.id} className={`timeline-unified-event ${placement.side} ${itemKindClass(item)}`} style={{ left: `${Math.min(position.center, Math.max(0, 100 - cardWidth))}%`, ["--tl-level" as any]: placement.level }} onClick={() => selectEraItem(item)} title={item.title}><i/><span><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong></span></button>; })}</div>
+          </div></div>;
+          })()}
 
           {mode === "detailed" && <div className="timeline-unified-detailed">
             {segments.map((segment) => <section key={segment.id} id={`periodo-${segment.id}`} className={`timeline-unified-period${segment.id === atlasSegment?.id ? " era-atlas-focused-era" : ""}`}>
