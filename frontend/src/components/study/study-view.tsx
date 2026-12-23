@@ -720,7 +720,6 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                       {selected.historical_context_note&&<p>{selected.historical_context_note}</p>}
                     </article>;
                   })()}
-                  <p className="timeline-lane-caveat">{globalTimeline.dating_note} As barras indicam intervalos aproximados; não significam necessariamente atuação contínua nem resolvem por si mesmas corregências ou datas debatidas.</p>
                 </section>}
               </>}
               {timelineView === "compact" ? <>
@@ -792,7 +791,15 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                   })}</div>
                 </details>;
               })}</div> : timelineView === "detailed" && !timelineCategories.events ? <p className="compact-timeline-hint">A camada de acontecimentos está desativada. Ative-a para consultar os marcos do período.</p> : null}
-              <p className="global-timeline-dating-note">{globalTimeline.dating_note}</p>
+              {(() => {
+                const notes = studyEraIds.map((eraId: string) => globalTimeline.era_dating_notes?.[eraId]).filter(hasText);
+                if (!notes.length) return null;
+                return <details className="timeline-reading-note">
+                  <summary>Como ler esta cronologia</summary>
+                  {notes.map((note: string, index: number) => <p key={index}>{note}</p>)}
+                  <p>As barras indicam intervalos aproximados. A metodologia completa está na <a href="/linha-do-tempo">cronologia geral</a>.</p>
+                </details>;
+              })()}
             </>}
           </section>}
 
