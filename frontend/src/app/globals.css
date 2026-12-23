@@ -3681,3 +3681,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 @media (prefers-reduced-motion: reduce) {
   .generation-progress-track.is-indeterminate i { animation: none; left: 0; width: 100%; opacity: .55; }
 }
+
+/* Linha do tempo do estudo: mesmo desenho da cronologia geral focada.
+   Sem a faixa de épocas da geral, o gráfico não reserva o topo dela;
+   acontecimentos são a faixa "Registros" com lista ao tocar. */
+.study-timeline-unified-graph { padding-top: 0; }
+.timeline-events-list > button.is-current-study-event {
+  border-color: rgba(35,143,125,.55);
+  box-shadow: inset 3px 0 0 #238f7d;
+}
+.timeline-study-event-badge {
+  display: inline-flex; width: fit-content; padding: 3px 7px; border-radius: 999px;
+  background: rgba(38,155,136,.14); color: #1f7a68;
+  font-size: 8px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase;
+}
+:root[data-theme="dark"] .timeline-study-event-badge { background: rgba(38,155,136,.22); color: #8fd8c6; }
+.timeline-unified-graph.study-timeline-unified-graph .timeline-unified-track .timeline-public-bar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
