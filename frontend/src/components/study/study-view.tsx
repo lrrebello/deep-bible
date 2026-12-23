@@ -6,7 +6,7 @@ import { PassageText } from "@/components/study/passage-text";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
-import { labelWidthPercent, packAlternating, packRows } from "@/lib/timeline-layout";
+import { labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
 import { normalizeAudienceAgeGroup } from "@/lib/audience-age";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
@@ -59,6 +59,7 @@ const STATUS_LABELS: Record<string, string> = {
 function isCompositionTimelineItem(item: any) { return String(item?.id ?? "").startsWith("nt-"); }
 function isHistoricalContextTimelineItem(item: any) { return item?.record_type === "historical_context"; }
 function timelineEventMarkerClass(item: any) { return isCompositionTimelineItem(item) ? "is-composition" : isHistoricalContextTimelineItem(item) ? "is-historical-context" : "is-biblical-event"; }
+function timelineEventKindLabel(item: any) { return isCompositionTimelineItem(item) ? "Composição do texto" : isHistoricalContextTimelineItem(item) ? "Contexto histórico / arqueológico" : "Acontecimento bíblico"; }
 
 // --- Sincronia mapa narrativo <-> texto do estudo ---------------------------
 // O estudo não tem âncoras de versículo no DOM; as referências aparecem como
@@ -138,6 +139,27 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
   const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
   const timelineGraphScrollRef = useRef<HTMLDivElement>(null);
+  const [studyEventsListOpen, setStudyEventsListOpen] = useState(false);
+  const studyEventsDialogRef = useRef<HTMLElement | null>(null);
+  const studyEventsOpenerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!studyEventsListOpen) return;
+    studyEventsOpenerRef.current = document.activeElement as HTMLElement | null;
+    const dialog = studyEventsDialogRef.current;
+    const focusables = () => Array.from(dialog?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []);
+    focusables()[0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setStudyEventsListOpen(false); return; }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0]; const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); studyEventsOpenerRef.current?.focus?.(); };
+  }, [studyEventsListOpen]);
   useEffect(() => {
     // Só imagens APROVADAS de estudos publicados (endpoint público). Falha silenciosa: o estudo continua legível sem imagens.
     const id = result?.study_id;
@@ -216,7 +238,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     if (timelineView !== "graphical" || !selectedGraphicalItem) return;
     const container = timelineGraphScrollRef.current;
     if (!container) return;
-    const marker = container.querySelector<HTMLElement>(".timeline-unified-event-marker.is-selected, .timeline-public-bar.is-selected");
+    const marker = container.querySelector<HTMLElement>(".timeline-public-bar.is-selected");
     if (!marker) return;
     const containerRect = container.getBoundingClientRect();
     const markerRect = marker.getBoundingClientRect();
@@ -608,30 +630,22 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                   <div className="timeline-unified-graph-scroll" ref={timelineGraphScrollRef}>
                     <div className="timeline-unified-graph study-timeline-unified-graph" style={{ minWidth: "1050px" }}>
                       <div className="timeline-unified-graph-rows">
-                        {timelineCategories.events && activeEraEvents.length > 0 && (() => {
-                          // Mesma solução das barras da cronologia geral: medir o
-                          // rótulo e empacotar em fileiras livres. Antes eram 3
-                          // fileiras fixas por índice e eventos próximos se
-                          // sobrepunham. Faixa útil ≈ 1050 − 190 do rótulo da faixa.
-                          const positioned = activeEraEvents.map((event: any) => {
-                            const value = activeEraAxisMode === "sequence" ? event.sequence_order : event.year;
-                            const left = ((value - timelineMinYear) / timelineYearRange) * 100;
-                            const width = labelWidthPercent(String(event.title ?? ""), 860, 4.6, 14, 145);
-                            return { event, value, left: Math.min(left, Math.max(0, 100 - width)), width };
-                          });
-                          const { rows, rowCount } = packRows(positioned);
-                          return <div className="timeline-unified-lane timeline-event-index-lane">
-                            <strong>Acontecimentos</strong>
-                            <div className="timeline-unified-track timeline-unified-events" style={{ height: `${rowCount * 21 + 14}px` }}>
-                              <div className="timeline-unified-track-cursor" style={{ left: cursorPosition + "%" }}/>
-                              {positioned.map(({ event, value, left }: any, index: number) => {
-                                const selected = selectedGraphicalItem?.type === "event" && selectedGraphicalItem.id === event.id;
-                                const current = highlightedTimelineIds.has(event.id);
-                                return <button type="button" key={event.id} className={`timeline-unified-event-marker ${current ? "is-current " : ""}${selected ? "is-selected" : ""}`} style={{ left: left + "%", top: (7 + rows[index] * 21) + "px" }} title={event.title} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); setTimelineCursorYear(value); }}>{event.title}</button>;
-                              })}
+                        {timelineCategories.events && activeEraEvents.length > 0 && (
+                          // Mesmo desenho da cronologia geral: os acontecimentos
+                          // não viram um marcador por título (num período denso
+                          // isso empilhava dezenas de fileiras e a faixa ficava
+                          // gigante). A faixa resume a contagem do período e a
+                          // lista abre ao tocar, como em /linha-do-tempo.
+                          <div className="timeline-unified-lane timeline-event-index-lane">
+                            <strong>Registros</strong>
+                            <div className="timeline-event-period-index">
+                              <button type="button" onClick={() => setStudyEventsListOpen(true)} style={{ left: "0%", width: "100%" }} aria-haspopup="dialog">
+                                <b>{activeEraEvents.length} {activeEraEvents.length === 1 ? "registro" : "registros"}</b>
+                                <span>Abrir lista do período{studyRelevantEvents.length > 0 ? ` · ${studyRelevantEvents.length} relacionado${studyRelevantEvents.length === 1 ? "" : "s"} ao estudo` : ""}</span>
+                              </button>
                             </div>
-                          </div>;
-                        })()}
+                          </div>
+                        )}
                         {[
                           {id:"empires",label:"Impérios e períodos",color:"empire",filter:"empires",items:activeEraSpans.filter((item:any)=>item.category==="empires")},
                           {id:"united",label:"Monarquia unida",color:"united",filter:"rulers",items:activeEraSpans.filter((item:any)=>item.category==="rulers"&&item.kingdom==="united")},
@@ -679,6 +693,18 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                       </div>
                     </div>
                   </div>
+                  {studyEventsListOpen && <div className="timeline-events-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setStudyEventsListOpen(false); }}>
+                    <section ref={studyEventsDialogRef} className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="study-timeline-events-title">
+                      <header><div><small>{activeTimelineEra?.period}</small><h3 id="study-timeline-events-title">Registros cronológicos — {activeTimelineEra?.title ?? "Período do estudo"}</h3><p>{activeEraEvents.length} registros nesta etapa, incluindo acontecimentos e composição de escritos.{studyRelevantEvents.length > 0 ? ` ${studyRelevantEvents.length} relacionado${studyRelevantEvents.length === 1 ? "" : "s"} a este estudo.` : ""}</p></div><button type="button" onClick={() => setStudyEventsListOpen(false)} aria-label="Fechar lista">×</button></header>
+                      <div className="timeline-events-list">{[...activeEraEvents].sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0)).map((event: any) => {
+                        const current = highlightedTimelineIds.has(event.id);
+                        const value = activeEraAxisMode === "sequence" ? event.sequence_order : event.year;
+                        return <button type="button" key={event.id} className={`${timelineEventMarkerClass(event)}${current ? " is-current-study-event" : ""}`} aria-current={current ? "true" : undefined} onClick={() => { setSelectedGraphicalItem({ type: "event", id: event.id }); if (Number.isFinite(value)) setTimelineCursorYear(value); setStudyEventsListOpen(false); }}>
+                          <small>{event.date_label}</small><em className="timeline-kind-label">{timelineEventKindLabel(event)}</em>{current && <em className="timeline-study-event-badge">Relacionado ao estudo</em>}<strong>{event.title}</strong><span>{event.description}</span>{event.references?.length ? <em>{event.references.join(" · ")}</em> : null}
+                        </button>;
+                      })}</div>
+                    </section>
+                  </div>}
                   {(() => {
                     const selectedSpan=selectedGraphicalItem?.type==="span"?activeEraSpans.find((item:any)=>item.id===selectedGraphicalItem.id):null;
                     const selectedEvent=selectedGraphicalItem?.type==="event"?activeEraEvents.find((item:any)=>item.id===selectedGraphicalItem.id):null;
