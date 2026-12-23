@@ -18,11 +18,13 @@
  *
  * Regras de honestidade visual (MAPAS.md):
  * - fronteira de território é reconstrução aproximada: polígono translúcido
- *   com borda tracejada e rótulo "aproximado", nunca limite exato;
+ *   com borda tracejada, nunca limite exato; no mapa vai só o nome do
+ *   território — a ressalva de fronteira aparece no clique (popup);
  * - cidade só ganha pino firme quando a identificação é bem estabelecida;
  *   aproximada/debatida/simbólica (ou sem confiança informada) vira área
  *   provável sombreada tracejada;
- * - rota é tracejada e rotulada; nota de incerteza e fontes sempre visíveis.
+ * - rota é tracejada, com o nome só no clique; incerteza e fontes ficam
+ *   num bloco recolhível sob a legenda.
  *
  * A base NÃO é o mapa moderno: é a base vetorial própria de atlas
  * (atlas-base.tsx — terra/mar, costa, rios, relevo e nomes antigos).
@@ -373,8 +375,10 @@ export function EraAtlasMap({
         fillColor: territory.color || "#b7791f",
         fillOpacity: highlighted ? 0.34 : 0.2,
       }).addTo(layer);
+      // No mapa, só o nome do território; "fronteira aproximada" e o resto
+      // da ressalva aparecem no clique (popup), não em cada rótulo.
       shape.bindTooltip(
-        `${escapeHtml(territory.name)}<small>fronteira aproximada</small>`,
+        escapeHtml(territory.name),
         { permanent: true, direction: "center", className: "era-atlas-territory-label" },
       );
       shape.bindPopup(
@@ -397,8 +401,8 @@ export function EraAtlasMap({
         color: "#7c2d12", weight: highlighted ? 5 : 3.5,
         dashArray: "2 7", lineCap: "round",
       }).addTo(layer);
-      line.bindTooltip(escapeHtml(route.name),
-        { permanent: true, direction: "center", className: "era-atlas-route-label" });
+      // Nome da rota só no clique (popup): rótulo permanente sobre a linha
+      // polui o mapa e repete o que a legenda já sinaliza como rota.
       line.bindPopup(
         `<strong>${escapeHtml(route.name)}</strong>` +
         `<p>Rota antiga esquemática (tracejado): indica o caminho provável, não o traçado exato de uma estrada.</p>` +
@@ -503,14 +507,17 @@ export function EraAtlasMap({
           type="button"
           className={`era-atlas-modern-toggle${modernLayer ? " is-on" : ""}`}
           aria-pressed={modernLayer}
+          aria-label={`Camada de hoje (mapa moderno): ${modernLayer ? "ligada" : "desligada"}`}
+          title="Mapa moderno sobre a base da época, só para comparação"
           onClick={() => setModernLayer((value) => !value)}
         >
-          Camada “hoje” (mapa moderno): {modernLayer ? "ligada" : "desligada"}
+          Hoje
         </button>
-        {/* Um botão por planta, sem duplicar: clicar na planta ligada
-            desliga; clicar noutra troca de cidade e liga. */}
+        {/* Plantas como chips curtos num seletor único: uma planta por vez;
+            clicar na chip ativa desliga, clicar noutra troca de cidade. */}
         {eraCityPlans.length > 0 && (
-          <span className="era-atlas-city-plan-choices" role="group" aria-label="Plantas de cidades nesta época">
+          <span className="era-atlas-city-plan-choices" role="group" aria-label="Planta de cidade nesta época">
+            <span aria-hidden="true">Planta:</span>
             {eraCityPlans.map((plan) => {
               const active = cityPlanOn && cityPlan?.city === plan.city;
               return (
@@ -519,18 +526,19 @@ export function EraAtlasMap({
                   type="button"
                   className={`era-atlas-modern-toggle${active ? " is-on" : ""}`}
                   aria-pressed={active}
+                  aria-label={`Planta de ${plan.city} nesta época: ${active ? "ligada" : "desligada"}`}
+                  title={`Planta de ${plan.city} nesta época`}
                   onClick={() => {
                     if (active) setCityPlanOn(false);
                     else { setSelectedPlanCity(plan.city); setCityPlanOn(true); }
                   }}
                 >
-                  Planta de {plan.city} nesta época: {active ? "ligada" : "desligada"}
+                  {plan.city}
                 </button>
               );
             })}
           </span>
         )}
-        <span>Base de atlas desenhada para a época; o mapa de hoje é só comparação.</span>
       </div>
       <div className="era-atlas-frame">
         <div ref={containerRef} className="era-atlas-map" />
@@ -544,52 +552,56 @@ export function EraAtlasMap({
       </div>
       {detail && (
         <>
+          {/* Legenda enxuta: nome do território uma vez, sem sufixo repetido
+              nem parêntese dentro de parêntese — tipo de território e
+              ressalva de fronteira ficam no clique de cada lugar. */}
           <div className="era-atlas-legend" aria-label="Legenda do mapa da época">
             {(detail.territories ?? []).map((territory) => (
               <span key={territory.name} className="era-atlas-legend-item">
                 <i className="era-atlas-swatch" style={{ background: territory.color || "#b7791f" }} />
-                {territory.name} ({kindLabel(territory.kind)}, fronteira aproximada)
+                {territory.name}
               </span>
             ))}
             {(detail.routes ?? []).length > 0 && (
               <span className="era-atlas-legend-item">
-                <i className="era-atlas-swatch is-route" /> rota antiga (esquemática)
+                <i className="era-atlas-swatch is-route" /> rota antiga
               </span>
             )}
             <span className="era-atlas-legend-item">
               <i className="era-atlas-swatch is-city" /> cidade bem estabelecida
             </span>
             <span className="era-atlas-legend-item">
-              <i className="era-atlas-swatch is-area" /> área provável (identificação incerta)
-            </span>
-            <span className="era-atlas-legend-item">
-              relevo sombreado para situar a região; fronteiras e lugares são reconstrução aproximada da época
+              <i className="era-atlas-swatch is-area" /> área provável
             </span>
           </div>
-          {cityPlanOn && cityPlan && (
-            <p className="era-atlas-uncertainty">
-              <strong>{cityPlan.title}</strong> ({cityPlan.periodLabel}). {cityPlan.summary}{" "}
-              Planta esquemática aproximada, baseada em arqueologia publicada — muralhas e bairros
-              tracejados são reconstrução, áreas rosadas são localização discutida. Fontes: {cityPlan.sources.join("; ")}.
-            </p>
-          )}
-          {detail.uncertainty_note && (
-            <p className="era-atlas-uncertainty">
-              <strong>Incerteza:</strong> {detail.uncertainty_note}
-            </p>
-          )}
-          {(detail.sources ?? []).length > 0 && (
-            <p className="era-atlas-sources">
-              <strong>Fontes do mapa:</strong>{" "}
-              {detail.sources.map((source, index) => (
-                <span key={`${source.label}-${index}`}>
-                  {index > 0 && " · "}
-                  {source.url
-                    ? <a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
-                    : source.label}
-                </span>
-              ))}
-            </p>
+          {(detail.uncertainty_note || (detail.sources ?? []).length > 0
+            || (cityPlanOn && cityPlan)) && (
+            <details className="era-atlas-uncertainty">
+              <summary>Incerteza e fontes</summary>
+              {cityPlanOn && cityPlan && (
+                <p>
+                  <strong>{cityPlan.title}</strong> ({cityPlan.periodLabel}). {cityPlan.summary}{" "}
+                  Planta esquemática aproximada, baseada em arqueologia publicada — muralhas e bairros
+                  tracejados são reconstrução, áreas rosadas são localização discutida. Fontes: {cityPlan.sources.join("; ")}.
+                </p>
+              )}
+              {detail.uncertainty_note && (
+                <p><strong>Incerteza:</strong> {detail.uncertainty_note}</p>
+              )}
+              {(detail.sources ?? []).length > 0 && (
+                <p className="era-atlas-sources">
+                  <strong>Fontes do mapa:</strong>{" "}
+                  {detail.sources.map((source, index) => (
+                    <span key={`${source.label}-${index}`}>
+                      {index > 0 && " · "}
+                      {source.url
+                        ? <a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
+                        : source.label}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </details>
           )}
           <p className="era-atlas-hint">
             {hint ?? "Clique num território, cidade ou rota para focar esta época na linha do tempo."}

@@ -222,7 +222,12 @@ def test_import_package_map_and_images():
     assert plan["coordinate_status"] == "pending_editorial_review"
     # Só o lugar consensual vira ponto; o debatido fica listado sem coordenada.
     assert [loc["name"] for loc in plan["verified_locations"]] == ["Jerusalém"]
-    assert "aguardando aprovação editorial" in plan["verified_locations"][0]["note"]
+    # A note visível ao leitor não carrega frase de bastidor editorial;
+    # a proveniência fica só em coordinate_origin/coordinate_status.
+    location = plan["verified_locations"][0]
+    assert location["note"] == "Cidade do julgamento. Identificação da cidade é consensual."
+    assert "aguardando aprovação" not in location["note"]
+    assert location["coordinate_origin"] == "imported_proposal"
     assert [place["name"] for place in plan["context_places"]] == ["Jerusalém", "Gólgota"]
 
 

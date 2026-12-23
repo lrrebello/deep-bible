@@ -177,6 +177,9 @@ export function ExternalJsonFlow({
       setImportError("Escolha um arquivo .json ou cole o conteúdo devolvido pela IA antes de importar.");
       return;
     }
+    if (repeatedAudience && !window.confirm(
+      `Você já importou a faixa ${audienceLabels[repeatedAudience]} nesta cascata. ` +
+      "Importar de novo cria outro rascunho da mesma faixa. Continuar?")) return;
     setImporting(true);
     setImportError("");
     try {
@@ -199,6 +202,19 @@ export function ExternalJsonFlow({
       setImporting(false);
     }
   }
+
+  // Faixa do JSON colado/anexado (quando dá para ler): avisa antes de
+  // importar a mesma faixa duas vezes nesta cascata.
+  const pastedAudience = (() => {
+    try {
+      const parsed = JSON.parse(importRaw);
+      const raw = String(parsed?.audience_age_group || parsed?.audience || "").toLowerCase();
+      return audienceLabels[raw] ? raw : null;
+    } catch { return null; }
+  })();
+  const repeatedAudience = pastedAudience
+    && imported.some((study) => study.audience_age_group === pastedAudience)
+    ? pastedAudience : null;
 
   const ready = Boolean(passageLabel && audiences.length);
   const blocked = canManage === false;
@@ -309,6 +325,12 @@ export function ExternalJsonFlow({
             />
           </label>
           {importFileName && <p className="external-json-message">Arquivo selecionado: {importFileName}</p>}
+          {repeatedAudience && (
+            <div className="notice" role="status">
+              Atenção: este JSON é da faixa <strong>{audienceLabels[repeatedAudience]}</strong>,
+              que já foi importada aqui embaixo. Importar de novo cria outro rascunho da mesma faixa.
+            </div>
+          )}
           <button
             type="button"
             className="primary-action"
@@ -323,7 +345,8 @@ export function ExternalJsonFlow({
               {imported.map((study) => (
                 <div className="external-imported-item" key={study.study_id}>
                   <div>
-                    <strong>{study.title}</strong>
+                    <strong>{study.title}</strong>{" "}
+                    <span className="audience-badge">Importado</span>
                     <small>
                       {study.passage_label}
                       {study.audience_age_group ? ` · ${audienceLabels[study.audience_age_group] || study.audience_age_group}` : ""}

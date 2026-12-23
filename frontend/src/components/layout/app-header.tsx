@@ -65,7 +65,6 @@ export function AppHeader() {
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
         {canAdmin && <Link className={pathname === "/admin" ? "header-link active" : "header-link"} href="/admin" onClick={() => setMenuOpen(false)}>Administração</Link>}
-        {pathname.startsWith("/admin") && <Link className="header-link" href="/" onClick={() => setMenuOpen(false)}>Voltar à biblioteca</Link>}
         {checked && (user
           ? <span className="header-account"><Link className="header-user" href="/perfil" title={`${user.email} — meu perfil`} onClick={() => setMenuOpen(false)}>{user.display_name}</Link><button type="button" className="header-link header-logout" onClick={logout}>Sair</button></span>
           : <Link className="header-cta" href="/login" onClick={() => setMenuOpen(false)}>Entrar / Criar conta</Link>)}

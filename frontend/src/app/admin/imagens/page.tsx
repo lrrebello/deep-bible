@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {apiFetch,getAccessToken,clearSession} from "@/lib/api";
 import { AppHeader } from "@/components/layout/app-header";
 
-const GEMINI_MODELS:[string,string][]=[["gemini-3.1-flash-image","Nano Banana 2 · gemini-3.1-flash-image"],["gemini-3-pro-image","Nano Banana Pro · gemini-3-pro-image"],["gemini-nano-banana-2.1","Nano Banana 2.1 · gemini-nano-banana-2.1"]];
+const GEMINI_MODELS:[string,string][]=[["gemini-3.1-flash-image","Nano Banana 2"],["gemini-3-pro-image","Nano Banana Pro"],["gemini-nano-banana-2.1","Nano Banana 2.1"]];
 const CF_DEFAULT="@cf/black-forest-labs/flux-1-schnell";
 
 export default function ImageAdminPage(){
@@ -19,7 +19,7 @@ export default function ImageAdminPage(){
  <section className="admin-heading"><div className="eyebrow">CONFIGURAÇÃO DO PROVEDOR VISUAL</div><h1>Geração de imagens</h1><p>Escolha o provedor que desenha as ilustrações das cenas. A chave é criptografada no backend e nunca é exibida novamente.</p></section>
  {message&&<div className="admin-alert success">{message}</div>}{error&&<div className="admin-alert" role="alert">{error}</div>}
  <section className="admin-panel">
-  <div className="bible-field"><label>Provedor de imagens</label><select value={provider} onChange={e=>chooseProvider(e.target.value)}><option value="google_gemini">Google Gemini · Nano Banana (pago)</option><option value="cloudflare">Cloudflare Workers AI · FLUX (cota gratuita diária)</option></select></div>
+  <div className="bible-field"><label>Provedor de imagens</label><select value={provider} onChange={e=>chooseProvider(e.target.value)}><option value="google_gemini">Gemini (pago)</option><option value="cloudflare">Cloudflare FLUX (grátis/dia)</option></select></div>
   {isCf?<>
    <div className="bible-field"><label>Modelo Cloudflare</label><select value={model} onChange={e=>setModel(e.target.value)}>{Object.entries(cfModels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
    <div className="bible-field"><label>Account ID do Cloudflare</label><input value={account} onChange={e=>setAccount(e.target.value)} placeholder="32 caracteres, painel Cloudflare → Workers AI" autoComplete="off"/></div>

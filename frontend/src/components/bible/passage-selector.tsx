@@ -280,6 +280,9 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
 
   async function requestStudy() {
     if (!chaptersText.length) return;
+    if (!window.confirm(
+      `Gerar aqui dentro consome a cota de IA do sistema (${selectedAudiences.length} faixa(s) marcada(s); um estudo longo pode gastar boa parte da cota gratuita do dia). ` +
+      "Para não gastar cota, use o caminho por JSON acima. Gerar mesmo assim?")) return;
     // Toda tentativa, inclusive retry após falha, começa do zero: token
     // novo, etapas limpas e painel visível desde o "Preparando".
     setGeneratingStudy(true); setGenerationError(""); setGeneratedStudy(null); setGenerationStages([]);
@@ -344,7 +347,7 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
           {passages.length === 0 ? <p className="empty-selection">Nenhum trecho adicionado ainda.</p> : <ul>{passages.map((passage, index) => <li key={`${passage.book.id}-${passage.chapterStart}-${passage.chapterEnd}-${index}`}><span>{formatPassage(passage)}</span><button type="button" aria-label={`Remover ${formatPassage(passage)}`} onClick={() => { setPassages((current) => current.filter((_, i) => i !== index)); setChaptersText([]); setShowText(false); }}>Remover</button></li>)}</ul>}
         </div>
             <div className="audience-selector" >
-              <strong>1 · Quais faixas etárias?</strong>
+              <strong>Quais faixas etárias?</strong>
               <small>Marque uma, duas ou as três. Na geração aqui dentro, só as marcadas consomem cota; no caminho por JSON, cada faixa ganha um prompt separado.</small>
               <div style={{display:"grid",gap:10,marginTop:12}}>
                 {[

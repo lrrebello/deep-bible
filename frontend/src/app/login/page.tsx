@@ -27,12 +27,16 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [returnTo, setReturnTo] = useState("/biblioteca");
   const [hasSession, setHasSession] = useState(false);
+  // Já conectado: atalho em vez de formulário (o formulário só volta se a
+  // pessoa pedir entrar com outra conta, ou se a sessão expirou).
+  const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const voltar = params.get("voltar") || "";
     // Só rota interna: nada de redirecionar para fora do Bereia.
     if (voltar.startsWith("/") && !voltar.startsWith("//")) setReturnTo(voltar);
+    if (params.get("motivo") === "expirada" || params.get("senha") === "redefinida") setShowForm(true);
     if (params.get("motivo") === "expirada") {
       setMessage("Sua sessão expirou. Entre de novo para continuar de onde estava.");
     }
@@ -113,12 +117,17 @@ export default function LoginPage() {
     }
   }
 
-  const heading = mode === "login"
+  const alreadyLoggedIn = hasSession && !showForm;
+  const heading = alreadyLoggedIn
+    ? "Você já está conectado"
+    : mode === "login"
     ? "Bem-vindo de volta"
     : mode === "register"
       ? "Crie sua conta"
       : "Recuperar a senha";
-  const intro = mode === "forgot"
+  const intro = alreadyLoggedIn
+    ? "Sua sessão neste aparelho continua ativa. É só seguir para onde queria ir — ou entrar com outra conta, se for o caso."
+    : mode === "forgot"
     ? "Informe o e-mail da conta. Se houver uma conta com ele, enviaremos as instruções para criar uma nova senha. O administrador também pode gerar um link para você."
     : "Acesse sua área para acompanhar estudos, anotações e recursos da biblioteca. Contas novas passam pela aprovação do administrador.";
 
@@ -130,6 +139,18 @@ export default function LoginPage() {
         <div className="eyebrow">SUA ÁREA DE ESTUDO</div>
         <h1>{heading}</h1>
         <p className="account-intro">{intro}</p>
+        {alreadyLoggedIn ? (
+          <>
+            <Link className="account-submit" href={returnTo} style={{ display: "block", textAlign: "center", textDecoration: "none" }}>
+              Continuar
+            </Link>
+            <Link className="account-back" href="/perfil">Meu perfil</Link>
+            <button type="button" className="account-text-button" onClick={() => setShowForm(true)}>
+              Entrar com outra conta
+            </button>
+          </>
+        ) : (
+        <>
         {mode !== "forgot" && (
           <div className="account-switch" role="tablist" aria-label="Tipo de acesso">
             <button type="button" className={mode === "login" ? "selected" : ""} disabled={busy} onClick={() => switchMode("login")}>Entrar</button>
@@ -161,8 +182,8 @@ export default function LoginPage() {
             Voltar para entrar
           </button>
         )}
-        {mode !== "forgot" && <p className="account-footnote">Novas contas ficam aguardando aprovação do administrador. Depois de aprovadas, recebem o papel definido por ele; gerar estudos com IA exige papel de colaborador ou acima.</p>}
-        {hasSession && <Link className="account-back" href="/perfil">Meu perfil</Link>}
+        </>
+        )}
         <Link className="account-back" href="/biblioteca">Voltar à biblioteca</Link>
       </section>
     </main>

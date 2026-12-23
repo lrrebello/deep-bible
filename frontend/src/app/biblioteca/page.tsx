@@ -56,6 +56,31 @@ function parseLibraryParams(params: URLSearchParams): LibraryUrlState {
   };
 }
 
+/**
+ * Subtítulo sem repetir a passagem: o cartão já mostra passage_label no
+ * topo, então "Gênesis 4 — Caim e Abel" vira só "Caim e Abel". Se o
+ * subtítulo for só a passagem repetida, some.
+ */
+function subtitleWithoutPassage(study: StudyCard): string | null {
+  const subtitle = (study.subtitle ?? "").trim();
+  if (!subtitle) return null;
+  const passage = (study.passage_label ?? "").trim();
+  if (!passage) return subtitle;
+  // Candidatos do mais específico ao mais curto: "1 Coríntios 11,17-34",
+  // depois "1 Coríntios 11" (sem os versículos).
+  const candidates = [...new Set([passage, passage.split(",")[0].trim()])]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  for (const candidate of candidates) {
+    if (subtitle.toLocaleLowerCase("pt-BR").startsWith(candidate.toLocaleLowerCase("pt-BR"))) {
+      const rest = subtitle.slice(candidate.length).replace(/^[\s—–\-:·|]+/, "").trim();
+      if (!rest) return null;
+      return rest.charAt(0).toLocaleUpperCase("pt-BR") + rest.slice(1);
+    }
+  }
+  return subtitle;
+}
+
 function formatDate(value?: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -285,8 +310,17 @@ function LibraryPageInner() {
       <section className="library-hero">
         <div>
           <div className="eyebrow">BIBLIOTECA</div>
-          <h1>Estudos publicados</h1>
-          <p>Estudos já revisados pela equipe editorial, na ordem da Bíblia. A aprovação editorial indica qualidade e cuidado, não que uma interpretação seja verdade absoluta.</p>
+          {mode === "mine" ? (
+            <>
+              <h1>Meus estudos</h1>
+              <p>Seus estudos e rascunhos, com o estado de cada um na revisão editorial.</p>
+            </>
+          ) : (
+            <>
+              <h1>Estudos publicados</h1>
+              <p>Estudos já revisados pela equipe editorial, na ordem da Bíblia. A aprovação editorial indica qualidade e cuidado, não que uma interpretação seja verdade absoluta.</p>
+            </>
+          )}
         </div>
         {loggedIn ? <Link className="primary-action library-new" href="/novo-estudo">+ Criar novo estudo</Link> : <Link className="primary-action library-new" href="/login">Entrar para gerar estudos</Link>}
       </section>
@@ -322,11 +356,10 @@ function LibraryPageInner() {
       {mode === "published" && audienceFromAge && ageAudience && audience === ageAudience && (
         <div className="library-age-filter" role="status">
           <span>
-            Mostrando estudos para <strong>{AUDIENCE_AGE_LABELS[ageAudience].toLowerCase()}</strong>,
-            pela sua data de nascimento. É só o ponto de partida — dá para ver as outras faixas quando quiser.
+            Mostrando estudos para <strong>{AUDIENCE_AGE_LABELS[ageAudience].toLowerCase()}</strong> (sua idade).
           </span>
           <span className="library-age-filter-actions">
-            <button type="button" className="secondary-action" onClick={() => chooseAudience("")}>Ver todas as faixas</button>
+            <button type="button" className="secondary-action" onClick={() => chooseAudience("")}>Ver todas</button>
             <button type="button" className="secondary-action" onClick={() => setFiltersOpen(true)}>Trocar faixa</button>
           </span>
         </div>
@@ -400,14 +433,20 @@ function LibraryPageInner() {
                       </span>
                     </div>
                     <h3>{study.title}</h3>
-                    {study.subtitle && <p className="library-card-sub">{study.subtitle}</p>}
+                    {subtitleWithoutPassage(study) && <p className="library-card-sub">{subtitleWithoutPassage(study)}</p>}
                     {study.summary && <p className="library-card-summary">{study.summary}</p>}
                     <div className="library-card-meta">
                       {study.translation && <span>{study.translation}</span>}
                       {(study.published_at || study.updated_at) && <span>{mode === "published" ? "Publicado em " : "Atualizado em "}{formatDate(mode === "published" ? study.published_at : study.updated_at)}</span>}
                     </div>
-                    <span className="library-card-open">Abrir estudo →</span>
-                  </Link>{(mode === "published" || study.status === "published") && <ShareStudy compact studyId={study.id} title={study.title} passageLabel={study.passage_label} summary={study.summary ?? undefined} />}{mode === "mine" && ["draft","changes_requested"].includes(study.status||"") && <button type="button" className="secondary-action" onClick={()=>deleteMyStudy(study.id,study.title)}>Excluir rascunho</button>}</article>
+                  </Link>
+                    {/* Abrir e Compartilhar na mesma linha de ações do cartão. */}
+                    <div className="library-card-actions" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginTop: "auto" }}>
+                      <Link href={`/estudo/${study.id}`} className="library-card-open" style={{ textDecoration: "none" }} aria-label={`Abrir estudo: ${study.title}`}>Abrir estudo →</Link>
+                      {(mode === "published" || study.status === "published") && <ShareStudy compact studyId={study.id} title={study.title} passageLabel={study.passage_label} summary={study.summary ?? undefined} />}
+                      {mode === "mine" && ["draft","changes_requested"].includes(study.status||"") && <button type="button" className="secondary-action" onClick={()=>deleteMyStudy(study.id,study.title)}>Excluir rascunho</button>}
+                    </div>
+                  </article>
                 );
               })}
             </div>

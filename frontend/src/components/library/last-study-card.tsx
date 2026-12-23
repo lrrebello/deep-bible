@@ -47,7 +47,9 @@ export function HomeRecentStudies() {
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
-  if (!last && recent.length === 0) return null;
+  // O estudo do "Continue lendo" não se repete na grade de recentes.
+  const recentWithoutLast = last ? recent.filter((study) => study.id !== last.id) : recent;
+  if (!last && recentWithoutLast.length === 0) return null;
   return (
     <section className="library-home-recent" aria-label="Continue lendo e estudos recentes">
       {last && (
@@ -58,14 +60,14 @@ export function HomeRecentStudies() {
           <span className="last-study-go">Abrir estudo →</span>
         </Link>
       )}
-      {recent.length > 0 && (
+      {recentWithoutLast.length > 0 && (
         <>
           <div className="library-home-recent-heading">
             <h2>Estudos recentes</h2>
-            <Link href="/biblioteca">Ver a biblioteca inteira →</Link>
+            <Link className="header-link" href="/biblioteca">Ver a biblioteca inteira →</Link>
           </div>
           <div className="library-grid">
-            {recent.map((study) => (
+            {recentWithoutLast.map((study) => (
               <article key={study.id} className="library-card">
                 <Link href={`/estudo/${study.id}`} className="library-card-link" aria-label={`Abrir estudo: ${study.title}`}>
                   <div className="library-card-top">
