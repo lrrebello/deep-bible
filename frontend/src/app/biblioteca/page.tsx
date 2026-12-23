@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, getAccessToken } from "@/lib/api";
+import { AUDIENCE_AGE_LABELS, audienceFromUser, normalizeAudienceAgeGroup } from "@/lib/audience-age";
 import { readLastStudy, type LastStudy } from "@/lib/last-study";
 import { statusInfo } from "@/lib/study-status";
 import { AppHeader } from "@/components/layout/app-header";
@@ -27,6 +29,33 @@ const SORT_LABELS: Record<Sort, string> = {
 };
 const PAGE_SIZE = 24;
 
+// Estado da estante na URL (voltar do estudo preserva busca, filtros,
+// ordenação e modo): ?q=&faixa=&testamento=&livro=&ordem=&modo=meus.
+// "faixa=todas" é escolha explícita de ver tudo — sem o parâmetro, quem
+// está logado e tem data de nascimento abre na própria faixa (infantil
+// até 11, jovem 12–18, adulto 19+; ver lib/audience-age.ts). Visitante
+// e quem não tem data abrem vendo tudo. Nada aqui esconde estudo
+// publicado: é só o filtro inicial, visível e fácil de limpar/trocar.
+type LibraryUrlState = {
+  mode: Mode; query: string; audience: "" | Audience; audienceChosen: boolean;
+  testament: "" | "AT" | "NT"; bookId: string; sort: Sort;
+};
+function parseLibraryParams(params: URLSearchParams): LibraryUrlState {
+  const faixa = params.get("faixa");
+  const ordem = params.get("ordem");
+  const testamento = params.get("testamento");
+  const livro = params.get("livro") ?? "";
+  return {
+    mode: params.get("modo") === "meus" ? "mine" : "published",
+    query: params.get("q") ?? "",
+    audience: faixa === "todas" ? "" : (normalizeAudienceAgeGroup(faixa) ?? ""),
+    audienceChosen: faixa !== null,
+    testament: testamento === "AT" || testamento === "NT" ? testamento : "",
+    bookId: /^\d+$/.test(livro) ? livro : "",
+    sort: ordem === "recent" || ordem === "oldest" || ordem === "title" ? ordem : "bible",
+  };
+}
+
 function formatDate(value?: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -34,15 +63,36 @@ function formatDate(value?: string | null) {
 }
 
 export default function LibraryPage() {
-  const [mode, setMode] = useState<Mode>("published");
+  return (
+    <Suspense fallback={<main className="app-shell"><p className="loading">Carregando estudos…</p></main>}>
+      <LibraryPageInner />
+    </Suspense>
+  );
+}
+
+function LibraryPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [initial] = useState(() => parseLibraryParams(new URLSearchParams(searchParams.toString())));
+  const [mode, setMode] = useState<Mode>(initial.mode);
   const [loggedIn, setLoggedIn] = useState(false);
-  const [query, setQuery] = useState("");
-  const [debounced, setDebounced] = useState("");
-  const [audience, setAudience] = useState<"" | Audience>("");
-  const [testament, setTestament] = useState<"" | "AT" | "NT">("");
-  const [bookId, setBookId] = useState("");
-  const [sort, setSort] = useState<Sort>("bible");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [query, setQuery] = useState(initial.query);
+  const [debounced, setDebounced] = useState(initial.query.trim());
+  const [audience, setAudience] = useState<"" | Audience>(initial.audience);
+  // Faixa vinda da data de nascimento (só o ponto de partida) e se a
+  // pessoa já escolheu faixa nesta visita/URL — escolha dela sempre vence.
+  const [ageAudience, setAgeAudience] = useState<Audience | null>(null);
+  const [audienceFromAge, setAudienceFromAge] = useState(false);
+  const audienceChosenRef = useRef(initial.audienceChosen);
+  const audienceTouchedRef = useRef(false);
+  // Sem faixa na URL e com sessão, espera o /me antes da primeira carga
+  // para a estante já abrir filtrada, sem piscar "tudo" antes.
+  const [audienceReady, setAudienceReady] = useState(initial.audienceChosen);
+  const [testament, setTestament] = useState<"" | "AT" | "NT">(initial.testament);
+  const [bookId, setBookId] = useState(initial.bookId);
+  const [sort, setSort] = useState<Sort>(initial.sort);
+  const [filtersOpen, setFiltersOpen] = useState(
+    Boolean(initial.testament || initial.bookId || initial.audience));
   const [books, setBooks] = useState<Book[]>([]);
   const [items, setItems] = useState<StudyCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,8 +101,88 @@ export default function LibraryPage() {
   const [last, setLast] = useState<LastStudy | null>(null);
   const [nextStudy, setNextStudy] = useState<StudyCard | null>(null);
   const requestId = useRef(0);
+  const lastWrittenUrlRef = useRef(searchParams.toString());
 
-  useEffect(() => { setLoggedIn(Boolean(getAccessToken())); }, []);
+  function chooseAudience(value: "" | Audience) {
+    audienceChosenRef.current = true;
+    audienceTouchedRef.current = true;
+    setAudienceFromAge(false);
+    setAudience(value);
+  }
+
+  useEffect(() => {
+    const hasToken = Boolean(getAccessToken());
+    setLoggedIn(hasToken);
+    if (!hasToken) {
+      if (initial.mode === "mine") setMode("published");
+      setAudienceReady(true);
+      return;
+    }
+    let cancelled = false;
+    apiFetch("/api/v1/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((user) => {
+        if (cancelled) return;
+        // /me pode expor birth_date e/ou audience_age_group; sem nenhum
+        // dos dois, audienceFromUser devolve null e a estante mostra tudo.
+        const fromAge = audienceFromUser(user);
+        setAgeAudience(fromAge);
+        if (fromAge && !audienceChosenRef.current) {
+          setAudience(fromAge);
+          setAudienceFromAge(true);
+        } else if (fromAge && initial.audience === fromAge && !audienceTouchedRef.current) {
+          // Voltou de um estudo com a faixa da idade já na URL: o aviso
+          // continua visível, com o caminho para ver todas.
+          setAudienceFromAge(true);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => { if (!cancelled) setAudienceReady(true); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Estado -> URL com replace (não push): cada tecla/filtro não vira um
+  // passo do botão voltar, mas a URL da estante sempre carrega o estado,
+  // então voltar de um estudo restaura busca/filtros/ordenação/modo.
+  useEffect(() => {
+    if (!audienceReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const setOrDelete = (key: string, value: string) => {
+      if (value) params.set(key, value); else params.delete(key);
+    };
+    setOrDelete("q", debounced);
+    if (audience) params.set("faixa", audience);
+    else if (audienceChosenRef.current) params.set("faixa", "todas");
+    else params.delete("faixa");
+    setOrDelete("testamento", testament);
+    setOrDelete("livro", bookId);
+    setOrDelete("ordem", sort === "bible" ? "" : sort);
+    setOrDelete("modo", mode === "mine" ? "meus" : "");
+    const next = params.toString();
+    // O "← Biblioteca" do estudo volta para esta URL exata (mesmo estado).
+    try { window.sessionStorage.setItem("bep_library_url", next ? `/biblioteca?${next}` : "/biblioteca"); } catch { /* sem armazenamento */ }
+    if (next === window.location.search.replace(/^\?/, "")) return;
+    lastWrittenUrlRef.current = next;
+    router.replace(next ? `/biblioteca?${next}` : "/biblioteca", { scroll: false });
+  }, [audienceReady, debounced, audience, testament, bookId, sort, mode, router]);
+
+  // Voltar/avançar do navegador dentro da biblioteca: a URL manda.
+  useEffect(() => {
+    const current = searchParams.toString();
+    if (current === lastWrittenUrlRef.current) return;
+    lastWrittenUrlRef.current = current;
+    const parsed = parseLibraryParams(new URLSearchParams(current));
+    audienceChosenRef.current = parsed.audienceChosen;
+    setAudienceFromAge(false);
+    setMode(parsed.mode);
+    setQuery(parsed.query);
+    setDebounced(parsed.query.trim());
+    setAudience(parsed.audience);
+    setTestament(parsed.testament);
+    setBookId(parsed.bookId);
+    setSort(parsed.sort);
+  }, [searchParams]);
   useEffect(() => {
     apiFetch("/api/v1/bible/catalog").then((r) => r.ok ? r.json() : null).then((d) => d && setBooks(d.books ?? [])).catch(() => undefined);
   }, []);
@@ -112,7 +242,7 @@ export default function LibraryPage() {
     } finally { if (current === requestId.current) setLoading(false); }
   }, [mode, debounced, audience, testament, bookId, sort]);
 
-  useEffect(() => { void load(0); }, [load]);
+  useEffect(() => { if (audienceReady) void load(0); }, [load, audienceReady]);
 
   async function deleteMyStudy(id:number,title:string){
     if(!window.confirm(`Excluir o estudo "${title}"? Ele sairá da sua lista, mas poderá ser restaurado pela equipe editorial.`))return;
@@ -130,7 +260,9 @@ export default function LibraryPage() {
   const searching = mode === "published" && (query.trim() !== debounced || (loading && Boolean(debounced)));
 
   function clearFilters() {
-    setQuery(""); setAudience(""); setTestament(""); setBookId("");
+    // Limpar é escolha explícita de ver tudo (faixa=todas na URL): o
+    // filtro da idade não volta sozinho ao recarregar/voltar.
+    setQuery(""); chooseAudience(""); setTestament(""); setBookId("");
   }
 
   // Na ordem bíblica, a estante ganha divisórias por livro; nas outras
@@ -187,6 +319,19 @@ export default function LibraryPage() {
         </div>
       )}
 
+      {mode === "published" && audienceFromAge && ageAudience && audience === ageAudience && (
+        <div className="library-age-filter" role="status">
+          <span>
+            Mostrando estudos para <strong>{AUDIENCE_AGE_LABELS[ageAudience].toLowerCase()}</strong>,
+            pela sua data de nascimento. É só o ponto de partida — dá para ver as outras faixas quando quiser.
+          </span>
+          <span className="library-age-filter-actions">
+            <button type="button" className="secondary-action" onClick={() => chooseAudience("")}>Ver todas as faixas</button>
+            <button type="button" className="secondary-action" onClick={() => setFiltersOpen(true)}>Trocar faixa</button>
+          </span>
+        </div>
+      )}
+
       {mode === "published" && (
         <>
           <div className="library-toolbar">
@@ -215,8 +360,8 @@ export default function LibraryPage() {
             <div className="library-filters" id="lib-filters">
               <div className="bible-field"><label>Faixa etária</label>
                 <div className="bible-toggle" role="group" aria-label="Filtrar por faixa etária">
-                  {([["", "Todos"], ["adult", "Adultos"], ["youth", "Jovens"], ["child", "Crianças"]] as const).map(([value, label]) => (
-                    <button key={value || "all"} type="button" aria-pressed={audience === value} className={audience === value ? "selected" : ""} onClick={() => setAudience(value)}>{label}</button>
+                  {([["", "Todas"], ["child", "Crianças · até 11"], ["youth", "Jovens · 12–18"], ["adult", "Adultos · 19+"]] as const).map(([value, label]) => (
+                    <button key={value || "all"} type="button" aria-pressed={audience === value} className={audience === value ? "selected" : ""} onClick={() => chooseAudience(value)}>{label}</button>
                   ))}
                 </div>
               </div>

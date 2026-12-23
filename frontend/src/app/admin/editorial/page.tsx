@@ -12,6 +12,7 @@ import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 import { MapEditPanel } from "@/components/maps/era-atlas-map";
 import { EditorialStructuredFields } from "@/components/study/editorial-structured-fields";
 import { GenerationProgress, COMPLETE_FIELDS_PLAN, blockGenerationPlan, type GenerationStage } from "@/components/generation-progress";
+import { readUrlParam, writeUrlParams } from "@/lib/url-state";
 
 /* ------------------------------------------------------------------ tipos */
 
@@ -394,6 +395,59 @@ export default function EditorialPage() {
     setUploadInputKey((key) => key + 1);
   }
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
+  // Fila na URL (?estado=&busca=&faixa=&estudo=): voltar preserva busca,
+  // filtros e o estudo aberto; a rolagem da fila é restaurada ao voltar.
+  const [urlReady, setUrlReady] = useState(false);
+  const queueScrollRef = useRef<number | null>(null);
+  const selectedIdRef = useRef<number | null>(null);
+  useEffect(() => { selectedIdRef.current = selected?.id ?? null; }, [selected?.id]);
+  // Geração síncrona (sem job no backend: teologia, infográficos, cenas,
+  // imagem, mapa): estado guardado na aba para, se a tela fechar no meio,
+  // avisar e oferecer verificar o resultado antes de gerar de novo (cota).
+  type SyncGeneration = { key: string; label: string; studyId: number | null; startedAt: number };
+  const [syncGen, setSyncGen] = useState<SyncGeneration | null>(null);
+  const [pendingSyncGen, setPendingSyncGen] = useState<SyncGeneration | null>(null);
+  const generationLockRef = useRef(false);
+  const GENERATION_LABELS: Record<string, string> = {
+    "teologia-completa": "área teológica completa",
+    "infografico-resumo": "infográfico de visão geral",
+    "infografico-ilustrado": "infográfico ilustrado",
+    cenas: "cenas e briefings", mapa: "proposta de mapa",
+    "completar-campos": "completar campos ausentes",
+  };
+  const generationLabel = (key: string) =>
+    GENERATION_LABELS[key] ?? (key.startsWith("imagem:") ? "imagem da cena"
+      : key.startsWith("bloco:") ? `parte “${key.slice(6).replaceAll("_", " ")}”` : key);
+
+  /** Trava de clique duplo + registro persistente da geração síncrona. */
+  function beginSyncGeneration(key: string): boolean {
+    if (generationLockRef.current) return false;
+    generationLockRef.current = true;
+    const record: SyncGeneration = {
+      key, label: generationLabel(key), studyId: selected?.id ?? null, startedAt: Date.now(),
+    };
+    try { window.sessionStorage.setItem("editorial-sync-generation", JSON.stringify(record)); } catch { /* ok */ }
+    setSyncGen(record);
+    setGenProgress({ key, stages: [{ stage: "gerar", label: `Gerando ${record.label}…` }], startedAt: record.startedAt });
+    setGenElapsed(0);
+    return true;
+  }
+  function endSyncGeneration() {
+    generationLockRef.current = false;
+    try { window.sessionStorage.removeItem("editorial-sync-generation"); } catch { /* ok */ }
+    setSyncGen(null);
+    setGenProgress(null);
+  }
+  // Tela reaberta com geração síncrona registrada: ela pode ter sido
+  // interrompida no fechamento (ou concluído no servidor). Não regenera
+  // sozinha — oferece verificar o estudo antes de gastar cota de novo.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem("editorial-sync-generation") || "null");
+      if (saved?.key) setPendingSyncGen(saved);
+    } catch { /* registro ilegível */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [genProgress, setGenProgress] = useState<{ key: string; stages: GenerationStage[]; startedAt: number } | null>(null);
   const [genElapsed, setGenElapsed] = useState(0);
 
@@ -410,22 +464,24 @@ export default function EditorialPage() {
    * Devolve um objeto com a mesma cara de Response para quem chamou.
    */
   async function withProgress(key: string, start: (progressToken: string) => Promise<Response>) {
+    if (generationLockRef.current) {
+      return { ok: false, json: async () => ({ detail: "Já há uma geração em andamento nesta tela. Aguarde terminar antes de gerar outra parte, para não gastar cota duas vezes." }) };
+    }
+    generationLockRef.current = true;
     const token = `ed-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    try { window.sessionStorage.setItem("editorial-job", JSON.stringify({ key, token })); } catch { /* ok */ }
+    try {
+      window.sessionStorage.setItem("editorial-job", JSON.stringify({
+        key, token, studyId: selected?.id ?? null, startedAt: Date.now(),
+      }));
+    } catch { /* ok */ }
     setGenProgress({ key, stages: [], startedAt: Date.now() });
     setGenElapsed(0);
-    const started = await start(token);
-    const startedData = await started.json().catch(() => ({}));
-    if (!started.ok) {
-      setGenProgress(null);
-      return { ok: false, json: async () => startedData };
-    }
-    // Sem job (resposta síncrona antiga): usa o resultado direto.
-    if (startedData.status !== "running") {
-      setGenProgress(null);
-      return { ok: true, json: async () => startedData };
-    }
     try {
+      const started = await start(token);
+      const startedData = await started.json().catch(() => ({}));
+      if (!started.ok) return { ok: false, json: async () => startedData };
+      // Sem job (resposta síncrona antiga): usa o resultado direto.
+      if (startedData.status !== "running") return { ok: true, json: async () => startedData };
       for (;;) {
         await new Promise((resolve) => window.setTimeout(resolve, 2000));
         let d: any = null;
@@ -440,20 +496,27 @@ export default function EditorialPage() {
         }
         if (d.status === "done") return { ok: true, json: async () => d.result || {} };
         if (d.status === "error") return { ok: false, json: async () => ({ detail: d.error || "A geração não pôde ser concluída." }) };
+        if (d.status === "unknown") {
+          return { ok: false, json: async () => ({ detail: "Não encontrei essa geração no servidor (ele pode ter reiniciado). Confira o estudo antes de gerar de novo, para não gastar cota duas vezes." }) };
+        }
       }
     } finally {
+      generationLockRef.current = false;
       setGenProgress(null);
       try { window.sessionStorage.removeItem("editorial-job"); } catch { /* ok */ }
     }
   }
 
-  // Ao voltar para a tela, retoma o acompanhamento de um job em andamento.
+  // Ao voltar para a tela, retoma o acompanhamento de um job em andamento
+  // e, ao terminar, reabre o estudo para conferir o resultado na hora.
   useEffect(() => {
-    let saved: { key: string; token: string } | null = null;
+    let saved: { key: string; token: string; studyId?: number | null; startedAt?: number } | null = null;
     try { saved = JSON.parse(window.sessionStorage.getItem("editorial-job") || "null"); } catch { saved = null; }
     if (!saved?.token) return;
     let alive = true;
-    setGenProgress({ key: saved.key, stages: [], startedAt: Date.now() });
+    generationLockRef.current = true;
+    setGeneratingKey(saved.key);
+    setGenProgress({ key: saved.key, stages: [], startedAt: saved.startedAt ?? Date.now() });
     (async () => {
       for (;;) {
         if (!alive) return;
@@ -467,15 +530,20 @@ export default function EditorialPage() {
           setGenProgress((prev) => (prev ? { ...prev, stages: labels } : prev));
         }
         if (d?.status === "done") {
-          setMessage("A geração que estava em andamento terminou. Recarregue o estudo para ver o resultado.");
+          setMessage("A geração que estava em andamento terminou. O estudo foi recarregado para conferir o resultado.");
+          if (saved!.studyId) await openStudy(saved!.studyId);
           break;
         }
         if (d?.status === "error" || d?.status === "unknown") {
-          if (d?.status === "error") setError(d.error || "A geração em andamento não pôde ser concluída.");
+          setError(d?.status === "error"
+            ? (d.error || "A geração em andamento não pôde ser concluída.")
+            : "Não encontrei a geração em andamento no servidor (ele pode ter reiniciado). Confira o estudo antes de gerar de novo, para não gastar cota duas vezes.");
           break;
         }
         await new Promise((resolve) => window.setTimeout(resolve, 2000));
       }
+      generationLockRef.current = false;
+      setGeneratingKey(null);
       setGenProgress(null);
       try { window.sessionStorage.removeItem("editorial-job"); } catch { /* ok */ }
     })();
@@ -485,6 +553,27 @@ export default function EditorialPage() {
 
   function progressPanel(key: string) {
     if (!genProgress || genProgress.key !== key) return null;
+    // Geração síncrona: sem etapas do servidor, o painel é honesto —
+    // tempo decorrido, aviso para não fechar e nada de % inventado.
+    if (syncGen?.key === key) {
+      const mins = Math.floor(genElapsed / 60);
+      const secs = genElapsed % 60;
+      return (
+        <div className="generation-progress" role="status" aria-live="polite">
+          <div className="generation-progress-head">
+            <strong>Gerando {syncGen.label}…</strong>
+            <span>{mins > 0 ? `${mins}min ` : ""}{secs}s decorridos</span>
+          </div>
+          <div className="generation-progress-track is-indeterminate" role="progressbar" aria-label={`Gerando ${syncGen.label}`}>
+            <i />
+          </div>
+          <p className="generation-progress-note">
+            Esta geração roda com a tela aberta: <strong>não feche nem recarregue</strong> até
+            terminar. Se fechar, ao voltar avisamos para conferir o resultado antes de gerar de novo.
+          </p>
+        </div>
+      );
+    }
     const plan = key === "completar-campos"
       ? COMPLETE_FIELDS_PLAN
       : blockGenerationPlan(key.replace(/^bloco:/, ""));
@@ -493,7 +582,7 @@ export default function EditorialPage() {
         stages={genProgress.stages}
         plan={plan}
         elapsedSeconds={genElapsed}
-        note="A geração roda no servidor: fechar ou recarregar esta tela não a interrompe."
+        note="A geração roda no servidor: fechar ou recarregar esta tela não a interrompe. Ao voltar, retomamos o acompanhamento e recarregamos o estudo."
       />
     );
   }
@@ -502,13 +591,15 @@ export default function EditorialPage() {
   const [comment, setComment] = useState("");
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
+  const editorDirtyRef = useRef(false);
+  useEffect(() => { editorDirtyRef.current = editorDirty; }, [editorDirty]);
   // Fechar/recarregar com edição não salva pede confirmação do navegador.
   useEffect(() => {
-    if (!editorDirty) return;
+    if (!editorDirty && !syncGen) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [editorDirty]);
+  }, [editorDirty, syncGen]);
   const [geographyCoverage, setGeographyCoverage] = useState<GeographyPeriod[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -548,20 +639,75 @@ export default function EditorialPage() {
     if (!getAccessToken()) { window.location.replace("/login"); return; }
     apiFetch("/api/v1/auth/me").then((r) => (r.ok ? r.json() : null)).then(setCurrentUser).catch(() => setCurrentUser(null));
     apiFetch("/api/v1/editorial/geography/coverage").then((r) => (r.ok ? r.json() : [])).then(setGeographyCoverage).catch(() => setGeographyCoverage([]));
-    load().catch((e) => setError(e.message));
-  }, [load]);
-
-  // Vindo do fluxo em cascata de Novo estudo (?estudo=<id>): abre direto
-  // na manutenção do estudo recém-importado, sem caçar na fila.
-  const openedFromQuery = useRef(false);
+  }, []);
   useEffect(() => {
-    if (openedFromQuery.current || !getAccessToken()) return;
-    const id = Number(new URLSearchParams(window.location.search).get("estudo"));
-    if (!Number.isInteger(id) || id <= 0) return;
-    openedFromQuery.current = true;
-    openStudy(id, null).catch(() => setError("Não foi possível abrir o estudo importado. Ele está na fila de rascunhos."));
+    if (!urlReady || !getAccessToken()) return;
+    load().catch((e) => setError(e.message));
+  }, [load, urlReady]);
+
+  // Estado da fila na URL: lê ao abrir (inclui o ?estudo= do fluxo em
+  // cascata de Novo estudo) e acompanha voltar/avançar do navegador.
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    const estado = readUrlParam("estado");
+    if (estado && queueFilters.some((filter) => filter.value === estado)) setStatus(estado);
+    const busca = readUrlParam("busca");
+    if (busca) setSearch(busca);
+    const faixa = readUrlParam("faixa");
+    if (faixa === "adult" || faixa === "youth" || faixa === "child") setAudienceFilter(faixa);
+    setUrlReady(true);
+    const id = Number(readUrlParam("estudo"));
+    if (Number.isInteger(id) && id > 0) {
+      openStudy(id, null).catch(() => setError("Não foi possível abrir o estudo importado. Ele está na fila de rascunhos."));
+    }
+    const onPopState = () => {
+      const nextEstado = readUrlParam("estado");
+      setStatus(nextEstado && queueFilters.some((filter) => filter.value === nextEstado) ? nextEstado : "waiting");
+      setSearch(readUrlParam("busca") ?? "");
+      const nextFaixa = readUrlParam("faixa");
+      setAudienceFilter(nextFaixa === "adult" || nextFaixa === "youth" || nextFaixa === "child" ? nextFaixa : "");
+      const nextId = Number(readUrlParam("estudo"));
+      const leavingStudy = selectedIdRef.current !== null
+        && !(Number.isInteger(nextId) && nextId === selectedIdRef.current);
+      if (leavingStudy && editorDirtyRef.current
+        && !window.confirm("Há alterações não salvas neste estudo. Sair mesmo assim?")) {
+        // Fica no estudo: devolve o parâmetro à URL.
+        writeUrlParams({ estudo: String(selectedIdRef.current) }, "push");
+        return;
+      }
+      if (Number.isInteger(nextId) && nextId > 0) {
+        if (selectedIdRef.current !== nextId) openStudy(nextId, null).catch(() => {});
+      } else if (selectedIdRef.current !== null) {
+        closeToQueue();
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** Fecha o estudo e volta à fila restaurando a rolagem de onde saiu. */
+  function closeToQueue() {
+    openStudySeq.current += 1;
+    setSelected(null); setMaintenance(null); setWaitingHint(null);
+    clearStudyScopedState();
+    setComment(""); setError(""); setEditorDirty(false);
+    load().catch((e) => setError(e.message));
+    const restore = queueScrollRef.current;
+    if (restore !== null) {
+      queueScrollRef.current = null;
+      // A fila remonta e recarrega: tenta restaurar em alguns quadros.
+      let tries = 0;
+      const attempt = () => {
+        window.scrollTo(0, restore);
+        tries += 1;
+        if (tries < 8 && Math.abs(window.scrollY - restore) > 4) {
+          window.setTimeout(attempt, 120);
+        }
+      };
+      requestAnimationFrame(attempt);
+    }
+  }
 
   const imagePreviewCache = useRef<Record<number, string>>({});
   useEffect(() => {
@@ -623,7 +769,7 @@ export default function EditorialPage() {
         ? "Estudo excluído do acervo ativo. Ele poderá ser restaurado."
         : operation === "restore" ? "Estudo restaurado com sucesso."
         : "Estudo despublicado e mantido como rascunho privado.");
-      if (selected?.id === id) { openStudySeq.current += 1; setSelected(null); setMaintenance(null); setWaitingHint(null); clearStudyScopedState(); }
+      if (selected?.id === id) { openStudySeq.current += 1; setSelected(null); setMaintenance(null); setWaitingHint(null); clearStudyScopedState(); writeUrlParams({ estudo: null }, "replace"); }
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao atualizar o estudo.");
@@ -646,7 +792,7 @@ export default function EditorialPage() {
       if (!r.ok) throw new Error(d.detail || "Não foi possível importar o estudo.");
       setMessage(d.message || "Estudo importado como rascunho privado, aguardando revisão editorial.");
       setImportRaw(""); setImportPassage(""); setImportFileName(""); setImportOpen(false);
-      setStatus("draft");
+      setStatus("draft"); writeUrlParams({ estado: "draft" }, "replace");
       await load();
       await openStudy(d.study_id, null);
     } catch (e) {
@@ -655,6 +801,8 @@ export default function EditorialPage() {
   }
 
   async function openStudy(id: number, hint?: string | null) {
+    if (selectedIdRef.current === null) queueScrollRef.current = window.scrollY;
+    if (readUrlParam("estudo") !== String(id)) writeUrlParams({ estudo: String(id) }, "push");
     const seq = ++openStudySeq.current;
     setBusy(true); setError("");
     if (hint !== undefined) setWaitingHint(hint);
@@ -703,11 +851,8 @@ export default function EditorialPage() {
 
   function backToQueue() {
     if (editorDirty && !window.confirm("Há alterações não salvas neste estudo. Voltar à fila mesmo assim?")) return;
-    openStudySeq.current += 1;
-    setSelected(null); setMaintenance(null); setWaitingHint(null);
-    clearStudyScopedState();
-    setComment(""); setError(""); setEditorDirty(false);
-    load().catch((e) => setError(e.message));
+    writeUrlParams({ estudo: null }, "push");
+    closeToQueue();
   }
 
   async function action(path: string, body: any, success = "Ação registrada com sucesso.") {
@@ -794,7 +939,7 @@ export default function EditorialPage() {
   }
 
   async function generateImage(index: number) {
-    if (!selected) return;
+    if (!selected || !beginSyncGeneration(`imagem:${index}`)) return;
     setBusy(true); setGeneratingKey(`imagem:${index}`); setError("");
     try {
       await savePendingEdits();
@@ -807,7 +952,7 @@ export default function EditorialPage() {
       await openStudy(selected.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha na geração.");
-    } finally { setBusy(false); setGeneratingKey(null); }
+    } finally { endSyncGeneration(); setBusy(false); setGeneratingKey(null); }
   }
 
   function sceneCaption(index: number) {
@@ -980,6 +1125,8 @@ export default function EditorialPage() {
 
   async function runEditorialGeneration(path: string, success: string, key: string) {
     if (!selected) return;
+    const isJob = key === "completar-campos";
+    if (!isJob && !beginSyncGeneration(key)) return;
     setBusy(true); setGeneratingKey(key); setError(""); setMessage("");
     try {
       await savePendingEdits();
@@ -1001,7 +1148,7 @@ export default function EditorialPage() {
       await openStudy(selected.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha na geração editorial.");
-    } finally { setBusy(false); setGeneratingKey(null); }
+    } finally { if (!isJob) endSyncGeneration(); setBusy(false); setGeneratingKey(null); }
   }
 
   const generateTheology = () => selected && runEditorialGeneration(
@@ -1026,7 +1173,7 @@ export default function EditorialPage() {
     "Complementação dos campos ausentes concluída.", "completar-campos");
 
   async function generateMap() {
-    if (!selected) return;
+    if (!selected || !beginSyncGeneration("mapa")) return;
     setBusy(true); setGeneratingKey("mapa"); setError(""); setMessage("");
     try {
       await savePendingEdits();
@@ -1039,7 +1186,7 @@ export default function EditorialPage() {
       await openStudy(selected.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha na geração do mapa.");
-    } finally { setBusy(false); setGeneratingKey(null); }
+    } finally { endSyncGeneration(); setBusy(false); setGeneratingKey(null); }
   }
 
   async function reviewMap(id: number, decision: string) {
@@ -1242,6 +1389,39 @@ export default function EditorialPage() {
         </div>
       )}
 
+      {pendingSyncGen && !syncGen && (
+        <div className="admin-toast erro editorial-generation-banner" role="alert">
+          <span>
+            A geração de <strong>{pendingSyncGen.label}</strong> estava em andamento quando esta
+            tela foi fechada ou recarregada. Ela pode ter sido interrompida — ou concluída no
+            servidor. Confira o estudo antes de gerar de novo, para não gastar cota duas vezes.
+          </span>
+          <span className="editorial-generation-banner-actions">
+            {pendingSyncGen.studyId && (
+              <button type="button" className="secondary-action" onClick={async () => {
+                const studyId = pendingSyncGen.studyId;
+                try { window.sessionStorage.removeItem("editorial-sync-generation"); } catch { /* ok */ }
+                setPendingSyncGen(null);
+                if (studyId) await openStudy(studyId);
+                setMessage("Estudo recarregado: confira se a geração entrou antes de gerar de novo.");
+              }}>Verificar resultado</button>
+            )}
+            <button type="button" className="secondary-action" onClick={() => {
+              try { window.sessionStorage.removeItem("editorial-sync-generation"); } catch { /* ok */ }
+              setPendingSyncGen(null);
+            }}>Descartar aviso</button>
+          </span>
+        </div>
+      )}
+      {genProgress && (
+        <div className="admin-toast editorial-generation-banner" role="status">
+          <span>
+            Gerando <strong>{generationLabel(genProgress.key)}</strong>
+            {syncGen ? " — não feche nem recarregue esta tela até terminar." : " no servidor — pode fechar esta tela; ao voltar, retomamos o acompanhamento."}
+          </span>
+        </div>
+      )}
+
       {!selected && (
         <>
           <section className="admin-panel editorial-queue">
@@ -1251,7 +1431,7 @@ export default function EditorialPage() {
                 <p>{queueLoading ? "Carregando…" : `${filteredRows.length} de ${rows.length} estudo(s)`}</p>
               </div>
               <div className="editorial-queue-controls">
-                <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+                <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); writeUrlParams({ busca: e.target.value.trim() || null }, "replace"); }}
                   placeholder="Buscar por passagem, título ou autor…" aria-label="Buscar estudos" />
                 {canManageStudies && (
                   <button type="button" className="secondary-action" aria-expanded={importOpen}
@@ -1313,7 +1493,7 @@ export default function EditorialPage() {
               {queueFilters.map((filter) => (
                 <button key={filter.value} type="button" className="admin-maint-chip"
                   aria-pressed={status === filter.value}
-                  onClick={() => setStatus(filter.value)}>
+                  onClick={() => { setStatus(filter.value); writeUrlParams({ estado: filter.value === "waiting" ? null : filter.value }, "push"); }}>
                   {filter.label}
                 </button>
               ))}
@@ -1323,7 +1503,7 @@ export default function EditorialPage() {
               {audienceFilters.map((filter) => (
                 <button key={filter.value || "all"} type="button" className="admin-maint-chip"
                   aria-pressed={audienceFilter === filter.value}
-                  onClick={() => setAudienceFilter(filter.value)}>
+                  onClick={() => { setAudienceFilter(filter.value); writeUrlParams({ faixa: filter.value || null }, "push"); }}>
                   {filter.label}
                 </button>
               ))}
@@ -1692,6 +1872,7 @@ export default function EditorialPage() {
                           {generatingKey === "teologia-completa" ? "Gerando…" : "Gerar / atualizar área teológica completa"}
                         </button>
                       </div>
+                      {progressPanel("teologia-completa")}
                       <div className="editorial-theology-preview">
                         <h4>Temas teológicos</h4>
                         {(content.theological_topics || []).map((item: any, index: number) => (
@@ -1851,8 +2032,10 @@ export default function EditorialPage() {
                         Enviar imagem
                       </button>
                     </article>
+                    {progressPanel("imagem:-1")}
                     {scenes.map((scene: any, index: number) => (
-                      <article className="admin-user editorial-scene-row" key={index}>
+                      <div key={index}>
+                      <article className="admin-user editorial-scene-row">
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <strong>{scene.title || scene.description?.slice(0, 90) || `Cena ${index + 1} — briefing incompleto`} <span className={`scene-image-status is-${sceneImageStatus(index).tone}`}>{sceneImageStatus(index).label}</span></strong>
                           <p><b>Referência:</b> {scene.reference || selected.passage_label}</p>
@@ -1878,6 +2061,8 @@ export default function EditorialPage() {
                           Enviar imagem
                         </button>
                       </article>
+                      {progressPanel(`imagem:${index}`)}
+                      </div>
                     ))}
                     {!scenes.length && (
                       <p className="admin-empty">
@@ -1935,6 +2120,7 @@ export default function EditorialPage() {
                         {generatingKey === "mapa" ? "Gerando…" : maps.length ? "Gerar nova proposta de mapa" : "Gerar proposta de mapa"}
                       </button>
                     </div>
+                    {progressPanel("mapa")}
                     {maps.length === 0 && (
                       <p className="admin-empty">
                         Nenhum mapa gerado para esta versão. Se o estudo não tiver um acontecimento
@@ -2008,6 +2194,7 @@ export default function EditorialPage() {
                       {generatingKey === "cenas" ? "Gerando…"
                         : scenes.length ? "Preparar / atualizar cenas e textos" : "Preparar cenas e textos para imagens"}
                     </button>
+                    {progressPanel("cenas")}
                   </div>
                 )}
 
@@ -2025,6 +2212,8 @@ export default function EditorialPage() {
                         {generatingKey === "infografico-ilustrado" ? "Gerando…" : "Gerar infográfico ilustrado (PDF)"}
                       </button>
                     </div>
+                    {progressPanel("infografico-resumo")}
+                    {progressPanel("infografico-ilustrado")}
                     <div className="editorial-infographic-preview">
                       <h4>Visão geral</h4>
                       <InfographicSummary study={content} visualizations={content.visualizations || {}} sceneImages={sceneImages} />

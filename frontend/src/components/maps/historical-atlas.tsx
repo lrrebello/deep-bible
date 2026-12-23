@@ -53,6 +53,16 @@ const atlases = {
   },
 } as const;
 
+const CONFIDENCE_LABELS: Record<string, string> = {
+  high: "localização bem estabelecida", approximate: "localização aproximada",
+  disputed: "localização debatida", symbolic: "representação simbólica",
+  biblical: "referência bíblica", historical: "identificação histórica",
+  traditional: "tradição antiga",
+};
+function confidenceLabel(value: any): string {
+  return CONFIDENCE_LABELS[String(value ?? "").toLowerCase().trim()] ?? "";
+}
+
 export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
   const atlas = atlases[atlasKey];
   return <section className="historical-atlas">
@@ -154,7 +164,7 @@ export function HistoricalAtlas({ atlasKey, modernMap, eventContext }: Props) {
     <div className="historical-atlas-notes"><p>{atlas.note}</p><small>Referências bíblicas para orientação: {atlas.references}. O desenho é uma síntese editorial e não uma delimitação cartográfica exata.</small></div>
     {eventContext?.route_stages?.length > 0 && <div className="historical-atlas-event-stages"><h4>Etapas identificadas no estudo</h4><ol>{eventContext.route_stages.map((stage: any, index: number) => <li key={index}><strong>{stage.place}</strong>{stage.reference && <small>{stage.reference}</small>}{stage.note && <p>{stage.note}</p>}<em>{stage.confidence === "biblical" ? "Referência bíblica" : stage.confidence === "historical" ? "Identificação histórica" : stage.confidence === "traditional" ? "Tradição" : "Localização discutida"}</em></li>)}</ol></div>}
     {eventContext?.context_places?.length > 0 && <div className="historical-atlas-event-stages"><h4>Localidades de contexto</h4><ul>{eventContext.context_places.map((place: any, index: number) => <li key={index}><strong>{place.name}</strong>{place.reference && <small>{place.reference}</small>}{place.note && <p>{place.note}</p>}</li>)}</ul></div>}
-    {eventContext?.alternative_routes?.length > 0 && <div className="historical-atlas-alternatives"><h4>Outras hipóteses consideradas</h4>{eventContext.alternative_routes.map((item: any, index: number) => <p key={index}><strong>{item.name}:</strong> {item.description} <small>({item.confidence})</small></p>)}</div>}
+    {eventContext?.alternative_routes?.length > 0 && <div className="historical-atlas-alternatives"><h4>Outras hipóteses consideradas</h4>{eventContext.alternative_routes.map((item: any, index: number) => <p key={index}><strong>{item.name}:</strong> {item.description} {confidenceLabel(item.confidence) && <small>({confidenceLabel(item.confidence)})</small>}</p>)}</div>}
     {eventContext?.uncertainty_note && <p className="historical-atlas-ai-note">{eventContext.uncertainty_note}</p>}
     {modernMap && <details className="historical-atlas-modern"><summary>Consultar também a localização geográfica atual</summary>{modernMap}</details>}
   </section>;

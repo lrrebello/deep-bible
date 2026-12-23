@@ -1,10 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import require_permission
 from app.db.session import get_db
 from app.schemas.library import ApprovalRequest, RoleAssignmentRequest, SpecialtyAssignmentRequest
+from app.services.accounts import (
+    audience_for_date_of_birth,
+    audit_account_event,
+    issue_password_reset_token,
+    reset_path,
+)
 
 router = APIRouter(prefix="/admin", tags=["Administração"])
 
@@ -13,12 +20,59 @@ router = APIRouter(prefix="/admin", tags=["Administração"])
 def list_users(user=Depends(require_permission("users.manage_roles")), db: Session = Depends(get_db)):
     rows = db.execute(text("""
         SELECT u.id, u.email, u.display_name, u.is_active, u.approval_status, u.created_at,
+               u.date_of_birth,
                COALESCE(array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL), '{}') AS roles
         FROM app_users u LEFT JOIN user_roles ur ON ur.user_id=u.id
         LEFT JOIN roles r ON r.id=ur.role_id
         GROUP BY u.id ORDER BY u.created_at DESC
     """)).mappings().all()
-    return [dict(row) for row in rows]
+    # O administrador vê só a faixa calculada, nunca a data de nascimento.
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["audience_age_group"] = audience_for_date_of_birth(item.pop("date_of_birth"))
+        result.append(item)
+    return result
+
+
+@router.post("/users/{user_id}/password-reset-link")
+def create_password_reset_link(user_id: int, response: Response,
+                               actor=Depends(require_permission("users.manage_roles")),
+                               db: Session = Depends(get_db)):
+    """Gera link de redefinição de uso único para entregar à pessoa.
+
+    Funciona sem SMTP: o administrador copia o link e entrega pelo canal
+    que já usa com a pessoa. Gerar um novo revoga o anterior. A auditoria
+    registra quem gerou e para quem, nunca o token.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    target = db.execute(text("""
+        SELECT u.id, u.display_name, u.is_active,
+               EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                       WHERE ur.user_id = u.id AND r.slug = 'superadmin') AS is_superadmin
+        FROM app_users u WHERE u.id = :id
+    """), {"id": user_id}).mappings().first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    if target["is_superadmin"] and "superadmin" not in actor["roles"]:
+        raise HTTPException(status_code=403, detail="Somente um administrador geral pode gerar link para outro administrador geral.")
+    if not target["is_active"]:
+        raise HTTPException(status_code=409, detail="Esta conta está desativada; reative antes de gerar o link.")
+    valid_minutes = settings.admin_password_reset_token_minutes
+    token, expires_at = issue_password_reset_token(
+        db, user_id, source="admin", created_by_user_id=actor["id"],
+        valid_minutes=valid_minutes, secret_key=settings.secret_key)
+    audit_account_event(db, actor["id"], "user.password_reset_link_created", user_id,
+                        {"source": "admin", "expires_at": expires_at.isoformat()})
+    db.commit()
+    return {
+        "user_id": user_id,
+        "display_name": target["display_name"],
+        "reset_path": reset_path(token),
+        "expires_at": expires_at.isoformat(),
+        "valid_minutes": valid_minutes,
+        "message": "Link de uso único gerado. Entregue só à pessoa dona da conta; gerar outro link invalida este.",
+    }
 
 
 @router.post("/users/{user_id}/roles")

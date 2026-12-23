@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { GenerationProgress, STUDY_GENERATION_PLAN, type GenerationStage } from "@/components/generation-progress";
 import { ExternalJsonFlow } from "@/components/bible/external-json-flow";
@@ -48,6 +48,23 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
   const [generatingAudiences, setGeneratingAudiences] = useState(1);
   const [generationStartedAt, setGenerationStartedAt] = useState<number | null>(null);
   const [generationElapsed, setGenerationElapsed] = useState(0);
+  const selectionRestoredRef = useRef(false);
+
+  // Guarda a seleção na aba a cada mudança (depois da restauração, para
+  // não sobrescrever o guardado com o estado inicial vazio).
+  useEffect(() => {
+    if (!selectionRestoredRef.current) return;
+    try {
+      window.sessionStorage.setItem("bep_passage_selection", JSON.stringify({
+        passages: passages.map((item) => ({
+          bookId: item.book.id, chapterStart: item.chapterStart, verseStart: item.verseStart,
+          chapterEnd: item.chapterEnd, verseEnd: item.verseEnd,
+        })),
+        testament, bookId, chapterStart, chapterEnd, verseStart, verseEnd,
+        versionCode, audiences: selectedAudiences,
+      }));
+    } catch { /* sem armazenamento: seleção vale só nesta montagem */ }
+  }, [passages, testament, bookId, chapterStart, chapterEnd, verseStart, verseEnd, versionCode, selectedAudiences]);
 
   useEffect(() => {
     if (!generatingStudy || generationStartedAt === null) return;
@@ -64,13 +81,44 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
       })
       .then((data) => {
         setCatalog(data);
-        setBookId(String(data.books.find((book) => book.testament === "AT")?.id ?? ""));
+        // Reabrir o seletor não apaga a seleção: ela fica guardada na aba
+        // (sessionStorage) e é restaurada aqui, com os livros do catálogo.
+        let restored = false;
+        try {
+          const saved = JSON.parse(window.sessionStorage.getItem("bep_passage_selection") || "null");
+          if (saved && Array.isArray(saved.passages)) {
+            const restoredPassages = saved.passages
+              .map((item: any) => {
+                const book = data.books.find((candidate) => candidate.id === item.bookId);
+                return book ? { book, chapterStart: item.chapterStart, verseStart: item.verseStart ?? null, chapterEnd: item.chapterEnd, verseEnd: item.verseEnd ?? null } : null;
+              })
+              .filter(Boolean) as Passage[];
+            if (restoredPassages.length) { setPassages(restoredPassages); restored = true; }
+            if (saved.testament === "AT" || saved.testament === "NT") setTestament(saved.testament);
+            if (saved.bookId && data.books.some((book) => String(book.id) === String(saved.bookId))) setBookId(String(saved.bookId));
+            if (Number.isInteger(saved.chapterStart)) setChapterStart(saved.chapterStart);
+            if (Number.isInteger(saved.chapterEnd)) setChapterEnd(saved.chapterEnd);
+            if (typeof saved.verseStart === "string") setVerseStart(saved.verseStart);
+            if (typeof saved.verseEnd === "string") setVerseEnd(saved.verseEnd);
+            if (Array.isArray(saved.audiences) && saved.audiences.length) setSelectedAudiences(saved.audiences);
+            if (saved.versionCode) setVersionCode(saved.versionCode);
+          }
+        } catch { /* seleção guardada ilegível: começa limpo */ }
+        selectionRestoredRef.current = true;
+        if (!restored) setBookId((current) => current || String(data.books.find((book) => book.testament === "AT")?.id ?? ""));
         const available = (version: Version) => version.can_display_full_text && version.is_available !== false;
         const preferred = data.versions.find((version) => version.code === data.default_version_code && available(version))
           ?? data.versions.find((version) => version.code === "ARA" && available(version))
           ?? data.versions.find((version) => version.code === "BPM" && available(version))
           ?? data.versions.find(available);
-        if (preferred) setVersionCode(preferred.code);
+        if (preferred) setVersionCode((current) => {
+          const savedVersion = (() => {
+            try { return JSON.parse(window.sessionStorage.getItem("bep_passage_selection") || "null")?.versionCode; }
+            catch { return null; }
+          })();
+          return savedVersion && data.versions.some((version) => version.code === savedVersion && available(version))
+            ? savedVersion : preferred.code;
+        });
       })
       .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : "Erro ao carregar o catálogo."));
   }, []);
@@ -98,7 +146,24 @@ export function PassageSelector({ onStudyGenerated }: { onStudyGenerated?: (resu
     if ((startVerse === null) !== (endVerse === null)) {
       setNotice("Para selecionar um intervalo de versículos, informe o versículo inicial e o final. Para capítulos inteiros, deixe os dois vazios."); return;
     }
-    setPassages((current) => [...current, { book: selectedBook, chapterStart, verseStart: startVerse, chapterEnd, verseEnd: endVerse }]);
+    const candidate = { book: selectedBook, chapterStart, verseStart: startVerse, chapterEnd, verseEnd: endVerse };
+    const keyOf = (item: Passage) => [item.book.id, item.chapterStart, item.verseStart ?? "", item.chapterEnd, item.verseEnd ?? ""].join(":");
+    if (passages.some((item) => keyOf(item) === keyOf(candidate))) {
+      setNotice(`${formatPassage(candidate)} já está na seleção — o mesmo trecho não entra duas vezes.`);
+      return;
+    }
+    const contained = passages.some((item) => item.book.id === candidate.book.id
+      && (item.chapterStart < candidate.chapterStart
+        || (item.chapterStart === candidate.chapterStart
+          && (item.verseStart === null || (candidate.verseStart !== null && item.verseStart <= candidate.verseStart))))
+      && (item.chapterEnd > candidate.chapterEnd
+        || (item.chapterEnd === candidate.chapterEnd
+          && (item.verseEnd === null || (candidate.verseEnd !== null && item.verseEnd >= candidate.verseEnd)))));
+    if (contained) {
+      setNotice(`${formatPassage(candidate)} já está dentro de um trecho selecionado. Remova o trecho maior se quiser selecionar só esta parte.`);
+      return;
+    }
+    setPassages((current) => [...current, candidate]);
     setChaptersText([]); setShowText(false); setNotice("Trecho adicionado à seleção.");
   }
 

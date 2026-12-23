@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
+import { PwaRegister } from "@/components/pwa-register";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL
   || process.env.BEREIA_PUBLIC_URL
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>{children}<PwaRegister /></body>
     </html>
   );
 }

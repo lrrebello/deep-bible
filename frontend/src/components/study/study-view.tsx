@@ -7,9 +7,11 @@ import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 import { labelWidthPercent, packAlternating, packRows } from "@/lib/timeline-layout";
+import { normalizeAudienceAgeGroup } from "@/lib/audience-age";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
 type Tab = "infographic" | "timeline" | "geography" | "commentary";
+export type StudyTab = Tab;
 
 function editorialText(value: any): string {
   if (typeof value === "string" || typeof value === "number") return String(value);
@@ -100,12 +102,21 @@ function statusLabel(status: string | undefined, origin?: string) {
 }
 
 /** Exibe um estudo completo (abas, infográfico, linha do tempo, geografia, teologia). */
-export function StudyView({ result, onStatusChange }: { result: StudyResult; onStatusChange?: (status: string) => void }) {
-  const [activeTab, setActiveTab] = useState<Tab>("infographic");
+export function StudyView({ result, onStatusChange, initialTab, onTabChange }: { result: StudyResult; onStatusChange?: (status: string) => void; initialTab?: Tab; onTabChange?: (tab: Tab) => void }) {
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab ?? "infographic");
+  // Aba na URL (quem manda é a página do estudo): voltar/avançar troca a
+  // aba sem remontar; clique do leitor avisa a página para gravar na URL.
+  // Exportar PDF troca a aba só internamente, sem mexer no histórico.
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
+  const selectTab = (tab: Tab) => { setActiveTab(tab); onTabChange?.(tab); };
   const [workflowBusy, setWorkflowBusy] = useState(false);
   const [workflowMessage, setWorkflowMessage] = useState("");
   const [exportingStudyPdf, setExportingStudyPdf] = useState(false);
   const [exportingKidsPdf, setExportingKidsPdf] = useState(false);
+  const [actionsMessage, setActionsMessage] = useState("");
+  const [posterMessage, setPosterMessage] = useState("");
   const [fullStudyOpen, setFullStudyOpen] = useState(false);
   useEffect(() => {
     if (!exportingStudyPdf) return;
@@ -380,19 +391,57 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   const handleNarrativeReferenceClick = (event: any) => {
     if (!narrativeStages.length) return;
     const target = event.target as HTMLElement;
-    if (target.closest(".narrative-map, button, a, input, select, textarea, label, summary")) return;
-    let element: HTMLElement | null = target;
-    for (let depth = 0; element && depth < 4; depth += 1, element = element.parentElement) {
-      const text = (element.textContent || "").trim();
-      if (text.length < 3 || text.length > 140) continue;
-      const stage = narrativeStages.find((item) => referenceMatchesText(item.passage, text));
-      if (stage) {
-        setSelectedNarrativeStageId(stage.id);
-        setActiveTab("geography");
-        return;
-      }
+    // Só a referência sublinhada (affordance visível) leva ao mapa:
+    // clicar em texto comum do estudo nunca pula de aba de surpresa.
+    const marked = target.closest(".narrative-map-reference-link") as HTMLElement | null;
+    if (!marked || marked.closest(".narrative-map, button, a, input, select, textarea, label, summary")) return;
+    const stage = narrativeStages.find((item) => item.id === marked.dataset.stageId);
+    if (stage) {
+      setSelectedNarrativeStageId(stage.id);
+      selectTab("geography");
     }
   };
+  const handleNarrativeReferenceKey = (event: any) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target as HTMLElement;
+    if (!target.classList?.contains("narrative-map-reference-link")) return;
+    event.preventDefault();
+    handleNarrativeReferenceClick(event);
+  };
+  // Marca as referências que correspondem a uma etapa do mapa: sublinhado
+  // pontilhado + título explicando o destino, focável pelo teclado.
+  useEffect(() => {
+    const root = document.getElementById("estudo-gerado");
+    if (!root || !narrativeStages.length) return;
+    const marked: HTMLElement[] = [];
+    root.querySelectorAll("span, strong, small, h4, li").forEach((node) => {
+      const el = node as HTMLElement;
+      if (el.closest(".narrative-map, .tabbar, .study-heading, .poster-infographic, button, a, summary")) return;
+      if (el.querySelector(".narrative-map-reference-link")) return;
+      const text = (el.textContent || "").trim();
+      if (text.length < 3 || text.length > 140) return;
+      const stage = narrativeStages.find((item) => referenceMatchesText(item.passage, text));
+      if (!stage) return;
+      // Não marca o pai se um filho curto já carrega a referência.
+      const childCarries = Array.from(el.children).some((child) => {
+        const childText = (child.textContent || "").trim();
+        return childText.length >= 3 && childText.length <= 140
+          && narrativeStages.some((item) => referenceMatchesText(item.passage, childText));
+      });
+      if (childCarries) return;
+      el.classList.add("narrative-map-reference-link");
+      el.dataset.stageId = stage.id;
+      el.title = `Ver no mapa: ${stage.name || stage.passage}`;
+      if (!el.hasAttribute("tabindex")) el.tabIndex = 0;
+      marked.push(el);
+    });
+    return () => marked.forEach((el) => {
+      el.classList.remove("narrative-map-reference-link");
+      delete el.dataset.stageId;
+      el.removeAttribute("title");
+      el.removeAttribute("tabindex");
+    });
+  });
   async function submitStudyForReview() {
     if (!result?.study_id) return;
     setWorkflowBusy(true);
@@ -413,7 +462,7 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
   async function exportKidsStory() {
     if (!result?.study_id) return;
     setExportingKidsPdf(true);
-    setWorkflowMessage("");
+    setActionsMessage("");
     try {
       const readiness = await kidsStoryReadiness(result.study_id);
       const warning = kidsStoryMissingWarning(readiness);
@@ -421,29 +470,107 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
       const filename = await downloadApiFile(
         `/api/v1/library/studies/${result.study_id}/kids-story.pdf`,
         readiness.filename || "historia-kids.pdf");
-      setWorkflowMessage(`História Kids exportada (${filename}), pronta para importar no Ecclesia.`);
+      setActionsMessage(`História Kids exportada (${filename}), pronta para importar no Ecclesia.`);
     } catch (error) {
-      setWorkflowMessage(error instanceof Error ? error.message : "Falha ao exportar a história Kids.");
+      setActionsMessage(error instanceof Error ? error.message : "Falha ao exportar a história Kids.");
     } finally {
       setExportingKidsPdf(false);
     }
   }
 
+  // Pôster do infográfico: reusa a exportação da própria prancha (que
+  // nomeia o arquivo), abrindo a aba do infográfico antes se preciso.
+  function exportPosterPdf() {
+    setPosterMessage("");
+    const clickPosterButton = () => {
+      const button = document.querySelector<HTMLButtonElement>(".infographic-illustrated-toolbar button");
+      if (button) { button.click(); return true; }
+      return false;
+    };
+    if (activeTab === "infographic" && clickPosterButton()) return;
+    selectTab("infographic");
+    window.setTimeout(() => {
+      if (!clickPosterButton()) {
+        setPosterMessage("Abra a aba Infográfico e use o botão de PDF logo acima do pôster.");
+      }
+    }, 350);
+  }
+
   const audienceRaw = String(study?.audience_age_group
     || study?.generation_metadata?.audience_age_group || "adult").toLowerCase();
-  const isChildStudy = ["child", "crianca", "criança", "infantil"].includes(audienceRaw);
+  // História Kids só faz sentido no estudo infantil (até 11 anos).
+  const isChildStudy = normalizeAudienceAgeGroup(audienceRaw) === "child";
 
   return (
-        <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
-          <section className="study-heading"><div><div className="eyebrow">{statusLabel(result.status, result.origin)}</div><h2>{study.title}</h2><div className="study-heading-actions"><button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf} onClick={() => {setTimelineView("graphical");setActiveTab("timeline");setExportingStudyPdf(true);}}>Exportar estudo completo em PDF</button>{isChildStudy && <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>{exportingKidsPdf ? "Exportando…" : "Exportar história Kids (PDF)"}</button>}{!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>{workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}</button>}</div>{result.status === "published" && !result.editorialPreview && <ShareStudy studyId={result.study_id} title={study.title} passageLabel={study.passage_label} summary={study.summary} />}{workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}</div><span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>{study.audience_label && <span className="audience-tag">{study.audience_label}</span>}</section>
+        <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} onKeyDown={handleNarrativeReferenceKey} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
+          {/* Cabeçalho limpo: título e estado. Compartilhar/exportar ficam
+              em "Mais ações", depois do infográfico — leitura primeiro. */}
+          <section className="study-heading">
+            <div>
+              <div className="eyebrow">{statusLabel(result.status, result.origin)}</div>
+              <h2>{study.title}</h2>
+              {!result.editorialPreview && (result.status === "draft" || result.status === "changes_requested") && (
+                <div className="study-heading-actions">
+                  <button type="button" className="primary-action" disabled={workflowBusy} onClick={submitStudyForReview}>
+                    {workflowBusy ? "Enviando…" : "Enviar para revisão editorial"}
+                  </button>
+                </div>
+              )}
+              {workflowMessage && <p role="status" className="notice">{workflowMessage}</p>}
+            </div>
+            <span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>
+            {study.audience_label && <span className="audience-tag">{study.audience_label}</span>}
+          </section>
           <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />
-          <nav className="tabbar" aria-label="Seções do estudo">{TAB_LABELS.map(([id, label, number]) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} className={activeTab === id ? "tab active" : "tab"} onClick={() => setActiveTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</nav>
+          <div className="tabbar" role="tablist" aria-label="Seções do estudo" onKeyDown={(event) => {
+            const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            const index = TAB_LABELS.findIndex(([id]) => id === activeTab);
+            const next = event.key === "Home" ? 0
+              : event.key === "End" ? TAB_LABELS.length - 1
+              : (index + (event.key === "ArrowRight" ? 1 : -1) + TAB_LABELS.length) % TAB_LABELS.length;
+            selectTab(TAB_LABELS[next][0]);
+            document.getElementById(`study-tab-${TAB_LABELS[next][0]}`)?.focus();
+          }}>{TAB_LABELS.map(([id, label, number]) => <button key={id} id={`study-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`study-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} className={activeTab === id ? "tab active" : "tab"} onClick={() => selectTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</div>
           <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as quatro áreas do estudo.</p>
 
 
-          {(activeTab === "infographic" || exportingStudyPdf) && <IllustratedInfographic study={study} sceneImages={sceneImages} />}
+          {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} /></div>}
 
-          {(activeTab === "timeline" || exportingStudyPdf) && <section className="panel global-history-timeline">
+          {!exportingStudyPdf && (
+            <details className="study-actions-more">
+              <summary>Mais ações — compartilhar e PDFs</summary>
+              <div className="study-actions-body">
+                {result.status === "published" && !result.editorialPreview && (
+                  <ShareStudy studyId={result.study_id} title={study.title} passageLabel={study.passage_label} summary={study.summary} />
+                )}
+                <div className="study-actions-pdfs">
+                  <div className="study-actions-pdf">
+                    <button type="button" className="secondary-action study-export-button" onClick={exportPosterPdf}>
+                      Pôster do infográfico (PDF)
+                    </button>
+                    <small>Só a prancha ilustrada, em uma página — para imprimir ou mandar como resumo visual.</small>
+                  </div>
+                  <div className="study-actions-pdf">
+                    <button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf}
+                      onClick={() => { setTimelineView("graphical"); selectTab("timeline"); setExportingStudyPdf(true); }}>
+                      Estudo completo (PDF)
+                    </button>
+                    <small>O estudo inteiro: infográfico, linha do tempo, mapa, teologia e o texto completo.</small>
+                  </div>
+                  {isChildStudy && (
+                    <div className="study-actions-pdf">
+                      <span className="study-actions-pdf-note">A História Kids (PDF), para importar no Ecclesia, fica no fim do estudo, depois da leitura completa.</span>
+                    </div>
+                  )}
+                </div>
+                {posterMessage && <p role="status" className="notice">{posterMessage}</p>}
+              </div>
+            </details>
+          )}
+
+          {(activeTab === "timeline" || exportingStudyPdf) && <section id="study-panel-timeline" role="tabpanel" aria-labelledby="study-tab-timeline" className="panel global-history-timeline">
             <div className="panel-heading"><div><h3>Linha do tempo do período do estudo</h3><p>Só o período da passagem, com os marcos relacionados destacados. A cronologia completa fica na página própria.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">PERÍODO DO ESTUDO</span></div>
             {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
             {timelineError && <p className="notice">{timelineError}</p>}
@@ -643,9 +770,9 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
             </>}
           </section>}
 
-          {(activeTab === "geography" || exportingStudyPdf) && <section className="panel"><div className="panel-heading"><div><h3>Mapas bíblicos e geográficos</h3><p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p></div><span className="panel-hint">MAPA DE ÉPOCA</span></div>{publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card"><div className="panel-heading"><div><h4>{publishedMaps[0].title}</h4>{hasText(publishedMaps[0].event_description) && <p>{publishedMaps[0].event_description}</p>}</div><span className="panel-hint">MAPA HISTÓRICO</span></div>{publishedMaps[0].map_plan?.verified_locations?.length ? <><DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} selectedPointId={selectedNarrativeStageId} onStageSelect={(point) => setSelectedNarrativeStageId(point.id)} /><p className="narrative-map-reference-hint">Mapa e texto caminham juntos: percorra as etapas na ordem da narrativa e a referência correspondente é destacada no estudo; clicar numa referência do estudo que corresponda a uma etapa seleciona essa etapa aqui.</p></> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">O mapa deste estudo não está disponível nesta versão.</p>}</article></div> : isPublicView ? <p className="notice">Este estudo ainda não tem um mapa histórico disponível. O contexto geográfico da passagem está descrito no texto abaixo.</p> : <div className="notice"><strong>Este estudo ainda não possui um mapa histórico aprovado.</strong><p>{result.map_generation?.status === "queued" ? "A proposta de mapa está sendo preparada em segundo plano e ficará pendente de avaliação na Central Editorial. Ela só será exibida aqui depois de aprovada." : result.map_generation?.status === "provider_unavailable" ? "Este estudo tem um acontecimento geográfico relevante, mas a geração automática de mapas não está configurada ou ativa. A equipe poderá gerar a proposta depois de configurar o provedor de imagens." : result.map_generation?.status === "not_available" ? "Este estudo tem um acontecimento geográfico relevante, mas ainda não existe uma proposta de mapa disponível para esta versão. A equipe editorial poderá prepará-la." : "Quando houver um acontecimento geográfico relevante, a equipe editorial poderá preparar uma proposta de mapa. O mapa só será exibido aqui depois de aprovado, e suas localidades e hipóteses serão apresentadas separadamente."}</p></div>}</section>}
+          {(activeTab === "geography" || exportingStudyPdf) && <section id="study-panel-geography" role="tabpanel" aria-labelledby="study-tab-geography" className="panel"><div className="panel-heading"><div><h3>Mapas bíblicos e geográficos</h3><p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p></div><span className="panel-hint">MAPA DE ÉPOCA</span></div>{publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card"><div className="panel-heading"><div><h4>{publishedMaps[0].title}</h4>{hasText(publishedMaps[0].event_description) && <p>{publishedMaps[0].event_description}</p>}</div><span className="panel-hint">MAPA HISTÓRICO</span></div>{publishedMaps[0].map_plan?.verified_locations?.length ? <><DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} selectedPointId={selectedNarrativeStageId} onStageSelect={(point) => setSelectedNarrativeStageId(point.id)} /><p className="narrative-map-reference-hint">Mapa e texto caminham juntos: percorra as etapas na ordem da narrativa e a referência correspondente é destacada no estudo; as referências sublinhadas no texto do estudo levam direto à etapa correspondente aqui.</p></> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">O mapa deste estudo não está disponível nesta versão.</p>}</article></div> : isPublicView ? <p className="notice">Este estudo ainda não tem um mapa histórico disponível. O contexto geográfico da passagem está descrito no texto abaixo.</p> : <div className="notice"><strong>Este estudo ainda não possui um mapa histórico aprovado.</strong><p>{result.map_generation?.status === "queued" ? "A proposta de mapa está sendo preparada em segundo plano e ficará pendente de avaliação na Central Editorial. Ela só será exibida aqui depois de aprovada." : result.map_generation?.status === "provider_unavailable" ? "Este estudo tem um acontecimento geográfico relevante, mas a geração automática de mapas não está configurada ou ativa. A equipe poderá gerar a proposta depois de configurar o provedor de imagens." : result.map_generation?.status === "not_available" ? "Este estudo tem um acontecimento geográfico relevante, mas ainda não existe uma proposta de mapa disponível para esta versão. A equipe editorial poderá prepará-la." : "Quando houver um acontecimento geográfico relevante, a equipe editorial poderá preparar uma proposta de mapa. O mapa só será exibido aqui depois de aprovado, e suas localidades e hipóteses serão apresentadas separadamente."}</p></div>}</section>}
 
-          {(activeTab === "commentary" || exportingStudyPdf) && <section className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>Esta aba reúne a análise teológica completa do estudo. A leitura contextual que fundamenta estas posições vem logo abaixo das abas, sem repetir esta lista.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div>
+          {(activeTab === "commentary" || exportingStudyPdf) && <section id="study-panel-commentary" role="tabpanel" aria-labelledby="study-tab-commentary" className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>Esta aba reúne a análise teológica completa do estudo. A leitura contextual que fundamenta estas posições vem logo abaixo das abas, sem repetir esta lista.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div>
             {theologicalTopics.length > 0 ? <div className="commentary-grid">{theologicalTopics.map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).filter((position: any) => hasText(position?.explanation)).map((position: any, i: number) => <p key={i}><strong>{hasText(position.position) ? position.position : "Perspectiva"}:</strong>{" "}{position.explanation}</p>)}</article>)}</div>
             : isPublicView ? <p className="notice">Este estudo não traz uma seção teológica separada; a leitura contextual abaixo apresenta o sentido da passagem.</p>
             : <p className="notice">Ainda não há análises teológicas desenvolvidas para este estudo. Gere novamente a área teológica na Central Editorial.</p>}
@@ -671,6 +798,21 @@ export function StudyView({ result, onStatusChange }: { result: StudyResult; onS
           {pastoralReflections.length > 0 && <section className="panel"><div className="panel-heading"><div><h3>Reflexões pastorais</h3></div></div><ul>{pastoralReflections.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></section>}
           {limitationItems.length > 0 && <div className="notice"><strong>Limitações e pontos de atenção</strong><ul>{limitationItems.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
           </details>
+          {isChildStudy && !exportingStudyPdf && (
+            <section className="study-actions-kids" aria-label="História Kids para o Ecclesia">
+              <h3>História Kids para o Ecclesia</h3>
+              <p>
+                Versão em historinha deste estudo infantil (capa, uma página por etapa
+                com as ilustrações aprovadas e “Para pensar”), pronta para a professora
+                importar no Espaço Kids do Ecclesia, confirmar a capa, gerar os jogos,
+                revisar e publicar.
+              </p>
+              <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>
+                {exportingKidsPdf ? "Exportando…" : "História Kids (PDF)"}
+              </button>
+              {actionsMessage && <p role="status" className="notice">{actionsMessage}</p>}
+            </section>
+          )}
           <p className="disclaimer">{result.status === "draft" ? "Este estudo está salvo como rascunho privado e ainda precisa passar pela revisão editorial antes de ser publicado na biblioteca compartilhada." : "Conteúdo de apoio ao estudo bíblico. Confira as referências e fontes indicadas."}</p>
         </section>
   );

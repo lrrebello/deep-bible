@@ -29,6 +29,9 @@ export function ShareStudy({ studyId, title, passageLabel, summary, compact }: P
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Compacto (cartão da biblioteca): um botão só; as opções abrem num
+  // menu sobreposto, sem alongar a estante.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     setCanNativeShare(typeof navigator !== "undefined" && "share" in navigator);
@@ -109,8 +112,46 @@ export function ShareStudy({ studyId, title, passageLabel, summary, compact }: P
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
 
+  if (compact) {
+    return (
+      <div className="library-share-compact">
+        <button
+          type="button"
+          className="share-button library-share-toggle"
+          aria-expanded={menuOpen}
+          aria-haspopup="true"
+          aria-label={`Compartilhar: ${title}`}
+          onClick={() => setMenuOpen((open) => !open)}
+          onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}
+        >
+          Compartilhar {menuOpen ? "▴" : "▾"}
+        </button>
+        {menuOpen && (
+          <div className="library-share-menu" role="group" aria-label={`Compartilhar: ${title}`}>
+            {canNativeShare && (
+              <button type="button" className="share-button share-button-native" onClick={() => { setMenuOpen(false); void shareNative(); }}>
+                Compartilhar…
+              </button>
+            )}
+            <a className="share-button share-button-whatsapp" href={whatsappUrl}
+               target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>WhatsApp</a>
+            <a className="share-button share-button-facebook" href={facebookUrl}
+               target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Facebook</a>
+            <button type="button" className="share-button" onClick={async () => {
+              setMenuOpen(false);
+              setMessage(await copyLink() ? "Link copiado." : "Não deu para copiar o link.");
+            }}>
+              Copiar link
+            </button>
+          </div>
+        )}
+        {message && <p role="status" className="share-study-message">{message}</p>}
+      </div>
+    );
+  }
+
   return (
-    <div className={`share-study${compact ? " share-study-compact" : ""}`}>
+    <div className="share-study">
       <span className="share-study-label">Compartilhar</span>
       <div className="share-study-actions">
         {canNativeShare && (

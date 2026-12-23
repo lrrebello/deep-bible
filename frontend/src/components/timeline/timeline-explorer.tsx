@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
 import { apiFetch } from "@/lib/api";
+import { readUrlParam, writeUrlParams } from "@/lib/url-state";
 import {
   EraAtlasMap,
   fetchEraAtlasSummaries,
@@ -99,6 +100,30 @@ export function TimelineExplorer() {
   // mais próxima que tem (ex.: mundo primevo -> patriarcas).
   const [atlasRedirect, setAtlasRedirect] = useState<{ text: string; segmentId: string } | null>(null);
   const atlasSectionRef = useRef<HTMLElement | null>(null);
+  const eventsDialogRef = useRef<HTMLElement | null>(null);
+  const eventsOpenerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!eventsSegmentId) return;
+    eventsOpenerRef.current = document.activeElement as HTMLElement | null;
+    const dialog = eventsDialogRef.current;
+    const focusables = () => Array.from(
+      dialog?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []);
+    focusables()[0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setEventsSegmentId(null); return; }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0]; const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      eventsOpenerRef.current?.focus?.();
+    };
+  }, [eventsSegmentId]);
   const graphScrollRef = useRef<HTMLDivElement | null>(null);
   const compactScrollRef = useRef<HTMLDivElement | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -165,6 +190,22 @@ export function TimelineExplorer() {
     segments.forEach((segment) => segment.eraIds.forEach((id) => map.set(id, segment)));
     return map;
   }, [segments]);
+
+  const appliedUrlEraRef = useRef(false);
+  useEffect(() => {
+    if (appliedUrlEraRef.current || !atlasEras || !segments.length) return;
+    const era = atlasEras.find((item) => item.id === readUrlParam("epoca"));
+    if (!era) { appliedUrlEraRef.current = true; return; }
+    const segment = segmentByEraId.get(era.timeline_era_id)
+      ?? segments.find((item) => item.id === era.timeline_era_id);
+    appliedUrlEraRef.current = true;
+    if (segment) {
+      setFocusedEraId(segment.id);
+      setCursor(segment.index * 1000 + 500);
+      setSelectedAtlasId(era.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atlasEras, segments]);
 
   const scaleByEra = useMemo(() => {
     const map = new Map<string, { min: number; max: number; mode: string }>();
@@ -549,7 +590,7 @@ export function TimelineExplorer() {
           </>}
 
           {eventsSegment && <div className="timeline-events-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventsSegmentId(null); }}>
-            <section className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-events-title">
+            <section ref={eventsDialogRef} className="timeline-events-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-events-title">
               <header><div><small>{eventsSegment.period}</small><h3 id="timeline-events-title">Registros cronológicos — {eventsSegment.title}</h3><p>{eventsForSegment.length} registros nesta etapa, incluindo acontecimentos e composição de escritos.</p></div><button type="button" onClick={() => setEventsSegmentId(null)} aria-label="Fechar lista">×</button></header>
               <div className="timeline-events-list">{eventsForSegment.map((item) => <button type="button" key={item.id} className={itemKindClass(item)} onClick={() => { selectEraItem(item); setEventsSegmentId(null); }}>
                 <small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><strong>{item.title}</strong><span>{item.description}</span>{item.references?.length ? <em>{item.references.join(" · ")}</em> : null}
@@ -596,7 +637,7 @@ export function TimelineExplorer() {
                     type="button"
                     className={`era-atlas-chip${era.id === selectedAtlasId ? " is-active" : ""}`}
                     aria-pressed={era.id === selectedAtlasId}
-                    onClick={() => { setSelectedAtlasId(era.id); setAtlasHighlight(null); setAtlasNotice(null); setAtlasRedirect(null); }}
+                    onClick={() => { setSelectedAtlasId(era.id); writeUrlParams({ epoca: era.id }, "push"); setAtlasHighlight(null); setAtlasNotice(null); setAtlasRedirect(null); }}
                   >
                     {era.title} <small>{era.period_label}</small>
                   </button>

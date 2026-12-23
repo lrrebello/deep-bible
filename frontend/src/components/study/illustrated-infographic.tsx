@@ -164,7 +164,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   const topicText = fit(first(infographic.main_topic, mainTopic?.topic), 88);
   const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
   const keyVerseReference = first(infographic.key_verse_reference, typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, passageLabel);
-  const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 110);
+  const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 240);
   const whereRaw = first(infographic.where, context.literary_context, context.book_context);
   const whereText = whereRaw && whereRaw !== passageLabel ? fit(whereRaw, 300) : "";
   // visual_purpose é bastidor de produção: nunca vai para a tela do leitor.
@@ -195,9 +195,9 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
   // versículos diferentes dele, e não há faixa final repetindo o primeiro.
   const verseItems = (arr(infographic.verses).length ? arr(infographic.verses) :
     crossRefs.slice(0, 4).map((item: any) => ({ reference: item.reference, body: first(item.text, item.excerpt, item.content) })))
-    .filter((item: any) => first(item.reference) !== keyVerseReference && fit(first(item.body, item.text, item.excerpt), 105) !== keyVerseText)
+    .filter((item: any) => first(item.reference) !== keyVerseReference && fit(first(item.body, item.text, item.excerpt), 170) !== keyVerseText)
     .slice(0, 4)
-    .map((item: any) => ({ reference: fit(item.reference, 42), body: fit(first(item.body, item.text, item.excerpt), 105) }))
+    .map((item: any) => ({ reference: fit(item.reference, 42), body: fit(first(item.body, item.text, item.excerpt), 170) }))
     .filter((item) => item.body);
   const dataRows = [
     authorText && { label: "Autor e destinatários", value: authorText },
@@ -225,7 +225,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
     <section className="infographic-illustrated-wrap" aria-label="Infográfico ilustrado para PDF">
       <div className="infographic-illustrated-toolbar">
         <div><strong>Infográfico ilustrado</strong><span>Prancha única para leitura e impressão</span></div>
-        <button type="button" onClick={exportPdf}>Exportar / salvar em PDF</button>
+        <button type="button" onClick={exportPdf}>Pôster do infográfico (PDF)</button>
       </div>
       <article ref={pageRef} className="poster-infographic">
         <div className="poster-top">
@@ -254,7 +254,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
               <div className="poster-crown" aria-hidden="true">♛</div>
               <h2>{fit(first(passageLabel, study?.title, "Estudo bíblico"), 42)}</h2>
               <div className="poster-ribbon">{ribbon}</div>
-              {keyVerseText && <p className="poster-verse">“{keyVerseText}”{keyVerseReference && <><br />({keyVerseReference})</>}</p>}
+              {keyVerseText && <p className={`poster-verse${keyVerseText.length > 110 ? " is-long" : ""}`}>“{keyVerseText}”{keyVerseReference && <><br />({keyVerseReference})</>}</p>}
             </div>
           </header>
 
@@ -297,7 +297,7 @@ export function IllustratedInfographic({ study, sceneImages }: Props) {
                 <article key={i} className={`poster-step ${STEP_COLORS[i % STEP_COLORS.length]}`}>
                   <div className="poster-step-head">
                     {fit(first(item.period, item.day, `${i + 1}ª ETAPA`), 24)}
-                    {first(item.reference, item.references?.[0], passageLabel) && <span>{fit(first(item.reference, item.references?.[0], passageLabel), 30)}</span>}
+                    {first(item.reference, item.references?.[0], passageLabel) && <span>{fit(first(item.reference, item.references?.[0], passageLabel), 44)}</span>}
                   </div>
                   <div className="poster-step-art-wrap">
                     <StepFallback index={i} />
