@@ -376,8 +376,18 @@ export function TimelineExplorer() {
   // narrativa); os demais períodos bíblicos têm época própria.
   const atlasEraIdsFor = (segment: Segment) =>
     segment.id === "egito" ? [...segment.eraIds, "exodo"] : segment.eraIds;
+  // Evento de viagem de Paulo selecionado: o mapa é o da viagem (época
+  // igreja-primitiva, onde vivem as rotas), não o mapa geral romano —
+  // mesmo o evento morando no período romano da cronologia.
+  const PAUL_JOURNEY_EVENT_IDS = new Set([
+    "paul-first-journey", "paul-second-journey", "paul-third-journey",
+    "paul-voyage-malta", "paul-rome-house-arrest",
+  ]);
+  const selectedIsPaulJourney = Boolean(selected && PAUL_JOURNEY_EVENT_IDS.has(selected.id));
   const atlasCandidates = atlasSegment
-    ? (atlasEras ?? []).filter((era) => atlasEraIdsFor(atlasSegment).includes(era.timeline_era_id))
+    ? (atlasEras ?? []).filter((era) =>
+        atlasEraIdsFor(atlasSegment).includes(era.timeline_era_id)
+        || (selectedIsPaulJourney && era.id === "igreja-primitiva"))
     : [];
   const atlasCandidateKey = atlasCandidates.map((era) => era.id).join("|");
 
@@ -416,9 +426,12 @@ export function TimelineExplorer() {
   useEffect(() => {
     const candidates = atlasCandidateKey ? atlasCandidateKey.split("|") : [];
     setSelectedAtlasId((current) =>
-      current && candidates.includes(current) ? current : candidates[0] ?? null);
+      selectedIsPaulJourney && candidates.includes("igreja-primitiva")
+        ? "igreja-primitiva"
+        : current && candidates.includes(current) ? current : candidates[0] ?? null);
     setAtlasHighlight(null);
-  }, [atlasCandidateKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atlasCandidateKey, selectedIsPaulJourney]);
 
   function goToSegment(segment: Segment) {
     setCursor(segment.index * 1000 + 500);
@@ -708,6 +721,7 @@ export function TimelineExplorer() {
                   eraId={selectedAtlasId}
                   highlightedPlaceName={atlasHighlight}
                   onSelectPlace={handleAtlasSelectPlace}
+                  journeyEventId={selected?.id ?? null}
                 />}
           </section>
 
