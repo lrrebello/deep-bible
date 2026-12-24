@@ -219,7 +219,7 @@ def test_import_package_map_and_images():
     assert all(img["mime_type"] == "image/png" and img["sha256"] for img in images)
     plan = build_imported_map_plan(map_proposal)
     assert plan["imported_proposal"] is True
-    assert plan["coordinate_status"] == "pending_editorial_review"
+    assert plan["coordinate_status"] == "partially_resolved_from_editorial_catalog"
     # Só o lugar consensual vira ponto; o debatido fica listado sem coordenada.
     assert [loc["name"] for loc in plan["verified_locations"]] == ["Jerusalém"]
     # A note visível ao leitor não carrega frase de bastidor editorial;
@@ -242,7 +242,9 @@ def test_import_map_without_coordinates_is_accepted():
     del place["latitude"], place["longitude"], place["confidence_note"]
     imported = parse_study_json(json.dumps(content, ensure_ascii=False))
     plan = build_imported_map_plan(imported["map_proposal"])
-    assert plan["verified_locations"] == []
+    # Sem coordenada no JSON, lugar conhecido resolve no catálogo curado.
+    assert [loc["name"] for loc in plan["verified_locations"]] == ["Jerusalém"]
+    assert plan["verified_locations"][0]["coordinate_origin"] == "editorial_catalog"
     assert len(plan["context_places"]) == 2
 
 
@@ -297,3 +299,47 @@ def test_import_rejects_oversize_image(monkeypatch):
     monkeypatch.setattr(import_module, "MAX_IMPORTED_IMAGE_BYTES", 10)
     with pytest.raises(StudyImportError, match="imagem grande demais"):
         parse_study_json(json.dumps(package_content(), ensure_ascii=False))
+
+
+def test_import_lucas2_places_resolve_from_catalog_and_unknown_warns():
+    content = package_content()
+    content["map_proposal"]["places"] = [
+        {"name": "Nazaré", "modern_equivalent": "Nazaré", "modern_region": "Galileia",
+         "reference": "Lc 2,4", "note": "Origem.", "confidence": "high",
+         "identification_basis": "academic_consensus", "geographic_role": "origin", "visit_order": 1},
+        {"name": "Belém", "modern_equivalent": "Belém", "modern_region": "Judeia",
+         "reference": "Lc 2,4-7", "note": "Destino.", "confidence": "high",
+         "identification_basis": "academic_consensus", "geographic_role": "destination", "visit_order": 2},
+        {"name": "Campo dos pastores", "modern_equivalent": "", "modern_region": "Arredores de Belém",
+         "reference": "Lc 2,8-20", "note": "Local exato não identificado.", "confidence": "approximate",
+         "identification_basis": "biblical_text", "geographic_role": "narrative_setting", "visit_order": 3},
+    ]
+    imported = parse_study_json(json.dumps(content, ensure_ascii=False))
+    plan = build_imported_map_plan(imported["map_proposal"])
+    assert [loc["name"] for loc in plan["verified_locations"]] == ["Nazaré", "Belém"]
+    assert all(loc["coordinate_origin"] == "editorial_catalog" for loc in plan["verified_locations"])
+    assert [loc["visit_order"] for loc in plan["verified_locations"]] == [1, 2]
+    assert [place["name"] for place in plan["unresolved_places"]] == ["Campo dos pastores"]
+    assert plan["unresolved_places"][0]["action"] == "generate_map_proposal"
+    assert plan["coordinate_status"] == "partially_resolved_from_editorial_catalog"
+
+
+def test_import_null_map_proposal_synthesizes_from_geography():
+    content = package_content()
+    content["map_proposal"] = None
+    content["geography"] = [
+        {"place_name": "Nazaré", "modern_equivalent": "Nazaré", "modern_region": "Galileia",
+         "reference": "Lc 2,4", "note": "Origem.", "confidence": "high",
+         "identification_basis": "academic_consensus", "geographic_role": "origin"},
+        {"place_name": "Belém", "modern_equivalent": "Belém", "modern_region": "Judeia",
+         "reference": "Lc 2,4-7", "note": "Destino.", "confidence": "high",
+         "identification_basis": "academic_consensus", "geographic_role": "destination"},
+        {"place_name": "Galileia", "modern_equivalent": "", "modern_region": "Norte",
+         "reference": "Lc 2,4", "note": "Região.", "confidence": "high",
+         "identification_basis": "biblical_text", "geographic_role": "political_region"},
+    ]
+    imported = parse_study_json(json.dumps(content, ensure_ascii=False))
+    map_proposal, _images = extract_import_package(imported)
+    assert map_proposal["synthesized_from_geography"] is True
+    plan = build_imported_map_plan(map_proposal)
+    assert [loc["name"] for loc in plan["verified_locations"]] == ["Nazaré", "Belém"]
