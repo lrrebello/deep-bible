@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.3"
+ATLAS_ERAS_VERSION = "1.4"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -1090,6 +1090,205 @@ for _era in _ERAS:
             _route_entry["timeline_event_ids"].append("paul")
 del _era, _route_entry, _link
 
+# ---------------------------------------------------------------------------
+# Composição de livros: lugar principal x debate (régua do Lucas,
+# 2026-12-24). Inventário: 28 eventos nt-* de composição/panorama.
+# Ligados aqui: 16 ligações cobrindo 18 eventos, só onde referência ou
+# tradição da maioria sustenta um lugar principal. O mapa abre nesse lugar
+# principal; alternativas acadêmicas entram nomeadas como aprofundamento
+# debatido, sem esconder a divergência nem vender consenso. Sem maioria/
+# lugar seguro (Gálatas, 2 Coríntios, Mateus, Lucas, Atos, Hebreus, Judas,
+# 1 Timóteo, Tito e o panorama) o evento continua no mapa geral da época.
+# Lugar de composição NÃO é rota: nenhum traçado liga principal a
+# alternativa, e ponto só vem do catálogo (Patmos já existia nele).
+# ---------------------------------------------------------------------------
+_PRINCIPAL_TRADICAO = "Leitura principal — tradição da maioria"
+_PRINCIPAL_REFERENCIA = "Leitura principal — referência do texto"
+_ALTERNATIVA_DEBATIDA = "Alternativa debatida — aprofundamento"
+
+
+def _prison_places(book_note):
+    return [
+        ("rome", "principal", _PRINCIPAL_TRADICAO,
+         "Atos 28:16–31; cartas da prisão",
+         "Roma é o lugar principal na leitura tradicional da maioria: a "
+         "prisão domiciliar de Atos 28 é o cenário clássico das cartas da "
+         "prisão. " + book_note),
+        ("ephesus", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+         "Debate acadêmico sobre o local da prisão",
+         "Éfeso é proposta acadêmica alternativa para uma prisão de Paulo "
+         "não narrada em Atos; muda a datação. Não é a leitura principal "
+         "do mapa."),
+        ("caesarea-maritima", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+         "Atos 23–26; debate acadêmico",
+         "Cesareia Marítima, onde Paulo ficou preso sob Félix e Festo, "
+         "também é proposta alternativa; a datação muda conforme o local."),
+    ]
+
+
+_EVENT_PLACE_LINKS = [
+    {"id": "composicao-tiago", "short_label": "Tiago: Jerusalém",
+     "title": "Composição de Tiago — Jerusalém (tradição principal)",
+     "timeline_event_ids": ["nt-james"],
+     "note": "Jerusalém é a leitura principal da tradição, ligada a Tiago, "
+             "irmão do Senhor, na comunidade de Jerusalém. Autoria e data "
+             "são debatidas; sem essa identificação, o lugar fica aberto.",
+     "places": [("jerusalem", "principal", _PRINCIPAL_TRADICAO,
+                 "Atos 15; Gálatas 2:9",
+                 "Centro da comunidade onde Tiago exercia liderança.")]},
+    {"id": "composicao-1tessalonicenses", "short_label": "1 Tessalonicenses: Corinto",
+     "title": "Composição de 1 Tessalonicenses — Corinto",
+     "timeline_event_ids": ["nt-1thess"],
+     "note": "Corinto é o lugar principal: Paulo escreve aos "
+             "tessalonicenses durante a permanência coríntia narrada em "
+             "Atos 18, depois da passagem por Tessalônica e Bereia.",
+     "places": [("corinth", "principal", _PRINCIPAL_REFERENCIA,
+                 "Atos 17–18; 1 Tessalonicenses 3:6",
+                 "Base de Paulo ao receber as notícias trazidas por Timóteo.")]},
+    {"id": "composicao-2tessalonicenses", "short_label": "2 Tessalonicenses: Corinto",
+     "title": "Composição de 2 Tessalonicenses — Corinto (tradição principal)",
+     "timeline_event_ids": ["nt-2thess"],
+     "note": "Na leitura tradicional, pouco depois de 1 Tessalonicenses e "
+             "ainda de Corinto. Aprofundamento debatido: parte da pesquisa "
+             "considera a carta posterior e pseudônima; nesse caso o lugar "
+             "de composição é desconhecido e nenhum outro pino é afirmado.",
+     "places": [("corinth", "principal", _PRINCIPAL_TRADICAO,
+                 "Atos 18; 2 Tessalonicenses",
+                 "Lugar principal se a carta segue de perto a primeira.")]},
+    {"id": "composicao-1corintios", "short_label": "1 Coríntios: Éfeso",
+     "title": "Composição de 1 Coríntios — Éfeso",
+     "timeline_event_ids": ["nt-1cor"],
+     "note": "Éfeso é explícito no próprio texto: Paulo diz que ficará "
+             "em Éfeso até o Pentecostes. Corinto é a cidade destinatária, "
+             "não o lugar de escrita desta carta.",
+     "places": [("ephesus", "principal", _PRINCIPAL_REFERENCIA,
+                 "1 Coríntios 16:8–9",
+                 "Centro do ministério prolongado de Paulo na Ásia.")]},
+    {"id": "composicao-romanos", "short_label": "Romanos: Corinto",
+     "title": "Composição de Romanos — Corinto",
+     "timeline_event_ids": ["nt-romans"],
+     "note": "Corinto é a leitura principal, sustentada pelas saudações "
+             "e pessoas ligadas a Corinto e Cencreia e pela permanência "
+             "de Paulo na Acaia antes de subir a Jerusalém. Roma é a "
+             "destinatária, ainda não visitada por ele.",
+     "places": [("corinth", "principal", _PRINCIPAL_REFERENCIA,
+                 "Romanos 15:25–26; 16:1–2, 23; Atos 20:2–3",
+                 "Base coríntia no fim da terceira viagem.")]},
+    {"id": "composicao-filipenses", "short_label": "Filipenses: prisão",
+     "title": "Composição de Filipenses — prisão (Roma principal)",
+     "timeline_event_ids": ["nt-philippians"],
+     "note": "A carta é da prisão, sem nomear a cidade. Roma é a leitura "
+             "principal da tradição da maioria; Éfeso e Cesareia são "
+             "alternativas acadêmicas nomeadas no mapa como debate, sem "
+             "vender consenso.",
+     "places": _prison_places(
+         "Filipenses menciona a guarda pretoriana e a casa de César, "
+         "detalhes lidos tradicionalmente em Roma e relidos nas propostas "
+         "alternativas.")},
+    {"id": "composicao-filemom", "short_label": "Filemom: prisão",
+     "title": "Composição de Filemom — prisão (Roma principal)",
+     "timeline_event_ids": ["nt-philemon"],
+     "note": "Bilhete da prisão ligado a Onésimo e, em muitas "
+             "reconstruções, a Colossenses. Roma é a leitura principal da "
+             "tradição; Éfeso e Cesareia ficam como debate nomeado.",
+     "places": _prison_places(
+         "A distância e o retorno de Onésimo são parte do debate sobre "
+         "qual prisão é a mais plausível.")},
+    {"id": "composicao-colossenses", "short_label": "Colossenses: prisão",
+     "title": "Composição de Colossenses — prisão (Roma principal)",
+     "timeline_event_ids": ["nt-colossians"],
+     "note": "Na leitura tradicional, carta da prisão de Paulo, com Roma "
+             "como lugar principal. Aprofundamento debatido: Éfeso e "
+             "Cesareia como alternativas e, em parte da pesquisa, autoria "
+             "de discípulo paulino posterior — nesse caso, lugar aberto.",
+     "places": _prison_places(
+         "Colossos é a cidade destinatária; não é o lugar de escrita "
+         "afirmado aqui.")},
+    {"id": "composicao-efesios", "short_label": "Efésios: prisão",
+     "title": "Composição de Efésios — prisão (Roma principal)",
+     "timeline_event_ids": ["nt-ephesians"],
+     "note": "Agrupada tradicionalmente às cartas da prisão, com Roma "
+             "como leitura principal. Aprofundamento debatido: autoria e "
+             "data são discutidas e uma composição posterior por discípulo "
+             "paulino deixaria o lugar em aberto. Éfeso, no título, é a "
+             "destinatária tradicional, não prova do lugar de escrita.",
+     "places": _prison_places(
+         "A alternativa Éfeso aqui é hipótese de prisão, não o endereço "
+         "da carta virando origem.")},
+    {"id": "composicao-marcos", "short_label": "Marcos: Roma",
+     "title": "Composição de Marcos — Roma (tradição principal)",
+     "timeline_event_ids": ["nt-mark"],
+     "note": "Roma é a leitura principal da tradição antiga que liga "
+             "Marcos a Pedro. Aprofundamento debatido: a pesquisa discute "
+             "data e ambiente exatos; outras propostas de lugar existem e "
+             "não viram pino sem maioria que as sustente.",
+     "places": [("rome", "principal", _PRINCIPAL_TRADICAO,
+                 "Tradição de Papias/Eusébio; 1 Pedro 5:13",
+                 "Centro romano da tradição sobre Marcos e Pedro.")]},
+    {"id": "composicao-1pedro", "short_label": "1 Pedro: Roma",
+     "title": "Composição de 1 Pedro — Roma, “Babilônia” (tradição principal)",
+     "timeline_event_ids": ["nt-1peter"],
+     "note": "A carta fecha com saudações da “Babilônia”, lida pela "
+             "tradição da maioria como nome simbólico de Roma. "
+             "Aprofundamento debatido: autoria, secretário e data; uma "
+             "Babilônia literal é proposta minoritária, sem pino principal.",
+     "places": [("rome", "principal", _PRINCIPAL_TRADICAO,
+                 "1 Pedro 5:13",
+                 "Roma como “Babilônia” da saudação final.")]},
+    {"id": "composicao-joao", "short_label": "João: Éfeso",
+     "title": "Composição de João — Éfeso (tradição principal)",
+     "timeline_event_ids": ["nt-john"],
+     "note": "Éfeso é a leitura principal da tradição antiga sobre João "
+             "na Ásia. Aprofundamento debatido: a pesquisa fala com mais "
+             "cautela de comunidades joaninas da Ásia Menor e de etapas de "
+             "composição; a cidade exata é menos certa que a região.",
+     "places": [("ephesus", "principal", _PRINCIPAL_TRADICAO,
+                 "Tradição de Irineu/Eusébio sobre João na Ásia",
+                 "Centro tradicional do círculo joanino.")]},
+    {"id": "composicao-cartas-joaninas", "short_label": "Cartas de João: Éfeso",
+     "title": "Composição das cartas de João — Éfeso/Ásia (tradição principal)",
+     "timeline_event_ids": ["nt-1john", "nt-2john", "nt-3john"],
+     "note": "As três cartas são ligadas ao mesmo ambiente joanino da "
+             "Ásia, com Éfeso como leitura principal da tradição. "
+             "Aprofundamento debatido: ordem, autoria exata e cidade de "
+             "cada carta não são consenso.",
+     "places": [("ephesus", "principal", _PRINCIPAL_TRADICAO,
+                 "Tradição joanina da Ásia",
+                 "Ponto principal do ambiente das cartas; não afirma o "
+                 "endereço exato de cada uma.")]},
+    {"id": "composicao-apocalipse-patmos", "short_label": "Apocalipse: Patmos",
+     "title": "Composição de Apocalipse — Patmos",
+     "timeline_event_ids": ["nt-revelation"],
+     "note": "Patmos é explícito no texto: João diz estar na ilha por "
+             "causa da palavra de Deus e do testemunho de Jesus. As sete "
+             "igrejas são as destinatárias e ficam na outra aba deste "
+             "evento; Patmos não é uma parada de rota entre elas.",
+     "places": [("patmos", "principal", _PRINCIPAL_REFERENCIA,
+                 "Apocalipse 1:9",
+                 "Ilha onde João afirma estar ao receber a visão.")]},
+    {"id": "composicao-2timoteo", "short_label": "2 Timóteo: Roma",
+     "title": "Composição de 2 Timóteo — prisão em Roma (tradição principal)",
+     "timeline_event_ids": ["nt-2timothy"],
+     "note": "Na leitura tradicional, é a carta final de Paulo preso em "
+             "Roma, perto do fim da vida. Aprofundamento debatido: parte "
+             "da pesquisa a lê como composição posterior na tradição "
+             "paulina; nesse caso o lugar exato fica aberto.",
+     "places": [("rome", "principal", _PRINCIPAL_TRADICAO,
+                 "2 Timóteo 1:8, 16–17; 4:6–8",
+                 "Prisão romana da leitura tradicional.")]},
+    {"id": "composicao-2pedro", "short_label": "2 Pedro: Roma",
+     "title": "Composição de 2 Pedro — Roma (tradição principal)",
+     "timeline_event_ids": ["nt-2peter"],
+     "note": "Roma é a leitura principal da tradição que liga Pedro ao "
+             "martírio romano e lê a carta como seu testemunho final. "
+             "Aprofundamento debatido: autoria e data são muito discutidas "
+             "e uma composição posterior deixaria o lugar em aberto.",
+     "places": [("rome", "principal", _PRINCIPAL_TRADICAO,
+                 "2 Pedro 1:13–15; tradição do martírio de Pedro",
+                 "Centro romano da tradição petrina.")]},
+]
+
+
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
 
@@ -1280,6 +1479,53 @@ def _resolve_route(entry: dict, catalog: dict, city_notes: dict | None = None) -
             "schematic": True}
 
 
+def _resolve_place_link(entry: dict, catalog: dict, city_notes: dict | None = None) -> dict:
+    """Lugar(es) de um evento sem rota: principal primeiro, alternativas
+    debatidas nomeadas. ``stops`` reaproveita o formato das paradas para o
+    frontend filtrar o mapa, mas ``kind="places"`` impede linha/setas:
+    alternativa não é etapa de viagem."""
+    points, place_names, stops = [], [], []
+    for place_id, role, basis, reference, note in entry["places"]:
+        point = catalog.get(place_id)
+        if point is None:
+            continue
+        points.append([point.latitude, point.longitude])
+        place_names.append(point.name)
+        stops.append({
+            "order": len(stops) + 1,
+            "place_id": place_id,
+            "name": point.name,
+            "modern_name": point.modern_name,
+            "latitude": point.latitude,
+            "longitude": point.longitude,
+            "location_confidence": point.location_confidence,
+            "reference": reference,
+            "note": note or (city_notes or {}).get(place_id),
+            "role": role,
+            "basis": basis,
+        })
+    events_by_id = _timeline_events_by_id()
+    events = [events_by_id[event_id]
+              for event_id in entry.get("timeline_event_ids") or []
+              if event_id in events_by_id]
+    def _event_payload(event):
+        return {"id": event["id"], "title": event["title"],
+                "date_label": event.get("date_label"),
+                "description": event.get("description"),
+                "references": event.get("references") or [],
+                "precision": event.get("precision")}
+    return {"kind": "places", "name": entry["title"],
+            "place_ids": [place[0] for place in entry["places"]],
+            "place_names": place_names, "points": points, "stops": stops,
+            "id": entry["id"], "short_label": entry["short_label"],
+            "timeline_events": [_event_payload(event) for event in events],
+            "timeline_event": _event_payload(events[0]) if events else None,
+            "note": entry["note"], "confidence": "disputed"
+            if any(place[1] != "principal" for place in entry["places"])
+            else "approximate",
+            "schematic": True}
+
+
 def list_atlas_eras() -> dict:
     """Lista resumida das épocas do atlas (sem polígonos nem cidades)."""
     return {
@@ -1298,6 +1544,10 @@ def list_atlas_eras() -> dict:
                  {"route_id": route["id"],
                   "timeline_event_ids": list(route["timeline_event_ids"])}
                  for route in era["routes"] if route.get("id")],
+             "place_links": [
+                 {"route_id": link["id"],
+                  "timeline_event_ids": list(link["timeline_event_ids"])}
+                 for link in _EVENT_PLACE_LINKS] if era["id"] == "igreja-primitiva" else [],
              "label_count": len(_LABELS_BY_ERA.get(era["id"], []))}
             for era in _ERAS
         ],
@@ -1323,4 +1573,10 @@ def get_atlas_era(era_id: str) -> dict | None:
                   for entry in era["cities"] if entry.get("place_id")}
     detail["routes"] = [_resolve_route(entry, catalog, city_notes)
                         for entry in era["routes"]]
+    # Composição de livros mora nesta época do atlas: os eventos são do
+    # período romano da cronologia, mas os lugares (Patmos, Roma, Éfeso…)
+    # são os da igreja primitiva — mesmo desenho das viagens de Paulo.
+    detail["place_links"] = [
+        _resolve_place_link(entry, catalog, city_notes)
+        for entry in _EVENT_PLACE_LINKS] if era["id"] == "igreja-primitiva" else []
     return detail

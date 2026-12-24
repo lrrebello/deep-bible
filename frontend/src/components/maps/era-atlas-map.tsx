@@ -52,6 +52,8 @@ export type EraAtlasSummary = {
   summary: string;
   /** Ligação rota->eventos da linha do tempo nesta época. */
   route_links?: { route_id: string; timeline_event_ids: string[] }[];
+  /** Lugares de evento sem rota (ex.: composição de livro). */
+  place_links?: { route_id: string; timeline_event_ids: string[] }[];
 };
 
 export type EraAtlasTerritory = {
@@ -87,6 +89,9 @@ export type EraAtlasRouteStop = {
   location_confidence?: string | null;
   reference?: string | null;
   note?: string | null;
+  /** Só em place_links: principal x alternativa debatida + fundamento. */
+  role?: string | null;
+  basis?: string | null;
 };
 
 export type EraAtlasRoute = {
@@ -98,6 +103,8 @@ export type EraAtlasRoute = {
    * vêm do evento existente, sem duplicar. Uma rota pode servir a mais
    * de um evento e um evento guarda-chuva reúne várias rotas. */
   id?: string | null;
+  /** "places" = lugar(es) de evento sem rota; sem linha nem setas. */
+  kind?: string | null;
   short_label?: string | null;
   stops?: EraAtlasRouteStop[];
   timeline_events?: EraAtlasRouteEvent[];
@@ -119,6 +126,7 @@ export type EraAtlasDetail = EraAtlasSummary & {
   territories: EraAtlasTerritory[];
   cities: EraAtlasCity[];
   routes: EraAtlasRoute[];
+  place_links?: EraAtlasRoute[];
 };
 
 /** Clique num território/cidade/rota do atlas (sincronia mapa -> linha do tempo). */
@@ -284,7 +292,9 @@ export function EraAtlasMap({
   // o comportamento é o de sempre. A escolha vale enquanto a cidade tiver
   // planta na época aberta — ao trocar de época, cai para a primeira.
   const journeyRoutes = useMemo(
-    () => (detail?.routes ?? []).filter((route) => route.id && (route.timeline_events?.length ?? 0) > 0 && (route.stops?.length ?? 0) > 1),
+    () => [...(detail?.routes ?? []), ...(detail?.place_links ?? [])]
+      .filter((route) => route.id && (route.timeline_events?.length ?? 0) > 0
+        && (route.kind === "places" ? (route.stops?.length ?? 0) >= 1 : (route.stops?.length ?? 0) > 1)),
     [detail],
   );
   // Rotas do evento selecionado na linha do tempo (guarda-chuva = várias).
@@ -292,10 +302,17 @@ export function EraAtlasMap({
     () => journeyEventId
       ? journeyRoutes.filter((route) =>
           route.timeline_events?.some((event) => event.id === journeyEventId))
+          // Lugar de composição abre antes da rota de destinatários
+          // (Apocalipse: Patmos primeiro, sete igrejas na aba ao lado).
+          .sort((a, b) => Number(b.kind === "places") - Number(a.kind === "places"))
       : [],
     [journeyRoutes, journeyEventId],
   );
-  const visibleRoutes = eventRoutes.length ? eventRoutes : journeyRoutes;
+  // Place_links (composição) só aparecem pelo evento: na época inteira
+  // seriam dezenas de chips; rotas narrativas continuam sempre visíveis.
+  const visibleRoutes = eventRoutes.length
+    ? eventRoutes
+    : journeyRoutes.filter((route) => route.kind !== "places");
   const selectedRoute = journeyRoutes.find((route) => route.id === selectedRouteId) ?? null;
   const selectedEvent = selectedRoute
     ? selectedRoute.timeline_events?.find((event) => event.id === journeyEventId)
@@ -445,10 +462,14 @@ export function EraAtlasMap({
       }).addTo(layer);
       // No mapa, só o nome do território; "fronteira aproximada" e o resto
       // da ressalva aparecem no clique (popup), não em cada rótulo.
-      shape.bindTooltip(
-        escapeHtml(territory.name),
-        { permanent: true, direction: "center", className: "era-atlas-territory-label" },
-      );
+      // Vista filtrada (rota/lugar do evento): só os locais envolvidos
+      // ganham rótulo; território vira fundo esmaecido sem nome por cima.
+      if (!selectedRoute) {
+        shape.bindTooltip(
+          escapeHtml(territory.name),
+          { permanent: true, direction: "center", className: "era-atlas-territory-label" },
+        );
+      }
       shape.bindPopup(
         `<strong>${escapeHtml(territory.name)}</strong>` +
         `<p>${escapeHtml(kindLabel(territory.kind))} · fronteira reconstruída de forma aproximada — não é um limite exato.</p>` +
@@ -500,6 +521,9 @@ export function EraAtlasMap({
       }
     }
 
+    if (selectedRoute?.kind === "places") {
+      bounds.push(...validPoints(selectedRoute.points));
+    }
     if (selectedRoute?.stops?.length) {
       // Só os locais da rota, numerados na ordem do relato. Lugar que
       // se repete (Antioquia na saída e na volta) é um marcador só, com
@@ -521,22 +545,26 @@ export function EraAtlasMap({
             fillOpacity: isCurrent ? 0.3 : 0.16,
           }).addTo(layer);
         }
-        const numbers = stopsHere.map((item) => item.order).join("/");
+        const isPlaces = selectedRoute.kind === "places";
+        const numbers = isPlaces
+          ? (stop.role === "alternativa_debatida" ? "?" : "●")
+          : stopsHere.map((item) => item.order).join("/");
         const marker = L.marker(center, {
           icon: L.divIcon({
             className: "era-atlas-city-icon",
             html:
-              `<span class="era-atlas-stop-pin${firm ? "" : " is-approximate"}${isCurrent ? " is-current" : ""}">${numbers}</span>` +
+              `<span class="era-atlas-stop-pin${firm ? "" : " is-approximate"}${isCurrent ? " is-current" : ""}${stop.role === "alternativa_debatida" ? " is-alternative" : ""}">${numbers}</span>` +
               `<span class="era-atlas-city-label">${escapeHtml(stop.name)}</span>`,
             iconSize: [0, 0],
           }),
           keyboard: true,
-          title: `${numbers}. ${stop.name}`,
+          title: isPlaces ? stop.name : `${numbers}. ${stop.name}`,
           zIndexOffset: isCurrent ? 1000 : 0,
         }).addTo(layer);
         marker.bindPopup(
-          `<strong>${numbers}. ${escapeHtml(stop.name)}</strong>` +
+          `<strong>${isPlaces ? "" : `${numbers}. `}${escapeHtml(stop.name)}</strong>` +
           stopsHere.map((item) =>
+            (item.basis ? `<p><strong>${escapeHtml(item.basis)}</strong></p>` : "") +
             (item.reference ? `<p>${escapeHtml(item.reference)}</p>` : "") +
             (item.note ? `<p>${escapeHtml(item.note)}</p>` : ""),
           ).join("") +
@@ -602,13 +630,21 @@ export function EraAtlasMap({
     // Levante — nunca um enquadramento puxado por coordenada ausente.
     if (selectedRoute && bounds.length && fittedRouteRef.current !== selectedRoute.id) {
       fittedRouteRef.current = selectedRoute.id ?? null;
-      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 8 });
+      // Lugar único (Patmos): fitBounds de um ponto fecha demais e some
+      // o contexto; centra com zoom de região.
+      const fitSelected = () => {
+        if (selectedRoute.kind === "places" && bounds.length === 1) {
+          map.setView(bounds[0], 7);
+        } else {
+          map.fitBounds(bounds, { padding: selectedRoute.kind === "places" ? [55, 55] : [30, 30], maxZoom: 8 });
+        }
+      };
+      fitSelected();
       // O layout muda ao entrar a lista de etapas (mapa estreita): refaz
       // o enquadramento com o tamanho final, senão a rota fica cortada.
-      const routeBounds = bounds;
       window.setTimeout(() => {
         map.invalidateSize();
-        map.fitBounds(routeBounds, { padding: [30, 30], maxZoom: 8 });
+        fitSelected();
       }, 380);
     } else if (!selectedRoute && bounds.length && !cityPlanOn && fittedEraRef.current !== detail.id) {
       fittedEraRef.current = detail.id;
@@ -688,11 +724,13 @@ export function EraAtlasMap({
       )}
       {visibleRoutes.length > 0 && (
         <div className="era-atlas-journeys" role="group"
-          aria-label={eventRoutes.length > 1 ? "Rotas deste evento" : "Rotas ligadas a eventos"}>
+          aria-label={eventRoutes.length > 1 ? "Locais e rotas deste evento" : "Locais ligados a eventos"}>
           <span className="era-atlas-journeys-label">
             {eventRoutes.length > 1
-              ? `Rotas deste evento (${eventRoutes.length})`
-              : eventRoutes.length === 1 ? "Rota deste evento" : "Rotas da época"}
+              ? `Locais/rotas deste evento (${eventRoutes.length})`
+              : eventRoutes.length === 1
+                ? (eventRoutes[0].kind === "places" ? "Local deste evento" : "Rota deste evento")
+                : "Rotas da época"}
           </span>
           <button type="button" aria-pressed={!selectedRoute}
             className={`era-atlas-journey-chip${!selectedRoute ? " is-on" : ""}`}
@@ -721,8 +759,8 @@ export function EraAtlasMap({
           )}
           {eventRoutes.length > 1 && (
             <p>
-              Este evento reúne {eventRoutes.length} rotas — use as abas
-              acima para ver cada uma; nenhuma fica escondida.
+              Este evento reúne {eventRoutes.length} vistas de mapa — use
+              as abas acima para ver cada uma; nenhuma fica escondida.
             </p>
           )}
           <button type="button" className="era-atlas-journey-back"
@@ -730,8 +768,10 @@ export function EraAtlasMap({
             ← Voltar ao atlas geral da época
           </button>
           <p className="era-atlas-journey-note">
-            Só os locais desta rota aparecem no mapa, numerados na ordem
-            do relato, com setas de onde foi para onde. {selectedRoute.note}
+            {selectedRoute.kind === "places"
+              ? "Só o(s) local(is) deste evento aparecem no mapa: ● é a leitura principal e ? é alternativa debatida, sem linha ligando um ao outro. "
+              : "Só os locais desta rota aparecem no mapa, numerados na ordem do relato, com setas de onde foi para onde. "}
+            {selectedRoute.note}
           </p>
         </div>
       )}
@@ -785,19 +825,22 @@ export function EraAtlasMap({
         )}
       </div>
       {selectedRoute?.stops && selectedStop && (
-        <aside className="era-atlas-stages" aria-label={`Etapas: ${selectedRoute.name}`}>
+        <aside className="era-atlas-stages" aria-label={selectedRoute.kind === "places" ? `Locais: ${selectedRoute.name}` : `Etapas: ${selectedRoute.name}`}>
           <div className="era-atlas-stage-current" aria-live="polite">
             <span className="era-atlas-stage-count">
-              Etapa {selectedStop.order} de {selectedRoute.stops.length}
+              {selectedRoute.kind === "places"
+                ? (selectedStop.basis ?? "Local do evento")
+                : `Etapa ${selectedStop.order} de ${selectedRoute.stops.length}`}
             </span>
-            <h4>{selectedStop.order}. {selectedStop.name}</h4>
+            <h4>{selectedRoute.kind === "places" ? selectedStop.name : `${selectedStop.order}. ${selectedStop.name}`}</h4>
+            {selectedRoute.kind !== "places" && (
             <p className="era-atlas-stage-route">
               {selectedStage > 0
                 ? `${selectedRoute.stops[selectedStage - 1].name} → ${selectedStop.name}`
                 : `Partida: ${selectedStop.name}`}
               {selectedStage < selectedRoute.stops.length - 1
                 ? ` → depois, ${selectedRoute.stops[selectedStage + 1].name}` : " · fim da rota"}
-            </p>
+            </p>)}
             {selectedStop.reference && <p><strong>{selectedStop.reference}</strong></p>}
             {selectedStop.note && <p>{selectedStop.note}</p>}
             <p className="era-atlas-stage-meta">
@@ -809,11 +852,11 @@ export function EraAtlasMap({
             <div className="era-atlas-stage-nav">
               <button type="button" disabled={selectedStage === 0}
                 onClick={() => setSelectedStage((value) => Math.max(0, value - 1))}>
-                ← Anterior
+                {selectedRoute.kind === "places" ? "← Local anterior" : "← Anterior"}
               </button>
               <button type="button" disabled={selectedStage >= selectedRoute.stops.length - 1}
                 onClick={() => setSelectedStage((value) => Math.min((selectedRoute.stops?.length ?? 1) - 1, value + 1))}>
-                Próxima →
+                {selectedRoute.kind === "places" ? "Próximo local →" : "Próxima →"}
               </button>
             </div>
           </div>
@@ -824,9 +867,10 @@ export function EraAtlasMap({
                   aria-current={index === selectedStage ? "step" : undefined}
                   className={index === selectedStage ? "is-current" : undefined}
                   onClick={() => setSelectedStage(index)}>
-                  <span className="era-atlas-stage-number">{stop.order}</span>
+                  <span className="era-atlas-stage-number">{selectedRoute.kind === "places" ? (stop.role === "alternativa_debatida" ? "?" : "●") : stop.order}</span>
                   <span>
                     <strong>{stop.name}</strong>
+                    {selectedRoute.kind === "places" && stop.basis && <small>{stop.basis}</small>}
                     {stop.reference && <small>{stop.reference}</small>}
                   </span>
                 </button>

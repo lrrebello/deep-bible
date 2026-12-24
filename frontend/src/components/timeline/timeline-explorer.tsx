@@ -382,7 +382,7 @@ export function TimelineExplorer() {
   // Paulo no período romano, rotas na época igreja-primitiva).
   const selectedRouteEraId = selected
     ? (atlasEras ?? []).find((era) =>
-        (era.route_links ?? []).some((link) =>
+        [...(era.route_links ?? []), ...(era.place_links ?? [])].some((link) =>
           link.timeline_event_ids.includes(selected.id)))?.id ?? null
     : null;
   const atlasCandidates = atlasSegment
