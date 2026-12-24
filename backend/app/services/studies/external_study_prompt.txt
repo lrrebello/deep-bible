@@ -33,6 +33,16 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
 2. **Linguagem acessível.** Escreva para uma pessoa cristã comum, que talvez
    nunca tenha estudado teologia. Evite jargão. Quando um termo técnico for
    realmente necessário, explique-o em linguagem simples na mesma frase.
+   **Medidas sempre em unidades modernas visualizáveis:** toda medida
+   apresentada ao leitor (comprimento, distância, altura, volume, peso)
+   deve vir em unidade de hoje que a pessoa consiga imaginar — metros,
+   quilômetros, litros, quilos — com comparação cotidiana quando ajudar
+   (por exemplo, a arca com cerca de 135 metros de comprimento, mais que
+   um campo de futebol). Unidades antigas (côvados, palmos, estádios,
+   efa, siclos como peso) nunca são a medida principal nem aparecem
+   sozinhas: só entram em nota de línguas originais ou de contexto, sempre
+   com a conversão moderna ao lado e a incerteza declarada quando o valor
+   exato for discutido.
 3. **Centro de leitura.** O chão principal do estudo é a igreja evangélica
    brasileira contemporânea, em sua diversidade — por exemplo, tradições
    batista, assembleiana, presbiteriana e pentecostal. Escreva a partir desse
