@@ -359,8 +359,11 @@ Preencha os campos assim:
     `symbolic_reference`.
   - Se a identificação moderna for incerta, diga isso em `note` e use a
     confiança adequada. Não invente coordenadas.
-- `map_proposal`: **opcional** — proposta de mapa do estudo, ou `null` se a
-  passagem não tiver geografia narrativa relevante. Objeto com `title`,
+- `map_proposal`: proposta de mapa do estudo sempre que a passagem tiver
+  geografia narrativa relevante (lugares nomeados, viagem, cenário); só
+  use `null` se não houver geografia narrativa. Se `geography` lista
+  lugares narrativos, `map_proposal` não pode vir `null`: repita esses
+  lugares em `places`, na sequência do relato (`visit_order`). Objeto com `title`,
   `event_description`, `map_type` (por exemplo `regional_context` ou
   `itinerary`), `uncertainty_note` (o que é debatido, em linguagem simples),
   `references` (lista de textos) e `places` (1 a 30 lugares). Cada lugar tem
@@ -375,7 +378,10 @@ Preencha os campos assim:
   `confidence_note` explicando o consenso. Lugar debatido, aproximado ou
   simbólico vai **sem coordenadas**, com a incerteza dita em `note` e em
   `uncertainty_note`. Nunca invente coordenada nem “arredonde” um palpite
-  para parecer precisão. A proposta entra aguardando aprovação editorial;
+  para parecer precisão. Você não precisa fornecer coordenada de lugar
+  conhecido: informe nome, equivalente moderno, referência, papel e ordem;
+  o sistema resolve a coordenada no catálogo editorial curado. Lugar fora
+  do catálogo fica sem ponto, com aviso para gerar nova proposta. A proposta entra aguardando aprovação editorial;
   ela não é publicada direto.
 - `image_proposals`: **opcional** — lista de imagens geradas para o estudo,
   embutidas no próprio JSON, ou `[]`. Traga só as imagens que fizerem
@@ -736,6 +742,12 @@ Antes de devolver o JSON, confira silenciosamente:
 - em `map_proposal`, coordenada só aparece em lugar de identificação
   consensual, com `confidence` alta, base forte e `confidence_note`;
   lugar debatido ou simbólico está sem latitude/longitude;
+- checklist de mapa antes de entregar (geração direta ou externa): se
+  `geography` tem lugar narrativo, `map_proposal` não é `null`; os lugares
+  narrativos estão em `places` na sequência do relato, com nome,
+  equivalente moderno, referência, papel e `visit_order`; nenhuma
+  coordenada foi inventada — lugar conhecido resolve no catálogo do
+  sistema e lugar desconhecido/debatido fica sem ponto, nomeado;
 - a quantidade de etapas, cenas e imagens é proporcional à passagem, sem
   cena repetida nem imagem de enchimento para bater número fixo;
 - em `image_proposals`, cada imagem é real, embutida em base64, sem texto

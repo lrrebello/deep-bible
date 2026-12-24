@@ -12,8 +12,10 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 
 from app.services.ai.client import STUDY_RESPONSE_SCHEMA
+from app.services.geography.catalog import list_known_points
 
 # O pacote pode trazer imagens embutidas em base64; o teto total acompanha
 # os limites por imagem abaixo. O teto de imagens embutidas é limite
@@ -420,6 +422,40 @@ def extract_import_package(content: dict) -> tuple[dict | None, list[dict]]:
     study_maps. Devolve (map_proposal, imagens com bytes decodificados).
     """
     map_proposal = content.pop("map_proposal", None)
+    if not map_proposal:
+        # IA externa às vezes preenche geography e deixa map_proposal null
+        # (caso Lucas 2 jovem). Lugares narrativos já nomeados viram proposta
+        # pendente; coordenadas são resolvidas depois no catálogo curado,
+        # nunca inventadas aqui. Sem geografia narrativa, continua sem mapa.
+        narrative_roles = {"origin", "destination", "journey_stop", "narrative_setting"}
+        places = []
+        for item in content.get("geography") or []:
+            if not isinstance(item, dict) or item.get("geographic_role") not in narrative_roles:
+                continue
+            name = str(item.get("place_name") or "").strip()
+            if not name:
+                continue
+            places.append({
+                "name": name,
+                "modern_equivalent": item.get("modern_equivalent") or "",
+                "modern_region": item.get("modern_region") or "",
+                "reference": item.get("reference") or "",
+                "note": item.get("note") or "",
+                "confidence": item.get("confidence") or "approximate",
+                "identification_basis": item.get("identification_basis") or "not_assessed",
+                "geographic_role": item.get("geographic_role"),
+                "visit_order": len(places) + 1,
+            })
+        if places:
+            map_proposal = {
+                "title": str(content.get("title") or "Mapa do estudo")[:240],
+                "event_description": "Lugares nomeados no estudo, na ordem em que aparecem.",
+                "map_type": "itinerary" if len(places) > 1 else "regional_context",
+                "uncertainty_note": "Identificações e incertezas seguem as notas de cada lugar; coordenadas vêm do catálogo editorial quando o lugar é conhecido.",
+                "references": [],
+                "places": places,
+                "synthesized_from_geography": True,
+            }
     proposals = content.pop("image_proposals", None) or []
     images = []
     for item in proposals:
@@ -441,6 +477,35 @@ def extract_import_package(content: dict) -> tuple[dict | None, list[dict]]:
     return map_proposal, images
 
 
+def _place_key(value) -> str:
+    text = unicodedata.normalize("NFKD", str(value or "").casefold())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
+def _catalog_place_index() -> dict:
+    """Índice nome->ponto do catálogo curado; chave ambígua é descartada."""
+    index: dict[str, object] = {}
+    ambiguous: set[str] = set()
+    for point in list_known_points():
+        names = {point.name, getattr(point, "modern_name", "") or ""}
+        expanded = set(names)
+        for name in names:
+            expanded.update(part.strip(" )") for part in re.split(r"[/()]", name) if part.strip(" )"))
+        for name in expanded:
+            key = _place_key(name)
+            if not key:
+                continue
+            existing = index.get(key)
+            if existing is not None and (existing.latitude, existing.longitude) != (point.latitude, point.longitude):
+                ambiguous.add(key)
+            else:
+                index[key] = point
+    for key in ambiguous:
+        index.pop(key, None)
+    return index
+
+
 def build_imported_map_plan(proposal: dict) -> dict:
     """Converte a proposta externa no map_plan que a Central Editorial exibe.
 
@@ -453,7 +518,8 @@ def build_imported_map_plan(proposal: dict) -> dict:
     coordenada ficam listados sem ponto.
     """
     places = [place for place in proposal.get("places") or [] if isinstance(place, dict)]
-    route_stages, context_places, verified_locations = [], [], []
+    route_stages, context_places, verified_locations, unresolved_places = [], [], [], []
+    catalog = _catalog_place_index()
     for place in places:
         name = str(place.get("name") or "").strip()[:120]
         route_stages.append({
@@ -494,6 +560,36 @@ def build_imported_map_plan(proposal: dict) -> dict:
                 "sources": [],
                 "coordinate_origin": "imported_proposal",
             })
+        elif str(place.get("geographic_role") or "") not in {"historical_reference", "symbolic_reference"}:
+            # JSON externo não precisa (nem deve) inventar coordenada: lugar
+            # conhecido resolve no catálogo editorial curado, com a confiança,
+            # base e fontes do catálogo. Desconhecido fica sem ponto, mas com
+            # aviso e ação claros — nunca proposta morta silenciosa.
+            point = catalog.get(_place_key(name)) or catalog.get(_place_key(place.get("modern_equivalent")))
+            if point is not None:
+                verified_locations.append({
+                    "name": name,
+                    "modern_name": str(getattr(point, "modern_name", "") or place.get("modern_equivalent") or "")[:160],
+                    "modern_region": str(getattr(point, "modern_region", "") or place.get("modern_region") or "")[:160],
+                    "latitude": point.latitude,
+                    "longitude": point.longitude,
+                    "confidence": str(getattr(point, "location_confidence", "") or "approximate")[:30],
+                    "identification_basis": str(getattr(point, "identification_basis", "") or "not_assessed")[:40],
+                    "passage": str(place.get("reference") or "")[:100],
+                    "visit_order": place.get("visit_order"),
+                    "note": " ".join(part for part in (str(place.get("note") or "").strip(), str(getattr(point, "note", "") or "").strip()) if part)[:700],
+                    "sources": [dict(source) for source in (getattr(point, "sources", None) or [])[:5]],
+                    "coordinate_origin": "editorial_catalog",
+                    "catalog_place_id": point.id,
+                })
+            else:
+                unresolved_places.append({
+                    "name": name,
+                    "reference": str(place.get("reference") or "")[:100],
+                    "note": str(place.get("note") or "")[:500],
+                    "warning": "Lugar não encontrado no catálogo editorial: ficou sem ponto. Gere uma nova proposta de mapa ou cadastre o lugar no catálogo antes de aprovar este ponto.",
+                    "action": "generate_map_proposal",
+                })
     references = proposal.get("references")
     return {
         "event": str(proposal.get("title") or proposal.get("event_description") or "")[:240],
@@ -508,7 +604,9 @@ def build_imported_map_plan(proposal: dict) -> dict:
         "route_is_schematic": False,
         "render_mode": "modern_geographic",
         "imported_proposal": True,
-        "coordinate_status": "pending_editorial_review",
+        "unresolved_places": unresolved_places,
+        "synthesized_from_geography": bool(proposal.get("synthesized_from_geography")),
+        "coordinate_status": ("resolved_from_editorial_catalog" if verified_locations and not unresolved_places else "partially_resolved_from_editorial_catalog" if verified_locations else "unresolved_places_need_catalog_or_new_proposal"),
     }
 
 

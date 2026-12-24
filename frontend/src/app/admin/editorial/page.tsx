@@ -2268,7 +2268,12 @@ export default function EditorialPage() {
                           <div className="scene-map-meta">
                             <small>Status: {labelEstado(item.status)} · {item.model_name}</small>
                             {item.map_plan?.imported_proposal && item.map_plan?.verified_locations?.length > 0 && (
-                              <small>Coordenadas propostas por IA externa na importação — confira cada ponto antes de aprovar; não vieram do catálogo editorial.</small>
+                              <small>{item.map_plan.verified_locations.some((loc: any) => loc.coordinate_origin === "editorial_catalog") ? "Pontos resolvidos no catálogo editorial a partir dos lugares do JSON — confira a sequência antes de aprovar." : "Coordenadas propostas por IA externa na importação — confira cada ponto antes de aprovar; não vieram do catálogo editorial."}</small>
+                            )}
+                            {item.map_plan?.unresolved_places?.length > 0 && (
+                              <div className="notice" role="alert">
+                                <p><strong>Lugar sem ponto no catálogo:</strong> {item.map_plan.unresolved_places.map((place: any) => place.name).join(", ")}. Ficou sem marcador, sem coordenada inventada. Gere uma nova proposta de mapa ou cadastre o lugar no catálogo antes de aprovar este ponto.</p>
+                              </div>
                             )}
                             {item.status === "pending" && canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin) && (
                               <div className="bible-actions">
