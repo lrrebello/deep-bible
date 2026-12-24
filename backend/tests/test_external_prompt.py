@@ -77,6 +77,10 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "passagem curta pode ter 2 ou 3 cenas" in flat
     assert "teto de 6 imagens embutidas é limite técnico da importação, não meta" in flat
     assert "não é obrigatório ilustrar todas as cenas" in flat
+    # Medidas modernas visualizáveis (decisão do Lucas, 2026-12-24):
+    # côvado não é medida principal, só nota com conversão.
+    assert "Medidas sempre em unidades modernas visualizáveis" in flat
+    assert "nunca são a medida principal nem aparecem sozinhas" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 
 
