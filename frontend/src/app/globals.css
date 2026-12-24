@@ -3908,3 +3908,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 }
 .era-atlas-journey-back { margin:2px 0 7px; padding:7px 13px; border:1px solid #7c2d12; border-radius:999px; background:transparent; color:#7c2d12; font-size:12px; font-weight:800; cursor:pointer; min-height:36px; }
 :root[data-theme="dark"] .era-atlas-journey-back { color:#eac07c; border-color:#eac07c; }
+
+.era-atlas-stop-pin.is-alternative { background:#fff7ed; color:#9a3412; border:2px dashed #c2410c; }
+:root[data-theme="dark"] .era-atlas-stop-pin.is-alternative { background:#431407; color:#fdba74; border-color:#fb923c; }

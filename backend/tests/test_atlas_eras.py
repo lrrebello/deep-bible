@@ -367,3 +367,52 @@ def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
     assert linked_events["patriarchs"] == ["abraao-jornada", "abraao-egito"]
     # Desfecho da viagem a Roma reaproveita a mesma rota.
     assert "paulo-roma" in linked_events["paul-rome-house-arrest"]
+
+
+def test_composicao_livros_lugar_principal_e_debate_nomeado():
+    """Régua 2026-12-24: tradição da maioria é leitura principal no mapa;
+    debate acadêmico entra nomeado como aprofundamento, sem consenso
+    vendido. Sem lugar seguro, evento continua no mapa geral."""
+    era = get_atlas_era("igreja-primitiva")
+    links = {link["id"]: link for link in era["place_links"]}
+    assert len(links) == 16
+    covered = {event["id"] for link in links.values()
+               for event in link["timeline_events"]}
+    assert covered == {
+        "nt-james", "nt-1thess", "nt-2thess", "nt-1cor", "nt-romans",
+        "nt-philippians", "nt-philemon", "nt-colossians", "nt-ephesians",
+        "nt-mark", "nt-1peter", "nt-john", "nt-1john", "nt-2john",
+        "nt-3john", "nt-revelation", "nt-2timothy", "nt-2peter",
+    }
+    # Sem maioria/lugar seguro: nenhum pino forçado.
+    assert not covered & {
+        "nt-galatians", "nt-2cor", "nt-matthew", "nt-luke", "nt-acts",
+        "nt-hebrews", "nt-jude", "nt-1timothy", "nt-titus",
+        "nt-composition-overview",
+    }
+    for link in links.values():
+        assert link["kind"] == "places"  # lugar, não rota: sem linha/setas
+        assert link["stops"][0]["role"] == "principal"
+        assert "principal" in link["stops"][0]["basis"].lower()
+        assert all(stop["latitude"] and stop["longitude"]
+                   for stop in link["stops"])
+    # Apocalipse: Patmos explícito, um lugar só; sete igrejas são a
+    # outra vista do mesmo evento (destinatárias), não paradas de rota.
+    patmos = links["composicao-apocalipse-patmos"]
+    assert [(s["name"], s["role"], s["reference"]) for s in patmos["stops"]] == [
+        ("Patmos", "principal", "Apocalipse 1:9")]
+    # Cartas da prisão: Roma principal, Éfeso/Cesareia só como debate.
+    for link_id in ("composicao-filipenses", "composicao-filemom",
+                    "composicao-colossenses", "composicao-efesios"):
+        stops = links[link_id]["stops"]
+        assert [(s["name"], s["role"]) for s in stops] == [
+            ("Roma", "principal"),
+            ("Éfeso", "alternativa_debatida"),
+            ("Cesareia Marítima", "alternativa_debatida"),
+        ]
+        assert all("debatida" in s["basis"].lower() for s in stops[1:])
+    # Resumo expõe place_links para a linha do tempo achar a época.
+    summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
+    assert {link["route_id"] for link in summary["igreja-primitiva"]["place_links"]} == set(links)
+    assert all(not e["place_links"] for era_id, e in summary.items()
+               if era_id != "igreja-primitiva")
