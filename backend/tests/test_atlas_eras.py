@@ -300,3 +300,30 @@ def test_haversine_known_distance():
     distance = _haversine_km(31.7780, 35.2354, 32.8803, 35.5753)
     assert 115 < distance < 135
     assert _haversine_km(31.7780, 35.2354, 31.7780, 35.2354) == 0
+
+
+def test_viagens_de_paulo_ligadas_aos_eventos_da_linha_do_tempo():
+    """Seletor de viagem reaproveita os eventos existentes: rota aponta
+    para o evento, paradas têm ordem e referência, sem coordenada nova."""
+    era = get_atlas_era("igreja-primitiva")
+    journeys = {route["id"]: route for route in era["routes"] if route.get("id")}
+    assert set(journeys) == {"paulo-1", "paulo-2", "paulo-3", "paulo-roma"}
+    expected_events = {
+        "paulo-1": "paul-first-journey",
+        "paulo-2": "paul-second-journey",
+        "paulo-3": "paul-third-journey",
+        "paulo-roma": "paul-voyage-malta",
+    }
+    for route_id, route in journeys.items():
+        assert route["timeline_event"]["id"] == expected_events[route_id]
+        assert route["timeline_event"]["title"]
+        assert route["timeline_event"]["references"]
+        stops = route["stops"]
+        assert [stop["order"] for stop in stops] == list(range(1, len(stops) + 1))
+        assert all(stop["reference"] for stop in stops)
+        assert all(stop["latitude"] and stop["longitude"] for stop in stops)
+    first = journeys["paulo-1"]["stops"]
+    assert [stop["name"] for stop in first] == [
+        "Antioquia da Síria", "Selêucia", "Salamina", "Pafos", "Perge",
+        "Antioquia da Pisídia", "Icônio", "Listra", "Derbe",
+    ]

@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.1"
+ATLAS_ERAS_VERSION = "1.2"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -125,8 +125,19 @@ def _unresolved(name, role, note):
     return {"name": name, "status": "unresolved", "role": role, "note": note}
 
 
-def _route(name, place_ids, note, confidence="approximate"):
-    return {"name": name, "place_ids": place_ids, "note": note, "confidence": confidence}
+def _route(name, place_ids, note, confidence="approximate", *, route_id=None,
+           short_label=None, timeline_event_id=None, stop_references=None):
+    """Rota narrativa. ``timeline_event_id`` liga a rota ao evento que já
+    existe na linha do tempo (``timeline_data.EVENTS``) — título, data,
+    descrição e referências vêm de lá, sem duplicar conteúdo aqui.
+    ``stop_references`` é só a ligação parada -> referência em Atos, na
+    mesma ordem de ``place_ids``; o texto do que acontece em cada lugar
+    continua sendo a nota da cidade nesta época."""
+    return {"name": name, "place_ids": place_ids, "note": note,
+            "confidence": confidence, "id": route_id,
+            "short_label": short_label,
+            "timeline_event_id": timeline_event_id,
+            "stop_references": stop_references or []}
 
 
 _SCHEMATIC = "Contorno esquemático e aproximado da região; não é fronteira levantada nem limite administrativo."
@@ -849,7 +860,12 @@ _ERAS = [
                    ["antioch-syria", "seleucia", "salamis", "paphos", "perga",
                     "pisidian-antioch", "iconium", "lystra", "derbe"],
                    "Ordem do relato; o retorno pelas mesmas cidades não é repetido e o traçado "
-                   "entre pontos é esquemático.", "approximate"),
+                   "entre pontos é esquemático.", "approximate",
+                   route_id="paulo-1", short_label="1ª viagem",
+                   timeline_event_id="paul-first-journey",
+                   stop_references=["Atos 13:1–3", "Atos 13:4", "Atos 13:5",
+                                    "Atos 13:6–12", "Atos 13:13", "Atos 13:14–52",
+                                    "Atos 14:1–7", "Atos 14:8–20", "Atos 14:20–21"]),
             _route("Sete igrejas do Apocalipse (ordem de Ap 2–3)",
                    ["ephesus", "smyrna", "pergamon", "thyatira", "sardis",
                     "philadelphia-asia", "laodicea"],
@@ -870,7 +886,18 @@ _ERAS = [
                     "ephesus", "caesarea-maritima", "antioch-syria"],
                    "Ordem do relato de Atos 15:40–18:22. As passagens pela Galácia e Frígia e a "
                    "tentativa de entrar na Bitínia não nomeiam cidades e não ganham pino; a escala "
-                   "em Éfeso é breve (At 18:19–21).", "approximate"),
+                   "em Éfeso é breve (At 18:19–21).", "approximate",
+                   route_id="paulo-2", short_label="2ª viagem",
+                   timeline_event_id="paul-second-journey",
+                   stop_references=["Atos 15:36–40",
+                                    "Atos 15:41 (Síria e Cilícia; Tarso não é nomeada nesta passagem)",
+                                    "Atos 16:1", "Atos 16:1–5", "Atos 16:4–6",
+                                    "Atos 16:6 (Galácia e Frígia, sem cidades nomeadas; ponto representativo)",
+                                    "Atos 16:8–10", "Atos 16:11", "Atos 16:11",
+                                    "Atos 16:12–40", "Atos 17:1", "Atos 17:1",
+                                    "Atos 17:1–9", "Atos 17:10–15", "Atos 17:16–34",
+                                    "Atos 18:1–17", "Atos 18:18", "Atos 18:19–21",
+                                    "Atos 18:22", "Atos 18:22"]),
             _route("Terceira viagem missionária de Paulo (ordem de Atos 18–21)",
                    ["antioch-syria", "iconium", "ephesus", "philippi", "alexandria-troas", "assos",
                     "mitylene", "chios", "samos", "miletus", "cos", "rhodes", "patara", "tyre",
@@ -878,14 +905,30 @@ _ERAS = [
                    "Ordem do relato de Atos 18:23–21:17. O trecho pela Macedônia e Grécia é "
                    "resumido por Atos sem lista de cidades; Filipos representa a passagem (cf. "
                    "At 20:1–6) e Corinto, onde Paulo passa três meses, não é repetida como ponto "
-                   "para não inventar ordem fina.", "approximate"),
+                   "para não inventar ordem fina.", "approximate",
+                   route_id="paulo-3", short_label="3ª viagem",
+                   timeline_event_id="paul-third-journey",
+                   stop_references=["Atos 18:23",
+                                    "Atos 18:23 (Galácia e Frígia, sem cidades nomeadas; ponto representativo)",
+                                    "Atos 19:1–41", "Atos 20:1–6", "Atos 20:6–12",
+                                    "Atos 20:13–14", "Atos 20:14", "Atos 20:15",
+                                    "Atos 20:15", "Atos 20:15–38", "Atos 21:1",
+                                    "Atos 21:1", "Atos 21:1–2", "Atos 21:3–6",
+                                    "Atos 21:7", "Atos 21:8–14", "Atos 21:15–17"]),
             _route("Viagem de Paulo a Roma (ordem de Atos 27–28)",
                    ["caesarea-maritima", "sidon", "myra", "cnidus", "salmone", "fair-havens",
                     "cauda", "malta", "syracuse", "rhegium", "puteoli", "appii-forum",
                     "three-taverns", "rome"],
                    "Ordem do relato de Atos 27–28, incluindo o naufrágio em Malta. O traçado "
                    "marítimo entre escalas é esquemático e Fênix, porto de Creta citado em "
-                   "Atos 27:12, fica sem pino.", "approximate"),
+                   "Atos 27:12, fica sem pino.", "approximate",
+                   route_id="paulo-roma", short_label="Viagem a Roma",
+                   timeline_event_id="paul-voyage-malta",
+                   stop_references=["Atos 27:1–2", "Atos 27:3", "Atos 27:5–6",
+                                    "Atos 27:7", "Atos 27:7", "Atos 27:8–12",
+                                    "Atos 27:16", "Atos 27:39–28:11", "Atos 28:12",
+                                    "Atos 28:13", "Atos 28:13–14", "Atos 28:15",
+                                    "Atos 28:15", "Atos 28:16–31"]),
         ],
     },
 ]
@@ -1034,16 +1077,45 @@ def _resolve_city(entry: dict, catalog: dict) -> dict:
             "identification_basis": point.identification_basis}
 
 
-def _resolve_route(entry: dict, catalog: dict) -> dict:
-    points, place_names = [], []
-    for place_id in entry["place_ids"]:
+@lru_cache(maxsize=1)
+def _timeline_events_by_id() -> dict:
+    from app.services.timeline_data import EVENTS
+    return {event["id"]: event for event in EVENTS}
+
+
+def _resolve_route(entry: dict, catalog: dict, city_notes: dict | None = None) -> dict:
+    points, place_names, stops = [], [], []
+    references = entry.get("stop_references") or []
+    for index, place_id in enumerate(entry["place_ids"]):
         point = catalog.get(place_id)
         if point is None:
             continue  # ponto fora do catálogo nunca vira coordenada
         points.append([point.latitude, point.longitude])
         place_names.append(point.name)
+        stops.append({
+            "order": len(stops) + 1,
+            "place_id": place_id,
+            "name": point.name,
+            "modern_name": point.modern_name,
+            "latitude": point.latitude,
+            "longitude": point.longitude,
+            "location_confidence": point.location_confidence,
+            # Ligação parada -> texto; o acontecimento em si é a nota da
+            # cidade já curada nesta época (sem duplicar conteúdo).
+            "reference": references[index] if index < len(references) else None,
+            "note": (city_notes or {}).get(place_id),
+        })
+    event = _timeline_events_by_id().get(entry.get("timeline_event_id") or "")
     return {"name": entry["name"], "place_ids": list(entry["place_ids"]),
-            "place_names": place_names, "points": points,
+            "place_names": place_names, "points": points, "stops": stops,
+            "id": entry.get("id"), "short_label": entry.get("short_label"),
+            "timeline_event": None if event is None else {
+                "id": event["id"], "title": event["title"],
+                "date_label": event.get("date_label"),
+                "description": event.get("description"),
+                "references": event.get("references") or [],
+                "precision": event.get("precision"),
+            },
             "note": entry["note"], "confidence": entry["confidence"],
             "schematic": True}
 
@@ -1080,5 +1152,8 @@ def get_atlas_era(era_id: str) -> dict | None:
     detail["version"] = ATLAS_ERAS_VERSION
     detail["labels"] = copy.deepcopy(_LABELS_BY_ERA.get(era["id"], []))
     detail["cities"] = [_resolve_city(entry, catalog) for entry in era["cities"]]
-    detail["routes"] = [_resolve_route(entry, catalog) for entry in era["routes"]]
+    city_notes = {entry["place_id"]: entry.get("note")
+                  for entry in era["cities"] if entry.get("place_id")}
+    detail["routes"] = [_resolve_route(entry, catalog, city_notes)
+                        for entry in era["routes"]]
     return detail
