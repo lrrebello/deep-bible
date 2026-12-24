@@ -306,8 +306,9 @@ def test_viagens_de_paulo_ligadas_aos_eventos_da_linha_do_tempo():
     """Seletor de viagem reaproveita os eventos existentes: rota aponta
     para o evento, paradas têm ordem e referência, sem coordenada nova."""
     era = get_atlas_era("igreja-primitiva")
-    journeys = {route["id"]: route for route in era["routes"] if route.get("id")}
-    assert set(journeys) == {"paulo-1", "paulo-2", "paulo-3", "paulo-roma"}
+    journeys = {route["id"]: route for route in era["routes"]
+                if route.get("id", "").startswith("paulo-")
+                and route["id"] != "paulo-damasco"}
     expected_events = {
         "paulo-1": "paul-first-journey",
         "paulo-2": "paul-second-journey",
@@ -327,3 +328,42 @@ def test_viagens_de_paulo_ligadas_aos_eventos_da_linha_do_tempo():
         "Antioquia da Síria", "Selêucia", "Salamina", "Pafos", "Perge",
         "Antioquia da Pisídia", "Icônio", "Listra", "Derbe",
     ]
+
+
+def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
+    """As 49 rotas narrativas existentes estão ligadas a eventos: selecionar
+    o evento mostra só os locais da rota. Sem dado novo: paradas vêm do
+    catálogo e título/data/descrição do evento existente."""
+    from app.services.timeline_data import EVENTS
+
+    event_ids = {event["id"] for event in EVENTS}
+    summary = {era["id"]: era for era in list_atlas_eras()["eras"]}
+    total = 0
+    linked_events = {}
+    for era_id, era_summary in summary.items():
+        era = get_atlas_era(era_id)
+        links = {link["route_id"]: link["timeline_event_ids"]
+                 for link in era_summary["route_links"]}
+        for route in era["routes"]:
+            total += 1
+            assert route["id"], route["name"]
+            assert route["short_label"], route["name"]
+            assert route["timeline_events"], route["name"]
+            assert links[route["id"]] == [e["id"] for e in route["timeline_events"]]
+            for event in route["timeline_events"]:
+                assert event["id"] in event_ids
+                assert event["title"]
+                linked_events.setdefault(event["id"], []).append(route["id"])
+            stops = route["stops"]
+            assert len(stops) > 1, route["name"]
+            assert [stop["order"] for stop in stops] == list(range(1, len(stops) + 1))
+            assert all(stop["latitude"] and stop["longitude"] for stop in stops)
+    assert total == 49
+    # Guarda-chuvas abrem conjunto de rotas, nenhuma escondida.
+    assert linked_events["conquest-canaan"] == ["josue-centro", "josue-norte", "josue-sul"]
+    assert linked_events["paul"] == ["paulo-1", "paulo-2", "paulo-3", "paulo-roma"]
+    assert len(linked_events["jesus"]) == 5
+    assert len(linked_events["exodus"]) == 4  # relato + 3 hipóteses rotuladas
+    assert linked_events["patriarchs"] == ["abraao-jornada", "abraao-egito"]
+    # Desfecho da viagem a Roma reaproveita a mesma rota.
+    assert "paulo-roma" in linked_events["paul-rome-house-arrest"]

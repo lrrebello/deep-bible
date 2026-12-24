@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.2"
+ATLAS_ERAS_VERSION = "1.3"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -126,17 +126,25 @@ def _unresolved(name, role, note):
 
 
 def _route(name, place_ids, note, confidence="approximate", *, route_id=None,
-           short_label=None, timeline_event_id=None, stop_references=None):
-    """Rota narrativa. ``timeline_event_id`` liga a rota ao evento que já
-    existe na linha do tempo (``timeline_data.EVENTS``) — título, data,
-    descrição e referências vêm de lá, sem duplicar conteúdo aqui.
-    ``stop_references`` é só a ligação parada -> referência em Atos, na
-    mesma ordem de ``place_ids``; o texto do que acontece em cada lugar
-    continua sendo a nota da cidade nesta época."""
+           short_label=None, timeline_event_id=None, timeline_event_ids=None,
+           stop_references=None):
+    """Rota narrativa. ``timeline_event_ids`` liga a rota aos eventos que já
+    existem na linha do tempo (``timeline_data.EVENTS``) — título, data,
+    descrição e referências vêm de lá, sem duplicar conteúdo aqui. Uma rota
+    pode servir a mais de um evento (ex.: o evento específico e o
+    guarda-chuva do período) e um evento pode reunir várias rotas (ex.:
+    conquista de Canaã = campanhas centro/norte/sul), que o frontend abre
+    como conjunto de abas, sem esconder nenhuma. ``stop_references`` é só a
+    ligação parada -> referência, na mesma ordem de ``place_ids``; o texto
+    do que acontece em cada lugar continua sendo a nota da cidade nesta
+    época."""
+    event_ids = list(timeline_event_ids or [])
+    if timeline_event_id and timeline_event_id not in event_ids:
+        event_ids.insert(0, timeline_event_id)
     return {"name": name, "place_ids": place_ids, "note": note,
             "confidence": confidence, "id": route_id,
             "short_label": short_label,
-            "timeline_event_id": timeline_event_id,
+            "timeline_event_ids": event_ids,
             "stop_references": stop_references or []}
 
 
@@ -934,6 +942,154 @@ _ERAS = [
 ]
 
 
+# ---------------------------------------------------------------------------
+# Ligação rota -> eventos da linha do tempo (decisão editorial, 2026-12-24).
+# As 49 rotas narrativas já existiam curadas, com paradas e ordem; só as 4
+# de Paulo estavam ligadas a evento. Esta tabela liga as outras 45 sem dado
+# novo nem ponto inventado: selecionar o evento mostra só os locais da rota.
+# Evento guarda-chuva reúne várias rotas (abas no frontend); rota que cobre
+# mais de um evento aparece em todos eles. Chave = nome exato da rota; o
+# teste test_todas_as_rotas_ligadas_a_eventos garante cobertura total.
+# ---------------------------------------------------------------------------
+_ROUTE_EVENT_LINKS = {
+    # Patriarcas — "patriarchs" é guarda-chuva (Gn 12-25): abre as 2 rotas
+    # de Abraão em abas, sem forçar uma só.
+    "Jornada de Abraão (ordem do relato)":
+        ("abraao-jornada", "Jornada de Abraão", ["patriarchs"]),
+    "Jacó: de Berseba a Harã e de volta (esquemático)":
+        ("jaco-hara", "Jacó a Harã", ["jacob"]),
+    "Abraão desce ao Egito (ordem do relato, esquemático)":
+        ("abraao-egito", "Abraão ao Egito", ["patriarchs"]),
+    "José e a família de Jacó rumo ao Egito (esquemático)":
+        ("jose-egito", "José ao Egito", ["joseph-egypt"]),
+    # Êxodo/conquista — as 3 hipóteses de rota são alternativas discutidas:
+    # abrem juntas, rotuladas como hipótese, nenhuma vira "a" rota.
+    "Do Egito a Jericó (ordem do relato, esquemático)":
+        ("egito-jerico", "Do Egito a Jericó", ["exodus", "sinai-wilderness"]),
+    "Hipótese discutida: rota do norte (caminho dos filisteus), evitada":
+        ("exodo-hipotese-norte", "Hipótese: norte",
+         ["exodus", "red-sea-crossing"]),
+    "Hipótese discutida: rota central pelo Sinai":
+        ("exodo-hipotese-central", "Hipótese: central",
+         ["exodus", "red-sea-crossing"]),
+    "Hipótese discutida: rota do sul (golfo de Aqaba)":
+        ("exodo-hipotese-sul", "Hipótese: sul",
+         ["exodus", "red-sea-crossing"]),
+    # "conquest-canaan" é guarda-chuva: abre centro/norte/sul em abas.
+    "Campanha de Josué no centro (esquemático)":
+        ("josue-centro", "Josué: centro", ["jericho-fall", "conquest-canaan"]),
+    "Campanha de Josué no norte (esquemático)":
+        ("josue-norte", "Josué: norte",
+         ["joshua-northern-campaign", "conquest-canaan"]),
+    "Campanhas de Josué no sul (esquemático)":
+        ("josue-sul", "Josué: sul",
+         ["joshua-southern-campaign", "conquest-canaan"]),
+    # Juízes e monarquia unida
+    "Sansão na fronteira filisteia (esquemático)":
+        ("sansao", "Sansão", ["samson-philistines"]),
+    "Débora, Baraque e Gideão no norte (esquemático)":
+        ("debora-gideao-norte", "Débora e Gideão",
+         ["deborah-barak", "gideon-abimelech"]),
+    "Gideão na Transjordânia (esquemático)":
+        ("gideao-transjordania", "Gideão na Transjordânia",
+         ["gideon-abimelech"]),
+    "Migração da tribo de Dã (esquemático)":
+        ("migracao-da", "Migração de Dã", ["judges-epilogue-dan"]),
+    "Circuito de Samuel (esquemático)":
+        ("circuito-samuel", "Circuito de Samuel", ["eli-samuel-transition"]),
+    "De Dã a Berseba (eixo do reino, esquemático)":
+        ("da-berseba", "De Dã a Berseba", ["david-kingdom-united", "david"]),
+    "Campanhas de Davi ao norte (esquemático)":
+        ("campanhas-davi", "Campanhas de Davi", ["david"]),
+    "Obras de Salomão: cidades fortificadas (esquemático)":
+        ("obras-salomao", "Obras de Salomão",
+         ["solomon-later-reign", "solomon"]),
+    "Expedições marítimas de Salomão (origem–porto, esquemático)":
+        ("expedicoes-salomao", "Expedições de Salomão",
+         ["solomon-later-reign", "solomon"]),
+    # Reinos divididos — "kingdom-split" abre os dois eixos (Norte e Judá).
+    "Eixo do reino do Norte (esquemático)":
+        ("eixo-norte", "Eixo do Norte", ["kingdom-split", "omri-samaria"]),
+    "Judá: de Jerusalém ao sul (esquemático)":
+        ("juda-sul", "Judá ao sul", ["kingdom-split"]),
+    "Elias: do Carmelo ao deserto (esquemático)":
+        ("elias-carmelo", "Elias", ["elijah-carmel", "omri-ahab-elijah"]),
+    "Expansão assíria até Samaria (origem–destino, esquemático)":
+        ("expansao-assiria", "Expansão assíria",
+         ["samaria", "tiglath-pileser-annexations", "hosea-northern-kingdom"]),
+    # Exílio
+    "Deportação para a Babilônia (origem–destino, esquemático)":
+        ("deportacao-babilonia", "Deportação",
+         ["jerusalem-586", "jerusalem-597"]),
+    "Fuga para o Egito (esquemático)":
+        ("fuga-egito-exilio", "Fuga ao Egito", ["gedaliah-assassination"]),
+    "Campanhas babilônicas no Levante (esquemático)":
+        ("campanhas-babilonicas", "Campanhas babilônicas",
+         ["carchemish-605", "judah-first-babylonian-subjugation",
+          "jerusalem-586"]),
+    # Persa
+    "Retorno da Babilônia a Jerusalém (origem–destino, esquemático)":
+        ("retorno-babilonia", "Retorno", ["return"]),
+    "Neemias: de Susã a Jerusalém (origem–destino, esquemático)":
+        ("neemias-susa", "Neemias", ["nehemiah-wall"]),
+    "Madeira do Líbano para o templo (esquemático)":
+        ("madeira-libano", "Madeira do Líbano",
+         ["return", "second-temple-completed"]),
+    "Entre as cortes persas (esquemático)":
+        ("cortes-persas", "Cortes persas",
+         ["esther-persian-court", "purim-established"]),
+    # Helenístico
+    "Do Egito ptolemaico a Jerusalém (esquemático)":
+        ("egito-ptolemaico", "Egito ptolemaico", ["ptolemaic-control"]),
+    "Da Síria selêucida a Jerusalém (esquemático)":
+        ("siria-seleucida", "Síria selêucida", ["seleucid-control-judea"]),
+    "Alexandre pela costa até o Egito (esquemático)":
+        ("alexandre-costa", "Alexandre", ["alexander", "alexander-levant"]),
+    "Campanhas macabeias e expansão hasmoneia (esquemático)":
+        ("macabeus", "Macabeus",
+         ["maccabees", "hasmonean-independence", "john-hyrcanus"]),
+    # Romano/NT — "jesus" é guarda-chuva: abre as rotas do ministério em
+    # abas; eventos específicos (nascimento, batismo, cruz) abrem a sua.
+    "Ministério na Galileia (marcos, esquemático)":
+        ("ministerio-galileia", "Galileia", ["jesus"]),
+    "Subida a Jerusalém (esquemático)":
+        ("subida-jerusalem", "Subida a Jerusalém",
+         ["jesus-crucifixion-resurrection", "jesus"]),
+    "Fuga para o Egito e retorno (ordem de Mateus 2, esquemático)":
+        ("fuga-egito-jesus", "Fuga ao Egito", ["jesus-birth"]),
+    "Batismo e início do ministério (esquemático)":
+        ("batismo-jesus", "Batismo", ["jesus-baptism"]),
+    "Retirada ao norte: Tiro, Sidom e Cesareia de Filipe (esquemático)":
+        ("retirada-norte", "Retirada ao norte", ["jesus"]),
+    "Além do Jordão (Peréia) e Decápole (esquemático)":
+        ("alem-jordao", "Além do Jordão", ["jesus"]),
+    "Subida a Jerusalém passando por Samaria (Lucas, esquemático)":
+        ("subida-samaria", "Por Samaria", ["jesus"]),
+    # Igreja primitiva (as 4 de Paulo já nascem ligadas na definição)
+    "Sete igrejas do Apocalipse (ordem de Ap 2–3)":
+        ("sete-igrejas", "Sete igrejas", ["nt-revelation"]),
+    "Filipe e Pedro: Samaria, Gaza e a costa (ordem de Atos 8–10)":
+        ("filipe-pedro", "Filipe e Pedro", ["pentecost"]),
+    "Paulo: Damasco, Tarso e Antioquia (ordem de Atos 9–11)":
+        ("paulo-damasco", "Paulo: Damasco–Antioquia", ["paul-conversion"]),
+}
+
+for _era in _ERAS:
+    for _route_entry in _era["routes"]:
+        _link = _ROUTE_EVENT_LINKS.get(_route_entry["name"])
+        if _link and not _route_entry["id"]:
+            (_route_entry["id"], _route_entry["short_label"],
+             _route_entry["timeline_event_ids"]) = _link[0], _link[1], list(_link[2])
+# A prisão domiciliar em Roma é o desfecho da viagem a Roma (mesma rota).
+for _era in _ERAS:
+    for _route_entry in _era["routes"]:
+        if _route_entry["id"] == "paulo-roma":
+            _route_entry["timeline_event_ids"].append("paul-rome-house-arrest")
+        if _route_entry["id"] in ("paulo-1", "paulo-2", "paulo-3", "paulo-roma"):
+            # Guarda-chuva "Viagens missionárias de Paulo" abre as 4 em abas.
+            _route_entry["timeline_event_ids"].append("paul")
+del _era, _route_entry, _link
+
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
 
@@ -1105,17 +1261,21 @@ def _resolve_route(entry: dict, catalog: dict, city_notes: dict | None = None) -
             "reference": references[index] if index < len(references) else None,
             "note": (city_notes or {}).get(place_id),
         })
-    event = _timeline_events_by_id().get(entry.get("timeline_event_id") or "")
-    return {"name": entry["name"], "place_ids": list(entry["place_ids"]),
-            "place_names": place_names, "points": points, "stops": stops,
-            "id": entry.get("id"), "short_label": entry.get("short_label"),
-            "timeline_event": None if event is None else {
-                "id": event["id"], "title": event["title"],
+    events_by_id = _timeline_events_by_id()
+    events = [events_by_id[event_id]
+              for event_id in entry.get("timeline_event_ids") or []
+              if event_id in events_by_id]
+    def _event_payload(event):
+        return {"id": event["id"], "title": event["title"],
                 "date_label": event.get("date_label"),
                 "description": event.get("description"),
                 "references": event.get("references") or [],
-                "precision": event.get("precision"),
-            },
+                "precision": event.get("precision")}
+    return {"name": entry["name"], "place_ids": list(entry["place_ids"]),
+            "place_names": place_names, "points": points, "stops": stops,
+            "id": entry.get("id"), "short_label": entry.get("short_label"),
+            "timeline_events": [_event_payload(event) for event in events],
+            "timeline_event": _event_payload(events[0]) if events else None,
             "note": entry["note"], "confidence": entry["confidence"],
             "schematic": True}
 
@@ -1131,6 +1291,13 @@ def list_atlas_eras() -> dict:
              "territory_count": len(era["territories"]),
              "city_count": len(era["cities"]),
              "route_count": len(era["routes"]),
+             # Ligação rota->eventos no resumo: a linha do tempo descobre em
+             # qual época do atlas mora a rota do evento selecionado, sem
+             # lista hardcoded no frontend.
+             "route_links": [
+                 {"route_id": route["id"],
+                  "timeline_event_ids": list(route["timeline_event_ids"])}
+                 for route in era["routes"] if route.get("id")],
              "label_count": len(_LABELS_BY_ERA.get(era["id"], []))}
             for era in _ERAS
         ],

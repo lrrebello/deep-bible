@@ -50,6 +50,8 @@ export type EraAtlasSummary = {
   title: string;
   period_label: string;
   summary: string;
+  /** Ligação rota->eventos da linha do tempo nesta época. */
+  route_links?: { route_id: string; timeline_event_ids: string[] }[];
 };
 
 export type EraAtlasTerritory = {
@@ -92,19 +94,23 @@ export type EraAtlasRoute = {
   points: [number, number][];
   note: string;
   confidence: string;
-  /** Rotas ligadas a um evento da linha do tempo (viagens de Paulo):
-   * título/data/descrição vêm do evento existente, sem duplicar. */
+  /** Rotas ligadas a eventos da linha do tempo: título/data/descrição
+   * vêm do evento existente, sem duplicar. Uma rota pode servir a mais
+   * de um evento e um evento guarda-chuva reúne várias rotas. */
   id?: string | null;
   short_label?: string | null;
   stops?: EraAtlasRouteStop[];
-  timeline_event?: {
-    id: string;
-    title: string;
-    date_label?: string | null;
-    description?: string | null;
-    references?: string[];
-    precision?: string | null;
-  } | null;
+  timeline_events?: EraAtlasRouteEvent[];
+  timeline_event?: EraAtlasRouteEvent | null;
+};
+
+export type EraAtlasRouteEvent = {
+  id: string;
+  title: string;
+  date_label?: string | null;
+  description?: string | null;
+  references?: string[];
+  precision?: string | null;
 };
 
 export type EraAtlasDetail = EraAtlasSummary & {
@@ -249,8 +255,9 @@ export function EraAtlasMap({
   journeyEventId,
 }: {
   eraId: string | null;
-  /** Evento da linha do tempo selecionado: se for uma viagem de Paulo,
-   * o mapa abre já filtrado nela (evento -> ponto/rota). */
+  /** Evento da linha do tempo selecionado: se tiver rota ligada, o mapa
+   * abre já filtrado só nos locais dela (evento -> ponto/rota). Evento
+   * guarda-chuva com várias rotas abre o conjunto em abas. */
   journeyEventId?: string | null;
   highlightedPlaceName?: string | null;
   onSelectPlace?: (selection: EraAtlasPlaceSelection) => void;
@@ -277,10 +284,23 @@ export function EraAtlasMap({
   // o comportamento é o de sempre. A escolha vale enquanto a cidade tiver
   // planta na época aberta — ao trocar de época, cai para a primeira.
   const journeyRoutes = useMemo(
-    () => (detail?.routes ?? []).filter((route) => route.id && route.timeline_event && (route.stops?.length ?? 0) > 1),
+    () => (detail?.routes ?? []).filter((route) => route.id && (route.timeline_events?.length ?? 0) > 0 && (route.stops?.length ?? 0) > 1),
     [detail],
   );
+  // Rotas do evento selecionado na linha do tempo (guarda-chuva = várias).
+  const eventRoutes = useMemo(
+    () => journeyEventId
+      ? journeyRoutes.filter((route) =>
+          route.timeline_events?.some((event) => event.id === journeyEventId))
+      : [],
+    [journeyRoutes, journeyEventId],
+  );
+  const visibleRoutes = eventRoutes.length ? eventRoutes : journeyRoutes;
   const selectedRoute = journeyRoutes.find((route) => route.id === selectedRouteId) ?? null;
+  const selectedEvent = selectedRoute
+    ? selectedRoute.timeline_events?.find((event) => event.id === journeyEventId)
+      ?? selectedRoute.timeline_event ?? null
+    : null;
   const selectedStop = selectedRoute?.stops?.[selectedStage] ?? null;
   const eraCityPlans = useMemo(
     () => (detail?.id ? CITY_PLANS.filter((plan) => plan.eraId === detail.id) : []),
@@ -481,7 +501,7 @@ export function EraAtlasMap({
     }
 
     if (selectedRoute?.stops?.length) {
-      // Só os locais da viagem, numerados na ordem do relato. Lugar que
+      // Só os locais da rota, numerados na ordem do relato. Lugar que
       // se repete (Antioquia na saída e na volta) é um marcador só, com
       // os números das duas passagens; clicar avança entre elas.
       const byPlace = new Map<string, EraAtlasRouteStop[]>();
@@ -606,20 +626,25 @@ export function EraAtlasMap({
     if (stagePanRef.current === key) return;
     const first = stagePanRef.current === "";
     stagePanRef.current = key;
-    if (first) return; // abertura da viagem enquadra a rota inteira
+    if (first) return; // abertura da rota enquadra o trajeto inteiro
     map.panTo([selectedStop.latitude, selectedStop.longitude], { animate: true });
   }, [selectedRoute, selectedStop, selectedStage]);
 
-  // Linha do tempo -> mapa: selecionar o evento da viagem filtra a rota.
-  // A prisão domiciliar em Roma é o desfecho da mesma viagem a Roma.
+  // Linha do tempo -> mapa: selecionar o evento filtra só os locais da
+  // rota dele. Guarda-chuva com várias rotas: abre a primeira e as demais
+  // ficam nas abas, nenhuma escondida. Evento sem rota volta ao mapa
+  // geral da época.
   useEffect(() => {
-    if (!journeyEventId || !journeyRoutes.length) return;
-    const eventId = journeyEventId === "paul-rome-house-arrest"
-      ? "paul-voyage-malta" : journeyEventId;
-    const route = journeyRoutes.find((item) => item.timeline_event?.id === eventId);
-    if (route?.id && route.id !== selectedRouteId) chooseRoute(route.id);
+    if (!journeyEventId || !detail) return;
+    if (!eventRoutes.length) {
+      if (selectedRouteId) chooseRoute(null);
+      return;
+    }
+    if (!eventRoutes.some((route) => route.id === selectedRouteId)) {
+      chooseRoute(eventRoutes[0].id ?? null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [journeyEventId, journeyRoutes]);
+  }, [journeyEventId, eventRoutes, detail]);
 
   function chooseRoute(routeId: string | null) {
     setSelectedRouteId(routeId);
@@ -661,15 +686,20 @@ export function EraAtlasMap({
           <p>{detail.summary}</p>
         </header>
       )}
-      {journeyRoutes.length > 0 && (
-        <div className="era-atlas-journeys" role="group" aria-label="Viagens de Paulo">
-          <span className="era-atlas-journeys-label">Viagens de Paulo</span>
+      {visibleRoutes.length > 0 && (
+        <div className="era-atlas-journeys" role="group"
+          aria-label={eventRoutes.length > 1 ? "Rotas deste evento" : "Rotas ligadas a eventos"}>
+          <span className="era-atlas-journeys-label">
+            {eventRoutes.length > 1
+              ? `Rotas deste evento (${eventRoutes.length})`
+              : eventRoutes.length === 1 ? "Rota deste evento" : "Rotas da época"}
+          </span>
           <button type="button" aria-pressed={!selectedRoute}
             className={`era-atlas-journey-chip${!selectedRoute ? " is-on" : ""}`}
             onClick={() => chooseRoute(null)}>
             Época inteira
           </button>
-          {journeyRoutes.map((route) => (
+          {visibleRoutes.map((route) => (
             <button key={route.id} type="button"
               aria-pressed={selectedRoute?.id === route.id}
               className={`era-atlas-journey-chip${selectedRoute?.id === route.id ? " is-on" : ""}`}
@@ -679,23 +709,29 @@ export function EraAtlasMap({
           ))}
         </div>
       )}
-      {selectedRoute?.timeline_event && (
+      {selectedRoute && selectedEvent && (
         <div className="era-atlas-journey-head">
-          <h4>{selectedRoute.timeline_event.title}</h4>
+          <h4>{selectedEvent.title}</h4>
           <p>
-            <strong>{selectedRoute.timeline_event.date_label}</strong>
-            {" · "}{(selectedRoute.timeline_event.references ?? []).join(" · ")}
+            <strong>{selectedEvent.date_label}</strong>
+            {" · "}{(selectedEvent.references ?? []).join(" · ")}
           </p>
-          {selectedRoute.timeline_event.description && (
-            <p>{selectedRoute.timeline_event.description}</p>
+          {selectedEvent.description && (
+            <p>{selectedEvent.description}</p>
+          )}
+          {eventRoutes.length > 1 && (
+            <p>
+              Este evento reúne {eventRoutes.length} rotas — use as abas
+              acima para ver cada uma; nenhuma fica escondida.
+            </p>
           )}
           <button type="button" className="era-atlas-journey-back"
             onClick={() => chooseRoute(null)}>
             ← Voltar ao atlas geral da época
           </button>
           <p className="era-atlas-journey-note">
-            Só os locais desta viagem aparecem no mapa, numerados na ordem
-            do relato de Atos, com setas de onde foi para onde. {selectedRoute.note}
+            Só os locais desta rota aparecem no mapa, numerados na ordem
+            do relato, com setas de onde foi para onde. {selectedRoute.note}
           </p>
         </div>
       )}
@@ -760,7 +796,7 @@ export function EraAtlasMap({
                 ? `${selectedRoute.stops[selectedStage - 1].name} → ${selectedStop.name}`
                 : `Partida: ${selectedStop.name}`}
               {selectedStage < selectedRoute.stops.length - 1
-                ? ` → depois, ${selectedRoute.stops[selectedStage + 1].name}` : " · fim da viagem"}
+                ? ` → depois, ${selectedRoute.stops[selectedStage + 1].name}` : " · fim da rota"}
             </p>
             {selectedStop.reference && <p><strong>{selectedStop.reference}</strong></p>}
             {selectedStop.note && <p>{selectedStop.note}</p>}

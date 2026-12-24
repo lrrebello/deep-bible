@@ -376,18 +376,19 @@ export function TimelineExplorer() {
   // narrativa); os demais períodos bíblicos têm época própria.
   const atlasEraIdsFor = (segment: Segment) =>
     segment.id === "egito" ? [...segment.eraIds, "exodo"] : segment.eraIds;
-  // Evento de viagem de Paulo selecionado: o mapa é o da viagem (época
-  // igreja-primitiva, onde vivem as rotas), não o mapa geral romano —
-  // mesmo o evento morando no período romano da cronologia.
-  const PAUL_JOURNEY_EVENT_IDS = new Set([
-    "paul-first-journey", "paul-second-journey", "paul-third-journey",
-    "paul-voyage-malta", "paul-rome-house-arrest",
-  ]);
-  const selectedIsPaulJourney = Boolean(selected && PAUL_JOURNEY_EVENT_IDS.has(selected.id));
+  // Evento com rota ligada selecionado: o mapa é o da rota (época do
+  // atlas onde ela vive, via route_links do backend), não o mapa geral —
+  // mesmo o evento morando noutro período da cronologia (ex.: viagens de
+  // Paulo no período romano, rotas na época igreja-primitiva).
+  const selectedRouteEraId = selected
+    ? (atlasEras ?? []).find((era) =>
+        (era.route_links ?? []).some((link) =>
+          link.timeline_event_ids.includes(selected.id)))?.id ?? null
+    : null;
   const atlasCandidates = atlasSegment
     ? (atlasEras ?? []).filter((era) =>
         atlasEraIdsFor(atlasSegment).includes(era.timeline_era_id)
-        || (selectedIsPaulJourney && era.id === "igreja-primitiva"))
+        || era.id === selectedRouteEraId)
     : [];
   const atlasCandidateKey = atlasCandidates.map((era) => era.id).join("|");
 
@@ -426,12 +427,12 @@ export function TimelineExplorer() {
   useEffect(() => {
     const candidates = atlasCandidateKey ? atlasCandidateKey.split("|") : [];
     setSelectedAtlasId((current) =>
-      selectedIsPaulJourney && candidates.includes("igreja-primitiva")
-        ? "igreja-primitiva"
+      selectedRouteEraId && candidates.includes(selectedRouteEraId)
+        ? selectedRouteEraId
         : current && candidates.includes(current) ? current : candidates[0] ?? null);
     setAtlasHighlight(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [atlasCandidateKey, selectedIsPaulJourney]);
+  }, [atlasCandidateKey, selectedRouteEraId]);
 
   function goToSegment(segment: Segment) {
     setCursor(segment.index * 1000 + 500);
