@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { ImageLightbox, type LightboxImage } from "./image-lightbox";
 
 // Infográfico ilustrado em prancha única (layout pôster aprovado):
 // a IA ilustra SEM texto (centro de imagens, aprovação separada);
@@ -214,6 +215,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton }:
   ].filter(Boolean) as { label: string; value: string }[];
 
   const pageRef = useRef<HTMLElement | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
   function exportPdf() {
     const page = pageRef.current;
     if (!page) return;
@@ -255,7 +257,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton }:
 
           <header className="poster-center">
             <HeroFallback />
-            {hero && <img key={hero.url} className="poster-hero-image" src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} decoding="async" fetchPriority="high" onError={(event) => event.currentTarget.remove()} />}
+            {hero && <button type="button" className="poster-hero-button" aria-label="Ampliar ilustração principal" onClick={() => setLightbox({ url: hero.url, title: hero.title || ribbon, caption: ribbon })}><img key={hero.url} className="poster-hero-image" src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} decoding="async" fetchPriority="high" onError={(event) => event.currentTarget.remove()} /><span className="poster-zoom-hint" aria-hidden="true">⛶ Ampliar</span></button>}
             <div className="poster-veil" aria-hidden="true" />
             <div className="poster-title">
               <div className="poster-crown" aria-hidden="true">♛</div>
@@ -308,7 +310,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton }:
                   </div>
                   <div className="poster-step-art-wrap">
                     <StepFallback index={i} />
-                    {image && <img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} onError={(event) => event.currentTarget.remove()} />}
+                    {image && <button type="button" className="poster-step-button" aria-label={`Ampliar ilustração da etapa ${i + 1}: ${stepTitle}`} onClick={() => setLightbox({ url: image.url, title: image.title || stepTitle, caption: stepBody ? `${stepTitle}. ${stepBody}` : stepTitle })}><img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} onError={(event) => event.currentTarget.remove()} /></button>}
                   </div>
                   <div className="poster-step-body">
                     <b>{stepTitle}.</b>{stepBody && <>{" "}{stepBody}</>}
@@ -359,6 +361,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton }:
           Ilustrações são representações artísticas, não evidência histórica.
         </p>
       </article>
+      {lightbox && <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />}
     </section>
   );
 }

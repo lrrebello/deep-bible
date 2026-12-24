@@ -3839,3 +3839,27 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 /* 11) Núcleo em colunas sem título órfão no fim da coluna */
 .admin-maint-core h3 { break-inside: avoid; break-after: avoid; }
 .admin-maint-core p, .admin-maint-core li { orphans: 3; widows: 3; }
+
+/* Ampliar ilustração ao clicar (2026-12-24): botão invisível sobre a
+   imagem, dica discreta no canto, visualizador em tela cheia. */
+.poster-hero-button{position:absolute;inset:0;z-index:1;padding:0;border:0;background:transparent;cursor:zoom-in}
+.poster-hero-button>img.poster-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block;background:transparent;transform:translateZ(0)}
+@media(max-width:560px){.poster-hero-button>img.poster-hero-image{object-position:center 62%}}
+.poster-title{pointer-events:none}
+.poster-zoom-hint{position:absolute;right:10px;bottom:10px;z-index:2;background:rgba(20,26,22,.72);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;pointer-events:none}
+.poster-step-button{position:absolute;inset:0;z-index:1;padding:0;border:0;background:transparent;cursor:zoom-in}
+.poster-step-button>img.poster-step-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:transparent;transform:translateZ(0)}
+.infographic-artwork-button{position:absolute;inset:0;padding:0;border:0;background:transparent;cursor:zoom-in}
+.infographic-artwork-button>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.infographic-artwork-shade,.infographic-artwork-caption{pointer-events:none}
+.poster-hero-button:focus-visible,.poster-step-button:focus-visible,.infographic-artwork-button:focus-visible{outline:3px solid #ffb300;outline-offset:-3px}
+.image-lightbox{position:fixed;inset:0;z-index:200;background:#0a0e0c;display:flex;flex-direction:column;color:#fff}
+.image-lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;flex-wrap:wrap}
+.image-lightbox-bar button,.image-lightbox-bar a{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;min-height:42px}
+.image-lightbox-bar button:disabled{opacity:.4;cursor:default}
+.image-lightbox-bar button:focus-visible,.image-lightbox-bar a:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.image-lightbox-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.image-lightbox-stage{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:none;padding:6px}
+.image-lightbox-stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;will-change:transform}
+.image-lightbox-caption{margin:0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:14px;line-height:1.45;color:#f3efe4;max-height:22dvh;overflow:auto}
+@media print{.image-lightbox,.poster-zoom-hint{display:none!important}}
