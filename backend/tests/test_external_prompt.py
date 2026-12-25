@@ -95,7 +95,9 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "`needs_verification` não foi usado como substituto do locator" in flat
     assert "Fronteira da passagem nas cenas" in flat
     assert "Não antecipe o capítulo seguinte" in flat
-    assert "o arco-íris é de Gênesis 9" in flat
+    # Regra geral curta, sem exemplo ancorado num caso só (Lucas, 2026-12-25).
+    assert "arco-íris" not in flat
+    assert "nem importe elemento de outro relato" in flat
     assert "Cena central: instante ou síntese declarada" in flat
     assert "legenda não pode afirmar que tudo aconteceu ao mesmo tempo" in flat
     assert "Três cenas mais infográfico não é molde" in flat
@@ -103,6 +105,8 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "Adaptação real por faixa e profundidade do adulto" in flat
     assert "não o mesmo texto com vocabulário trocado" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
+    # Prompt enxuto: regra geral curta, sem redundância (Lucas, 2026-12-25).
+    assert len(prompt.encode()) < 36000
 
 
 def test_child_prompt_allows_empty_academic_layer():

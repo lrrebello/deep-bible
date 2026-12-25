@@ -1,22 +1,11 @@
 """Prompt padrão para gerar estudo do Bereia em IA externa.
 
-O texto canônico fica em ``external_study_prompt.txt``, ao lado deste módulo.
-Ele é o mesmo prompt validado manualmente com Claude/ChatGPT: pegada
-devocional primeiro, teologia e história como aprofundamento, centro na
-igreja evangélica brasileira contemporânea, autores pertinentes à passagem
-com citação só verificável e locator obrigatório (autor só entra com obra
-e trecho localizável), ligações temáticas marcadas como leitura temática,
-paralelos sinóticos em estudo de evangelho, infográfico como resumo, porta
-de entrada e conclusão devocional simples, cenas dentro da fronteira da
-passagem sem antecipar o capítulo seguinte, cena central como instante ou
-síntese declarada, quantidade de cenas pelos movimentos reais do texto sem
-molde de três, adaptação real por faixa com adulto em profundidade
-completa, e direção de arte por público. Robustez não é volume: a primeira
-camada continua no centro.
-
-Este módulo só preenche passagem, público e tradução e acrescenta a
-orientação específica da faixa etária. Um prompt é gerado por faixa: estudo
-adulto, jovem e infantil nunca são pedidos num JSON só.
+Texto canônico em ``external_study_prompt.txt``: devocional primeiro,
+teologia/história como aprofundamento, locator obrigatório, fronteira
+da passagem nas cenas, cena central declarada, cenas pelos movimentos
+reais, adaptação real por faixa e arte por público. Este módulo só
+preenche passagem/público/tradução e acrescenta a orientação da faixa;
+um prompt por faixa, nunca três num JSON só.
 """
 
 from __future__ import annotations
@@ -46,67 +35,40 @@ _AUDIENCE_PUBLIC = {
 _AUDIENCE_GUIDANCE = {
     "adult": (
         "### Público deste estudo: adultos\n\n"
-        "Escreva o estudo completo para adultos: texto e edificação no centro, "
-        "com o aprofundamento histórico-teológico depois — camada completa, "
-        "não versão enxuta: quando houver recepção pertinente, de 3 a 4 "
-        "autores com obra e locator obrigatórios (trecho localizável; autor "
-        "sem locator não entra), tradições e evidências, contexto histórico "
-        "rico, línguas originais com calma, observações do texto, ligações "
-        "temáticas com textos distantes marcadas como leitura temática e, em "
-        "evangelho, paralelos sinóticos cruzados. Adulto não é o estudo jovem "
-        "com palavras difíceis nem faixa quase gêmea de outra: é reescrita "
-        "própria, em profundidade, sem cara de tese. O infográfico "
-        "é resumo, porta de entrada e conclusão devocional simples do estudo. "
-        "Nos briefings de imagem "
-        "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
-        "direção de arte adulta: aquarela rica e detalhada, tinta fina, luz "
-        "dourada, atmosfera reverente, proporções adultas naturais e rostos "
-        "maduros; nada de estilo infantil, cartoon, chibi, livro infantil, "
-        "3D/CGI ou fotografia. Nenhum texto, letra ou número dentro da imagem.\n"
+        "Estudo completo para adultos: texto e edificação no centro, "
+        "aprofundamento depois, em camada completa — havendo recepção "
+        "pertinente, de 3 a 4 autores com obra e locator obrigatórios "
+        "(autor sem locator não entra), tradições, contexto rico, línguas "
+        "originais, observações, ligações temáticas marcadas como leitura "
+        "temática e, em evangelho, paralelos sinóticos. Adulto não é o estudo jovem "
+        "com palavras difíceis: é reescrita própria, em profundidade, sem "
+        "cara de tese. Arte adulta nos briefings e imagens: aquarela rica e detalhada, "
+        "tinta fina, luz dourada, rostos maduros; nada de infantil, cartoon, "
+        "chibi, livro infantil, 3D/CGI ou fotografia. Nenhum texto, letra ou número dentro da imagem.\n"
     ),
     "youth": (
         "### Público deste estudo: jovens\n\n"
-        "Escreva para adolescentes e jovens como adaptação real — reescrita "
-        "própria, não o estudo adulto resumido nem texto quase gêmeo com "
-        "vocabulário trocado — em linguagem contemporânea e direta, "
-        "ligando a passagem à vida real deles (escola, trabalho, amizades, redes, "
-        "culpa, medo e esperança) sem perder rigor nem virar sermão genérico. O "
-        "aprofundamento histórico-teológico continua presente e explicado em "
-        "linguagem simples, sem virar tese: autores pertinentes, contexto, "
-        "ligações temáticas com outros textos marcadas como leitura temática "
-        "e, em evangelho, paralelos sinóticos quando ajudarem. O infográfico "
-        "guarda a verdade central e a resposta que a passagem pede, em "
-        "linguagem que o jovem leva consigo. Nos briefings de imagem "
-        "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
-        "direção de arte jovem: **anime japonês shounen épico** contemporâneo, "
-        "composição cinematográfica panorâmica, iluminação dramática, personagens "
-        "expressivos com emoção no rosto, cena de ação quando o texto pede, "
-        "cenário detalhado e cores vivas, com reverência pelo texto bíblico; sem "
-        "violência gráfica, sem sexualização e sem visual retrô de desenho "
-        "antigo. Nenhum texto, letra ou número dentro da imagem.\n"
+        "Adaptação real para jovens — reescrita própria, não o estudo adulto resumido — "
+        "em linguagem contemporânea e direta, ligada à vida real deles sem "
+        "perder rigor. Aprofundamento presente e explicado em linguagem "
+        "simples: autores pertinentes, contexto, ligações temáticas marcadas "
+        "como leitura temática e, em evangelho, paralelos sinóticos úteis. "
+        "Arte jovem: **anime japonês shounen épico** contemporâneo, "
+        "cinematográfico, personagens expressivos, cores vivas, reverência "
+        "pelo texto; sem violência gráfica, sexualização ou visual retrô. "
+        "Nenhum texto, letra ou número dentro da imagem.\n"
     ),
     "child": (
         "### Público deste estudo: crianças\n\n"
-        "Escreva para crianças como adaptação real — reescrita própria, nunca "
-        "adulto resumido — em linguagem simples, acolhedora e concreta, com "
-        "frases curtas e perguntas que uma criança entende. Conte a história sem "
-        "violência gráfica e sem esconder o essencial da passagem; quando houver "
-        "divergência entre cristãos, diga com simplicidade que os cristãos "
-        "conversam sobre isso, sem transformar a divergência no centro. "
-        "Ligação com outra história da Bíblia só entra de forma simples e "
-        "concreta, como quem lembra uma história conhecida, sem forçar. O "
-        "infográfico guarda uma verdade central simples e a resposta do "
-        "coração, para a criança sair edificada só de olhar o pôster. A camada "
-        "acadêmica pode ficar vazia quando não ajudar a criança: "
-        "`historical_interpretations`, `traditions_and_evidence` e "
-        "`original_language_notes` podem ser `[]`, mas todas as chaves do modelo "
-        "continuam presentes. Nos briefings de imagem "
-        "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
-        "direção de arte infantil: ilustração contemporânea de livro infantil de "
-        "alta qualidade, formas limpas e arredondadas, cores vivas e harmoniosas, "
-        "personagens expressivos em proporções atuais, cenário bíblico reverente, "
-        "sem violência gráfica e sem visual retrô de desenho dos anos 1970/80. "
-        "Nenhum texto, letra ou número dentro da imagem.\n"
+        "Adaptação real para crianças — reescrita própria, nunca adulto resumido — "
+        "em linguagem simples e concreta, frases curtas, sem violência "
+        "gráfica e sem esconder o essencial. Divergência entre cristãos, se "
+        "aparecer, em uma frase simples. Camada acadêmica pode ficar vazia "
+        "(`historical_interpretations`, `traditions_and_evidence` e "
+        "`original_language_notes` como `[]`), mantendo todas as chaves. "
+        "Arte infantil: livro infantil de alta qualidade contemporâneo, "
+        "formas limpas e arredondadas, cores vivas, sem violência gráfica "
+        "nem visual retrô anos 1970/80. Nenhum texto, letra ou número dentro da imagem.\n"
     ),
 }
 
