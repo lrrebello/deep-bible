@@ -1652,10 +1652,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .admin-import-json { display: grid; gap: 12px; margin: 14px 0 4px; padding: 16px; border: 1px solid #e8dfd0; border-radius: 6px; background: #fffdf8; }
 .admin-import-json p { margin: 0; font-size: 13px; line-height: 1.55; }
 .admin-import-json label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
-.admin-import-json input[type="text"], .admin-import-json textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font: inherit; font-size: 13px; }
+.admin-import-json input[type="text"], .admin-import-json textarea, .admin-import-json select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font: inherit; font-size: 13px; }
 .admin-import-json textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: vertical; }
 :root[data-theme="dark"] .admin-import-json { background: #222b25; border-color: var(--line); color: #eee9df; }
-:root[data-theme="dark"] .admin-import-json input[type="text"], :root[data-theme="dark"] .admin-import-json textarea { background: #1b231e; border-color: var(--line); color: #eee9df; }
+:root[data-theme="dark"] .admin-import-json input[type="text"], :root[data-theme="dark"] .admin-import-json textarea, :root[data-theme="dark"] .admin-import-json select { background: #1b231e; border-color: var(--line); color: #eee9df; }
 .editorial-heading-active { padding-bottom: 18px; }
 .editorial-heading-active p { max-width: 680px; }
 .editorial-back-button { white-space: nowrap; }
