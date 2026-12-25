@@ -3949,3 +3949,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .timeline-event-detail p { font-size: 13px; }
   .timeline-event-detail-download button { width: 100%; }
 }
+.timeline-search{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:rgba(128,128,128,.045)}
+.timeline-search label{font-size:12px;font-weight:750;color:var(--ink)}
+.timeline-search input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel,#fff);color:var(--ink);font-size:15px}
+.timeline-search-results{display:grid;gap:8px;max-height:480px;overflow:auto}
+.timeline-search-results>p{margin:0;font-size:11px;color:var(--muted)}
+.timeline-search-results>button{display:grid;gap:4px;padding:11px 13px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.timeline-search-results>button:hover{background:rgba(183,121,31,.08)}
+.timeline-search-results small,.timeline-search-results em{font-size:10px;color:#98733b;font-style:normal}
+.timeline-search-results strong{font:600 15px "Playfair Display",serif}
+.timeline-search-results span{font-size:11px;line-height:1.5;color:var(--muted)}

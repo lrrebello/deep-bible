@@ -90,6 +90,7 @@ export function TimelineExplorer() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<TimelineMode>("graphical");
   const [selected, setSelected] = useState<TimelineItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [eventsSegmentId, setEventsSegmentId] = useState<string | null>(null);
   const [focusedEraId, setFocusedEraId] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);
@@ -352,6 +353,17 @@ export function TimelineExplorer() {
       })
     : [];
 
+  const normalizeSearch = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const searchTerms = normalizeSearch(searchQuery).trim().split(/\s+/).filter(Boolean);
+  const searchResults = searchTerms.length ? [...allEvents, ...(data?.spans ?? [])]
+    .map((item) => {
+      const era = eraById.get(item.era_id);
+      const haystack = normalizeSearch([item.title, item.name, item.description, item.role, item.note, item.date_label, era?.title, era?.period, ...(item.references ?? []), ...(item.sources ?? []), ...(item.historical_figures ?? []).flatMap((f) => [f.name, f.role]), item.detail ? JSON.stringify(item.detail) : ""].join(" "));
+      const title = normalizeSearch(item.title ?? item.name);
+      const score = searchTerms.reduce((sum, term) => sum + (title.includes(term) ? 4 : haystack.includes(term) ? 1 : -100), 0) + (item.detail ? 2 : 0);
+      return { item, score };
+    }).filter(({score}) => score > 0).sort((a,b) => b.score-a.score || (a.item.year ?? a.item.start_year ?? 9999)-(b.item.year ?? b.item.start_year ?? 9999)).slice(0,30).map(({item}) => item) : [];
+
   const allAxisSegments = graphSegments.map((segment) => {
     const ids = segment.eraIds;
     const labels = ids.map((id) => eraById.get(id)).filter(Boolean).map((era) => era!.axis_mode === "relative_year" ? "Anos relativos" : era!.axis_mode === "sequence" ? "Sequência narrativa" : "Anos históricos");
@@ -554,6 +566,20 @@ export function TimelineExplorer() {
               <button type="button" className={mode === "compact" ? "is-active" : ""} onClick={() => setMode("compact")}>Resumida</button>
               <button type="button" className={mode === "detailed" ? "is-active" : ""} onClick={() => setMode("detailed")}>Completa</button>
             </div>
+          </div>
+
+          <div className="timeline-search">
+            <label htmlFor="timeline-search-input">Buscar na linha do tempo e no atlas</label>
+            <input id="timeline-search-input" type="search" value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Evento, autor, lugar ou assunto — ex.: Agostinho, Niceia, cânon, Patmos" />
+            {searchQuery.trim() && <div className="timeline-search-results" aria-live="polite">
+              <p>{searchResults.length ? `${searchResults.length} resultado${searchResults.length===1?"":"s"}` : "Nenhum resultado para essa busca."}</p>
+              {searchResults.map((item)=><button type="button" key={`${item.era_id}-${item.id}`} onClick={()=>{selectEraItem(item); const seg=segmentByEraId.get(item.era_id); if(seg) setFocusedEraId(seg.id);}}>
+                <small>{item.date_label} · {eraById.get(item.era_id)?.title}</small>
+                <strong>{item.title ?? item.name}</strong>
+                {item.detail && <em>Conteúdo completo no evento</em>}
+                <span>{item.description ?? item.role ?? item.note}</span>
+              </button>)}
+            </div>}
           </div>
 
           <nav className="timeline-period-index" aria-label="Índice de períodos da linha do tempo">
