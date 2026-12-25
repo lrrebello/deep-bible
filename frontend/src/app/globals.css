@@ -3911,3 +3911,41 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 .era-atlas-stop-pin.is-alternative { background:#fff7ed; color:#9a3412; border:2px dashed #c2410c; }
 :root[data-theme="dark"] .era-atlas-stop-pin.is-alternative { background:#431407; color:#fdba74; border-color:#fb923c; }
+
+/* Conteúdo completo no próprio evento (piloto Niceia): assuntos debatidos,
+   fontes primárias, decisão e tradições, sem estudo duplicado. */
+.timeline-event-detail { margin: 14px 0 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.timeline-event-detail-headline { font: 600 16px "Playfair Display", serif; color: var(--ink); margin: 0 0 8px; }
+.timeline-event-detail-download { margin: 0 0 12px; }
+.timeline-event-detail section { margin: 0 0 18px; }
+.timeline-event-detail h4 { margin: 0 0 8px; font: 600 15px "Playfair Display", serif; color: var(--ink); }
+.timeline-event-detail h5 { margin: 12px 0 4px; font-size: 13px; color: var(--ink); }
+.timeline-event-detail p { font-size: 12.5px; line-height: 1.65; color: var(--muted); margin: 6px 0; }
+.timeline-event-detail-key, .timeline-event-detail-reflection {
+  border-left: 3px solid #547c63; background: rgba(84,124,99,.08);
+  padding: 8px 12px; border-radius: 0 8px 8px 0;
+}
+.timeline-event-detail-question { font-style: italic; }
+.timeline-event-detail-position, .timeline-event-detail-source {
+  border: 1px solid var(--line); border-radius: 9px;
+  padding: 10px 12px; margin: 8px 0; background: rgba(128,128,128,.04);
+}
+.timeline-event-detail-position > strong, .timeline-event-detail-source > strong {
+  display: block; font-size: 12.5px; color: var(--ink);
+}
+.timeline-event-detail-source > em { display: block; font-size: 12px; color: var(--ink); margin-top: 2px; }
+.timeline-event-detail-position small, .timeline-event-detail-source small {
+  display: block; font-size: 10.5px; color: var(--muted); margin-top: 4px;
+}
+.timeline-event-detail-note { font-size: 12px; }
+.timeline-event-detail-sources-note {
+  font-size: 11px; border-top: 1px dashed var(--line); padding-top: 10px;
+}
+:root[data-theme="dark"] .timeline-event-detail-position,
+:root[data-theme="dark"] .timeline-event-detail-source { background: rgba(255,255,255,.03); }
+:root[data-theme="dark"] .timeline-event-detail-key,
+:root[data-theme="dark"] .timeline-event-detail-reflection { background: rgba(120,170,140,.12); }
+@media (max-width: 640px) {
+  .timeline-event-detail p { font-size: 13px; }
+  .timeline-event-detail-download button { width: 100%; }
+}

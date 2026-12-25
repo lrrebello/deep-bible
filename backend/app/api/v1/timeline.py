@@ -1,5 +1,8 @@
-from fastapi import APIRouter
-from app.services.timeline_data import get_global_timeline
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import PlainTextResponse
+
+from app.services.timeline_data import EVENTS, get_global_timeline
+from app.services.timeline_event_details import EVENT_DETAILS, render_event_detail_markdown
 
 router = APIRouter(prefix="/timeline", tags=["Linha do tempo histórica"])
 
@@ -7,3 +10,21 @@ router = APIRouter(prefix="/timeline", tags=["Linha do tempo histórica"])
 def global_timeline(passage_label: str | None = None):
     """Retorna a cronologia compartilhada e destaca eventos relacionados à passagem."""
     return get_global_timeline(passage_label)
+
+@router.get("/events/{event_id}/download.md")
+def download_event_detail(event_id: str):
+    """Baixa o conteúdo completo do evento em Markdown, com fontes.
+
+    Gerado da mesma estrutura que a tela mostra (uma fonte só), para o
+    arquivo nunca divergir do que o leitor viu no próprio evento.
+    """
+    event = next((item for item in EVENTS if item["id"] == event_id), None)
+    if event is None or event_id not in EVENT_DETAILS:
+        raise HTTPException(status_code=404, detail="Este evento ainda não tem conteúdo completo para baixar.")
+    return PlainTextResponse(
+        render_event_detail_markdown(event),
+        media_type="text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{event_id}-conteudo-completo.md"'
+        },
+    )
