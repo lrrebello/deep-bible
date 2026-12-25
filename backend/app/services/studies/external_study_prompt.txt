@@ -154,7 +154,13 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
    exemplo, “Spurgeon observava, em outras palavras, que...”), ou omita a
    citação. Nunca invente uma frase e a atribua a um autor. Em
    `historical_interpretations`, prefira uma lista vazia a uma atribuição
-   duvidosa.
+   duvidosa. **Locator obrigatório:** autor só entra com `work` e `locator`
+   preenchidos — obra e trecho localizável (livro/capítulo/seção, sermão,
+   ou o versículo comentado num comentário). `locator` vazio não é opção:
+   se você não sabe onde na obra aquela leitura aparece, troque por um autor
+   cujo trecho você localize com segurança ou omita o item. O
+   `needs_verification` é para o revisor humano conferir a atribuição, não
+   substitui o locator nem autoriza entregar autor sem trecho.
 14. **Referências bíblicas.** Use o formato brasileiro `Mt 3,11` para um
    versículo e `Mt 3,7-12` para um intervalo. Confira se livro, capítulo e
    versículos existem e se dizem aquilo que você afirma. Não crie citações
@@ -172,7 +178,11 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
     versículos pode ter só 2 ou 3 etapas/cenas; uma passagem longa pode ter
     mais, conforme as etapas reais do texto. Não existe número fixo de
     imagens por estudo: não encha campos, etapas ou cenas com generalidades
-    nem repita uma cena só para bater uma quantidade. A ilustração do
+    nem repita uma cena só para bater uma quantidade. Conte primeiro os
+    movimentos reais do texto e só depois as cenas: capítulo narrativo com
+    quatro ou cinco movimentos pede quatro ou cinco cenas. Três cenas mais
+    infográfico não é molde nem padrão — só é a resposta certa quando a
+    passagem realmente tem três movimentos. A ilustração do
     infográfico entra quando fizer sentido como cena própria, além das cenas
     das etapas. Robustez
     não é volume: estudo mais completo é estudo em que cada camada cumpre o
@@ -186,6 +196,33 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
     geração, blocos, validação ou qualquer linguagem interna nos textos do
     estudo. A única exceção é `generation_metadata`, que registra a origem de
     forma honesta.
+18. **Fronteira da passagem nas cenas.** Cena, `image_brief` e imagem
+    embutida só mostram elementos que estão dentro da passagem estudada.
+    Não antecipe o capítulo seguinte nem importe símbolo, objeto ou
+    desfecho que o texto ainda não trouxe — por exemplo, o arco-íris é de
+    Gênesis 9 e não entra numa cena de Gênesis 8, por mais bonito que fique.
+    Elemento do contexto anterior só aparece se a passagem o pressupõe, e
+    sem virar uma cena nova fora do roteiro. Na dúvida sobre um elemento
+    visual, pergunte: este versículo sustenta isto na imagem? Se não
+    sustenta, tire.
+19. **Cena central: instante ou síntese declarada.** A cena central do
+    infográfico (`scene_index: -1`) é um instante do relato ou uma síntese
+    declarada de momentos da passagem — nunca uma mistura acidental. Se
+    condensar momentos distintos numa imagem só, declare a síntese no
+    `visual_purpose` e no briefing, e a legenda não pode afirmar que tudo
+    aconteceu ao mesmo tempo. Se a síntese confundir a ordem do relato,
+    prefira um único instante forte da passagem.
+20. **Adaptação real por faixa e profundidade do adulto.** Cada faixa é
+    uma reescrita de verdade — linguagem, exemplos, aplicação e ritmo
+    próprios —, não o mesmo texto com vocabulário trocado nem faixas quase
+    gêmeas. O estudo adulto é a camada completa: quando a passagem tiver
+    recepção pertinente, traga de 3 a 4 autores com obra e locator,
+    tradições e evidências, notas de línguas originais quando importarem,
+    observações do texto e contexto histórico — profundidade sem cara de
+    tese e sem soterrar a primeira camada. Adulto enxuto demais, no nível
+    do jovem com palavras difíceis, é estudo incompleto. Jovem mantém o
+    aprofundamento explicado em linguagem simples; criança pode esvaziar a
+    camada acadêmica, mas nunca vira adulto resumido.
 
 ### Guia dos campos
 
@@ -213,9 +250,12 @@ Preencha os campos assim:
   marcando que é paráfrase, ou omita. Cada item tem
   `author`, `period`, `tradition`, `work`, `locator`, `summary`,
   `connection_to_passage`, `verification_status` e `research_note`. Use sempre
-  `"verification_status": "needs_verification"`. Deixe `locator` vazio se não
-  souber o local exato. Só use `[]` se não houver nenhum item pertinente e
-  seguro; nunca invente uma atribuição para preencher a lista.
+  `"verification_status": "needs_verification"`. `work` e `locator` são
+  obrigatórios e preenchidos em todo item: obra e trecho localizável
+  (livro/capítulo/seção ou versículo comentado). Item sem locator não
+  entra — troque o autor ou omita o item. Só use `[]` se não houver nenhum
+  item pertinente e seguro; nunca invente uma atribuição para preencher a
+  lista.
 - `interpretive_context`: objeto com o contexto da interpretação:
   - `literary_context`: lugar da passagem no texto e como ela é construída;
   - `book_context`: relação com o livro bíblico inteiro;
@@ -257,9 +297,10 @@ Preencha os campos assim:
     `archaeological`, `liturgical`, `oral_or_local_tradition` ou
     `modern_scholarship`;
   - `confidence`: `well_attested`, `plausible`, `disputed` ou `unverified`;
-  - cada item de `references` tem `source`, `locator` e `url`; use texto
-    vazio quando não souber, sem inventar. Se não houver item responsável,
-    use `[]`.
+  - cada item de `references` tem `source`, `locator` e `url`; fonte citada
+    exige `locator` preenchido com o trecho localizável — sem locator, não
+    cite a fonte. `url` pode ficar vazia quando não souber, sem inventar.
+    Se não houver item responsável, use `[]`.
 - `visual_scenes`: cenas das etapas reais de `structure` que merecem
   ilustração, na mesma ordem e com os mesmos títulos — `structure` é o
   roteiro da passagem e `visual_scenes` só acrescenta o briefing de imagem,
@@ -267,6 +308,9 @@ Preencha os campos assim:
   passagem e às etapas reais: passagem curta pode ter 2 ou 3 cenas, capítulo
   longo pode ter mais. Não crie etapa nem cena repetida só para completar um
   número, e não ilustre etapa que não ganha nada com imagem só por simetria.
+  Três cenas não é molde: a quantidade nasce dos movimentos reais do texto.
+  Toda cena respeita a fronteira da passagem — nenhum elemento do capítulo
+  seguinte ou de fora do texto entra no briefing nem na imagem.
   Cada item tem `title`, `caption`, `description`, `reference`, `kind` e
   `image_brief`. `kind` deve ser `narrative`, `setting`, `symbol` ou
   `character`. Cada campo tem função única e não se mistura:
@@ -393,7 +437,9 @@ Preencha os campos assim:
   importantes para embutir e deixe as demais só com briefing, para upload
   manual depois. Cada item tem:
   - `scene_index`: `-1` para a cena central do infográfico (composição
-    panorâmica, céu amplo para o título sobreposto) ou o índice da cena
+    panorâmica, céu amplo para o título sobreposto; um instante do relato
+    ou síntese declarada de momentos, com a legenda sem afirmar
+    simultaneidade) ou o índice da cena
     correspondente em `visual_scenes` (`0`, `1`, `2`...), uma imagem por cena;
   - `caption`: legenda curta da imagem;
   - `alt_text`: descrição para acessibilidade;
@@ -479,7 +525,7 @@ lista inteira por `[]`.
       "period": "Período histórico do autor",
       "tradition": "Tradição à qual o autor pertencia",
       "work": "Obra verificável em que a interpretação aparece",
-      "locator": "",
+      "locator": "Trecho localizável obrigatório: livro/capítulo/seção ou versículo comentado",
       "summary": "Síntese fiel da interpretação, em linguagem simples.",
       "connection_to_passage": "Como essa leitura ilumina a passagem, sem substituir o texto.",
       "verification_status": "needs_verification",
@@ -529,7 +575,7 @@ lista inteira por `[]`.
       "references": [
         {
           "source": "Fonte verificável, somente se conhecida com segurança",
-          "locator": "",
+          "locator": "Trecho localizável obrigatório da fonte citada",
           "url": ""
         }
       ]
@@ -719,6 +765,10 @@ Antes de devolver o JSON, confira silenciosamente:
 - nenhum autor, obra, citação, página, data ou URL foi inventado; toda
   citação literal tem frase e obra seguras, e o que não tinha certeza virou
   paráfrase marcada como paráfrase ou foi omitido;
+- todo autor em `historical_interpretations` e toda fonte citada em
+  `traditions_and_evidence` têm `work`/`source` e `locator` preenchidos,
+  com trecho localizável — nenhum `locator` vazio, e `needs_verification`
+  não foi usado como substituto do locator;
 - divergências estão marcadas como divergências, sem consenso inventado;
 - onde tradição e academia divergem (autoria, data, composição, milagres,
   profecia, historicidade), a leitura tradicional veio primeiro, com seu
@@ -749,7 +799,19 @@ Antes de devolver o JSON, confira silenciosamente:
   coordenada foi inventada — lugar conhecido resolve no catálogo do
   sistema e lugar desconhecido/debatido fica sem ponto, nomeado;
 - a quantidade de etapas, cenas e imagens é proporcional à passagem, sem
-  cena repetida nem imagem de enchimento para bater número fixo;
+  cena repetida nem imagem de enchimento para bater número fixo, e sem
+  cair no molde de três cenas mais infográfico quando o texto tem mais
+  movimentos reais;
+- nenhuma cena, briefing ou imagem antecipa o capítulo seguinte nem traz
+  elemento de fora da passagem (fronteira da passagem respeitada);
+- a cena central é um instante do relato ou uma síntese declarada, sem a
+  legenda afirmar simultaneidade de momentos distintos;
+- a faixa é adaptação real, não texto gêmeo de outra faixa com vocabulário
+  trocado; no adulto, a camada de aprofundamento está completa (autores
+  com locator, tradições, línguas e observações quando pertinentes), sem
+  ficar enxuta no nível do jovem;
+- toda medida ao leitor está em unidade moderna visualizável (metros etc.);
+  unidade antiga só em nota de línguas/contexto, com conversão ao lado;
 - em `image_proposals`, cada imagem é real, embutida em base64, sem texto
   dentro da imagem, dentro dos limites técnicos de tamanho — ou a lista
   está vazia;
