@@ -3,6 +3,8 @@ from __future__ import annotations
 import re, unicodedata
 from typing import Any
 
+from app.services.timeline_event_details import attach_event_details
+
 ERAS = [
 {"id":"origens","title":"Mundo primevo","period":"Gênesis 1–11","axis_mode":"sequence","description":"Criação, primeiras gerações, dilúvio e Babel. A linha representa a sequência narrativa, não uma escala de anos nem uma cronologia histórica absoluta."},
 {"id":"genealogias","title":"Genealogias e contemporâneos","period":"Gênesis 5 e 11; anos relativos calculados a partir das idades do texto massorético","axis_mode":"relative_year","description":"Sobreposição das vidas dos patriarcas calculada pelas idades genealógicas. O eixo usa anos relativos desde a criação, não datas a.C. ou d.C. A leitura é condicional ao texto massorético e às relações genealógicas adotadas."},
@@ -1900,7 +1902,10 @@ ERA_DATING_NOTES = {
 
 def get_global_timeline(passage_label: str | None = None):
     era_order = {era["id"]: index for index, era in enumerate(ERAS)}
-    events = sorted(EVENTS, key=lambda event: (era_order[event["era_id"]], event["order"]))
+    # Conteúdo completo de eventos históricos (piloto Niceia) mora no
+    # próprio evento: anexado aqui, sem estudo duplicado em outro lugar.
+    events = attach_event_details(
+        sorted(EVENTS, key=lambda event: (era_order[event["era_id"]], event["order"])))
     books=extract_books(passage_label); highlighted=[]
     for event in events:
         for book, chapter in books:
