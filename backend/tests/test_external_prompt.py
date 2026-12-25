@@ -86,6 +86,22 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     # côvado não é medida principal, só nota com conversão.
     assert "Medidas sempre em unidades modernas visualizáveis" in flat
     assert "nunca são a medida principal nem aparecem sozinhas" in flat
+    # Reforços do teste Gênesis 8 (decisão do Lucas, 2026-12-25): locator
+    # obrigatório, fronteira da passagem, cena central declarada, sem
+    # molde de três cenas e adaptação real por faixa.
+    assert "Locator obrigatório" in flat
+    assert "autor só entra com `work` e `locator` preenchidos" in flat
+    assert "nenhum `locator` vazio" in flat
+    assert "`needs_verification` não foi usado como substituto do locator" in flat
+    assert "Fronteira da passagem nas cenas" in flat
+    assert "Não antecipe o capítulo seguinte" in flat
+    assert "o arco-íris é de Gênesis 9" in flat
+    assert "Cena central: instante ou síntese declarada" in flat
+    assert "legenda não pode afirmar que tudo aconteceu ao mesmo tempo" in flat
+    assert "Três cenas mais infográfico não é molde" in flat
+    assert "quatro ou cinco movimentos pede quatro ou cinco cenas" in flat
+    assert "Adaptação real por faixa e profundidade do adulto" in flat
+    assert "não o mesmo texto com vocabulário trocado" in flat
     assert prompt.rstrip().endswith("Devolva somente o JSON.")
 
 
@@ -120,3 +136,21 @@ def test_external_prompt_endpoint_returns_one_prompt_per_audience():
     )
     assert result["passage_label"] == "Apocalipse 12"
     assert [item["audience_age_group"] for item in result["prompts"]] == ["adult", "youth", "child"]
+
+
+def test_adult_prompt_requires_depth_and_locator():
+    prompt = build_external_study_prompt("Gênesis 8", "adult", "ARA", "ARA")["prompt"]
+    flat = " ".join(prompt.split())
+    assert "de 3 a 4 autores com obra e locator obrigatórios" in flat
+    assert "autor sem locator não entra" in flat
+    assert "Adulto não é o estudo jovem com palavras difíceis" in flat
+    assert "Adulto enxuto demais" in flat
+
+
+def test_youth_and_child_prompts_require_real_adaptation():
+    youth = build_external_study_prompt("Gênesis 8", "youth", "ARA", "ARA")["prompt"]
+    child = build_external_study_prompt("Gênesis 8", "child", "ARA", "ARA")["prompt"]
+    assert "adaptação real" in " ".join(youth.split())
+    assert "não o estudo adulto resumido" in " ".join(youth.split())
+    assert "adaptação real" in " ".join(child.split())
+    assert "nunca adulto resumido" in " ".join(child.split())

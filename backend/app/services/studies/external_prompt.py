@@ -4,10 +4,15 @@ O texto canônico fica em ``external_study_prompt.txt``, ao lado deste módulo.
 Ele é o mesmo prompt validado manualmente com Claude/ChatGPT: pegada
 devocional primeiro, teologia e história como aprofundamento, centro na
 igreja evangélica brasileira contemporânea, autores pertinentes à passagem
-com citação só verificável, ligações temáticas marcadas como leitura
-temática, paralelos sinóticos em estudo de evangelho, infográfico como
-resumo, porta de entrada e conclusão devocional simples, e direção de arte
-por público. Robustez não é volume: a primeira camada continua no centro.
+com citação só verificável e locator obrigatório (autor só entra com obra
+e trecho localizável), ligações temáticas marcadas como leitura temática,
+paralelos sinóticos em estudo de evangelho, infográfico como resumo, porta
+de entrada e conclusão devocional simples, cenas dentro da fronteira da
+passagem sem antecipar o capítulo seguinte, cena central como instante ou
+síntese declarada, quantidade de cenas pelos movimentos reais do texto sem
+molde de três, adaptação real por faixa com adulto em profundidade
+completa, e direção de arte por público. Robustez não é volume: a primeira
+camada continua no centro.
 
 Este módulo só preenche passagem, público e tradução e acrescenta a
 orientação específica da faixa etária. Um prompt é gerado por faixa: estudo
@@ -42,10 +47,15 @@ _AUDIENCE_GUIDANCE = {
     "adult": (
         "### Público deste estudo: adultos\n\n"
         "Escreva o estudo completo para adultos: texto e edificação no centro, "
-        "com o aprofundamento histórico-teológico depois — autores pertinentes "
-        "com obra verificável, contexto histórico rico, línguas originais com "
-        "calma, ligações temáticas com textos distantes marcadas como leitura "
-        "temática e, em evangelho, paralelos sinóticos cruzados. O infográfico "
+        "com o aprofundamento histórico-teológico depois — camada completa, "
+        "não versão enxuta: quando houver recepção pertinente, de 3 a 4 "
+        "autores com obra e locator obrigatórios (trecho localizável; autor "
+        "sem locator não entra), tradições e evidências, contexto histórico "
+        "rico, línguas originais com calma, observações do texto, ligações "
+        "temáticas com textos distantes marcadas como leitura temática e, em "
+        "evangelho, paralelos sinóticos cruzados. Adulto não é o estudo jovem "
+        "com palavras difíceis nem faixa quase gêmea de outra: é reescrita "
+        "própria, em profundidade, sem cara de tese. O infográfico "
         "é resumo, porta de entrada e conclusão devocional simples do estudo. "
         "Nos briefings de imagem "
         "(`visual_scenes[].image_brief`) e em qualquer imagem embutida, siga a "
@@ -56,7 +66,9 @@ _AUDIENCE_GUIDANCE = {
     ),
     "youth": (
         "### Público deste estudo: jovens\n\n"
-        "Escreva para adolescentes e jovens, em linguagem contemporânea e direta, "
+        "Escreva para adolescentes e jovens como adaptação real — reescrita "
+        "própria, não o estudo adulto resumido nem texto quase gêmeo com "
+        "vocabulário trocado — em linguagem contemporânea e direta, "
         "ligando a passagem à vida real deles (escola, trabalho, amizades, redes, "
         "culpa, medo e esperança) sem perder rigor nem virar sermão genérico. O "
         "aprofundamento histórico-teológico continua presente e explicado em "
@@ -75,7 +87,8 @@ _AUDIENCE_GUIDANCE = {
     ),
     "child": (
         "### Público deste estudo: crianças\n\n"
-        "Escreva para crianças, em linguagem simples, acolhedora e concreta, com "
+        "Escreva para crianças como adaptação real — reescrita própria, nunca "
+        "adulto resumido — em linguagem simples, acolhedora e concreta, com "
         "frases curtas e perguntas que uma criança entende. Conte a história sem "
         "violência gráfica e sem esconder o essencial da passagem; quando houver "
         "divergência entre cristãos, diga com simplicidade que os cristãos "
