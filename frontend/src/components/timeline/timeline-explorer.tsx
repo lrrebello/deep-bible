@@ -14,6 +14,10 @@ import {
   TimelineEventDetail,
   type TimelineEventDetailData,
 } from "@/components/timeline/timeline-event-detail";
+import {
+  TimelinePersonDetail,
+  type TimelinePersonDetailData,
+} from "@/components/timeline/timeline-person-detail";
 
 type TimelineMode = "compact" | "detailed" | "graphical";
 type TimelineItem = {
@@ -27,6 +31,7 @@ type TimelineItem = {
   chronology_steps?: { label: string; duration?: string; basis?: string; note?: string }[];
   dating_explanation?: string; historical_context_note?: string;
   detail?: TimelineEventDetailData;
+  person_detail?: TimelinePersonDetailData;
 };
 type TimelineEra = { id: string; title: string; period: string; description?: string; axis_mode?: "year" | "sequence" | "relative_year" };
 type TimelineData = { eras: TimelineEra[]; events: TimelineItem[]; spans: TimelineItem[]; dating_note?: string; version?: string };
@@ -358,9 +363,9 @@ export function TimelineExplorer() {
   const searchResults = searchTerms.length ? [...allEvents, ...(data?.spans ?? [])]
     .map((item) => {
       const era = eraById.get(item.era_id);
-      const haystack = normalizeSearch([item.title, item.name, item.description, item.role, item.note, item.date_label, era?.title, era?.period, ...(item.references ?? []), ...(item.sources ?? []), ...(item.historical_figures ?? []).flatMap((f) => [f.name, f.role]), item.detail ? JSON.stringify(item.detail) : ""].join(" "));
+      const haystack = normalizeSearch([item.title, item.name, item.description, item.role, item.note, item.date_label, era?.title, era?.period, ...(item.references ?? []), ...(item.sources ?? []), ...(item.historical_figures ?? []).flatMap((f) => [f.name, f.role]), item.detail ? JSON.stringify(item.detail) : "", item.person_detail ? JSON.stringify(item.person_detail) : ""].join(" "));
       const title = normalizeSearch(item.title ?? item.name);
-      const score = searchTerms.reduce((sum, term) => sum + (title.includes(term) ? 4 : haystack.includes(term) ? 1 : -100), 0) + (item.detail ? 2 : 0);
+      const score = searchTerms.reduce((sum, term) => sum + (title.includes(term) ? 4 : haystack.includes(term) ? 1 : -100), 0) + (item.detail || item.person_detail ? 2 : 0);
       return { item, score };
     }).filter(({score}) => score > 0).sort((a,b) => b.score-a.score || (a.item.year ?? a.item.start_year ?? 9999)-(b.item.year ?? b.item.start_year ?? 9999)).slice(0,30).map(({item}) => item) : [];
 
@@ -576,7 +581,7 @@ export function TimelineExplorer() {
               {searchResults.map((item)=><button type="button" key={`${item.era_id}-${item.id}`} onClick={()=>{selectEraItem(item); const seg=segmentByEraId.get(item.era_id); if(seg) setFocusedEraId(seg.id);}}>
                 <small>{item.date_label} · {eraById.get(item.era_id)?.title}</small>
                 <strong>{item.title ?? item.name}</strong>
-                {item.detail && <em>Conteúdo completo no evento</em>}
+                {item.detail && <em>Conteúdo completo no evento</em>}{item.person_detail && <em>Ficha completa da pessoa</em>}
                 <span>{item.description ?? item.role ?? item.note}</span>
               </button>)}
             </div>}
@@ -632,7 +637,7 @@ export function TimelineExplorer() {
               <header><span>{String(segment.index + 1).padStart(2, "0")}</span><div><h3>{segment.title}</h3><small>{segment.period}</small><p>{segment.description}</p><button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment(segment)}>{atlasEras && !segmentHasAtlas(segment) ? "Ver mapa da época mais próxima" : "Ver mapa da época"}</button></div></header>
               <details open={isFocused}>
                 <summary>{segmentEvents.length} {segmentEvents.length === 1 ? "registro" : "registros"} neste período</summary>
-                {segmentEvents.map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}{item.detail && <TimelineEventDetail detail={item.detail} eventId={item.id} eventTitle={item.title} />}{item.references?.length ? <p><strong>Referências:</strong> {item.references.join(" · ")}</p> : null}</article>)}
+                {segmentEvents.map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">{itemKindLabel(item)}</em><h4>{item.title}</h4><p>{item.description}</p>{item.historical_context_note && <p>{item.historical_context_note}</p>}{item.historical_figures?.length ? <ul>{item.historical_figures.map((figure, index) => <li key={index}><strong>{figure.name}</strong> — {figure.role}</li>)}</ul> : null}{item.detail && <TimelineEventDetail detail={item.detail} eventId={item.id} eventTitle={item.title} />}{item.references?.length ? <p><strong>Referências:</strong> {item.references.join(" · ")}</p> : null}</article>)}{segment.eraIds.flatMap((id) => allSpans.filter((item) => item.era_id === id && item.person_detail)).map((item) => <article key={item.id} className={`timeline-unified-detail-event ${itemKindClass(item)}`}><small>{item.date_label}</small><em className="timeline-kind-label">Pessoa — ficha completa</em><h4>{item.name}</h4><p>{item.role}</p>{item.person_detail && <TimelinePersonDetail detail={item.person_detail} personId={item.id} personName={item.name} />}{item.references?.length ? <p><strong>Referências:</strong> {item.references.join(" · ")}</p> : null}</article>)}
               </details>
             </section>;
             })}
@@ -677,7 +682,7 @@ export function TimelineExplorer() {
               </button>)}</div>
             </section>
           </div>}
-          {selected && <aside className={`timeline-public-detail ${itemKindClass(selected)}`}><button type="button" onClick={() => setSelected(null)} aria-label="Fechar detalhe">×</button><small>{selected.date_label || eraById.get(selected.era_id)?.title}</small><em className="timeline-kind-label">{itemKindLabel(selected)}</em><h3>{selected.name || selected.title}</h3>{selected.role && <p>{selected.role}</p>}{selected.description && <p>{selected.description}</p>}{selected.note && <p>{selected.note}</p>}{selected.historical_context_note && <p>{selected.historical_context_note}</p>}{selected.dating_explanation && <p>{selected.dating_explanation}</p>}{selected.chronology_basis && <p>{selected.chronology_basis}</p>}{selected.lifespan_years != null && <p><strong>Duração de vida:</strong> {selected.lifespan_years} anos.</p>}{selected.end_kind === "translation" && <p>O texto descreve uma transladação, não uma morte registrada.</p>}{selected.historical_figures?.length ? <div className="timeline-public-steps"><strong>Personagens relacionados</strong>{selected.historical_figures.map((figure, index) => <p key={index}><b>{figure.name}</b>{figure.role ? ` — ${figure.role}` : ""}{figure.references ? ` · ${figure.references}` : ""}</p>)}</div> : null}{selected.chronology_steps?.length ? <div className="timeline-public-steps"><strong>Etapas e durações textuais</strong>{selected.chronology_steps.map((step, index) => <p key={index}><b>{step.label}</b>{step.duration ? ` — ${step.duration}` : ""}{step.basis ? ` (${step.basis})` : ""}{step.note ? ` ${step.note}` : ""}</p>)}</div> : null}{selected.detail && <TimelineEventDetail detail={selected.detail} eventId={selected.id} eventTitle={selected.title} />}{selected.references?.length ? <p><strong>Referências:</strong> {selected.references.join("; ")}</p> : null}{selected.sources?.length ? <p><strong>Fontes:</strong> {selected.sources.join("; ")}</p> : null}{segmentByEraId.get(selected.era_id) && <button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment(segmentByEraId.get(selected.era_id)!, true)}>{atlasEras && !segmentHasAtlas(segmentByEraId.get(selected.era_id)!) ? "Ver mapa da época mais próxima" : "Ver mapa da época"}</button>}</aside>}
+          {selected && <aside className={`timeline-public-detail ${itemKindClass(selected)}`}><button type="button" onClick={() => setSelected(null)} aria-label="Fechar detalhe">×</button><small>{selected.date_label || eraById.get(selected.era_id)?.title}</small><em className="timeline-kind-label">{itemKindLabel(selected)}</em><h3>{selected.name || selected.title}</h3>{selected.role && <p>{selected.role}</p>}{selected.description && <p>{selected.description}</p>}{selected.note && <p>{selected.note}</p>}{selected.historical_context_note && <p>{selected.historical_context_note}</p>}{selected.dating_explanation && <p>{selected.dating_explanation}</p>}{selected.chronology_basis && <p>{selected.chronology_basis}</p>}{selected.lifespan_years != null && <p><strong>Duração de vida:</strong> {selected.lifespan_years} anos.</p>}{selected.end_kind === "translation" && <p>O texto descreve uma transladação, não uma morte registrada.</p>}{selected.historical_figures?.length ? <div className="timeline-public-steps"><strong>Personagens relacionados</strong>{selected.historical_figures.map((figure, index) => <p key={index}><b>{figure.name}</b>{figure.role ? ` — ${figure.role}` : ""}{figure.references ? ` · ${figure.references}` : ""}</p>)}</div> : null}{selected.chronology_steps?.length ? <div className="timeline-public-steps"><strong>Etapas e durações textuais</strong>{selected.chronology_steps.map((step, index) => <p key={index}><b>{step.label}</b>{step.duration ? ` — ${step.duration}` : ""}{step.basis ? ` (${step.basis})` : ""}{step.note ? ` ${step.note}` : ""}</p>)}</div> : null}{selected.detail && <TimelineEventDetail detail={selected.detail} eventId={selected.id} eventTitle={selected.title} />}{selected.person_detail && <TimelinePersonDetail detail={selected.person_detail} personId={selected.id} personName={selected.name} />}{selected.references?.length ? <p><strong>Referências:</strong> {selected.references.join("; ")}</p> : null}{selected.sources?.length ? <p><strong>Fontes:</strong> {selected.sources.join("; ")}</p> : null}{segmentByEraId.get(selected.era_id) && <button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment(segmentByEraId.get(selected.era_id)!, true)}>{atlasEras && !segmentHasAtlas(segmentByEraId.get(selected.era_id)!) ? "Ver mapa da época mais próxima" : "Ver mapa da época"}</button>}</aside>}
           <section className="era-atlas-panel" ref={atlasSectionRef} aria-label="Atlas da época">
             <div className="era-atlas-panel-head">
               <div>

@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
 
-from app.services.timeline_data import EVENTS, get_global_timeline
+from app.services.timeline_data import EVENTS, TIMELINE_SPANS, get_global_timeline
 from app.services.timeline_event_details import EVENT_DETAILS, render_event_detail_markdown
+from app.services.timeline_people import PEOPLE_DETAILS, render_person_detail_markdown
 
 router = APIRouter(prefix="/timeline", tags=["Linha do tempo histórica"])
 
@@ -26,5 +27,24 @@ def download_event_detail(event_id: str):
         media_type="text/markdown; charset=utf-8",
         headers={
             "Content-Disposition": f'attachment; filename="{event_id}-conteudo-completo.md"'
+        },
+    )
+
+
+@router.get("/people/{person_id}/download.md")
+def download_person_detail(person_id: str):
+    """Baixa a ficha completa da pessoa em Markdown, com fontes.
+
+    Gerado da mesma estrutura que a tela mostra (uma fonte só), para o
+    arquivo nunca divergir do que o leitor viu no próprio registro.
+    """
+    span = next((item for item in TIMELINE_SPANS if item["id"] == person_id), None)
+    if span is None or person_id not in PEOPLE_DETAILS:
+        raise HTTPException(status_code=404, detail="Esta pessoa ainda não tem ficha completa para baixar.")
+    return PlainTextResponse(
+        render_person_detail_markdown(span),
+        media_type="text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{person_id}-ficha-completa.md"'
         },
     )

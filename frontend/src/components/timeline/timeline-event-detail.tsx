@@ -38,6 +38,14 @@ export type TimelineEventDetailData = {
   open_questions?: { title: string; summary: string }[];
   traditions?: { label: string; reading: string }[];
   sources_note?: string;
+  apostles?: {
+    name: string;
+    nt: string;
+    early_source: string;
+    later_tradition: string;
+    evidence: string;
+    places: string;
+  }[];
 };
 
 export function TimelineEventDetail({
@@ -162,6 +170,26 @@ export function TimelineEventDetail({
               <strong>{tradition.label}</strong>
               <p>{tradition.reading}</p>
             </div>
+          ))}
+        </section>
+      ) : null}
+
+      {detail.apostles?.length ? (
+        <section aria-label="Apóstolo por apóstolo">
+          <h4>Apóstolo por apóstolo</h4>
+          <p className="timeline-event-detail-note">
+            Três camadas separadas: o que o Novo Testamento diz, o que a fonte
+            antiga preserva e o que é tradição posterior. O selo de evidência
+            diz até onde a certeza alcança.
+          </p>
+          {detail.apostles.map((apostle) => (
+            <article key={apostle.name} className="timeline-event-detail-source">
+              <strong>{apostle.name}</strong>
+              <em>{apostle.evidence}{apostle.places ? ` · ${apostle.places}` : ""}</em>
+              <p><b>No Novo Testamento:</b> {apostle.nt}</p>
+              <p><b>Fonte antiga:</b> {apostle.early_source}</p>
+              <p><b>Tradição posterior:</b> {apostle.later_tradition}</p>
+            </article>
           ))}
         </section>
       ) : null}
