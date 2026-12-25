@@ -29,6 +29,7 @@ EXPECTED_TIMELINE_ERA = {
     "helenistico": "helenistico",
     "romano-nt": "romano",
     "igreja-primitiva": "igreja_antiga",
+    "igreja-patristica": "igreja_antiga",
 }
 
 
@@ -331,7 +332,7 @@ def test_viagens_de_paulo_ligadas_aos_eventos_da_linha_do_tempo():
 
 
 def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
-    """As 49 rotas narrativas existentes estão ligadas a eventos: selecionar
+    """As rotas narrativas (49 originais + 3 patrísticas) estão ligadas a eventos: selecionar
     o evento mostra só os locais da rota. Sem dado novo: paradas vêm do
     catálogo e título/data/descrição do evento existente."""
     from app.services.timeline_data import EVENTS
@@ -358,7 +359,7 @@ def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
             assert len(stops) > 1, route["name"]
             assert [stop["order"] for stop in stops] == list(range(1, len(stops) + 1))
             assert all(stop["latitude"] and stop["longitude"] for stop in stops)
-    assert total == 49
+    assert total == 52
     # Guarda-chuvas abrem conjunto de rotas, nenhuma escondida.
     assert linked_events["conquest-canaan"] == ["josue-centro", "josue-norte", "josue-sul"]
     assert linked_events["paul"] == ["paulo-1", "paulo-2", "paulo-3", "paulo-roma"]
@@ -415,4 +416,54 @@ def test_composicao_livros_lugar_principal_e_debate_nomeado():
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["igreja-primitiva"]["place_links"]} == set(links)
     assert all(not e["place_links"] for era_id, e in summary.items()
-               if era_id != "igreja-primitiva")
+               if era_id not in ("igreja-primitiva", "igreja-patristica"))
+
+
+def test_epoca_patristica_liga_eventos_e_autores():
+    """c. 100–590: os 29 eventos e as 21 vidas de autores abrem mapa
+    filtrado na época patrística; perseguição imperial por exemplos
+    nomeados e origem debatida sem lugar principal."""
+    from app.services.timeline_data import EVENTS, TIMELINE_SPANS
+
+    era = get_atlas_era("igreja-patristica")
+    assert era["timeline_era_id"] == "igreja_antiga"
+    assert "100" in era["period_label"] and "590" in era["period_label"]
+    covered = {}
+    for view in era["routes"] + era["place_links"]:
+        for event in view["timeline_events"]:
+            covered.setdefault(event["id"], []).append(view["id"])
+    events = {e["id"] for e in EVENTS if e["era_id"] == "igreja_antiga"}
+    spans = {s["id"] for s in TIMELINE_SPANS if s["era_id"] == "igreja_antiga"}
+    assert len(events) == 29 and events <= set(covered)
+    assert len(spans) == 21 and spans <= set(covered)
+    links = {link["id"]: link for link in era["place_links"]}
+    # Concílio: cidade única, lugar principal.
+    niceia = links["patristica-niceia"]["stops"]
+    assert [(s["name"], s["role"]) for s in niceia] == [("Niceia", "principal")]
+    # Perseguição imperial: exemplos nomeados, nenhum pino único fingido.
+    decio = links["patristica-decio"]["stops"]
+    assert len(decio) >= 3
+    assert all(s["role"] == "exemplo" for s in decio)
+    assert all("alcance regional" in s["basis"] for s in decio)
+    # Origem debatida: só alternativas nomeadas, sem leitura principal.
+    for link_id in ("patristica-didaque", "patristica-muratoriano"):
+        stops = links[link_id]["stops"]
+        assert stops and all(s["role"] == "alternativa_debatida" for s in stops)
+    # Rotas patrísticas ligadas aos eventos certos.
+    routes = {r["id"]: r for r in era["routes"]}
+    assert routes["inacio-roma"]["timeline_event"]["id"] == "ignatius-letters-martyrdom"
+    assert routes["clemente-corinto"]["timeline_event"]["id"] == "clement-corinth-letter"
+    assert routes["jeronimo-belem"]["timeline_event"]["id"] == "jerome-vulgate"
+    # Autor: sede conhecida abre mapa (vida é registro de duração).
+    agostinho = links["autor-agostinho"]
+    assert agostinho["timeline_events"][0]["title"] == "Agostinho de Hipona"
+    assert agostinho["stops"][0]["name"] == "Hipona"
+    # Resumo expõe os links para a linha do tempo achar a época.
+    summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
+    assert {link["route_id"] for link in summary["igreja-patristica"]["place_links"]} == set(links)
+    # Cidades patrísticas resolvidas pelo catálogo; debatidas sem coordenada.
+    cities = {c["name"]: c for c in era["cities"]}
+    for name in ("Niceia", "Constantinopla", "Calcedônia", "Milão (Mediolano)",
+                 "Lião (Lugduno)", "Cartago", "Nicomédia", "Hipona"):
+        assert cities[name]["status"] == "resolved", name
+        assert cities[name]["latitude"] and cities[name]["longitude"]

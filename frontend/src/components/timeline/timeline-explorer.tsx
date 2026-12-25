@@ -429,7 +429,12 @@ export function TimelineExplorer() {
     setSelectedAtlasId((current) =>
       selectedRouteEraId && candidates.includes(selectedRouteEraId)
         ? selectedRouteEraId
-        : current && candidates.includes(current) ? current : candidates[0] ?? null);
+        : current && candidates.includes(current) ? current
+        // Igreja antiga (c. 100–590): o atlas padrão do período é o
+        // patrístico; o da igreja primitiva (séc. I) fica na aba ao lado
+        // e abre sozinho quando o evento selecionado mora nele.
+        : candidates.includes("igreja-patristica") ? "igreja-patristica"
+        : candidates[0] ?? null);
     setAtlasHighlight(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atlasCandidateKey, selectedRouteEraId]);

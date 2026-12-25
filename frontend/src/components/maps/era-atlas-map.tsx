@@ -769,7 +769,7 @@ export function EraAtlasMap({
           </button>
           <p className="era-atlas-journey-note">
             {selectedRoute.kind === "places"
-              ? "Só o(s) local(is) deste evento aparecem no mapa: ● é a leitura principal e ? é alternativa debatida, sem linha ligando um ao outro. "
+              ? "Só o(s) local(is) deste evento aparecem no mapa: ● é lugar principal ou exemplo nomeado de alcance regional e ? é alternativa debatida, sem linha ligando um ao outro. "
               : "Só os locais desta rota aparecem no mapa, numerados na ordem do relato, com setas de onde foi para onde. "}
             {selectedRoute.note}
           </p>
