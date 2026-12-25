@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.4"
+ATLAS_ERAS_VERSION = "1.5"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -110,6 +110,24 @@ _POLY_ITALIA = [[42.60, 11.80], [42.30, 13.80], [41.30, 14.60], [40.60, 14.40],
                 [40.90, 13.00], [41.70, 12.20]]
 _POLY_CHIPRE = [[35.70, 32.30], [35.65, 33.90], [35.00, 34.00], [34.60, 33.20],
                 [34.70, 32.30], [35.25, 32.15]]
+
+_POLY_OCIDENTE_TARDIO = [[48.80,0.50],[48.20,6.50],[47.50,10.50],[45.80,13.50],
+                         [43.50,12.50],[41.00,14.50],[39.50,16.50],[40.50,12.00],
+                         [43.50,7.50],[43.20,3.00],[45.50,-1.50],[47.80,-2.00]]
+_POLY_ORIENTE_TARDIO = [[42.50,26.00],[42.20,30.00],[41.50,35.00],[39.50,40.00],
+                        [37.50,42.50],[35.00,42.00],[33.00,39.50],[31.00,36.50],
+                        [31.30,32.50],[33.50,30.00],[36.50,28.00],[39.00,26.50],
+                        [40.50,25.50]]
+_POLY_AFRICA_NORTE = [[37.20,10.50],[36.80,6.00],[35.50,2.00],[34.50,0.00],
+                      [32.00,2.00],[30.80,6.00],[30.80,12.00],[32.50,15.00],
+                      [33.50,11.00]]
+_POLY_ASIA_MENOR_TARDIA = [[42.20,26.50],[41.80,32.00],[40.50,36.50],[38.50,39.50],
+                           [36.80,36.50],[36.50,30.50],[37.00,27.50],[39.50,26.20]]
+_POLY_EGITO_TARDIO = [[31.60,29.80],[31.50,32.30],[30.60,32.60],[29.90,32.20],
+                      [28.80,32.60],[26.00,32.90],[24.00,32.90],[24.50,31.50],
+                      [27.50,30.80],[30.90,29.90]]
+_POLY_GALIA = [[48.80,1.50],[48.20,6.00],[47.50,7.50],[45.50,6.80],[43.50,7.00],
+               [43.20,3.00],[45.50,-1.00],[47.80,-1.50]]
 
 
 def _territory(name, kind, color, polygon, confidence, note):
@@ -939,6 +957,109 @@ _ERAS = [
                                     "Atos 28:15", "Atos 28:16–31"]),
         ],
     },
+    {
+        "id": "igreja-patristica",
+        "timeline_era_id": "igreja_antiga",
+        "title": "Igreja antiga e patrística",
+        "period_label": "c. 100–590 d.C. (Padres, perseguições e concílios)",
+        "summary": "Das comunidades do século II às grandes sedes episcopais e aos concílios: "
+                   "Roma, Alexandria, Antioquia, Cartago, Lião, Milão, Niceia, Constantinopla, "
+                   "Éfeso e Calcedônia dentro do império romano tardio, que se divide entre "
+                   "Ocidente e Oriente ao longo do período.",
+        "uncertainty_note": "Os contornos são esquemáticos e o império mudou muito entre 100 e 590 "
+                            "(tetrarquia, divisão Ocidente/Oriente, queda do Ocidente em 476). "
+                            "Perseguições imperiais aparecem por exemplos nomeados, sem pino único "
+                            "fingindo o alcance inteiro; origens debatidas (Didaquê, Fragmento "
+                            "Muratoriano) ficam como alternativas nomeadas, sem leitura principal.",
+        "sources": [_PLEIADES, _GETTY_TGN, _ATLAS_ACADEMICOS],
+        "territories": [
+            _territory("Ocidente romano tardio (Gália e Itália)", "provincia", "#9d0208",
+                       _POLY_OCIDENTE_TARDIO, "approximate",
+                       _SCHEMATIC + " Parte ocidental do império; após 476, reinos germânicos "
+                       "ocupam boa parte dela, sem que o contorno acompanhe cada mudança."),
+            _territory("Oriente romano tardio", "provincia", "#457b9d",
+                       _POLY_ORIENTE_TARDIO, "approximate",
+                       _SCHEMATIC + " Parte oriental, com Constantinopla como capital a partir "
+                       "de 330 e as sedes de Antioquia, Éfeso e Cesareia."),
+            _territory("Norte da África romano", "provincia", "#bc6c25",
+                       _POLY_AFRICA_NORTE, "approximate",
+                       _SCHEMATIC + " África proconsular e Numídia: Cartago e Hipona, terra de "
+                       "Tertuliano, Cipriano e Agostinho."),
+            _territory("Ásia Menor", "provincia", "#606c38",
+                       _POLY_ASIA_MENOR_TARDIA, "approximate",
+                       _SCHEMATIC + " Bitínia, Capadócia e província da Ásia: Niceia, Nicomédia, "
+                       "Calcedônia, Éfeso, Esmirna e os capadócios."),
+            _territory("Egito romano", "provincia", "#588157",
+                       _POLY_EGITO_TARDIO, "approximate",
+                       _SCHEMATIC + " Alexandria e o vale do Nilo, do monaquismo pacomiano."),
+            _territory("Gália", "provincia", "#7f5539",
+                       _POLY_GALIA, "approximate",
+                       _SCHEMATIC + " Gália romana de Lião e Vienne, comunidades dos mártires de 177."),
+        ],
+        "cities": [
+            _city("rome", "sede", "Comunidade antiga, martírios de Justino e Pedro/Paulo na tradição, sede de Leão Magno."),
+            _city("alexandria-egypt", "sede", "Escola e sede de Clemente, Orígenes, Atanásio e Cirilo."),
+            _city("antioch-syria", "sede", "Sede de Inácio e centro da escola antioquena; Crisóstomo pregou ali."),
+            _city("constantinople", "capital/sede", "Capital do Oriente desde 330; concílios de 381 e 553 e Santa Sofia."),
+            _city("nicaea", "concílio", "Concílio de 325, convocado sob Constantino."),
+            _city("chalcedon", "concílio", "Concílio de 451, em frente a Constantinopla."),
+            _city("ephesus", "concílio", "Concílio de 431 e antiga comunidade joanina."),
+            _city("carthage", "sede", "Sede de Cipriano, terra de Tertuliano e do concílio de 397."),
+            _city("hippo-regius", "sede", "Hipona de Agostinho, no Norte da África."),
+            _city("milan", "sede/capital", "Edito de 313 e sede de Ambrósio."),
+            _city("lyon", "comunidade", "Mártires de 177 e sede de Irineu."),
+            _city("vienne-gaul", "comunidade", "Comunidade vizinha de Lião na perseguição de 177."),
+            _city("nicomedia", "capital", "Capital de Diocleciano e afixação dos editos de 303."),
+            _city("caesarea-cappadocia", "sede", "Cesareia da Capadócia, sede de Basílio."),
+            _city("cappadocia-region", "região", "Região dos capadócios; marcador regional, sem pino exato de Nazianzo/Nissa."),
+            _city("edessa", "comunidade", "Centro siríaco de Efrém."),
+            _city("smyrna", "comunidade", "Esmirna de Policarpo."),
+            _city("corinth", "comunidade", "Destinatária da carta de Clemente de Roma."),
+            _city("caesarea-maritima", "sede", "Cesareia de Orígenes (segunda fase) e de Eusébio."),
+            _city("bethlehem", "residência", "Belém de Jerônimo e da Vulgata."),
+            _city("jerusalem", "sede", "Jerusalém, sede patriarcal no período."),
+            _city("thessalonica", "cidade imperial", "Edito de Tessalônica, em 380."),
+            _city("sinope", "origem", "Origem de Marcião segundo a tradição antiga."),
+            _city("bithynia-region", "região", "Província de Plínio, o Jovem; marcador regional."),
+            _city("upper-egypt-region", "região", "Alto Egito do monaquismo pacomiano; marcador regional."),
+            _unresolved("Didaquê (origem)", "texto",
+                        "Origem debatida (Síria ou Egito são propostas frequentes); sem pino principal inventado."),
+            _unresolved("Fragmento Muratoriano (origem)", "texto",
+                        "Origem e data discutidas; sem pino principal inventado."),
+        ],
+        "routes": [
+            _route("Inácio de Antioquia a Roma (ordem das cartas, esquemático)",
+                   ["antioch-syria", "smyrna", "alexandria-troas", "philippi", "rome"],
+                   "Deslocamento do prisioneiro segundo as cartas de Inácio e a tradição do "
+                   "martírio em Roma; paradas intermediárias e traçado são esquemáticos e a "
+                   "datação é debatida.", "disputed",
+                   route_id="inacio-roma", short_label="Inácio a Roma",
+                   timeline_event_id="ignatius-letters-martyrdom",
+                   stop_references=["Antioquia: sede de Inácio",
+                                    "Cartas escritas de Esmirna",
+                                    "Cartas escritas da Trôade",
+                                    "Passagem pela Macedônia (tradição da viagem)",
+                                    "Martírio em Roma (tradição antiga)"]),
+            _route("Carta de Clemente: Roma a Corinto (esquemático)",
+                   ["rome", "corinth"],
+                   "A carta da comunidade de Roma aos coríntios; a linha indica origem e "
+                   "destino do texto, não o traçado de quem a levou.", "approximate",
+                   route_id="clemente-corinto", short_label="Clemente a Corinto",
+                   timeline_event_id="clement-corinth-letter",
+                   stop_references=["Comunidade de Roma, remetente",
+                                    "Comunidade de Corinto, destinatária"]),
+            _route("Jerônimo: de Roma a Belém (esquemático)",
+                   ["rome", "antioch-syria", "jerusalem", "bethlehem"],
+                   "Trajetória de Jerônimo até se estabelecer em Belém, onde trabalha na "
+                   "tradução latina; etapas intermediárias simplificadas.", "approximate",
+                   route_id="jeronimo-belem", short_label="Jerônimo a Belém",
+                   timeline_event_id="jerome-vulgate",
+                   stop_references=["Roma: trabalho junto a Dâmaso",
+                                    "Passagem pelo Oriente (Antioquia)",
+                                    "Jerusalém e os lugares santos",
+                                    "Belém: mosteiro e tradução da Vulgata"]),
+        ],
+    },
 ]
 
 
@@ -1288,6 +1409,300 @@ _EVENT_PLACE_LINKS = [
                  "Centro romano da tradição petrina.")]},
 ]
 
+# ---------------------------------------------------------------------------
+# Igreja antiga/patrística (2026-12-25): os 29 eventos c. 100–590 ganham
+# mapa filtrado na época "igreja-patristica". Concílio/cidade única abre no
+# lugar; perseguição imperial abre por exemplos nomeados (alcance regional,
+# sem pino único falso); origem debatida fica só com alternativas nomeadas,
+# sem leitura principal. As 21 vidas de autores (registros de duração)
+# abrem na(s) sede(s) conhecida(s). Título/data/descrição vêm do evento ou
+# da vida já existentes na linha do tempo — sem duplicar conteúdo.
+# ---------------------------------------------------------------------------
+_EXEMPLO_REGIONAL = "Exemplo nomeado — alcance regional, não o mapa inteiro da medida"
+_SEDE_AUTOR = "Sede/atividade conhecida do autor"
+_LUGAR_EVENTO = "Lugar do evento"
+
+def _plink(link_id, label, title, event_ids, note, places):
+    return {"id": link_id, "short_label": label, "title": title,
+            "timeline_event_ids": event_ids, "note": note, "places": places,
+            "era_id": "igreja-patristica"}
+
+_PATRISTIC_PLACE_LINKS = [
+    _plink("patristica-niceia", "Niceia 325", "Concílio de Niceia — Niceia",
+           ["nicaea"], "Cidade única do concílio convocado sob Constantino.",
+           [("nicaea", "principal", _LUGAR_EVENTO, "Concílio de 325",
+             "Niceia da Bitínia, hoje İznik.")]),
+    _plink("patristica-milao", "Milão 313", "Edito de Milão — Milão",
+           ["edict-milan"],
+           "O acordo de Constantino e Licínio é associado a Milão; o texto foi "
+           "depois afixado por Licínio no Oriente, em Nicomédia.",
+           [("milan", "principal", _LUGAR_EVENTO, "Acordo de 313",
+             "Milão, capital imperial do Ocidente."),
+            ("nicomedia", "exemplo", _EXEMPLO_REGIONAL, "Afixação no Oriente",
+             "Nicomédia, onde Licínio publicou a medida.")]),
+    _plink("patristica-constantinopla-381", "Constantinopla 381",
+           "Concílio de Constantinopla — Constantinopla", ["constantinople"],
+           "Cidade única do concílio de 381.",
+           [("constantinople", "principal", _LUGAR_EVENTO, "Concílio de 381",
+             "Nova capital do Oriente.")]),
+    _plink("patristica-efeso-431", "Éfeso 431", "Concílio de Éfeso — Éfeso",
+           ["ephesus"], "Cidade única do concílio de 431.",
+           [("ephesus", "principal", _LUGAR_EVENTO, "Concílio de 431",
+             "Éfeso da Ásia, antiga comunidade joanina.")]),
+    _plink("patristica-calcedonia", "Calcedônia 451",
+           "Concílio de Calcedônia — Calcedônia", ["chalcedon"],
+           "Cidade única do concílio de 451, em frente a Constantinopla.",
+           [("chalcedon", "principal", _LUGAR_EVENTO, "Concílio de 451",
+             "Calcedônia, hoje Kadıköy.")]),
+    _plink("patristica-constantinopla-553", "Constantinopla II 553",
+           "Segundo Concílio de Constantinopla — Constantinopla",
+           ["constantinople-ii"], "Cidade única do concílio de 553.",
+           [("constantinople", "principal", _LUGAR_EVENTO, "Concílio de 553",
+             "Capital do império oriental.")]),
+    _plink("patristica-cartago-397", "Cartago 397",
+           "Concílio de Cartago — Cartago", ["carthage-canon"],
+           "Concílio regional do Norte da África e sua lista de livros.",
+           [("carthage", "principal", _LUGAR_EVENTO, "Concílio de 397",
+             "Cartago, grande sede do Ocidente latino.")]),
+    _plink("patristica-plinio", "Plínio: Bitínia",
+           "Plínio consulta Trajano — Bitínia-Ponto (região)",
+           ["pliny-trajan-christians"],
+           "Plínio governava a Bitínia-Ponto; o marcador é regional e não "
+           "afirma a cidade exata da consulta.",
+           [("bithynia-region", "principal", "Região do evento — sem cidade exata afirmada",
+             "Cartas de Plínio a Trajano", "Província da Bitínia-Ponto.")]),
+    _plink("patristica-policarpo", "Policarpo: Esmirna",
+           "Martírio de Policarpo — Esmirna", ["polycarp-martyrdom"],
+           "Esmirna é a cidade do bispo e do martírio narrado.",
+           [("smyrna", "principal", _LUGAR_EVENTO, "Martírio de Policarpo",
+             "Esmirna da Ásia, hoje İzmir.")]),
+    _plink("patristica-justino", "Justino: Roma",
+           "Martírio de Justino — Roma", ["justin-martyrdom"],
+           "Justino ensinava em Roma e ali foi executado.",
+           [("rome", "principal", _LUGAR_EVENTO, "Martírio de Justino",
+             "Roma, capital do império.")]),
+    _plink("patristica-liao-vienne", "Lião e Vienne 177",
+           "Perseguição de Lião e Vienne — as duas comunidades",
+           ["lyons-vienne-persecution"],
+           "As duas comunidades do vale do Ródano atingidas em 177.",
+           [("lyon", "principal", _LUGAR_EVENTO, "Mártires de Lião, 177",
+             "Lião (Lugduno), capital das Gálias."),
+            ("vienne-gaul", "principal", _LUGAR_EVENTO, "Comunidade de Vienne, 177",
+             "Vienne do Ródano, ao sul de Lião.")]),
+    _plink("patristica-severo", "Severo: alcance regional",
+           "Medidas sob Septímio Severo — exemplos nomeados",
+           ["severan-persecution"],
+           "Alcance e aplicação são debatidos; o mapa mostra exemplos "
+           "nomeados, sem pino único fingindo a medida inteira.",
+           [("alexandria-egypt", "exemplo", _EXEMPLO_REGIONAL,
+             "Alexandria: escola de Orígenes atingida no período",
+             "Comunidade e escola alexandrinas."),
+            ("carthage", "exemplo", _EXEMPLO_REGIONAL,
+             "Cartago: mártires Perpétua e Felicidade (203)",
+             "Comunidade de Cartago.")]),
+    _plink("patristica-decio", "Décio: alcance regional",
+           "Perseguição de Décio — exemplos nomeados", ["decian-persecution"],
+           "Medida imperial de sacrifício com certificados; exemplos de "
+           "cidades onde o efeito é bem documentado.",
+           [("rome", "exemplo", _EXEMPLO_REGIONAL, "Roma: martírio do bispo Fabiano",
+             "Comunidade de Roma."),
+            ("carthage", "exemplo", _EXEMPLO_REGIONAL, "Cartago: Cipriano e os caídos",
+             "Sede de Cipriano."),
+            ("alexandria-egypt", "exemplo", _EXEMPLO_REGIONAL,
+             "Alexandria: relatos de Dionísio", "Comunidade alexandrina."),
+            ("smyrna", "exemplo", _EXEMPLO_REGIONAL, "Esmirna: martírio de Piônio",
+             "Comunidade de Esmirna.")]),
+    _plink("patristica-valeriano", "Valeriano: alcance regional",
+           "Perseguição sob Valeriano — exemplos nomeados",
+           ["valerian-persecution"],
+           "Editos contra clero e assembleias; exemplos nomeados do alcance.",
+           [("carthage", "exemplo", _EXEMPLO_REGIONAL,
+             "Cartago: execução de Cipriano (258)", "Sede de Cipriano."),
+            ("rome", "exemplo", _EXEMPLO_REGIONAL,
+             "Roma: Sisto II e Lourenço (258)", "Comunidade de Roma."),
+            ("alexandria-egypt", "exemplo", _EXEMPLO_REGIONAL,
+             "Alexandria: exílio de Dionísio", "Comunidade alexandrina.")]),
+    _plink("patristica-grande-perseguicao", "Grande Perseguição",
+           "Grande Perseguição — Nicomédia e exemplos regionais",
+           ["great-persecution"],
+           "Os editos partem da corte de Diocleciano em Nicomédia e a "
+           "continuidade foi desigual conforme a região, mais branda no "
+           "Ocidente; exemplos nomeados, sem alcance fingido.",
+           [("nicomedia", "principal", "Lugar de emissão dos editos (303)",
+             "Editos afixados em Nicomédia", "Capital oriental de Diocleciano."),
+            ("caesarea-maritima", "exemplo", _EXEMPLO_REGIONAL,
+             "Cesareia: mártires narrados por Eusébio", "Palestina romana."),
+            ("alexandria-egypt", "exemplo", _EXEMPLO_REGIONAL,
+             "Alexandria e Egito: perseguição prolongada", "Egito romano.")]),
+    _plink("patristica-galerio", "Galério 311",
+           "Edito de tolerância de Galério — Oriente (Nicomédia)",
+           ["galerius-toleration"],
+           "O edito de 311 encerra a perseguição no Oriente de Galério e é "
+           "publicado em Nicomédia; a emissão é associada a Sérdica, sem "
+           "pino próprio neste catálogo.",
+           [("nicomedia", "principal", _LUGAR_EVENTO, "Publicação do edito, 311",
+             "Nicomédia da Bitínia.")]),
+    _plink("patristica-ponte-milvia", "Ponte Mílvia 312",
+           "Batalha da Ponte Mílvia — Roma", ["milvian-bridge"],
+           "A batalha acontece junto a Roma, na Ponte Mílvia sobre o Tibre; "
+           "o marcador é a cidade, não a ponte exata.",
+           [("rome", "principal", _LUGAR_EVENTO, "Batalha de 312",
+             "Roma e a Ponte Mílvia.")]),
+    _plink("patristica-pacomio", "Pacômio: Alto Egito",
+           "Monaquismo comunitário — Alto Egito (região)",
+           ["pachomian-monasticism"],
+           "Processo gradual no vale do Nilo; marcador regional, sem "
+           "mosteiro exato afirmado.",
+           [("upper-egypt-region", "principal",
+             "Região do evento — sem cidade exata afirmada",
+             "Comunidades pacomianas", "Alto Egito (Tebaida).")]),
+    _plink("patristica-tessalonica", "Tessalônica 380",
+           "Edito de Tessalônica — Tessalônica", ["edict-thessalonica"],
+           "Edito de Teodósio I associado a Tessalônica.",
+           [("thessalonica", "principal", _LUGAR_EVENTO, "Edito de 380",
+             "Tessalônica da Macedônia.")]),
+    _plink("patristica-saque-roma", "Saque de Roma 410",
+           "Saque de Roma — Roma", ["sack-of-rome-410"],
+           "Cidade única do saque visigodo de 410.",
+           [("rome", "principal", _LUGAR_EVENTO, "Saque de 410", "Roma.")]),
+    _plink("patristica-santa-sofia", "Santa Sofia 537",
+           "Reconstrução de Santa Sofia — Constantinopla", ["hagia-sophia-rebuilt"],
+           "A basílica de Justiniano fica em Constantinopla.",
+           [("constantinople", "principal", _LUGAR_EVENTO, "Reconstrução de 537",
+             "Constantinopla, capital do Oriente.")]),
+    _plink("patristica-didaque", "Didaquê: origem debatida",
+           "Didaquê — origem debatida, sem lugar principal", ["didache"],
+           "Data e origem são debatidas; Síria e Egito são propostas "
+           "frequentes. Nenhuma vira leitura principal nem pino seguro.",
+           [("antioch-syria", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+             "Proposta: Síria (Antioquia como referência regional)",
+             "Ponto representativo da proposta síria, não endereço afirmado."),
+            ("alexandria-egypt", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+             "Proposta: Egito (Alexandria como referência regional)",
+             "Ponto representativo da proposta egípcia, não endereço afirmado.")]),
+    _plink("patristica-marciao", "Marcião: Roma",
+           "Controvérsia de Marcião — Roma", ["marcion-controversy"],
+           "Marcião atua e é expulso em Roma; Sinope é a origem segundo a "
+           "tradição antiga.",
+           [("rome", "principal", _LUGAR_EVENTO, "Atividade e ruptura em Roma",
+             "Comunidade de Roma."),
+            ("sinope", "exemplo", "Origem segundo a tradição antiga",
+             "Sinope do Ponto", "Cidade de origem de Marcião.")]),
+    _plink("patristica-muratoriano", "Muratoriano: origem debatida",
+           "Fragmento Muratoriano — origem debatida, sem lugar principal",
+           ["muratorian-fragment"],
+           "Data e origem são discutidas; Roma é a proposta ocidental "
+           "clássica e há propostas orientais. Nenhuma vira leitura principal.",
+           [("rome", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+             "Proposta ocidental: Roma", "Ponto da proposta romana."),
+            ("antioch-syria", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+             "Propostas orientais (Antioquia como referência regional)",
+             "Ponto representativo, não endereço afirmado.")]),
+    _plink("patristica-origenes", "Orígenes: Alexandria e Cesareia",
+           "Orígenes — Alexandria e Cesareia", ["origen-caesarea"],
+           "Duas fases da atividade de Orígenes, sem linha de rota entre elas.",
+           [("alexandria-egypt", "principal", _LUGAR_EVENTO,
+             "Primeira fase: Alexandria", "Escola alexandrina."),
+            ("caesarea-maritima", "principal", _LUGAR_EVENTO,
+             "Segunda fase: Cesareia Marítima", "Escola e biblioteca de Cesareia.")]),
+    _plink("patristica-atanasio-367", "Atanásio 367: Alexandria",
+           "Carta festal de Atanásio — Alexandria", ["nicaea-canon-27-context"],
+           "A carta festal de 367 sai da sede de Atanásio em Alexandria.",
+           [("alexandria-egypt", "principal", _LUGAR_EVENTO, "Carta festal de 367",
+             "Sede alexandrina.")]),
+    # Vidas de autores (registros de duração): sede conhecida abre o mapa.
+    _plink("autor-inacio", "Inácio: Antioquia e Roma",
+           "Inácio de Antioquia — Antioquia e Roma", ["ignatius"],
+           "Sede em Antioquia e martírio em Roma segundo a tradição antiga.",
+           [("antioch-syria", "principal", _SEDE_AUTOR, "Bispo de Antioquia", "Sede de Inácio."),
+            ("rome", "exemplo", "Martírio segundo a tradição antiga", "Roma", "Destino final da viagem.")]),
+    _plink("autor-policarpo", "Policarpo: Esmirna", "Policarpo — Esmirna",
+           ["polycarp"], "Bispo de Esmirna.",
+           [("smyrna", "principal", _SEDE_AUTOR, "Bispo de Esmirna", "Sede de Policarpo.")]),
+    _plink("autor-justino", "Justino: Roma", "Justino Mártir — Roma",
+           ["justin"], "Ensino e martírio em Roma.",
+           [("rome", "principal", _SEDE_AUTOR, "Escola e martírio em Roma", "Roma.")]),
+    _plink("autor-origenes", "Orígenes: Alexandria e Cesareia",
+           "Orígenes — Alexandria e Cesareia", ["origen"],
+           "Duas fases de atividade, sem rota afirmada entre elas.",
+           [("alexandria-egypt", "principal", _SEDE_AUTOR, "Alexandria", "Primeira fase."),
+            ("caesarea-maritima", "principal", _SEDE_AUTOR, "Cesareia", "Segunda fase.")]),
+    _plink("autor-atanasio", "Atanásio: Alexandria", "Atanásio — Alexandria",
+           ["athanasius"], "Bispo de Alexandria, com exílios ao longo da vida.",
+           [("alexandria-egypt", "principal", _SEDE_AUTOR, "Bispo de Alexandria", "Sede de Atanásio.")]),
+    _plink("autor-agostinho", "Agostinho: Hipona e Milão",
+           "Agostinho — Hipona (e Milão)", ["augustine"],
+           "Bispo de Hipona; Milão marca a conversão e o batismo por Ambrósio.",
+           [("hippo-regius", "principal", _SEDE_AUTOR, "Bispo de Hipona", "Sede de Agostinho."),
+            ("milan", "exemplo", "Conversão e batismo", "Milão de Ambrósio", "Fase anterior à ordenação.")]),
+    _plink("autor-irineu", "Irineu: Lião", "Irineu — Lião", ["irenaeus-lyons"],
+           "Bispo de Lião, na Gália.",
+           [("lyon", "principal", _SEDE_AUTOR, "Bispo de Lião", "Sede de Irineu.")]),
+    _plink("autor-clemente-alexandria", "Clemente: Alexandria",
+           "Clemente de Alexandria — Alexandria", ["clement-alexandria"],
+           "Mestre associado a Alexandria.",
+           [("alexandria-egypt", "principal", _SEDE_AUTOR, "Alexandria", "Escola alexandrina.")]),
+    _plink("autor-tertuliano", "Tertuliano: Cartago", "Tertuliano — Cartago",
+           ["tertullian"], "Autor latino de Cartago.",
+           [("carthage", "principal", _SEDE_AUTOR, "Cartago", "Cidade de Tertuliano.")]),
+    _plink("autor-cipriano", "Cipriano: Cartago", "Cipriano — Cartago",
+           ["cyprian-carthage"], "Bispo de Cartago, executado em 258.",
+           [("carthage", "principal", _SEDE_AUTOR, "Bispo de Cartago", "Sede de Cipriano.")]),
+    _plink("autor-efrem", "Efrém: Edessa", "Efrém, o Sírio — Edessa",
+           ["ephrem-syrian"],
+           "Após deixar Nísibis, Efrém atua em Edessa, centro siríaco.",
+           [("edessa", "principal", _SEDE_AUTOR, "Edessa", "Segunda fase de Efrém.")]),
+    _plink("autor-eusebio", "Eusébio: Cesareia", "Eusébio — Cesareia Marítima",
+           ["eusebius-caesarea"], "Bispo e historiador em Cesareia.",
+           [("caesarea-maritima", "principal", _SEDE_AUTOR, "Bispo de Cesareia", "Sede de Eusébio.")]),
+    _plink("autor-macrina", "Macrina: Capadócia", "Macrina — Capadócia (região)",
+           ["macrina-younger"],
+           "Vida e comunidade na Capadócia; marcador regional, sem cidade exata.",
+           [("cappadocia-region", "principal", "Região conhecida — sem cidade exata afirmada",
+             "Capadócia", "Região da família de Basílio e Gregório de Nissa.")]),
+    _plink("autor-basilio", "Basílio: Cesareia da Capadócia",
+           "Basílio — Cesareia da Capadócia", ["basil-caesarea"],
+           "Bispo de Cesareia da Capadócia.",
+           [("caesarea-cappadocia", "principal", _SEDE_AUTOR,
+             "Bispo de Cesareia da Capadócia", "Sede de Basílio.")]),
+    _plink("autor-gregorio-nazianzo", "Gregório de Nazianzo: Capadócia",
+           "Gregório de Nazianzo — Capadócia (região)", ["gregory-nazianzus"],
+           "Nazianzo fica na Capadócia; a cidade exata é menos segura e o "
+           "marcador é regional. Também presidiu em Constantinopla em 381.",
+           [("cappadocia-region", "principal", "Região conhecida — sem cidade exata afirmada",
+             "Capadócia", "Terra de Gregório de Nazianzo."),
+            ("constantinople", "exemplo", "Atuação no concílio de 381",
+             "Constantinopla", "Presidência breve do concílio.")]),
+    _plink("autor-gregorio-nissa", "Gregório de Nissa: Capadócia",
+           "Gregório de Nissa — Capadócia (região)", ["gregory-nyssa"],
+           "Nissa fica na Capadócia; marcador regional, sem pino exato.",
+           [("cappadocia-region", "principal", "Região conhecida — sem cidade exata afirmada",
+             "Capadócia", "Terra de Gregório de Nissa.")]),
+    _plink("autor-ambrosio", "Ambrósio: Milão", "Ambrósio — Milão",
+           ["ambrose-milan"], "Bispo de Milão.",
+           [("milan", "principal", _SEDE_AUTOR, "Bispo de Milão", "Sede de Ambrósio.")]),
+    _plink("autor-jeronimo", "Jerônimo: Belém e Roma",
+           "Jerônimo — Belém (e Roma)", ["jerome"],
+           "Mosteiro e tradução em Belém; antes, trabalho em Roma.",
+           [("bethlehem", "principal", _SEDE_AUTOR, "Belém", "Residência e tradução."),
+            ("rome", "exemplo", "Fase romana anterior", "Roma", "Trabalho junto a Dâmaso.")]),
+    _plink("autor-crisostomo", "Crisóstomo: Constantinopla e Antioquia",
+           "João Crisóstomo — Constantinopla e Antioquia", ["john-chrysostom"],
+           "Pregador em Antioquia e depois bispo de Constantinopla.",
+           [("constantinople", "principal", _SEDE_AUTOR, "Bispo de Constantinopla",
+             "Sede final de Crisóstomo."),
+            ("antioch-syria", "exemplo", "Pregação anterior", "Antioquia",
+             "Fase de presbítero e pregador.")]),
+    _plink("autor-cirilo", "Cirilo: Alexandria", "Cirilo — Alexandria",
+           ["cyril-alexandria"], "Bispo de Alexandria no contexto de Éfeso (431).",
+           [("alexandria-egypt", "principal", _SEDE_AUTOR, "Bispo de Alexandria",
+             "Sede de Cirilo.")]),
+    _plink("autor-leao", "Leão Magno: Roma", "Leão Magno — Roma",
+           ["leo-great"], "Bispo de Roma no contexto de Calcedônia (451).",
+           [("rome", "principal", _SEDE_AUTOR, "Bispo de Roma", "Sede de Leão.")]),
+]
+_EVENT_PLACE_LINKS.extend(_PATRISTIC_PLACE_LINKS)
+
 
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
@@ -1397,6 +1812,17 @@ _LABELS_BY_ERA = {
         _label("Itália", 41.90, 13.20, "regiao"),
         _label("Egito", 29.50, 31.00, "provincia"),
     ],
+    "igreja-patristica": [
+        _label("Mar Mediterrâneo", 36.50, 20.00, "mar"),
+        _label("Gália", 47.50, 3.50, "provincia"),
+        _label("Itália", 42.50, 13.50, "regiao"),
+        _label("Norte da África", 33.00, 5.00, "provincia"),
+        _label("Ásia Menor", 39.50, 32.50, "provincia"),
+        _label("Síria", 35.30, 37.20, "provincia"),
+        _label("Egito", 28.50, 31.00, "provincia"),
+        _label("Capadócia", 38.80, 35.20, "provincia"),
+        _label("Bitínia", 40.90, 30.20, "provincia"),
+    ],
 }
 
 
@@ -1434,8 +1860,19 @@ def _resolve_city(entry: dict, catalog: dict) -> dict:
 
 @lru_cache(maxsize=1)
 def _timeline_events_by_id() -> dict:
-    from app.services.timeline_data import EVENTS
-    return {event["id"]: event for event in EVENTS}
+    """Eventos e registros de duração (vidas de autores) por id, no mesmo
+    formato mínimo: selecionar uma vida na linha do tempo também abre o
+    mapa filtrado da sede conhecida."""
+    from app.services.timeline_data import EVENTS, TIMELINE_SPANS
+    items = {event["id"]: event for event in EVENTS}
+    for span in TIMELINE_SPANS:
+        items.setdefault(span["id"], {
+            "id": span["id"], "title": span["name"],
+            "date_label": span.get("date_label"),
+            "description": span.get("role"),
+            "references": span.get("references") or [],
+            "precision": span.get("precision")})
+    return items
 
 
 def _resolve_route(entry: dict, catalog: dict, city_notes: dict | None = None) -> dict:
@@ -1521,7 +1958,7 @@ def _resolve_place_link(entry: dict, catalog: dict, city_notes: dict | None = No
             "timeline_events": [_event_payload(event) for event in events],
             "timeline_event": _event_payload(events[0]) if events else None,
             "note": entry["note"], "confidence": "disputed"
-            if any(place[1] != "principal" for place in entry["places"])
+            if any(place[1] == "alternativa_debatida" for place in entry["places"])
             else "approximate",
             "schematic": True}
 
@@ -1547,7 +1984,8 @@ def list_atlas_eras() -> dict:
              "place_links": [
                  {"route_id": link["id"],
                   "timeline_event_ids": list(link["timeline_event_ids"])}
-                 for link in _EVENT_PLACE_LINKS] if era["id"] == "igreja-primitiva" else [],
+                 for link in _EVENT_PLACE_LINKS
+                 if link.get("era_id", "igreja-primitiva") == era["id"]],
              "label_count": len(_LABELS_BY_ERA.get(era["id"], []))}
             for era in _ERAS
         ],
@@ -1578,5 +2016,6 @@ def get_atlas_era(era_id: str) -> dict | None:
     # são os da igreja primitiva — mesmo desenho das viagens de Paulo.
     detail["place_links"] = [
         _resolve_place_link(entry, catalog, city_notes)
-        for entry in _EVENT_PLACE_LINKS] if era["id"] == "igreja-primitiva" else []
+        for entry in _EVENT_PLACE_LINKS
+        if entry.get("era_id", "igreja-primitiva") == era["id"]]
     return detail
