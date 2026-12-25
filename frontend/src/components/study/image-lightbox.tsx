@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { downloadImageAsJpeg, shareOrDownloadImage } from "@/lib/image-share";
 
 export type LightboxImage = { url: string; title: string; caption?: string };
 
@@ -12,6 +13,7 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ dist: number; scale: number; mid: { x: number; y: number }; offset: { x: number; y: number } } | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -83,24 +85,31 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
     gesture.current = pts.length === 1 ? { dist: 0, scale, mid: pts[0], offset } : null;
   }
 
+  // Compartilhar/baixar sempre em JPEG convertido (image-share.ts): o
+  // WebP cru abre a tela de arquivo do iOS sem volta para o estudo.
   async function share() {
     setNotice("");
+    setBusy(true);
     try {
-      const response = await fetch(image.url);
-      const blob = await response.blob();
-      const ext = blob.type.includes("png") ? "png" : blob.type.includes("jpeg") ? "jpg" : "webp";
-      const file = new File([blob], `bereia-imagem.${ext}`, { type: blob.type });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: image.title, text: image.caption || image.title });
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ title: image.title, text: image.caption || image.title, url: new URL(image.url, window.location.href).href });
-        return;
-      }
-      setNotice("Compartilhar não é suportado neste aparelho; use Baixar.");
-    } catch (error) {
-      if ((error as Error)?.name !== "AbortError") setNotice("Não consegui compartilhar agora; use Baixar.");
+      const result = await shareOrDownloadImage({ url: image.url, title: image.title, text: image.caption || image.title });
+      if (result === "downloaded") setNotice("Imagem baixada em JPEG — anexe onde for compartilhar.");
+    } catch {
+      setNotice("Não consegui preparar a imagem agora; tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function download() {
+    setNotice("");
+    setBusy(true);
+    try {
+      await downloadImageAsJpeg({ url: image.url, title: image.title });
+      setNotice("Imagem baixada em JPEG.");
+    } catch {
+      setNotice("Não consegui baixar a imagem agora; tente de novo.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -112,8 +121,8 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
           <button type="button" onClick={() => zoom(1 / 1.35)} aria-label="Diminuir zoom" disabled={scale <= 1}>−</button>
           <button type="button" onClick={reset} aria-label="Voltar ao tamanho normal">{Math.round(scale * 100)}%</button>
           <button type="button" onClick={() => zoom(1.35)} aria-label="Aumentar zoom" disabled={scale >= 5}>+</button>
-          <a href={image.url} download aria-label="Baixar imagem">Baixar</a>
-          <button type="button" onClick={share} aria-label="Compartilhar imagem">Compartilhar</button>
+          <button type="button" onClick={download} disabled={busy} aria-label="Baixar imagem">Baixar</button>
+          <button type="button" onClick={share} disabled={busy} aria-label="Compartilhar imagem">{busy ? "Preparando…" : "Compartilhar"}</button>
         </div>
       </div>
       <div
