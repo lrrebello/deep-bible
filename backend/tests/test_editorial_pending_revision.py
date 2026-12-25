@@ -79,6 +79,10 @@ class FakeDB:
             return FakeResult(scalar=decisions[-1] if decisions else None)
         if "FROM shared_studies" in sql and sql.startswith("SELECT"):
             return FakeResult([dict(self.study)])
+        if "SELECT id,content,generation_metadata FROM study_revisions" in sql:
+            return FakeResult([{"id": self.latest_revision_id,
+                                "content": {"title": "Gênesis 1", "passage_label": "Gênesis 1"},
+                                "generation_metadata": self.previous_metadata}])
         if "SELECT id,generation_metadata FROM study_revisions" in sql:
             return FakeResult([{"id": self.latest_revision_id,
                                 "generation_metadata": self.previous_metadata}])

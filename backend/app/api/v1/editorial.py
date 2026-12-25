@@ -68,6 +68,14 @@ class ImportStudyPayload(BaseModel):
     passage_label: str | None = Field(default=None, max_length=500)
     file_name: str | None = Field(default=None, max_length=255)
 
+class ImportRevisionPayload(BaseModel):
+    raw_json: str = Field(max_length=10_100_000)
+    file_name: str | None = Field(default=None, max_length=255)
+    change_summary: str = Field(default="Conteúdo substituído por JSON importado", min_length=3, max_length=1000)
+    # image_id (texto, como vem do JSON da tela) -> nova cena (-1 = central,
+    # 0..n-1 = cenas; null = guardar sem usar nesta revisão).
+    image_scene_mapping: dict[str, int | None] | None = None
+
 
 THEOLOGY_KEYS = ("theological_topics", "historical_interpretations", "traditions_and_evidence", "interpretive_context", "historical_context")
 THEOLOGY_SCHEMA = {
@@ -652,6 +660,187 @@ def save_revision(study_id:int,payload:RevisionPayload,user=Depends(require_perm
     db.commit()
     return {"revision_id":revision_id,"version_number":version,"status":"draft"}
 
+def _normalize_passage_label(value):
+    return " ".join(str(value or "").replace("–", "-").replace("—", "-").split()).casefold()
+
+
+@router.post("/studies/{study_id}/revision/import-json")
+def import_revision_json(study_id:int,payload:ImportRevisionPayload,user=Depends(require_permission("studies.manage")),db:Session=Depends(get_db)):
+    """Substitui o conteúdo por JSON como revisão pendente do MESMO estudo.
+
+    Arquivo ou colado (a tela lê o arquivo e manda o texto). Nada cria estudo
+    novo, nada despublica: estudo publicado mantém a revisão no ar até a nova
+    ser aprovada e republicada. Imagens aprovadas são preservadas; o
+    remapeamento de cenas fica pendente nos metadados e só é aplicado na
+    republicação, para não mexer no que o leitor está vendo. Mapa/imagens do
+    pacote entram como propostas pendentes, como na importação inicial.
+    """
+    study=db.execute(text("""
+      SELECT id,title,passage_label,status,visibility,published_revision_id
+      FROM shared_studies WHERE id=:id AND deleted_at IS NULL FOR UPDATE
+    """),{"id":study_id}).mappings().first()
+    if not study: raise HTTPException(404,"Estudo não encontrado.")
+    if study["status"]=="archived":
+        raise HTTPException(409,"Estudo arquivado não pode receber revisão. Restaure antes de importar.")
+    previous=db.execute(text("""
+      SELECT id,content,generation_metadata FROM study_revisions
+      WHERE study_id=:id ORDER BY version_number DESC LIMIT 1
+    """),{"id":study_id}).mappings().first()
+    published=study["status"]=="published"
+    if published and not previous:
+        raise HTTPException(409,"Este estudo publicado ainda não tem revisão registrada; não é seguro substituir sem uma versão anterior para manter no ar.")
+    try:
+        content=deepcopy(parse_study_json(payload.raw_json))
+    except StudyImportError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    map_proposal,imported_images=extract_import_package(content)
+    original_metadata=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
+    imported_passage=resolve_import_passage_label(content,None)
+    if imported_passage and _normalize_passage_label(imported_passage)!=_normalize_passage_label(study["passage_label"]):
+        raise HTTPException(422,f"O JSON é de “{imported_passage}”, mas este estudo é “{study['passage_label']}”. Nada foi alterado; confira o arquivo ou importe como estudo novo na fila.")
+    previous_content=previous["content"] if previous and isinstance(previous["content"],dict) else {}
+    existing_audience=normalize_import_audience({**previous_content,"generation_metadata":previous["generation_metadata"] if previous and isinstance(previous["generation_metadata"],dict) else {}})
+    imported_audience=normalize_import_audience(content)
+    # JSON sem faixa declarada conta como adulto no importador; só barra quando
+    # o arquivo declara uma faixa diferente da do estudo aberto.
+    declared_audience=content.get("audience_age_group") or original_metadata.get("audience_age_group")
+    if declared_audience and imported_audience!=existing_audience:
+        labels={"child":"crianças","youth":"jovens","adult":"adultos"}
+        raise HTTPException(422,f"O JSON é da faixa de {labels[imported_audience]}, mas este estudo é da faixa de {labels[existing_audience]}. Nada foi alterado; abra o estudo da faixa certa.")
+    age_labels={"child":"Estudo infantil","youth":"Estudo para jovens","adult":"Estudo completo · Adultos"}
+    content["passage_label"]=study["passage_label"]
+    content["audience_age_group"]=existing_audience
+    content["audience_label"]=previous_content.get("audience_label") or age_labels[existing_audience]
+    if not content.get("translation") and original_metadata.get("version_name"):
+        content["translation"]=original_metadata["version_name"]
+    content["visualizations"]=build_visualizations(content)
+    scenes=content.get("visual_scenes") if isinstance(content.get("visual_scenes"),list) else []
+    approved_images=[dict(r) for r in db.execute(text("""
+      SELECT id,scene_index,title FROM study_images
+      WHERE study_id=:id AND status='approved' ORDER BY scene_index,id
+    """),{"id":study_id}).mappings().all()]
+    # Remapeamento: identidade por padrão, escolha da tela por cima. Destino
+    # repetido ou fora das cenas novas é erro claro e nada é criado.
+    mapping={}
+    used={}
+    requested={}
+    for key,value in (payload.image_scene_mapping or {}).items():
+        try:
+            image_id=int(key)
+        except (TypeError,ValueError):
+            raise HTTPException(422,"Remapeamento de imagens inválido: identificador de imagem não reconhecido. Nada foi alterado.")
+        requested[image_id]=value
+    approved_ids={int(img["id"]) for img in approved_images}
+    unknown=sorted(set(requested)-approved_ids)
+    if unknown:
+        raise HTTPException(422,"Remapeamento de imagens inválido: há imagem que não é aprovada deste estudo. Nada foi alterado.")
+    for img in approved_images:
+        image_id=int(img["id"]); old_index=int(img["scene_index"])
+        destination=requested.get(image_id, old_index if -1 <= old_index < len(scenes) else None)
+        if destination is not None and not (-1 <= int(destination) < len(scenes)):
+            raise HTTPException(422,f"A imagem aprovada “{img['title']}” foi apontada para uma cena que não existe no JSON novo. Nada foi alterado.")
+        destination=None if destination is None else int(destination)
+        if destination is not None:
+            if destination in used:
+                raise HTTPException(422,"Duas imagens aprovadas foram apontadas para a mesma cena. Ajuste o remapeamento; nada foi alterado.")
+            used[destination]=image_id
+        mapping[image_id]={"image_id":image_id,"title":img["title"],"from_scene_index":old_index,"to_scene_index":destination}
+    imported_at=datetime.now(timezone.utc).isoformat()
+    provenance={
+        "source":"json_revision_import","file_name":payload.file_name,
+        "imported_by":user["id"],"imported_at":imported_at,
+        "based_on_revision_id":previous["id"] if previous else None,
+        "pending_published_revision":published,
+        "original_generation_metadata":original_metadata,
+        "image_remap":list(mapping.values()),
+        "imported_package":{"map_proposal":bool(map_proposal),
+                            "map_places":len((map_proposal or {}).get("places") or []),
+                            "images":[{"scene_index":img["scene_index"],"caption":img["caption"],
+                                       "mime_type":img["mime_type"],"size_bytes":img["size_bytes"],
+                                       "sha256":img["sha256"]} for img in imported_images]},
+    }
+    metadata={**original_metadata,"imported":True,"source":"json_revision_import",
+              "file_name":payload.file_name,"imported_at":imported_at,
+              "revision_import":provenance}
+    content["generation_metadata"]=metadata
+    version=db.execute(text("SELECT COALESCE(MAX(version_number),0)+1 FROM study_revisions WHERE study_id=:id"),{"id":study_id}).scalar_one()
+    revision_id=db.execute(text("""
+      INSERT INTO study_revisions(study_id,version_number,content,generated_by_model,created_by,change_summary,generation_metadata)
+      VALUES(:id,:version,CAST(:content AS jsonb),'Importado por JSON (revisão)',:user,:summary,CAST(:metadata AS jsonb)) RETURNING id
+    """),{"id":study_id,"version":version,"content":json.dumps(content,ensure_ascii=False),
+          "user":user["id"],"summary":payload.change_summary,
+          "metadata":json.dumps(metadata,ensure_ascii=False)}).scalar_one()
+    external_model=str(original_metadata.get("model") or "").strip()
+    package_model=("IA externa via JSON" + (f" ({external_model})" if external_model and external_model!="não informado" else ""))[:120]
+    written_files=[]; map_id=None; image_ids=[]
+    try:
+        if map_proposal:
+            plan=build_imported_map_plan(map_proposal)
+            map_title=str(map_proposal.get("title") or plan.get("event") or content["title"])[:240]
+            map_id=db.execute(text("""
+              INSERT INTO study_maps(study_id,revision_id,title,event_description,map_type,map_plan,prompt,storage_filename,model_name,status,created_by)
+              VALUES(:study,:revision,:title,:event,:type,CAST(:plan AS jsonb),:prompt,NULL,:model,'pending',:user) RETURNING id
+            """),{"study":study_id,"revision":revision_id,"title":map_title,
+                  "event":str(map_proposal.get("event_description") or map_title)[:1000],
+                  "type":plan["map_type"],"plan":json.dumps(plan,ensure_ascii=False),
+                  "prompt":"Proposta de mapa importada por JSON na revisão; lugares resolvidos pelo catálogo editorial quando conhecidos, aguardando aprovação.",
+                  "model":package_model,"user":user["id"]}).scalar_one()
+            _audit(db,user["id"],"study.map_imported_json_revision","study_map",map_id,
+                   {"study_id":study_id,"revision_id":revision_id,"places":len(plan["context_places"]),
+                    "places_with_coordinates":len(plan["verified_locations"]),
+                    "unresolved_places":plan.get("unresolved_places") or []})
+        if imported_images:
+            root=Path(__file__).resolve().parents[3] / "storage" / "study-images"
+            root.mkdir(parents=True,exist_ok=True)
+            for img in imported_images:
+                filename=f"study-{study_id}-scene-{img['scene_index']}-{__import__('secrets').token_hex(8)}.{img['extension']}"
+                (root/filename).write_bytes(img["bytes"]); written_files.append(root/filename)
+                prompt_text=("Imagem importada por JSON na revisão, aguardando aprovação editorial. "
+                             f"Legenda: {img['caption']}"
+                             + (f" Texto alternativo: {img['alt_text']}" if img["alt_text"] else "")
+                             + (f" Briefing: {img['brief']}" if img["brief"] else ""))
+                image_id=db.execute(text("""
+                  INSERT INTO study_images(study_id,scene_index,title,prompt,storage_filename,public_url,model_name,status,created_by)
+                  VALUES(:study,:idx,:title,:prompt,:file,:url,:model,'pending',:user) RETURNING id
+                """),{"study":study_id,"idx":img["scene_index"],"title":img["caption"][:250],
+                      "prompt":prompt_text[:4000],"file":filename,
+                      "url":f"/api/v1/library/images/{filename}","model":package_model,
+                      "user":user["id"]}).scalar_one()
+                image_ids.append(image_id)
+                _audit(db,user["id"],"study.image_imported_json_revision","study_image",image_id,
+                       {"study_id":study_id,"revision_id":revision_id,"scene_index":img["scene_index"],
+                        "sha256":img["sha256"],"size_bytes":img["size_bytes"]})
+        if published:
+            db.execute(text("""
+              UPDATE shared_studies
+              SET published_revision_id=COALESCE(published_revision_id,:previous),updated_at=NOW()
+              WHERE id=:id
+            """),{"id":study_id,"previous":previous["id"]})
+        else:
+            db.execute(text("UPDATE shared_studies SET status='draft',updated_at=NOW() WHERE id=:id"),{"id":study_id})
+        _audit(db,user["id"],"study.revision_imported_json","shared_study",study_id,
+               {"revision_id":revision_id,"version":version,"file_name":payload.file_name,
+                "pending_published_revision":published,"published_unchanged":published,
+                "map_id":map_id,"image_ids":image_ids,"image_remap":list(mapping.values())})
+        db.commit()
+    except Exception:
+        db.rollback()
+        for path in written_files: path.unlink(missing_ok=True)
+        raise
+    extras=[]
+    if map_id: extras.append("1 proposta de mapa aguardando aprovação")
+    if image_ids: extras.append(f"{len(image_ids)} imagem(ns) aguardando aprovação")
+    if approved_images: extras.append(f"{len(approved_images)} imagem(ns) aprovada(s) preservada(s), remapeamento aplicado só na republicação")
+    message=("Nova versão importada fora do ar. O estudo publicado continua exatamente como estava; ela só aparece para o leitor depois de aprovada e republicada."
+             if published else "Nova versão importada como rascunho do mesmo estudo, aguardando revisão editorial.")
+    if extras: message+=" Também: " + "; ".join(extras) + "."
+    return {"study_id":study_id,"revision_id":revision_id,"version_number":version,
+            "status":"published" if published else "draft","pending_revision":published,
+            "published_unchanged":published,"title":content["title"],
+            "map_id":map_id,"image_ids":image_ids,"image_remap":list(mapping.values()),
+            "message":message}
+
+
 def _latest_revision_id(db, study_id):
     return db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
 
@@ -730,7 +919,8 @@ def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:
     pending_published=_has_pending_published_revision(db,study_id,row["status"],row["published_revision_id"])
     if row["status"] not in allowed_statuses and not pending_published:
         raise HTTPException(409,"O estudo precisa estar em revisão para ser publicado.")
-    revision=db.execute(text("SELECT id FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).scalar()
+    revision_row=db.execute(text("SELECT id,content,generation_metadata FROM study_revisions WHERE study_id=:id ORDER BY version_number DESC LIMIT 1"),{"id":study_id}).mappings().first()
+    revision=revision_row["id"] if revision_row else None
     approved=db.execute(text("SELECT EXISTS(SELECT 1 FROM study_reviews WHERE study_id=:s AND revision_id=:r AND decision='approved')"),{"s":study_id,"r":revision}).scalar_one()
     if not approved and test_admin:
         db.execute(text("""
@@ -740,7 +930,36 @@ def publish(study_id:int,user=Depends(require_permission("studies.publish")),db:
         approved=True
         _audit(db,user["id"],"study.test_admin_review_bypass","shared_study",study_id,{"revision_id":revision})
     if not approved: raise HTTPException(409,"É necessário um parecer de aprovação para a versão atual.")
-    db.execute(text("UPDATE shared_studies SET status='published',visibility='shared',published_by=:u,published_at=NOW(),published_revision_id=:revision,updated_at=NOW() WHERE id=:id"),{"u":user["id"],"id":study_id,"revision":revision})
+    # Remapeamento de imagens aprovado na importação da revisão só entra
+    # agora, junto com a troca da revisão publicada: antes disso o leitor
+    # continuava vendo as imagens nas cenas da versão no ar.
+    revision_metadata=revision_row.get("generation_metadata") if revision_row and isinstance(revision_row.get("generation_metadata"),dict) else {}
+    remap=((revision_metadata.get("revision_import") or {}).get("image_remap") or [])
+    applied_remap=[]
+    for item in remap:
+        if not isinstance(item,dict) or item.get("image_id") is None: continue
+        destination=item.get("to_scene_index")
+        # null = guardar sem usar nesta revisão: estaciona fora das cenas sem
+        # rejeitar a imagem aprovada (pode ser remapeada numa revisão futura).
+        scene_index=10000+int(item["image_id"]) if destination is None else int(destination)
+        db.execute(text("UPDATE study_images SET scene_index=:scene WHERE id=:image AND study_id=:study AND status='approved'"),
+                   {"scene":scene_index,"image":int(item["image_id"]),"study":study_id})
+        applied_remap.append({"image_id":int(item["image_id"]),"to_scene_index":destination})
+    revision_content=revision_row.get("content") if revision_row and isinstance(revision_row.get("content"),dict) else {}
+    db.execute(text("""
+      UPDATE shared_studies
+      SET status='published',visibility='shared',published_by=:u,published_at=NOW(),
+          published_revision_id=:revision,
+          title=COALESCE(NULLIF(:title,''),title),
+          passage_label=COALESCE(NULLIF(:passage,''),passage_label),
+          updated_at=NOW()
+      WHERE id=:id
+    """),{"u":user["id"],"id":study_id,"revision":revision,
+          "title":str(revision_content.get("title") or "").strip()[:250],
+          "passage":str(revision_content.get("passage_label") or "").strip()[:500]})
+    if applied_remap:
+        _audit(db,user["id"],"study.image_remap_applied","shared_study",study_id,
+               {"revision_id":revision,"image_remap":applied_remap})
     _audit(db,user["id"],"study.published","shared_study",study_id,{"revision_id":revision,"republished":pending_published})
     db.commit()
     return {"study_id":study_id,"status":"published","visibility":"shared","published_revision_id":revision}
