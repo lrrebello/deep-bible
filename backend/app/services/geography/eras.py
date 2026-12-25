@@ -1409,6 +1409,52 @@ _EVENT_PLACE_LINKS = [
                  "Centro romano da tradição petrina.")]},
 ]
 
+# Destino dos apóstolos (2026-12-25): só lugares sustentados ganham pino,
+# cada um rotulado pela camada de evidência. Tradições sem lugar seguro ou
+# fora do catálogo (Índia de Tomé, Armênia de Bartolomeu, Etiópia de Mateus)
+# ficam no conteúdo do evento, sem pino inventado. Sem linha ligando os
+# pontos: não é rota, é o fim da geração apostólica em lugares diferentes.
+_EVENT_PLACE_LINKS.append({
+    "id": "destino-apostolos", "short_label": "Destino dos apóstolos",
+    "title": "Destino dos apóstolos — lugares por camada de evidência",
+    "timeline_event_ids": ["apostles-destiny"],
+    "note": "Jerusalém concentra o que o Novo Testamento e Josefo atestam "
+            "(Tiago, filho de Zebedeu; Tiago, irmão do Senhor). Roma e "
+            "Éfeso são a tradição antiga sobre Pedro, Paulo e João. "
+            "Hierápolis, Patras e Edessa vêm de tradições posteriores e "
+            "estão marcadas como debate. Índia, Armênia, Pérsia e Etiópia, "
+            "das tradições de Tomé, Bartolomeu, Simão/Tadeu e Mateus, não "
+            "ganham pino: lugar exato não é seguro.",
+    "places": [
+        ("jerusalem", "principal", _PRINCIPAL_REFERENCIA,
+         "Atos 12:1–2; Josefo, Antiguidades Judaicas 20.200",
+         "Morte de Tiago, filho de Zebedeu (Atos) e de Tiago, irmão do "
+         "Senhor (Josefo), atestadas nas fontes mais antigas."),
+        ("rome", "principal", _PRINCIPAL_TRADICAO,
+         "1 Clemente 5; tradição antiga do martírio de Pedro e Paulo",
+         "Roma é a leitura principal da tradição da maioria para o fim "
+         "de Pedro e de Paulo, sob Nero."),
+        ("ephesus", "principal", _PRINCIPAL_TRADICAO,
+         "Tradição de Irineu/Eusébio sobre João na Ásia; Apocalipse 1:9",
+         "Éfeso/Ásia é a tradição antiga sobre os últimos anos de João; "
+         "Patmos é explícito no Apocalipse."),
+        ("patmos", "principal", _PRINCIPAL_REFERENCIA,
+         "Apocalipse 1:9",
+         "Ilha onde João afirma estar ao receber a visão."),
+        ("hierapolis-phrygia", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+         "Papias e Polícrates citados por Eusébio, História Eclesiástica 3.31, 39",
+         "Hierápolis é associada a Filipe pela tradição antiga; se é o "
+         "apóstolo ou o evangelista de Atos 6 e 21 é debatido."),
+        ("patras", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+         "Atos de André (tradição posterior)",
+         "Patras é o lugar do martírio de André na tradição posterior; "
+         "fonte antiga preservada não confirma."),
+        ("edessa", "alternativa_debatida", _ALTERNATIVA_DEBATIDA,
+         "Doutrina de Adai / Eusébio, História Eclesiástica 1.13 (tradição)",
+         "Edessa é ligada a Tadeu/Addai pela tradição siríaca; a carta "
+         "de Abgar é considerada lendária pela historiografia."),
+    ]})
+
 # ---------------------------------------------------------------------------
 # Igreja antiga/patrística (2026-12-25): os 29 eventos c. 100–590 ganham
 # mapa filtrado na época "igreja-patristica". Concílio/cidade única abre no

@@ -4709,6 +4709,261 @@ EVENT_DETAILS["nicaea-canon-27-context"] = {'headline': 'Em 367, Atanásio listo
                  'longas; confira obra e trecho indicados.'}
 
 
+# Destino dos apóstolos (2026-12-25): fecha a lacuna entre a geração
+# apostólica e os Padres apostólicos, apóstolo por apóstolo, em três
+# camadas de evidência separadas.
+EVENT_DETAILS["apostles-destiny"] = {
+ "headline": "Atos termina com Paulo em Roma. E os outros apóstolos, como terminaram?",
+ "first_layer": {
+  "title": "O que aconteceu, em linguagem simples",
+  "paragraphs": [
+   "O livro de Atos conta a expansão da igreja de Jerusalém até Roma, mas não conta o fim da vida dos apóstolos. A única morte de um dos Doze narrada no Novo Testamento é a de Tiago, filho de Zebedeu, executado por Herodes Agripa I por volta de 44 (Atos 12,2). Pedro aparece pela última vez em Atos 12 e nas cartas; João, nas listas e nos escritos joaninos; dos demais, o texto simplesmente não diz onde foram parar.",
+   "Isso não quer dizer que ninguém saiba nada. Fontes antigas, dos séculos I a III, preservam o fim de alguns: 1 Clemente, ainda no século I, fala do testemunho e da morte de Pedro e Paulo; Josefo relata a execução de Tiago, irmão do Senhor, em Jerusalém; a tradição antiga situa João em Éfeso, velho, depois de Patmos. Para outros apóstolos, o que existe é tradição posterior, escrita séculos depois, muitas vezes em atos apócrifos cheios de milagres — e para alguns, como Tiago, filho de Alfeu, e Matias, honestamente não sabemos.",
+   "Este registro fecha a lacuna entre a geração apostólica e os Padres apostólicos — Clemente, Inácio, Policarpo — que já aparecem no período seguinte. Cada apóstolo vem em três camadas separadas: o que o Novo Testamento diz, o que a fonte antiga preserva e o que é tradição posterior. O selo de evidência mostra até onde a certeza alcança, sem vender lenda como fato nem apagar a tradição que a igreja guardou."
+  ],
+  "key_point": "Só um dos Doze tem a morte narrada no Novo Testamento. O resto é uma mistura de fonte antiga, tradição respeitável e lenda tardia — e dá para separar as três coisas.",
+  "reflection": "A fé não depende de sabermos como cada apóstolo morreu. Depende do testemunho que eles deixaram — e esse, mesmo quando o fim da vida se perdeu na história, chegou até nós. Quem foi fiel sem deixar registro também conta."
+ },
+ "debated_topics": [
+  {
+   "title": "Todos os apóstolos morreram mártires?",
+   "question": "A imagem popular é a de doze mártires. As fontes sustentam isso?",
+   "positions": [
+    {
+     "label": "Tradição da maioria das igrejas",
+     "stance": "A tradição recebida apresenta quase todos os apóstolos como mártires, cada um com lugar e modo de morte guardados pela memória das igrejas locais — Pedro crucificado em Roma, André numa cruz em Patras, Tomé na Índia, e assim por diante. Para católicos e ortodoxos, essa memória tem peso próprio de tradição.",
+     "source_ref": "Atos apócrifos; Jerônimo, De viris illustribus; Lenda Áurea"
+    },
+    {
+     "label": "Historiografia",
+     "stance": "Martírio bem atestado em fonte antiga só para alguns: Tiago, filho de Zebedeu (Atos), Tiago, irmão do Senhor (Josefo), e, com tradição antiga forte, Pedro e Paulo em Roma. Para vários outros, os relatos são séculos posteriores e seguem o molde literário dos atos apócrifos. João, segundo a tradição antiga, morreu de velho em Éfeso — o que por si só quebra a imagem dos doze mártires.",
+     "source_ref": "Atos 12,2; Josefo, Antiguidades Judaicas 20.200; 1 Clemente 5; Eusébio, História Eclesiástica 3.31"
+    }
+   ],
+   "note": "Dizer que um relato é tardio não é dizer que o apóstolo não foi fiel até a morte; é dizer que não temos como afirmar o lugar e o modo. A régua aqui é a mesma dos estudos: tradição primeiro, debate nomeado."
+  },
+  {
+   "title": "Quem é quem entre os Tiagos, Judas e Filipe?",
+   "question": "As listas dos Doze trazem nomes repetidos e variantes. Como não confundir?",
+   "positions": [
+    {
+     "label": "Leitura cuidadosa das listas",
+     "stance": "São três Tiagos diferentes: o filho de Zebedeu, irmão de João; o filho de Alfeu, só nas listas; e Tiago, irmão do Senhor, que não era dos Doze e liderou Jerusalém. Judas Tadeu (ou Lebeu) não é Judas Iscariotes nem o Tadeu dos setenta ligado a Edessa. Filipe apóstolo, de Betsaida, é distinto de Filipe, o evangelista de Atos 6 e 21 — confusão que já aparece em fontes antigas.",
+     "source_ref": "Mateus 10,2–4; Marcos 3,16–19; Lucas 6,14–16; Atos 1,13; Gálatas 1,19"
+    },
+    {
+     "label": "Tradições posteriores",
+     "stance": "Relatos tardios nem sempre distinguem essas pessoas, e parte das tradições de martírio pode ter migrado de um homônimo para outro — por exemplo, o Filipe de Hierápolis e o Tadeu de Edessa.",
+     "source_ref": "Eusébio, História Eclesiástica 3.31, 39; 1.13"
+    }
+   ],
+   "note": "Onde a identidade é incerta, a ficha de cada apóstolo diz isso abertamente, em vez de escolher em silêncio."
+  },
+  {
+   "title": "A igreja se espalhou mesmo para tão longe?",
+   "question": "Índia, Etiópia, Armênia, Pérsia: os apóstolos chegaram lá?",
+   "positions": [
+    {
+     "label": "Tradição das igrejas do Oriente",
+     "stance": "Igrejas antigas fora do Império Romano guardam memória apostólica própria: Tomé na Índia, Tadeu em Edessa e na Mesopotâmia, Bartolomeu na Armênia. A existência antiga dessas igrejas é fato histórico; a ligação pessoal com o apóstolo é a memória que elas transmitem.",
+     "source_ref": "Atos de Tomé; Doutrina de Adai; Eusébio, História Eclesiástica 5.10"
+    },
+    {
+     "label": "Historiografia",
+     "stance": "Comunidades cristãs antigas na Mesopotâmia, na Pérsia e na Índia são atestadas cedo, mas os relatos que as ligam a um apóstolo específico são posteriores e lendários nos detalhes. O mapa, por isso, não coloca pino nesses lugares: lugar exato não é seguro.",
+     "source_ref": "Eusébio, História Eclesiástica 5.10; atos apócrifos"
+    }
+   ],
+   "note": "O cristianismo antigo foi mais largo que o mapa romano que costumamos ver — mesmo quando não dá para provar qual apóstolo pisou onde."
+  }
+ ],
+ "decision": {
+  "title": "O que dá para afirmar",
+  "paragraphs": [
+   "Com o Novo Testamento e as fontes mais antigas, dá para afirmar: Tiago, filho de Zebedeu, executado em Jerusalém por volta de 44; Tiago, irmão do Senhor, executado em Jerusalém em 62, relatado por Josefo; Pedro e Paulo mortos em Roma na época de Nero, segundo 1 Clemente e a tradição antiga; João ligado a Patmos pelo próprio Apocalipse e, pela tradição antiga, aos últimos anos em Éfeso.",
+   "Com tradição antiga provável, mas sem relato contemporâneo preservado: o modo da morte de Pedro e Paulo e a velhice de João em Éfeso. Com tradição posterior, séculos depois: André em Patras, Filipe em Hierápolis, Tomé na Índia. Como lenda tardia ou desconhecido: Bartolomeu, Mateus, Tiago, filho de Alfeu, Tadeu, Simão, o Zelote, e Matias."
+  ],
+  "not_decided": "Não dá para afirmar lugar e modo de morte da maioria dos Doze, nem transformar os atos apócrifos em ata histórica. Quem promete a lista completa e certa dos doze martírios está vendendo certeza que as fontes não entregam."
+ },
+ "primary_sources": [
+  {
+   "author": "Lucas",
+   "work": "Atos dos Apóstolos",
+   "locator": "Atos 1,13–26; 12,1–2",
+   "summary": "A lista dos Doze depois da ascensão, a escolha de Matias e a única morte de um dos Doze narrada no Novo Testamento: Tiago, filho de Zebedeu, morto à espada por Herodes Agripa I.",
+   "what_it_shows": "O ponto de partida e o limite do relato bíblico: Atos acompanha Pedro até o capítulo 12 e Paulo até Roma, e para aí."
+  },
+  {
+   "author": "Clemente de Roma (atribuído)",
+   "work": "1 Clemente",
+   "locator": "Cap. 5",
+   "summary": "Escrita de Roma ainda no século I, apresenta Pedro e Paulo como exemplos recentes de testemunho até a morte, em meio a perseguição. Não descreve lugar nem modo com detalhe.",
+   "what_it_shows": "A fonte mais antiga fora do Novo Testamento sobre o fim de Pedro e Paulo — próxima dos fatos, mas sóbria nos detalhes que a tradição posterior completou."
+  },
+  {
+   "author": "Flávio Josefo",
+   "work": "Antiguidades Judaicas",
+   "locator": "Livro 20, §§200–203",
+   "summary": "O historiador judeu relata que o sumo sacerdote Anano fez apedrejar Tiago, irmão de Jesus chamado Cristo, e outros, em 62, e foi deposto por isso.",
+   "what_it_shows": "Confirmação fora da literatura cristã da morte de Tiago, irmão do Senhor — uma das mais bem atestadas da geração apostólica."
+  },
+  {
+   "author": "Eusébio de Cesareia",
+   "work": "História Eclesiástica",
+   "locator": "Livros 2–3, citando Hegesipo, Papias, Polícrates e Orígenes",
+   "summary": "Eusébio, no século IV, recolhe tradições anteriores sobre Pedro e Paulo em Roma, João em Éfeso, Filipe em Hierápolis e as filhas profetisas, e a sucessão em Jerusalém depois de Tiago.",
+   "what_it_shows": "A ponte entre a memória antiga e nós: muito do que sabemos vem citado aqui, com as camadas de transmissão visíveis."
+  },
+  {
+   "author": "Autores anônimos",
+   "work": "Atos apócrifos (André, Tomé, Pedro, João, Filipe)",
+   "locator": "Séculos II–IV, em várias redações",
+   "summary": "Romances edificantes sobre as viagens e mortes dos apóstolos, com milagres e discursos. São a origem de vários lugares e modos de martírio guardados pela tradição posterior.",
+   "what_it_shows": "Como a igreja dos séculos seguintes imaginou e honrou os apóstolos — fonte preciosa para a devoção antiga, não ata dos fatos."
+  }
+ ],
+ "open_questions": [
+  {
+   "title": "Pedro esteve mesmo em Roma?",
+   "summary": "A tradição antiga é unânime e 1 Clemente, escrita de Roma, trata Pedro e Paulo como testemunhas recentes; 1 Pedro fecha com saudações da Babilônia, lida como Roma. A historiografia discute data, duração e o papel exato de Pedro na comunidade romana, e o túmulo sob a basílica de São Pedro é questão arqueológica debatida. A leitura principal continua sendo Roma."
+  },
+  {
+   "title": "João morreu mártir ou de velho?",
+   "summary": "A tradição antiga majoritária o faz morrer idoso em Éfeso. Uma leitura de Marcos 10,39 e de um fragmento de Papias levou alguns a propor martírio de João junto com Tiago; a maioria dos estudiosos não aceita essa reconstrução. O Apocalipse o situa em Patmos, sem narrar sua morte."
+  },
+  {
+   "title": "E os que somem do relato?",
+   "summary": "Bartolomeu, Tiago, filho de Alfeu, Tadeu, Simão, o Zelote, e Matias aparecem nas listas e somem. As tradições tardias preenchem o vazio com viagens e martírios distantes; a resposta honesta, com as fontes que temos, é: não sabemos."
+  }
+ ],
+ "traditions": [
+  {
+   "label": "Leitura da maioria das tradições cristãs",
+   "reading": "Católicos, ortodoxos e a maioria dos evangélicos recebem a memória apostólica com respeito: Pedro e Paulo em Roma, João em Éfeso, Tiago em Jerusalém. Católicos e ortodoxos dão peso próprio às tradições de martírio e às relíquias; evangélicos em geral as tratam como história provável ou piedosa, subordinada ao texto bíblico."
+  },
+  {
+   "label": "Historiografia atual",
+   "reading": "A pesquisa separa as camadas: mortes atestadas em fonte antiga para poucos, tradição antiga provável para Pedro, Paulo e João, e relatos tardios para o restante. Isso não apaga a memória das igrejas locais; só impede apresentar lenda do século IV como fato do século I."
+  }
+ ],
+ "apostles": [
+  {
+   "name": "Pedro",
+   "nt": "Líder proeminente dos Doze nos evangelhos e na primeira metade de Atos (Atos 1–12); depois aparece em Antioquia (Gálatas 2,11-14) e some da narrativa. O NT não narra a sua morte: João 21,18-19 a anuncia de forma velada ('com que morte havia de glorificar a Deus'), 2 Pedro 1,14 fala de morte próxima e 1 Pedro 5,13 saúda da 'Babilônia', entendida pela maioria como Roma.",
+   "early_source": "1 Clemente 5 (fim do século I) já o apresenta, ao lado de Paulo, como mártir, sem dizer lugar nem modo. Inácio de Antioquia, Aos Romanos 4,3, associa Pedro e Paulo a Roma. Dionísio de Corinto e o presbítero Gaio, citados por Eusébio (História Eclesiástica 2,25), falam do martírio e dos 'troféus' dos dois em Roma (Vaticano e Via Ostiense). Tertuliano (Scorpiace 15; De praescriptione 36) diz que Pedro sofreu como o Senhor, isto é, crucificado; Orígenes, citado por Eusébio (HE 3,1), acrescenta que foi crucificado de cabeça para baixo, a pedido dele.",
+   "later_tradition": "Os Atos de Pedro (apócrifo do fim do século II) contam a disputa com Simão Mago em Roma, o episódio do 'Quo vadis?' e a crucificação invertida; é narrativa piedosa, não registro histórico. Eusébio (HE 2,25) e Jerônimo (De viris illustribus 1) consolidam Roma e o reinado de Nero. A Lenda Áurea (século XIII) recolhe e enfeita essas versões.",
+   "evidence": "tradição antiga provável",
+   "places": "Galileia e Jerusalém (NT); Antioquia (NT); Roma (tradição antiga)."
+  },
+  {
+   "name": "André",
+   "nt": "Irmão de Pedro, chamado junto ao mar da Galileia (Mateus 4,18-20; João 1,35-42); aparece nas listas dos Doze e em episódios pontuais de João. A última menção é Atos 1,13, no cenáculo. O NT nada diz da sua atuação posterior nem da sua morte.",
+   "early_source": "Orígenes, citado por Eusébio (HE 3,1), atribui a André a evangelização da Cítia (ao norte do Mar Negro) — é uma repartição tradicional das missões, não um relato verificável. Os Atos de André (apócrifo dos séculos II–III, preservado em fragmentos e resumos) já o fazem missionário e mártir na Grécia, mas são literatura edificante, não fonte histórica.",
+   "later_tradition": "A tradição posterior fixa o martírio em Patras, na Acaia (Grécia), crucificado numa cruz em forma de X (cruz de Santo André); esse detalhe da cruz em X só se firma na iconografia e nos textos medievais. A Lenda Áurea conta a pregação, o martírio em Patras e a trasladação das relíquias para Constantinopla e depois Amalfi.",
+   "evidence": "tradição posterior",
+   "places": "Galileia e Jerusalém (NT); Cítia e Mar Negro (tradição); Patras, na Grécia (tradição posterior)."
+  },
+  {
+   "name": "Tiago filho de Zebedeu",
+   "nt": "Irmão de João, um dos três mais próximos de Jesus. É o único dos Doze cuja morte o NT narra: Herodes Agripa I 'matou à espada Tiago, irmão de João' (Atos 12,2), em Jerusalém, por volta de 44 d.C. Não confundir com Tiago filho de Alfeu nem com Tiago, irmão do Senhor, que ainda vivia depois disso (Atos 15; 21).",
+   "early_source": "Além de Atos, Clemente de Alexandria, citado por Eusébio (HE 2,9), conta que o guarda que conduzia Tiago ao tribunal se converteu e foi decapitado com ele — relato do século II, sem confirmação independente.",
+   "later_tradition": "A tradição medieval espanhola afirma que Tiago evangelizou a Espanha e que seu corpo foi trasladado para a Galiza, origem do santuário de Santiago de Compostela. Não há fonte antiga que sustente a missão espanhola; a Lenda Áurea já a conta como fato, com milagres da trasladação.",
+   "evidence": "NT",
+   "places": "Galileia e Jerusalém (NT); Espanha e Santiago de Compostela (tradição medieval)."
+  },
+  {
+   "name": "João",
+   "nt": "Irmão de Tiago, filho de Zebedeu, um dos três mais próximos de Jesus. O NT o mostra em Jerusalém nos primeiros anos (Atos 3–4; Gálatas 2,9) e o Apocalipse apresenta um João exilado em Patmos (Apocalipse 1,9) — a identificação com o apóstolo é a leitura tradicional, debatida pela crítica. O NT não narra a sua morte.",
+   "early_source": "Irineu (Contra as Heresias 3,1,1; 3,3,4) e Polícrates de Éfeso, citado por Eusébio (HE 3,31; 5,24), colocam João em Éfeso até o tempo de Trajano, morrendo ali em idade avançada; Clemente de Alexandria (Quem é o rico que se salva? 42) conta um episódio dele já idoso na região de Éfeso. Tertuliano (De praescriptione 36) relata a tradição de que em Roma foi mergulhado em óleo fervente e saiu ileso. Um fragmento tardio atribuído a Papias, segundo o qual João teria sido morto pelos judeus como o irmão, é de autenticidade muito duvidosa e contraria a tradição efésia majoritária.",
+   "later_tradition": "Os Atos de João (apócrifo do século II) e depois a Lenda Áurea contam milagres em Éfeso, o cálice de veneno bebido sem dano e uma morte serena, quase uma assunção. A leitura majoritária continua sendo morte natural em Éfeso, já velho — o que faz dele, na tradição, o único dos Doze a não morrer mártir.",
+   "evidence": "tradição antiga provável",
+   "places": "Galileia e Jerusalém (NT); Patmos (Apocalipse); Éfeso (tradição antiga)."
+  },
+  {
+   "name": "Filipe",
+   "nt": "Um dos Doze, de Betsaida (João 1,43-46), com falas pontuais em João (6,5-7; 12,21-22; 14,8-9); última menção em Atos 1,13. Não confundir com Filipe, o evangelista: um dos Sete de Atos 6, que evangeliza Samaria e o eunuco etíope (Atos 8) e mora em Cesareia com quatro filhas profetisas (Atos 21,8-9). O NT distingue os dois; a tradição posterior nem sempre.",
+   "early_source": "Polícrates de Éfeso, citado por Eusébio (HE 3,31; 5,24), diz que 'Filipe, um dos doze apóstolos', morreu em Hierápolis, na Frígia, onde também estariam sepultadas filhas dele — detalhe que sugere confusão com o evangelista de Cesareia e suas filhas. Papias, citado por Eusébio (HE 3,39), ouviu em Hierápolis relatos das filhas de Filipe. Ou seja: a fonte antiga já mistura os dois Filipes, e não há relato antigo seguro da morte do apóstolo.",
+   "later_tradition": "Os Atos de Filipe (apócrifo tardio, na forma preservada dos séculos IV–V) o fazem pregar e ser crucificado de cabeça para baixo em Hierápolis. A Lenda Áurea repete Hierápolis como lugar do martírio. É tradição posterior, construída sobre a confusão com o evangelista.",
+   "evidence": "tradição posterior",
+   "places": "Betsaida e Jerusalém (NT); Hierápolis, na Frígia (tradição, com confusão provável com Filipe, o evangelista)."
+  },
+  {
+   "name": "Bartolomeu",
+   "nt": "Aparece apenas nas listas dos Doze (Mateus 10,3; Marcos 3,18; Lucas 6,14; Atos 1,13), sem nenhuma atuação narrada. A identificação com Natanael, o discípulo de João 1,45-51 e 21,2, é uma hipótese tradicional plausível (nas listas, Bartolomeu vem ao lado de Filipe, que chama Natanael), mas o NT nunca a afirma.",
+   "early_source": "Eusébio (HE 5,10) conta que Panteno, no século II, foi à Índia e lá encontrou cristãos que guardavam um evangelho de Mateus em hebraico, levado por Bartolomeu. É o relato antigo que o liga à Índia, mas não diz nada da sua morte; nenhuma fonte antiga preservada narra o seu fim.",
+   "later_tradition": "O Martírio de Bartolomeu (texto apócrifo tardio, séculos V–VI) o faz pregar e morrer na Armênia, esfolado e decapitado; outras tradições o colocam morrendo na Índia ou na Licaônia. A Lenda Áurea consagra a versão do esfolamento, que virou sua marca na arte. São lendas tardias e incompatíveis entre si.",
+   "evidence": "lenda tardia",
+   "places": "Desconhecido no NT; Índia (relato de Eusébio); Armênia (lenda posterior)."
+  },
+  {
+   "name": "Tomé",
+   "nt": "Um dos Doze, com falas marcantes em João (11,16; 14,5; 20,24-29) e última menção em Atos 1,13. O NT nada diz da sua atuação posterior nem da sua morte.",
+   "early_source": "Orígenes, citado por Eusébio (HE 3,1), atribui a Tomé a Pártia, na repartição tradicional das missões. Os Atos de Tomé (apócrifo do século III, de Edessa, em siríaco) o levam à Índia, onde prega, faz milagres e é morto à lança por ordem de um rei. É literatura edificante antiga, mas não registro histórico; no século IV já se veneravam relíquias dele em Edessa, como atesta Efrém.",
+   "later_tradition": "A tradição dos cristãos de São Tomé, no sul da Índia (Kerala), guarda a memória de uma fundação apostólica ligada a ele, e o túmulo em Mylapore (Chennai) é venerado até hoje — memória antiga e respeitável, sem comprovação documental do século I. A Lenda Áurea conta a viagem à Índia como arquiteto de um rei e o martírio à lança.",
+   "evidence": "tradição posterior",
+   "places": "Jerusalém (NT); Pártia (repartição tradicional); Índia e Edessa (tradição posterior)."
+  },
+  {
+   "name": "Mateus",
+   "nt": "Publicano chamado por Jesus (Mateus 9,9); Marcos 2,14 e Lucas 5,27 chamam o publicano de Levi — a identificação Mateus = Levi é a leitura tradicional, não explicitada no texto. Aparece nas listas dos Doze e pela última vez em Atos 1,13. O NT não narra atuação posterior nem morte.",
+   "early_source": "Papias, citado por Eusébio (HE 3,39), atribui a Mateus uma coletânea dos ditos de Jesus em hebraico; Irineu (Contra as Heresias 3,1,1) liga o evangelho ao seu nome. Sobre a sua morte, nenhuma fonte antiga preservada diz coisa alguma.",
+   "later_tradition": "Textos apócrifos tardios (Atos e Martírio de Mateus) o fazem pregar na Etiópia e ser morto à espada; outras tradições o colocam na Pérsia ou morrendo de morte natural. A Lenda Áurea conta o martírio na Etiópia. As versões se contradizem e nenhuma é antiga.",
+   "evidence": "desconhecido",
+   "places": "Cafarnaum e Jerusalém (NT); Etiópia ou Pérsia (lenda tardia)."
+  },
+  {
+   "name": "Tiago filho de Alfeu",
+   "nt": "Aparece apenas nas listas dos Doze (Mateus 10,3; Marcos 3,18; Lucas 6,15; Atos 1,13), sem atuação narrada. Não confundir com Tiago filho de Zebedeu (morto em Atos 12) nem com Tiago, irmão do Senhor (líder em Jerusalém). Se ele é o 'Tiago, o Menor', filho de Maria (Marcos 15,40), é hipótese debatida; o NT não o afirma.",
+   "early_source": "Nenhuma fonte antiga preservada fala dele de forma distinguível dos outros Tiagos; os relatos antigos de 'Tiago' referem-se ao filho de Zebedeu ou ao irmão do Senhor.",
+   "later_tradition": "Tradições tardias o fazem pregar no Egito ou morrer em Jerusalém, serrado ou apedrejado — relatos que claramente tomam emprestada a morte do irmão do Senhor. A Lenda Áurea trata de 'Tiago, o Menor' fundindo-o com o irmão do Senhor, confusão que a leitura cuidadosa precisa desfazer.",
+   "evidence": "desconhecido",
+   "places": "Desconhecido; Egito e Jerusalém aparecem só em tradição tardia e confusa."
+  },
+  {
+   "name": "Tadeu/Judas Tadeu",
+   "nt": "As listas não coincidem no nome: Mateus 10,3 e Marcos 3,18 trazem Tadeu (alguns manuscritos de Mateus leem Lebeu); Lucas 6,16 e Atos 1,13 trazem 'Judas, filho de Tiago'; João 14,22 menciona um 'Judas, não o Iscariotes'. A leitura tradicional identifica todos como a mesma pessoa — Judas Tadeu — para não confundir com Judas Iscariotes, mas o NT não faz essa identificação explicitamente. Nenhuma atuação posterior ou morte é narrada.",
+   "early_source": "Eusébio (HE 1,13; 2,1) conta a missão de um Tadeu a Edessa, enviado a Abgar — mas esse Tadeu é apresentado como um dos setenta discípulos (o Addai da tradição siríaca), não necessariamente o apóstolo. Hegesipo, citado por Eusébio (HE 3,20), fala dos netos de Judas, 'irmão do Senhor', que é outra pessoa. Ou seja, a fonte antiga já mistura figuras com esse nome, e nada seguro se preserva sobre o fim do apóstolo.",
+   "later_tradition": "Atos apócrifos tardios e a Lenda Áurea (que o trata junto com Simão) o fazem pregar na Mesopotâmia e na Pérsia, morto a golpes de clava ou machado — daí o machado como seu símbolo na arte. É tradição posterior, sem base antiga verificável.",
+   "evidence": "desconhecido",
+   "places": "Jerusalém (NT); Edessa (tradição sobre outro Tadeu); Mesopotâmia e Pérsia (tradição posterior)."
+  },
+  {
+   "name": "Simão o Zelote",
+   "nt": "Aparece apenas nas listas dos Doze: 'Simão, o Zelote' (Lucas 6,15; Atos 1,13) ou 'Simão, o Cananeu' (Mateus 10,4; Marcos 3,18) — 'cananeu' aqui translitera o aramaico para 'zeloso', não indica origem em Caná nem na terra de Canaã. O NT não narra atuação nem morte.",
+   "early_source": "Nenhuma fonte antiga preservada fala do apóstolo Simão. Hegesipo, citado por Eusébio (HE 3,11; 4,22), conta o martírio de Simão filho de Clopas, sucessor de Tiago em Jerusalém, sob Trajano — é outra pessoa, embora a tradição posterior às vezes os funda.",
+   "later_tradition": "Tradições tardias o fazem pregar no Egito, na Pérsia ao lado de Tadeu (morto serrado ao meio, segundo a Lenda Áurea, que trata Simão e Judas juntos) ou até na Britânia. São relatos incompatíveis e sem base antiga.",
+   "evidence": "desconhecido",
+   "places": "Desconhecido; Egito, Pérsia e Britânia aparecem só em tradição tardia."
+  },
+  {
+   "name": "Matias",
+   "nt": "Escolhido por sorteio para ocupar o lugar de Judas Iscariotes entre os Doze (Atos 1,15-26), por ter acompanhado Jesus desde o batismo de João. Depois disso, o NT nunca mais o menciona.",
+   "early_source": "Eusébio (HE 1,12) o conta entre os setenta discípulos, sem acrescentar feitos nem morte. Nenhuma fonte antiga preservada narra a sua atuação ou o seu fim.",
+   "later_tradition": "Tradições tardias o fazem pregar na Etiópia ou na Judeia e morrer apedrejado e decapitado; relíquias atribuídas a ele são veneradas em Trier, na Alemanha. A Lenda Áurea recolhe versões do seu martírio. Nada disso tem apoio antigo.",
+   "evidence": "desconhecido",
+   "places": "Jerusalém (NT); Etiópia ou Judeia (lenda tardia); Trier (relíquias, tradição medieval)."
+  },
+  {
+   "name": "Paulo",
+   "nt": "Apóstolo chamado depois da ressurreição (Atos 9; 1 Coríntios 15,8-9), missionário pelo Mediterrâneo. Atos termina com ele preso em Roma, em prisão domiciliar por dois anos (Atos 28,30-31), sem narrar o desfecho do processo nem a sua morte. 2 Timóteo 4,6-8 fala de morte próxima, mas a data e a autoria da carta são debatidas.",
+   "early_source": "1 Clemente 5 (fim do século I) o apresenta como mártir após 'dar testemunho diante dos governantes', sem nomear a cidade. Inácio, Aos Romanos 4,3, o associa a Roma, com Pedro. Dionísio de Corinto e Gaio, citados por Eusébio (HE 2,25), falam do martírio dos dois em Roma e dos seus 'troféus' (o de Paulo, na Via Ostiense). Tertuliano (Scorpiace 15) diz que Paulo foi decapitado em Roma — modo coerente com a cidadania romana que Atos lhe atribui. Os Atos de Paulo (apócrifo do século II) já contam o martírio sob Nero.",
+   "later_tradition": "Eusébio (HE 2,25) fixa o martírio em Roma sob Nero; Jerônimo (De viris illustribus 5) acrescenta o ano 14 de Nero, a decapitação e o sepultamento na Via Ostiense, onde fica a basílica de São Paulo Fora dos Muros. A Lenda Áurea enfeita a cena (leite em vez de sangue, cabeça que salta três vezes). A viagem à Espanha, planejada em Romanos 15,24, não tem confirmação antiga segura.",
+   "evidence": "fonte antiga",
+   "places": "Damasco, Antioquia e as cidades das viagens (NT); Roma (NT e tradição antiga)."
+  },
+  {
+   "name": "Tiago irmão do Senhor",
+   "nt": "Irmão de Jesus (Marcos 6,3; Gálatas 1,19), a quem o Ressuscitado apareceu (1 Coríntios 15,7). Torna-se a figura de referência da igreja de Jerusalém (Atos 15; 21,18; Gálatas 2,9.12). O NT não narra a sua morte — Atos 12,2 é outro Tiago, o filho de Zebedeu. Não confundir também com Tiago filho de Alfeu; identificá-lo com este último é tradição posterior, debatida.",
+   "early_source": "Josefo (Antiguidades Judaicas 20,200-203), historiador judeu do século I, conta que em 62 d.C. o sumo sacerdote Anano fez apedrejar 'Tiago, irmão de Jesus, chamado Cristo', com outros, num intervalo de poder em Jerusalém. Hegesipo, citado por Eusébio (HE 2,23), dá uma versão mais dramática: lançado do pináculo do templo, apedrejado e morto com uma clava de pisoeiro; Clemente de Alexandria, citado por Eusébio (HE 2,1; 2,23), também fala da queda do pináculo. Os detalhes divergem, mas o núcleo — morte violenta em Jerusalém, por volta de 62 d.C. — tem apoio antigo e independente.",
+   "later_tradition": "Jerônimo (De viris illustribus 2) recolhe a versão de Hegesipo. A Lenda Áurea o trata como 'Tiago, o Menor', fundindo-o com o filho de Alfeu. O chamado ossuário de Tiago, divulgado em 2002 com a inscrição 'Tiago, filho de José, irmão de Jesus', teve a autenticidade da inscrição fortemente contestada e não serve como prova.",
+   "evidence": "fonte antiga",
+   "places": "Nazaré e Jerusalém (NT); Jerusalém (morte, segundo Josefo e Hegesipo)."
+  }
+ ],
+ "sources_note": "Síntese editorial a partir das fontes citadas em cada camada. Novo Testamento, fonte antiga (séculos I–III) e tradição posterior vêm separados de propósito; onde a evidência não alcança, o registro diz que não sabemos."
+}
+
+
 def attach_event_details(events: list[dict]) -> list[dict]:
     """Devolve cópias dos eventos com ``detail`` onde houver conteúdo completo.
 
@@ -4817,6 +5072,27 @@ def render_event_detail_markdown(event: dict) -> str:
         lines.append("")
         for tradition in detail["traditions"]:
             lines.append(f"**{tradition['label']}:** {tradition['reading']}")
+            lines.append("")
+
+    if detail.get("apostles"):
+        lines.append("## Apóstolo por apóstolo")
+        lines.append("")
+        lines.append(
+            "Três camadas separadas: o que o Novo Testamento diz, o que a "
+            "fonte antiga preserva e o que é tradição posterior."
+        )
+        lines.append("")
+        for apostle in detail["apostles"]:
+            lines.append(f"### {apostle['name']}")
+            lines.append("")
+            lines.append(f"**Evidência:** {apostle['evidence']}"
+                         + (f" · {apostle['places']}" if apostle.get("places") else ""))
+            lines.append("")
+            lines.append(f"**No Novo Testamento:** {apostle['nt']}")
+            lines.append("")
+            lines.append(f"**Fonte antiga:** {apostle['early_source']}")
+            lines.append("")
+            lines.append(f"**Tradição posterior:** {apostle['later_tradition']}")
             lines.append("")
 
     if event.get("sources"):

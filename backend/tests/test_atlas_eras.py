@@ -376,7 +376,8 @@ def test_composicao_livros_lugar_principal_e_debate_nomeado():
     vendido. Sem lugar seguro, evento continua no mapa geral."""
     era = get_atlas_era("igreja-primitiva")
     links = {link["id"]: link for link in era["place_links"]}
-    assert len(links) == 16
+    # 16 de composição + destino dos apóstolos (2026-12-25).
+    assert len(links) == 17
     covered = {event["id"] for link in links.values()
                for event in link["timeline_events"]}
     assert covered == {
@@ -384,6 +385,7 @@ def test_composicao_livros_lugar_principal_e_debate_nomeado():
         "nt-philippians", "nt-philemon", "nt-colossians", "nt-ephesians",
         "nt-mark", "nt-1peter", "nt-john", "nt-1john", "nt-2john",
         "nt-3john", "nt-revelation", "nt-2timothy", "nt-2peter",
+        "apostles-destiny",
     }
     # Sem maioria/lugar seguro: nenhum pino forçado.
     assert not covered & {
