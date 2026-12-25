@@ -4557,6 +4557,158 @@ EVENT_DETAILS: dict[str, dict] = {
 }
 
 
+# Correção editorial: o evento é a Carta Festal 39 (27 livros do NT),
+# não um cânone disciplinar atribuído a Niceia.
+EVENT_DETAILS["nicaea-canon-27-context"] = {'headline': 'Em 367, Atanásio listou os 27 livros do Novo Testamento que a maioria das igrejas '
+             'reconhece até hoje — mas a lista não nasceu de uma votação única.',
+ 'first_layer': {'title': 'O que aconteceu, em linguagem simples',
+                 'paragraphs': ['Todos os anos, o bispo de Alexandria escrevia uma carta '
+                                'anunciando a data da Páscoa. Na Carta Festal 39, de 367, Atanásio '
+                                'foi além do calendário: listou os livros que deviam ser recebidos '
+                                'como Escritura, os que podiam ser lidos para edificação e os '
+                                'apócrifos que deviam ser rejeitados.',
+                                'A lista do Novo Testamento dele tem exatamente os 27 livros '
+                                'reconhecidos hoje pela maioria das tradições cristãs, de Mateus a '
+                                'Apocalipse, incluindo Hebreus, Tiago, 2 Pedro, 2 e 3 João, Judas '
+                                'e Apocalipse, livros que em algumas regiões ainda eram '
+                                'discutidos.',
+                                'Atanásio não inventou a lista numa tarde nem a impôs por decreto '
+                                'a toda a igreja. Ele registrou, com autoridade de bispo de uma '
+                                'das maiores sedes cristãs, um reconhecimento que vinha se '
+                                'formando havia gerações nas igrejas, pelo uso na leitura pública, '
+                                'na pregação e na defesa da fé.'],
+                 'key_point': 'A Carta Festal 39 é a primeira lista preservada com exatamente os '
+                              '27 livros do Novo Testamento; ela testemunha um cânon reconhecido, '
+                              'não um cânon criado por votação.',
+                 'reflection': 'A Bíblia que lemos chegou até nós guardada por comunidades que '
+                               'copiaram, leram e discerniram esses textos por séculos. Receber o '
+                               'cânon é também receber esse cuidado — e conferir as fontes faz '
+                               'parte dele.'},
+ 'debated_topics': [{'title': 'O cânon foi decidido ou reconhecido?',
+                     'question': 'Um concílio escolheu os livros da Bíblia, ou as igrejas '
+                                 'reconheceram os que já usavam?',
+                     'positions': [{'label': 'Leitura da maioria das tradições',
+                                    'stance': 'As igrejas reconheceram gradualmente os escritos '
+                                              'apostólicos usados na leitura e no ensino; listas '
+                                              'como a de Atanásio e os concílios regionais de '
+                                              'Hipona (393) e Cartago (397) registraram esse '
+                                              'reconhecimento, não criaram a autoridade dos '
+                                              'livros.',
+                                    'source_ref': 'Atanásio, Carta Festal 39 (367); cânones de '
+                                                  'Hipona/Cartago transmitidos no Breviarium '
+                                                  'Hipponense e nos registros de Cartago'},
+                                   {'label': 'Leitura popular do concílio que montou a Bíblia',
+                                    'stance': 'Niceia ou outro concílio único teria votado os '
+                                              'livros e descartado os demais. Não há ata, cânone '
+                                              'ou fonte antiga de Niceia tratando de lista de '
+                                              'livros; os 20 cânones de 325 são disciplinares.',
+                                    'source_ref': 'Cânones de Niceia 1–20; ausência de lista nas '
+                                                  'fontes do concílio'}],
+                     'note': 'A pergunta certa não é qual reunião montou a Bíblia, mas como '
+                             'comunidades diferentes, em línguas e regiões distintas, convergiram '
+                             'para a mesma coleção central.'},
+                    {'title': 'E os livros ainda discutidos?',
+                     'question': 'Se a lista de 367 é a de hoje, todo mundo concordava?',
+                     'positions': [{'label': 'Atanásio e a recepção majoritária posterior',
+                                    'stance': 'Hebreus, Tiago, 2 Pedro, 2–3 João, Judas e '
+                                              'Apocalipse entram como Escritura; Didaquê e Pastor '
+                                              'de Hermas ficam como leitura útil, fora do cânon.',
+                                    'source_ref': 'Atanásio, Carta Festal 39, §§5–7 (numeração '
+                                                  'varia por edição)'},
+                                   {'label': 'Diferenças regionais antigas e atuais',
+                                    'stance': 'Eusébio, uma geração antes, classificava alguns '
+                                              'desses livros como discutidos; igrejas orientais '
+                                              'antigas e a Igreja Etíope guardam coleções mais '
+                                              'amplas até hoje, e a Reforma reabriu o debate sobre '
+                                              'os deuterocanônicos do Antigo Testamento.',
+                                    'source_ref': 'Eusébio, História Eclesiástica 3.25; cânones '
+                                                  'das igrejas orientais e etíope'}],
+                     'note': 'Convergência ampla não é unanimidade instantânea: a lista de '
+                             'Atanásio é marco do reconhecimento, não foto de um consenso sem '
+                             'bordas.'}],
+ 'primary_sources': [{'author': 'Atanásio de Alexandria',
+                      'work': 'Carta Festal 39',
+                      'locator': 'Escrita para a Páscoa de 367; texto grego preservado em '
+                                 'fragmentos e na tradução siríaca das Cartas Festais',
+                      'summary': 'Lista os livros do Antigo e do Novo Testamento recebidos como '
+                                 'Escritura, separa livros de leitura edificante, como Didaquê e '
+                                 'Pastor de Hermas, e rejeita apócrifos atribuídos falsamente aos '
+                                 'apóstolos.',
+                      'what_it_shows': 'A primeira lista preservada com os 27 livros do Novo '
+                                       'Testamento exatamente como a maioria das igrejas os '
+                                       'reconhece hoje.'},
+                     {'author': 'Eusébio de Cesareia',
+                      'work': 'História Eclesiástica',
+                      'locator': 'Livro 3, cap. 25',
+                      'summary': 'Classifica os escritos em reconhecidos, discutidos e rejeitados, '
+                                 'mostrando que no início do século IV o centro já era estável e '
+                                 'as bordas ainda eram debatidas.',
+                      'what_it_shows': 'O estado da questão uma geração antes de Atanásio: '
+                                       'convergência no núcleo, discussão nas margens.'},
+                     {'author': 'Fragmento Muratoriano',
+                      'work': 'Lista antiga de escritos reconhecidos',
+                      'locator': 'Manuscrito latino medieval, texto de origem e data debatidas '
+                                 '(séc. II–IV)',
+                      'summary': 'Lista antiga, incompleta no início, de livros recebidos e '
+                                 'discutidos numa comunidade cristã, incluindo os quatro '
+                                 'evangelhos e cartas de Paulo.',
+                      'what_it_shows': 'Que delimitar a coleção era preocupação antiga e gradual, '
+                                       'muito antes de 367.'},
+                     {'author': 'Concílios de Hipona e Cartago',
+                      'work': 'Cânones sobre as Escrituras',
+                      'locator': 'Hipona 393 e Cartago 397, transmitidos nos registros conciliares '
+                                 'norte-africanos',
+                      'summary': 'Concílios regionais do Ocidente latino registram listas de '
+                                 'livros recebidos, incluindo os deuterocanônicos do Antigo '
+                                 'Testamento.',
+                      'what_it_shows': 'A recepção ocidental se consolidando em registros '
+                                       'conciliares regionais, não num decreto universal único.'}],
+ 'decision': {'title': 'O que a carta decidiu — e o que ela não fez',
+              'paragraphs': ['Para as igrejas sob a autoridade de Alexandria, a carta fixou quais '
+                             'livros seriam lidos como Escritura, quais serviriam de leitura de '
+                             'edificação e quais deviam ser rejeitados como apócrifos. É um ato '
+                             'pastoral de um bispo, com peso enorme pela sede que ele ocupava e '
+                             'pela vida que tinha passado defendendo a fé de Niceia.',
+                             'A carta virou referência porque registrava bem o que as igrejas já '
+                             'reconheciam. Hipona e Cartago, no Ocidente, registraram listas '
+                             'convergentes no Novo Testamento uma geração depois.'],
+              'not_decided': 'Nenhum concílio ecumênico votou a lista dos 27 livros; Niceia não '
+                             'tratou do cânon. E a carta não encerrou as diferenças: coleções '
+                             'orientais mais amplas e o debate posterior sobre deuterocanônicos '
+                             'continuaram.'},
+ 'open_questions': [{'title': 'Por que esses critérios?',
+                     'summary': 'Apostolicidade, uso nas igrejas e conformidade com a fé recebida '
+                                'são os critérios que as fontes mostram em ação, mas nenhuma fonte '
+                                'antiga entrega uma fórmula única e fechada aplicada livro a '
+                                'livro.'},
+                    {'title': 'E o Antigo Testamento de Atanásio?',
+                     'summary': 'A lista dele segue a contagem hebraica de 22 livros e coloca '
+                                'Ester entre os de leitura, fora do cânon — diferente da prática '
+                                'católica, ortodoxa e da maioria evangélica atual sobre Ester. O '
+                                'Novo Testamento convergiu mais que o Antigo.'},
+                    {'title': 'Quem guardou os textos?',
+                     'summary': 'Copistas, leitores e comunidades que pagaram caro por pergaminho '
+                                'e, em perseguição, às vezes com a vida. A história do cânon é '
+                                'também história de preservação material.'}],
+ 'traditions': [{'label': 'Leitura da maioria das tradições cristãs',
+                 'reading': 'Católicos, ortodoxos e a maioria dos evangélicos recebem os mesmos 27 '
+                            'livros do Novo Testamento listados por Atanásio, divergindo sobre a '
+                            'autoridade formal do cânon e sobre os deuterocanônicos do Antigo '
+                            'Testamento.'},
+                {'label': 'Coleções orientais e etíope',
+                 'reading': 'Igrejas orientais antigas e a Igreja Ortodoxa Etíope guardam cânones '
+                            'mais amplos, com livros além dos 27 no Novo Testamento etíope. A '
+                            'divergência é registrada como ela é, sem tratar essas igrejas como '
+                            'nota de rodapé.'},
+                {'label': 'Historiografia atual',
+                 'reading': 'A pesquisa descreve formação gradual, com núcleo estável cedo e '
+                            'bordas discutidas por séculos, sem o mito da votação única nem a '
+                            'ideia de imposição tardia de uma lista estranha às igrejas.'}],
+ 'sources_note': 'Síntese editorial a partir das fontes primárias citadas, em traduções de domínio '
+                 'público quando disponíveis. Trechos são paráfrases fiéis, não citações literais '
+                 'longas; confira obra e trecho indicados.'}
+
+
 def attach_event_details(events: list[dict]) -> list[dict]:
     """Devolve cópias dos eventos com ``detail`` onde houver conteúdo completo.
 
