@@ -16,6 +16,7 @@ from app.services.studies.kids_pdf import (
     build_kids_story_pdf, kids_story_filename, normalize_audience, plan_kids_story,
 )
 from app.services.studies.share_image import build_share_image, share_image_filename
+from app.services.studies.ecclesia_package import build_ecclesia_package
 from app.api.v1.bible import (
     _api_bible_configured, _default_version_code, _version_is_available,
     fetch_chapter_text,
@@ -703,6 +704,45 @@ def export_kids_story_pdf(
                 str(item["scene_index"]) for item in story.missing_scenes),
         },
     )
+
+
+@router.get("/studies/{study_id}/ecclesia-package")
+def get_ecclesia_package(study_id: int, db: Session = Depends(get_db)):
+    """Manifesto para o Ecclesia importar sem PDF manual.
+
+    Só estudo publicado e compartilhado, nas três faixas: criança vira
+    história Kids, jovem/adulto viram lição com exercícios opcionais.
+    Conteúdo de leitor por allowlist e só imagens aprovadas, com hash.
+    No Ecclesia entra sempre como rascunho aguardando revisão.
+    """
+    row = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, s.published_at,
+               sr.version_number, sr.content
+        FROM shared_studies s
+        JOIN LATERAL (
+            SELECT version_number, content FROM study_revisions
+            WHERE study_id=s.id
+              AND id=COALESCE(s.published_revision_id,
+                              (SELECT id FROM study_revisions WHERE study_id=s.id
+                               ORDER BY version_number DESC LIMIT 1))
+        ) sr ON TRUE
+        WHERE s.id=:id AND s.status='published' AND s.visibility='shared'
+          AND s.deleted_at IS NULL
+    """), {"id": study_id}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
+    content = dict(row["content"] or {})
+    content.setdefault("title", row["title"])
+    content.setdefault("passage_label", row["passage_label"])
+    public_url = (os.environ.get("BEREIA_PUBLIC_URL")
+                  or "https://bereia.hopto.org").rstrip("/")
+    return build_ecclesia_package(
+        study_id=row["id"], title=row["title"],
+        passage_label=row["passage_label"],
+        version_number=row["version_number"],
+        published_at=row["published_at"], content=content,
+        approved_images=_approved_image_paths(db, study_id),
+        public_base_url=public_url)
 
 
 # Regra de visibilidade pública do mapa (compartilhada pela lista e pelo

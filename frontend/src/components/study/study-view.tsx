@@ -934,18 +934,25 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
           {limitationItems.length > 0 && <div id="limitacoes" className="notice"><strong>Limitações e pontos de atenção</strong><ul>{limitationItems.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
           {!exportingStudyPdf && <div className="full-study-close"><button type="button" className="secondary-action" onClick={() => { setFullStudyOpen(false); document.getElementById("estudo-completo")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Fechar estudo completo ↑</button></div>}
           </details>
-          {isChildStudy && !exportingStudyPdf && (
-            <section className="study-actions-kids" aria-label="História Kids para o Ecclesia">
-              <h3>História Kids para o Ecclesia</h3>
+          {result.status === "published" && !result.editorialPreview && !exportingStudyPdf && result.study_id && (
+            <section className="study-actions-kids" aria-label="Enviar estudo para o Ecclesia">
+              <h3>{isChildStudy ? "História Kids no Ecclesia" : "Estudo no Ecclesia"}</h3>
               <p>
-                Versão em historinha deste estudo infantil (capa, uma página por etapa
-                com as ilustrações aprovadas e “Para pensar”), pronta para a professora
-                importar no Espaço Kids do Ecclesia, confirmar a capa, gerar os jogos,
-                revisar e publicar.
+                {isChildStudy
+                  ? "Envia direto para o Espaço Kids do Ecclesia, sem gerar PDF nem subir arquivo: capa, etapas com as ilustrações aprovadas e “Para pensar” entram como rascunho para a professora gerar os jogos, revisar e publicar."
+                  : "Envia direto para o Ecclesia como lição em rascunho, com exercícios de reforço opcionais para quem quiser fazer — sem cobrança, sem nota e sem joguinhos. A liderança revisa antes de publicar."}
               </p>
-              <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>
-                {exportingKidsPdf ? "Exportando…" : "História Kids (PDF)"}
-              </button>
+              <a
+                className="secondary-action study-export-button"
+                href={`${(process.env.NEXT_PUBLIC_ECCLESIA_URL || "https://newecclesia.hopto.org").replace(/\/$/, "")}/app/importar-bereia?estudo=${result.study_id}`}
+              >
+                {isChildStudy ? "Enviar para o Ecclesia Kids" : "Enviar para o Ecclesia"}
+              </a>
+              {isChildStudy && (
+                <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>
+                  {exportingKidsPdf ? "Exportando…" : "História Kids (PDF)"}
+                </button>
+              )}
               {actionsMessage && <p role="status" className="notice">{actionsMessage}</p>}
             </section>
           )}
