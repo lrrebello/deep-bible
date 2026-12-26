@@ -3959,3 +3959,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .timeline-search-results small,.timeline-search-results em{font-size:10px;color:#98733b;font-style:normal}
 .timeline-search-results strong{font:600 15px "Playfair Display",serif}
 .timeline-search-results span{font-size:11px;line-height:1.5;color:var(--muted)}
+
+/* Manutenção do mapa em largura intermediária (iPad, 2026-12-26): a galeria
+   do cartão largo vira 2 colunas (761–1099px) e 3 no desktop para as
+   imagens, mas o cartão do mapa ocupava uma coluna só — metade/um terço da
+   largura — e o layout interno (etapas fixas + mapa) espremia o mapa numa
+   faixa. Mapa não é miniatura: ocupa a linha inteira da galeria em qualquer
+   largura, e o cartão largo da manutenção também (sem cair para uma coluna
+   da grade entre 600–760px). Imagens seguem em 2–3 colunas. */
+.admin-maint-card.is-wide { grid-column: 1 / -1; }
+.admin-maint-card .scene-gallery-grid > .scene-map-card { grid-column: 1 / -1; min-width: 0; }
