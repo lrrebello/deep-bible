@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { packRows, packAlternating, labelWidthPercent } from "../src/lib/timeline-layout.ts";
+import { packRows, packAlternating, labelWidthPercent, initialTimelineScrollLeft } from "../src/lib/timeline-layout.ts";
 
 // Eventos próximos com rótulos largos não dividem fileira.
 const dense = Array.from({length: 12}, (_, i) => ({ left: i * 2, width: 14 }));
@@ -26,3 +26,16 @@ assert.ok(altDense.aboveLevels + altDense.belowLevels > 2);
 
 assert.ok(labelWidthPercent("x".repeat(40), 860, 4.6, 14, 145) <= 145/860*100 + 0.001);
 console.log("timeline-layout: ok", {rowCount, above: altDense.aboveLevels, below: altDense.belowLevels});
+
+// Calibragem inicial: centro ao lado do rótulo fixo, sem cortar "Registros".
+// iPhone: contêiner 356px, rótulo 137px, cursor em ~706px do conteúdo.
+const iphone = initialTimelineScrollLeft({ markerCenterPx: 706, containerWidthPx: 356, labelWidthPx: 137, maxScrollLeftPx: 694 });
+assert.equal(iphone, 706 - (137 + (356 - 137) / 2));
+assert.ok(iphone < 694, "não pode rolar até o fim à toa");
+// Marco no começo: não rola (rótulos inteiros à vista).
+assert.equal(initialTimelineScrollLeft({ markerCenterPx: 200, containerWidthPx: 356, labelWidthPx: 137, maxScrollLeftPx: 694 }), 0);
+// Desktop largo, gráfico cabe: nunca rola.
+assert.equal(initialTimelineScrollLeft({ markerCenterPx: 944, containerWidthPx: 1406, labelWidthPx: 180, maxScrollLeftPx: 0 }), 0);
+// Marco no fim: para no máximo, sem passar do conteúdo.
+assert.equal(initialTimelineScrollLeft({ markerCenterPx: 1040, containerWidthPx: 356, labelWidthPx: 137, maxScrollLeftPx: 694 }), 694);
+console.log("timeline-calibragem-inicial: ok", { iphone: Math.round(iphone) });

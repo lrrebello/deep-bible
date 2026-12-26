@@ -6,7 +6,7 @@ import { PassageText } from "@/components/study/passage-text";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
-import { labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
+import { initialTimelineScrollLeft, labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
 import { normalizeAudienceAgeGroup } from "@/lib/audience-age";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
@@ -139,6 +139,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
   const [timelineCursorYear, setTimelineCursorYear] = useState<number | null>(null);
   const [timelineCategories, setTimelineCategories] = useState({ rulers: true, prophets: true, events: true, empires: false, other: true });
   const timelineGraphScrollRef = useRef<HTMLDivElement>(null);
+  const timelineGraphCalibratedRef = useRef(false);
   const timelineCompactScrollRef = useRef<HTMLDivElement>(null);
   const [studyEventsListOpen, setStudyEventsListOpen] = useState(false);
   const studyEventsDialogRef = useRef<HTMLElement | null>(null);
@@ -238,18 +239,34 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     }
   }, [globalTimeline, study?.passage_label]);
   useEffect(() => {
-    if (activeTab !== "timeline" || timelineView !== "graphical") return;
+    // Calibragem só ao abrir a aba/visão: recentrar a cada clique numa
+    // barra fazia o gráfico deslizar para a esquerda e cortar os
+    // rótulos das faixas ("Registros"…) no iPhone.
+    if (activeTab !== "timeline" || timelineView !== "graphical") {
+      timelineGraphCalibratedRef.current = false;
+      return;
+    }
+    if (timelineGraphCalibratedRef.current || !globalTimeline) return;
     const container = timelineGraphScrollRef.current;
     if (!container) return;
-    // Ao abrir, rola até o cursor (marco do estudo); barra selecionada tem prioridade.
+    // Ao abrir, posiciona no cursor (marco do estudo); barra selecionada
+    // tem prioridade. O centro é o da área ao lado do rótulo fixo da
+    // faixa, não o da largura total — senão o rótulo sai da tela.
     const marker = container.querySelector<HTMLElement>(".timeline-public-bar.is-selected")
       ?? container.querySelector<HTMLElement>(".timeline-unified-track-cursor");
     if (!marker) return;
     const containerRect = container.getBoundingClientRect();
     const markerRect = marker.getBoundingClientRect();
-    const targetLeft = markerRect.left - containerRect.left + container.scrollLeft + markerRect.width / 2 - container.clientWidth / 2;
-    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-  }, [activeTab, timelineView, selectedGraphicalItem, globalTimeline]);
+    const label = container.querySelector<HTMLElement>(".timeline-unified-lane > strong");
+    const targetLeft = initialTimelineScrollLeft({
+      markerCenterPx: markerRect.left - containerRect.left + container.scrollLeft + markerRect.width / 2,
+      containerWidthPx: container.clientWidth,
+      labelWidthPx: label?.offsetWidth ?? 0,
+      maxScrollLeftPx: container.scrollWidth - container.clientWidth,
+    });
+    container.scrollTo({ left: targetLeft, behavior: "auto" });
+    timelineGraphCalibratedRef.current = true;
+  }, [activeTab, timelineView, globalTimeline]);
   useEffect(() => {
     if (activeTab !== "timeline" || timelineView !== "compact") return;
     const container = timelineCompactScrollRef.current;

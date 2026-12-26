@@ -3969,3 +3969,55 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
    da grade entre 600–760px). Imagens seguem em 2–3 colunas. */
 .admin-maint-card.is-wide { grid-column: 1 / -1; }
 .admin-maint-card .scene-gallery-grid > .scene-map-card { grid-column: 1 / -1; min-width: 0; }
+
+/* Linha do tempo gráfica: rótulos das faixas fixos à esquerda (2026-12-26).
+   O gráfico rola na horizontal (1050px+); o rótulo ("Registros",
+   "Gerações posteriores ao dilúvio"…) era absoluto no início do conteúdo
+   e a calibragem inicial, ao centrar o marco do estudo, rolava para além
+   dele — no iPhone os rótulos sumiam cortados à esquerda e o gráfico
+   parecia deslocado. Agora a faixa é uma grade (rótulo + pista) e o
+   rótulo é sticky: acompanha a rolagem, sempre legível, com as barras
+   passando por baixo. Vale para o estudo e para a cronologia geral, que
+   usam as mesmas faixas. */
+.timeline-unified-graph .timeline-unified-lane {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  padding-left: 0;
+}
+.timeline-unified-graph .timeline-unified-lane > strong {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: start;
+  align-self: stretch;
+  position: sticky;
+  left: 0;
+  z-index: 8;
+  width: 180px;
+  transform: none;
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+  background: var(--panel);
+  box-shadow: 1px 0 0 var(--line);
+}
+.timeline-unified-graph .timeline-unified-lane > .timeline-unified-track,
+.timeline-unified-graph .timeline-unified-lane > .timeline-event-period-index {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .timeline-unified-graph .timeline-unified-lane { grid-template-columns: 145px minmax(0, 1fr); }
+  .timeline-unified-graph .timeline-unified-lane > strong { width: 137px; }
+}
+/* O texto da faixa Registros do estudo já era sticky, mas o
+   overflow:hidden do botão (que ocupa a pista inteira) prendia o sticky
+   e o texto rolava junto para fora da tela. */
+.study-timeline-unified-graph .timeline-event-period-index > button { overflow: visible; }
+/* E o texto gruda depois da coluna do rótulo fixo, não embaixo dele. */
+.study-timeline-unified-graph .timeline-event-period-index > button > b,
+.study-timeline-unified-graph .timeline-event-period-index > button > span { left: 202px; }
+@media (max-width: 760px) {
+  .study-timeline-unified-graph .timeline-event-period-index > button > b,
+  .study-timeline-unified-graph .timeline-event-period-index > button > span { left: 157px; }
+}
