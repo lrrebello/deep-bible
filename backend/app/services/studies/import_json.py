@@ -150,6 +150,40 @@ def _normalize_text_lists(data: dict) -> None:
             ]
 
 
+def _normalize_place_name_aliases(data: dict) -> None:
+    """Aceita o alias que a IA externa confunde entre geography e mapa.
+
+    Em ``geography`` o nome do lugar é ``place_name``; em
+    ``map_proposal.places`` é ``name``. Como o prompt dizia "mesmos campos
+    de geography", geradores reais (Gênesis 10/11, 2026-12-26) trouxeram
+    ``place_name`` também nos lugares do mapa e a importação recusava o
+    estudo inteiro. Normaliza para a chave canônica de cada lista antes
+    de validar, sem descartar nome já presente: a chave canônica vence e
+    o alias só preenche quando ela falta ou está vazia.
+    """
+    proposal = data.get("map_proposal")
+    if isinstance(proposal, dict) and isinstance(proposal.get("places"), list):
+        for place in proposal["places"]:
+            if not isinstance(place, dict) or "place_name" not in place:
+                continue
+            alias = place.pop("place_name")
+            if not _clean_text(place.get("name")) and _clean_text(alias):
+                place["name"] = alias.strip()
+    geography = data.get("geography")
+    if isinstance(geography, list):
+        for item in geography:
+            if not isinstance(item, dict) or "name" not in item:
+                continue
+            # Só mexe se o item é de lugar (tem papel geográfico) e o
+            # place_name canônico falta; "name" avulso continua recusado
+            # pela validação de esquema quando não for esse caso.
+            if "geographic_role" not in item or _clean_text(item.get("place_name")):
+                continue
+            alias = item.pop("name")
+            if _clean_text(alias):
+                item["place_name"] = alias.strip()
+
+
 class StudyImportError(ValueError):
     """Erro de importação com mensagem pronta para mostrar ao usuário."""
 
@@ -521,7 +555,9 @@ def build_imported_map_plan(proposal: dict) -> dict:
     route_stages, context_places, verified_locations, unresolved_places = [], [], [], []
     catalog = _catalog_place_index()
     for place in places:
-        name = str(place.get("name") or "").strip()[:120]
+        # Alias defensivo: proposta montada fora da validação pode trazer
+        # place_name (chave de geography) em vez de name.
+        name = str(place.get("name") or place.get("place_name") or "").strip()[:120]
         route_stages.append({
             "place": name,
             "modern_equivalent": str(place.get("modern_equivalent") or "")[:160],
@@ -640,6 +676,7 @@ def validate_study_content(data) -> dict:
                 break
 
     _normalize_text_lists(data)
+    _normalize_place_name_aliases(data)
 
     properties = STUDY_RESPONSE_SCHEMA["properties"]
     required = STUDY_RESPONSE_SCHEMA["required"]
