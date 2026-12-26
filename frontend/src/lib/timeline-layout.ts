@@ -96,3 +96,28 @@ export function packAlternating<T extends PackableItem>(
     belowLevels: Math.max(1, ends.below.length),
   };
 }
+
+/**
+ * Calibragem inicial da rolagem horizontal da linha do tempo gráfica.
+ *
+ * O gráfico é mais largo que a tela (1050px+) e os rótulos das faixas
+ * ("Registros", "Gerações posteriores ao dilúvio"…) ficam fixos à
+ * esquerda. Centrar o marco na largura total do contêiner jogava a
+ * rolagem para além dos rótulos — no iPhone eles sumiam cortados à
+ * esquerda e o gráfico parecia deslocado. O centro certo é o da área
+ * visível ao lado do rótulo fixo.
+ */
+export function initialTimelineScrollLeft(args: {
+  /** Centro do marco (cursor/barra) em px, na coordenada do conteúdo. */
+  markerCenterPx: number;
+  containerWidthPx: number;
+  /** Largura do rótulo fixo da faixa; 0 quando não há rótulo. */
+  labelWidthPx: number;
+  maxScrollLeftPx: number;
+}): number {
+  const max = Math.max(0, args.maxScrollLeftPx);
+  if (max === 0) return 0;
+  const label = Math.min(Math.max(0, args.labelWidthPx), args.containerWidthPx);
+  const visibleCenter = label + (args.containerWidthPx - label) / 2;
+  return Math.min(max, Math.max(0, args.markerCenterPx - visibleCenter));
+}
