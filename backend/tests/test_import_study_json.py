@@ -324,6 +324,43 @@ def test_import_lucas2_places_resolve_from_catalog_and_unknown_warns():
     assert plan["coordinate_status"] == "partially_resolved_from_editorial_catalog"
 
 
+def test_import_map_place_name_alias_is_normalized_to_name():
+    # Caso real Gênesis 10/11 (2026-12-26): o prompt dizia "mesmos campos
+    # de geography" e o gerador trouxe place_name nos lugares do mapa.
+    content = package_content()
+    for place in content["map_proposal"]["places"]:
+        place["place_name"] = place.pop("name")
+    imported = parse_study_json(json.dumps(content, ensure_ascii=False))
+    places = imported["map_proposal"]["places"]
+    assert [place["name"] for place in places] == ["Jerusalém", "Gólgota"]
+    assert all("place_name" not in place for place in places)
+    plan = build_imported_map_plan(imported["map_proposal"])
+    assert [place["name"] for place in plan["context_places"]] == ["Jerusalém", "Gólgota"]
+
+
+def test_import_map_canonical_name_wins_over_alias():
+    content = package_content()
+    content["map_proposal"]["places"][0]["place_name"] = "Outro nome"
+    imported = parse_study_json(json.dumps(content, ensure_ascii=False))
+    place = imported["map_proposal"]["places"][0]
+    assert place["name"] == "Jerusalém"
+    assert "place_name" not in place
+
+
+def test_import_geography_name_alias_is_normalized_to_place_name():
+    content = package_content()
+    content["map_proposal"] = None
+    content["geography"] = [
+        {"name": "Nazaré", "modern_equivalent": "Nazaré", "modern_region": "Galileia",
+         "reference": "Lc 2,4", "note": "Origem.", "confidence": "high",
+         "identification_basis": "academic_consensus", "geographic_role": "origin"},
+    ]
+    imported = parse_study_json(json.dumps(content, ensure_ascii=False))
+    assert imported["geography"][0]["place_name"] == "Nazaré"
+    map_proposal, _images = extract_import_package(imported)
+    assert map_proposal["places"][0]["name"] == "Nazaré"
+
+
 def test_import_null_map_proposal_synthesizes_from_geography():
     content = package_content()
     content["map_proposal"] = None

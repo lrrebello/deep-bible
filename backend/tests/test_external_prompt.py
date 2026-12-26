@@ -82,6 +82,10 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "Se `geography` lista" in flat
     assert "o sistema resolve a coordenada no catálogo editorial curado" in flat
     assert "checklist de mapa antes de entregar" in flat
+    # Nome do lugar muda de chave entre as listas (Gênesis 10/11,
+    # 2026-12-26): geography usa place_name, map_proposal.places usa name.
+    assert "em `places` é `name`, nunca `place_name`" in flat
+    assert "`place_name` é só em `geography`" in flat
     # Medidas modernas visualizáveis (decisão do Lucas, 2026-12-24):
     # côvado não é medida principal, só nota com conversão.
     assert "Medidas sempre em unidades modernas visualizáveis" in flat
