@@ -14,7 +14,10 @@
  */
 "use strict";
 
-const CACHE_VERSION = "bereia-v1";
+// Subir a versão a cada mudança de política: a ativação apaga os caches
+// antigos (HTML velho apontando para CSS/JS com hash já apagado do build
+// deixava o iPad sem estilo mesmo fechando e abrindo o app).
+const CACHE_VERSION = "bereia-v2";
 const PAGE_CACHE = `${CACHE_VERSION}-paginas`;
 const DATA_CACHE = `${CACHE_VERSION}-dados`;
 const STATIC_CACHE = `${CACHE_VERSION}-estatico`;
@@ -71,7 +74,12 @@ function responseIsStorable(response) {
 async function networkFirst(request, cacheName, ignoreSearchFallback = false) {
   const cache = await caches.open(cacheName);
   try {
-    const response = await fetch(request);
+    // no-cache: revalidar sempre, nunca aceitar HTML velho do cache HTTP
+    // do Safari (ele referencia chunks com hash que o build novo apaga).
+    const response = await fetch(request.url, {
+      cache: "no-cache",
+      credentials: "same-origin",
+    });
     if (responseIsStorable(response)) {
       cache.put(request, response.clone()).catch(() => {});
     }
@@ -91,6 +99,12 @@ async function cacheFirst(request) {
   const response = await fetch(request);
   if (responseIsStorable(response)) {
     cache.put(request, response.clone()).catch(() => {});
+  }
+  if (response.status === 404 && new URL(request.url).pathname.startsWith("/_next/static/")) {
+    // Chunk sumiu: a página veio de um build anterior. Avisar a página
+    // para limpar caches e recarregar uma vez, em vez de ficar sem CSS.
+    const clients = await self.clients.matchAll({ type: "window" }).catch(() => []);
+    clients.forEach((client) => client.postMessage({ type: "bereia-asset-404", url: request.url }));
   }
   return response;
 }

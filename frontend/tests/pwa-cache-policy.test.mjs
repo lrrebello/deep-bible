@@ -45,3 +45,25 @@ for (const path of [
 assert.equal(policy.isStaticAsset("/_next/static/chunks/app.js"), true);
 assert.equal(policy.isStaticAsset("/icons/icon-192.png"), true);
 console.log("pwa-cache-policy: ok");
+
+// Regressão iPad sem CSS após update (2026-12-27): HTML velho em cache
+// apontando para chunk com hash apagado pelo build novo.
+import { readFileSync } from "node:fs";
+const swSource = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+const registerSource = readFileSync(new URL("../src/components/pwa-register.tsx", import.meta.url), "utf8");
+const configSource = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+const updaterSource = readFileSync(new URL("../../atualizar-producao.sh", import.meta.url), "utf8");
+
+assert.notEqual(policy.CACHE_VERSION, "bereia-v1", "versão do cache precisa subir para purgar HTML velho");
+assert.ok(registerSource.includes(`"${policy.CACHE_VERSION}"`), "pwa-register e sw.js na mesma versão de cache");
+assert.ok(swSource.includes('cache: "no-cache"'), "network-first revalida, sem HTML velho do cache HTTP");
+assert.ok(swSource.includes("bereia-asset-404"), "SW avisa a página quando um chunk some");
+assert.ok(registerSource.includes("bereia-asset-404"), "página recupera de chunk 404");
+assert.ok(registerSource.includes("controllerchange"), "SW novo assumindo recarrega para casar página e arquivos");
+assert.ok(registerSource.includes("registration.update()"), "procura SW novo ao abrir/voltar ao app");
+assert.ok(configSource.includes("private, no-cache, must-revalidate"), "HTML sempre revalidado");
+assert.ok(configSource.includes("max-age=31536000, immutable"), "chunk com hash imutável");
+assert.ok(configSource.includes('source: "/sw.js"'), "sw.js nunca vem de cache velho");
+assert.ok(updaterSource.includes("STATIC_STASH"), "atualizador preserva chunks do build anterior");
+assert.ok(updaterSource.includes("CSS do build atual"), "saúde confere o CSS referenciado pelo HTML");
+console.log("pwa-cache-policy regressão iPad sem CSS: ok");

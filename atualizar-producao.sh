@@ -70,8 +70,26 @@ chmod +x "$ROOT_DIR/atualizar.sh" "$ROOT_DIR/atualizar-producao.sh" 2>/dev/null 
 # --- 2. Recompilar o frontend ----------------------------------------------
 echo
 echo "== Recompilando o frontend (NEXT_PUBLIC_API_URL=/api) =="
+# Guardar os arquivos com hash do build anterior: aparelho com HTML velho
+# em cache (iPad/iPhone) pede o CSS/JS antigo depois do update e, sem
+# eles, fica sem estilo. Depois do build, os que faltarem voltam para
+# .next/static (nome com hash, sem conflito) e são podados com o tempo.
+STATIC_DIR="$ROOT_DIR/frontend/.next/static"
+STATIC_STASH=""
+if [[ -d "$STATIC_DIR" ]]; then
+  STATIC_STASH="$(mktemp -d)"
+  cp -a "$STATIC_DIR/." "$STATIC_STASH/" 2>/dev/null || STATIC_STASH=""
+fi
 if ! (cd "$ROOT_DIR/frontend" && NEXT_PUBLIC_API_URL=/api npm run build); then
+  [[ -n "$STATIC_STASH" ]] && rm -rf "$STATIC_STASH"
   erro "o build do frontend falhou (veja a mensagem acima)."
+fi
+if [[ -n "$STATIC_STASH" && -d "$STATIC_STASH" ]]; then
+  find "$STATIC_STASH" -type f -mtime +14 -delete 2>/dev/null || true
+  mkdir -p "$STATIC_DIR"
+  cp -a -n "$STATIC_STASH/." "$STATIC_DIR/" 2>/dev/null || true
+  rm -rf "$STATIC_STASH"
+  echo "Arquivos do build anterior preservados para aparelhos com cache velho."
 fi
 
 # --- 3. Reiniciar os serviços ------------------------------------------------
@@ -107,6 +125,23 @@ aguardar() {
 FALHOU=0
 aguardar "backend" "$BACKEND_URL/health" || FALHOU=1
 aguardar "frontend" "$FRONTEND_URL/" || FALHOU=1
+
+# Saúde de verdade: o CSS que o HTML atual referencia precisa responder.
+# HTML 200 com CSS 404 é a página sem estilo que o usuário vê no iPad.
+if [[ "$FALHOU" -eq 0 ]]; then
+  CSS_PATH="$(curl -s --max-time 10 "$FRONTEND_URL/" | grep -o '/_next/static/[^"]*\.css' | head -n 1 || true)"
+  if [[ -n "$CSS_PATH" ]]; then
+    CSS_CODIGO="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$FRONTEND_URL$CSS_PATH" || true)"
+    if [[ "$CSS_CODIGO" == "200" ]]; then
+      echo "OK: CSS do build atual respondendo ($CSS_PATH)."
+    else
+      echo "FALHOU: CSS referenciado pelo HTML retornou HTTP ${CSS_CODIGO:-sem resposta} ($CSS_PATH)."
+      FALHOU=1
+    fi
+  else
+    echo "AVISO: não achei CSS no HTML inicial para conferir."
+  fi
+fi
 
 if [[ "$FALHOU" -ne 0 ]]; then
   echo
