@@ -4964,6 +4964,14 @@ EVENT_DETAILS["apostles-destiny"] = {
 }
 
 
+# Cristianismo medieval (2026-12-27): conteúdo completo mora em módulo
+# próprio para o arquivo patrístico não virar parede; aqui só entra no
+# mesmo dicionário que busca, download e tela já consomem.
+from app.services.timeline_medieval_details import MEDIEVAL_EVENT_DETAILS
+
+EVENT_DETAILS.update(MEDIEVAL_EVENT_DETAILS)
+
+
 def attach_event_details(events: list[dict]) -> list[dict]:
     """Devolve cópias dos eventos com ``detail`` onde houver conteúdo completo.
 
