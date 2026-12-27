@@ -4021,3 +4021,20 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .study-timeline-unified-graph .timeline-event-period-index > button > b,
   .study-timeline-unified-graph .timeline-event-period-index > button > span { left: 157px; }
 }
+
+/* Leitor bíblico no tema escuro (2026-12-27): o fundo da caixa já
+   escurecia (.bible-reading #202922), mas título, versículos e créditos
+   mantinham as cores fixas do tema claro (#382f22/#39342d) — texto
+   marrom sobre verde-escuro, ilegível no print de Gênesis 12. As cores
+   abaixo são as mesmas famílias claras já usadas no restante do escuro.
+   Superfícies vizinhas do mesmo fluxo (licença da tradução, aviso do
+   rodapé de seleção e botão Remover) tinham o mesmo defeito. */
+:root[data-theme="dark"] .bible-reading-heading h4 { color: #f4efe3; }
+:root[data-theme="dark"] .bible-reading-heading p { color: #c9c0ae; }
+:root[data-theme="dark"] .bible-chapter h5 { color: #e8c98f; }
+:root[data-theme="dark"] .bible-verses { color: #eee9df; }
+:root[data-theme="dark"] .bible-verses sup { color: #e0b96e; }
+:root[data-theme="dark"] .bible-copyright { border-top-color: var(--line); color: #c9c0ae; }
+:root[data-theme="dark"] .bible-license { color: #c9c0ae; }
+:root[data-theme="dark"] .selection-footer p { color: #a8bfa5; }
+:root[data-theme="dark"] .selected-passages li button { color: #e0b96e; }
