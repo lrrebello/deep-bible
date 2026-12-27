@@ -3585,6 +3585,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .study-actions-kids { position: relative; z-index: 1; margin: 22px 0 8px; padding: 18px; border: 1px solid #c9b991; border-left: 3px solid var(--gold); background: #fffaf0; }
 .study-actions-kids h3 { margin: 0 0 8px; font: 600 21px "Playfair Display", serif; }
 .study-actions-kids p { margin: 0 0 14px; line-height: 1.65; color: var(--muted); max-width: 760px; }
+.study-actions-kids-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.study-actions-kids-actions .study-export-button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 43px; padding: 0 18px; text-decoration: none; text-align: center; }
+@media(max-width:560px) { .study-actions-kids-actions .study-export-button { flex: 1 1 100%; } }
 :root[data-theme="dark"] .library-age-filter, :root[data-theme="dark"] .study-actions-kids { background: #2a2f22; border-color: #6b5a35; color: #eee9df; }
 :root[data-theme="dark"] .library-share-menu { background: #222b25; border-color: var(--line); }
 :root[data-theme="dark"] .study-actions-more { background: rgba(34,43,37,.72); }

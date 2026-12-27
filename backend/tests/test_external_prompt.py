@@ -60,6 +60,11 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "incluindo omissões relevantes" in flat
     assert "conclusão devocional simples" in flat
     assert "Quem só olhar o pôster deve sair edificado" in flat
+    # Pôster sem reticências (Gênesis 12 adulto, 2026-12-27): campo curto
+    # e completo na origem, com orçamento por campo.
+    assert "sem reticências de continuação" in flat
+    assert "`summary` até ~340 caracteres" in flat
+    assert "nunca corte frase no meio" in flat
     assert "Robustez não é volume" in flat
     # Sem repetição entre campos (auditoria Gênesis 1/4, 2026-12-22):
     # visual_purpose é bastidor e aplicação vive só nas reflexões.

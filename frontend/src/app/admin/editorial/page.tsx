@@ -1836,7 +1836,7 @@ export default function EditorialPage() {
               <button type="button" className="secondary-action"
                 disabled={busy || kidsExporting || studyStatus === "deleted"}
                 onClick={exportKidsStory}>
-                {kidsExporting ? "Exportando…" : "Exportar história Kids (PDF)"}
+                {kidsExporting ? "Exportando…" : "Baixar em PDF"}
               </button>
             </div>
           </section>

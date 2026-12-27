@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ImageLightbox, type LightboxImage } from "./image-lightbox";
+import { fitPosterText } from "@/lib/poster-text";
 
 // Infográfico ilustrado em prancha única (layout pôster aprovado):
 // a IA ilustra SEM texto (centro de imagens, aprovação separada);
@@ -64,24 +65,11 @@ function plain(value: unknown): string {
   }
   return "";
 }
-// Resume de verdade para o espaço do quadro: prefere frases inteiras; se a
-// primeira frase não cabe, corta numa fronteira de oração/palavra. Sem
-// botão "ver mais" truncando o pôster — o texto completo está no estudo.
+// Resume para o espaço do quadro só com frases inteiras, sem reticências
+// de continuação: campo longo demais entra pela primeira frase completa
+// e o quadro cresce (o prompt já pede os campos curtos na origem).
 function fit(value: unknown, limit: number): string {
-  const text = plain(value).replace(/\s+/g, " ").trim();
-  if (text.length <= limit) return text;
-  const sentences = text.match(/[^.!?…]+[.!?…]+["”)]?\s*/g) ?? [];
-  let summary = "";
-  for (const sentence of sentences) {
-    if ((summary + sentence).trim().length > limit) break;
-    summary += sentence;
-  }
-  if (summary.trim().length >= limit * 0.45) return summary.trim();
-  const cut = text.slice(0, limit + 1);
-  const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "), cut.lastIndexOf(" — "), cut.lastIndexOf(": "));
-  if (clause > limit * 0.55) return cut.slice(0, clause).replace(/[ ,;:.–—-]+$/, "") + "…";
-  const boundary = cut.lastIndexOf(" ");
-  return (cut.slice(0, boundary > limit * 0.65 ? boundary : limit).replace(/[ ,;:.–—-]+$/, "") + "…");
+  return fitPosterText(plain(value), limit);
 }
 
 // Só a primeira frase (autor/destinatários no pôster não vira parágrafo).
