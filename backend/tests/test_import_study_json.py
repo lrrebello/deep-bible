@@ -380,3 +380,14 @@ def test_import_null_map_proposal_synthesizes_from_geography():
     assert map_proposal["synthesized_from_geography"] is True
     plan = build_imported_map_plan(map_proposal)
     assert [loc["name"] for loc in plan["verified_locations"]] == ["Nazaré", "Belém"]
+
+
+def test_import_package_deduplicates_same_image_same_scene():
+    content = package_content()
+    # Repete a cena 0 com o mesmo arquivo; central (-1) com o mesmo
+    # arquivo continua, porque é outro uso.
+    content["image_proposals"].append(dict(content["image_proposals"][0]))
+    # A validação já recusa cena repetida no JSON; a extração também
+    # deduplica por defesa, para pacote montado fora da validação.
+    _, images = extract_import_package(content)
+    assert [img["scene_index"] for img in images] == [0, -1]

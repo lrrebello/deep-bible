@@ -260,3 +260,53 @@ def test_image_does_not_leak_between_studies_same_passage_different_audience(cli
         owners = db.execute(text("SELECT study_id FROM study_images WHERE id=:i"),
                             {"i": r.json()["image_id"]}).scalars().all()
     assert owners == [ids["youth"]]
+
+
+def test_manual_upload_same_image_same_scene_does_not_duplicate(client, make_user):
+    """Caso Gênesis 12 (2026-12-27): JSON já trazia as imagens e importar
+    todas juntas pelo upload manual duplicou cada cena (12 pendentes).
+    Mesmo arquivo, mesma cena: devolve a existente, sem nova linha."""
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    first = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                        files={"file": ("01-cena.png", PNG, "image/png")},
+                        data={"scene_index": "0", "caption": "Veio no JSON"})
+    assert first.status_code == 200 and first.json()["duplicate"] is False
+    again = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                        files={"file": ("01-cena.png", PNG, "image/png")},
+                        data={"scene_index": "0", "caption": "Upload manual repetido"})
+    assert again.status_code == 200, again.text
+    assert again.json()["duplicate"] is True
+    assert again.json()["image_id"] == first.json()["image_id"]
+    assert "não dupliquei" in again.json()["message"].lower()
+    images = client.get(f"/api/v1/admin/images/studies/{sid}", headers=owner["headers"]).json()
+    assert len(images) == 1 and images[0]["status"] == "pending"
+
+
+def test_manual_upload_same_image_different_scene_is_allowed(client, make_user):
+    """A mesma imagem como cena central e como cena 1 são usos distintos."""
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    for scene in ("-1", "0"):
+        r = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                        files={"file": ("cena.png", PNG, "image/png")},
+                        data={"scene_index": scene})
+        assert r.status_code == 200 and r.json()["duplicate"] is False
+    images = client.get(f"/api/v1/admin/images/studies/{sid}", headers=owner["headers"]).json()
+    assert sorted(img["scene_index"] for img in images) == [-1, 0]
+
+
+def test_manual_upload_after_rejection_is_allowed(client, make_user):
+    owner = make_user(["reviewer"])
+    sid = _study_with_scene(owner["id"])
+    first = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                        files={"file": ("cena.png", PNG, "image/png")},
+                        data={"scene_index": "0"})
+    reviewer = make_user(["reviewer"])
+    assert client.post(f"/api/v1/admin/images/{first.json()['image_id']}/review",
+                       params={"decision": "rejected"}, headers=reviewer["headers"]).status_code == 200
+    again = client.post(f"/api/v1/admin/images/studies/{sid}/upload", headers=owner["headers"],
+                        files={"file": ("cena.png", PNG, "image/png")},
+                        data={"scene_index": "0"})
+    assert again.status_code == 200 and again.json()["duplicate"] is False
+    assert again.json()["image_id"] != first.json()["image_id"]
