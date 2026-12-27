@@ -580,8 +580,8 @@ def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
 def _optional_approved_user(credentials, db):
     """Usuário aprovado se houver sessão válida; visitante vira None.
 
-    A história Kids de estudo publicado é pública como o próprio estudo;
-    a de rascunho continua restrita ao autor e à equipe editorial.
+    Sessão válida vira usuário; visitante vira None. Quem exporta é
+    só a equipe administrativa (editor_admin/superadmin).
     """
     if credentials is None:
         return None
@@ -608,6 +608,12 @@ def _kids_story_context(study_id: int, working: bool, credentials, db: Session):
     if not published and not can_manage:
         # Não confirma a existência de rascunho para quem não pode vê-lo.
         raise HTTPException(status_code=404, detail="Estudo não encontrado.")
+    # Exportar é administrativo (decisão do Lucas, 2026-12-27): leitor,
+    # colaborador, revisor e visitante não exportam, nem de publicado.
+    if not (user and set(user["roles"]) & {"editor_admin", "superadmin"}):
+        raise HTTPException(
+            status_code=403,
+            detail="A exportação é administrativa e fica com a equipe editorial.")
     # Manutenção exporta a revisão de trabalho; leitura pública, a publicada.
     use_working = working and can_manage
     revision = db.execute(text("""

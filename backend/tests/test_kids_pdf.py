@@ -192,7 +192,8 @@ def _approve_image(study_id, owner_id, scene_index):
 
 @needs_db
 def test_kids_story_endpoint_owner_draft_and_readiness(client, make_user):
-    owner = make_user(["reviewer"])
+    # Exportação é administrativa: dono/revisor não exporta, editor sim.
+    owner = make_user(["editor_admin"])
     sid = _make_child_study(owner["id"])
     files = [_approve_image(sid, owner["id"], index) for index in (-1, 0, 2, 3)]
     try:
@@ -224,9 +225,18 @@ def test_kids_story_endpoint_owner_draft_and_readiness(client, make_user):
 
 @needs_db
 def test_kids_story_endpoint_published_public_and_wrong_audience(client, make_user):
-    owner = make_user(["reviewer"])
+    owner = make_user(["editor_admin"])
     sid = _make_child_study(owner["id"], status="published", visibility="shared")
-    r = client.get(f"/api/v1/library/studies/{sid}/kids-story.pdf")
+    # Publicado não é público para exportar: visitante e leitor recebem 403.
+    assert client.get(f"/api/v1/library/studies/{sid}/kids-story.pdf").status_code == 403
+    reader = make_user(["reader"])
+    assert client.get(f"/api/v1/library/studies/{sid}/kids-story.pdf",
+                      headers=reader["headers"]).status_code == 403
+    reviewer = make_user(["reviewer"])
+    assert client.get(f"/api/v1/library/studies/{sid}/kids-story.pdf",
+                      headers=reviewer["headers"]).status_code == 403
+    r = client.get(f"/api/v1/library/studies/{sid}/kids-story.pdf",
+                   headers=owner["headers"])
     assert r.status_code == 200, r.text
     assert r.headers["x-bereia-kids-cover-missing"] == "1"
 

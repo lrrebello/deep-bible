@@ -8,6 +8,7 @@ import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 import { initialTimelineScrollLeft, labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
 import { normalizeAudienceAgeGroup } from "@/lib/audience-age";
+import { canExportStudy } from "@/lib/export-access";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
 type Tab = "infographic" | "timeline" | "geography" | "commentary";
@@ -118,6 +119,18 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
   const [exportingKidsPdf, setExportingKidsPdf] = useState(false);
   const [actionsMessage, setActionsMessage] = useState("");
   const [posterMessage, setPosterMessage] = useState("");
+  // Exportação Ecclesia/PDF é administrativa: nasce escondida e só
+  // aparece para editor_admin/superadmin (leitor nem vê a seção).
+  const [canExport, setCanExport] = useState(false);
+  useEffect(() => {
+    if (result?.status !== "published" || result?.editorialPreview) { setCanExport(false); return; }
+    let cancelled = false;
+    apiFetch("/api/v1/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((user) => { if (!cancelled) setCanExport(canExportStudy(user)); })
+      .catch(() => { if (!cancelled) setCanExport(false); });
+    return () => { cancelled = true; };
+  }, [result?.status, result?.editorialPreview]);
   const [fullStudyOpen, setFullStudyOpen] = useState(false);
   useEffect(() => {
     if (!exportingStudyPdf) return;
@@ -576,9 +589,9 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
       const filename = await downloadApiFile(
         `/api/v1/library/studies/${result.study_id}/kids-story.pdf`,
         readiness.filename || "historia-kids.pdf");
-      setActionsMessage(`História Kids exportada (${filename}), pronta para importar no Ecclesia.`);
+      setActionsMessage(`História exportada (${filename}), pronta para importar no Ecclesia.`);
     } catch (error) {
-      setActionsMessage(error instanceof Error ? error.message : "Falha ao exportar a história Kids.");
+      setActionsMessage(error instanceof Error ? error.message : "Falha ao exportar a história.");
     } finally {
       setExportingKidsPdf(false);
     }
@@ -668,7 +681,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                   </div>
                   {isChildStudy && (
                     <div className="study-actions-pdf">
-                      <span className="study-actions-pdf-note">A História Kids (PDF), para importar no Ecclesia, fica no fim do estudo, depois da leitura completa.</span>
+                      <span className="study-actions-pdf-note">A exportação para o Ecclesia fica no fim do estudo, depois da leitura completa.</span>
                     </div>
                   )}
                 </div>
@@ -934,25 +947,27 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
           {limitationItems.length > 0 && <div id="limitacoes" className="notice"><strong>Limitações e pontos de atenção</strong><ul>{limitationItems.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
           {!exportingStudyPdf && <div className="full-study-close"><button type="button" className="secondary-action" onClick={() => { setFullStudyOpen(false); document.getElementById("estudo-completo")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Fechar estudo completo ↑</button></div>}
           </details>
-          {result.status === "published" && !result.editorialPreview && !exportingStudyPdf && result.study_id && (
+          {canExport && result.status === "published" && !result.editorialPreview && !exportingStudyPdf && result.study_id && (
             <section className="study-actions-kids" aria-label="Enviar estudo para o Ecclesia">
-              <h3>{isChildStudy ? "História Kids no Ecclesia" : "Estudo no Ecclesia"}</h3>
+              <h3>Exportar para o Ecclesia</h3>
               <p>
                 {isChildStudy
                   ? "Envia direto para o Espaço Kids do Ecclesia, sem gerar PDF nem subir arquivo: capa, etapas com as ilustrações aprovadas e “Para pensar” entram como rascunho para a professora gerar os jogos, revisar e publicar."
                   : "Envia direto para o Ecclesia como lição em rascunho, com exercícios de reforço opcionais para quem quiser fazer — sem cobrança, sem nota e sem joguinhos. A liderança revisa antes de publicar."}
               </p>
-              <a
-                className="secondary-action study-export-button"
-                href={`${(process.env.NEXT_PUBLIC_ECCLESIA_URL || "https://newecclesia.hopto.org").replace(/\/$/, "")}/app/importar-bereia?estudo=${result.study_id}`}
-              >
-                {isChildStudy ? "Enviar para o Ecclesia Kids" : "Enviar para o Ecclesia"}
-              </a>
-              {isChildStudy && (
-                <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>
-                  {exportingKidsPdf ? "Exportando…" : "História Kids (PDF)"}
-                </button>
-              )}
+              <div className="study-actions-kids-actions">
+                <a
+                  className="secondary-action study-export-button"
+                  href={`${(process.env.NEXT_PUBLIC_ECCLESIA_URL || "https://newecclesia.hopto.org").replace(/\/$/, "")}/app/importar-bereia?estudo=${result.study_id}`}
+                >
+                  Enviar para o Ecclesia
+                </a>
+                {isChildStudy && (
+                  <button type="button" className="secondary-action study-export-button" disabled={exportingKidsPdf} onClick={exportKidsStory}>
+                    {exportingKidsPdf ? "Exportando…" : "Baixar em PDF"}
+                  </button>
+                )}
+              </div>
               {actionsMessage && <p role="status" className="notice">{actionsMessage}</p>}
             </section>
           )}
