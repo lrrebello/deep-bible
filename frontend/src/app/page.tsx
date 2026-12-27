@@ -21,7 +21,7 @@ export default function Home() {
         </p>
         <div className="home-actions">
           <Link className="home-cta" href="/biblioteca">Abrir a biblioteca</Link>
-          <Link className="home-cta secondary" href="/linha-do-tempo">Explorar a linha do tempo</Link>
+          <Link className="home-cta-link" href="/linha-do-tempo">ou explorar a linha do tempo →</Link>
         </div>
       </section>
       <HomeRecentStudies />

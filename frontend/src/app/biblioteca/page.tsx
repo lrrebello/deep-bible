@@ -322,27 +322,8 @@ function LibraryPageInner() {
             </>
           )}
         </div>
-        {loggedIn ? <Link className="primary-action library-new" href="/novo-estudo">+ Criar novo estudo</Link> : <Link className="primary-action library-new" href="/login">Entrar para gerar estudos</Link>}
+        {loggedIn ? <Link className="secondary-action library-new-compact" href="/novo-estudo">+ Criar</Link> : <Link className="secondary-action library-new-compact" href="/login">Entrar</Link>}
       </section>
-
-      {loggedIn && last && (
-        <section className="library-continue" aria-label="Continue lendo">
-          <Link className="library-continue-main" href={`/estudo/${last.id}`}>
-            <span className="last-study-kicker">CONTINUE LENDO</span>
-            <strong>{last.title}</strong>
-            {last.passage && <span className="last-study-passage">{last.passage}</span>}
-            <span className="last-study-go">Abrir estudo →</span>
-          </Link>
-          {nextStudy && (
-            <Link className="library-continue-next" href={`/estudo/${nextStudy.id}`}>
-              <span className="last-study-kicker">PRÓXIMO NA SEQUÊNCIA</span>
-              <strong>{nextStudy.passage_label}</strong>
-              <span className="last-study-passage">{nextStudy.title} · {AUDIENCE_LABELS[nextStudy.audience_age_group ?? "adult"]}</span>
-              <span className="last-study-go">Continuar →</span>
-            </Link>
-          )}
-        </section>
-      )}
 
       <div className="library-public-shortcuts"><Link href="/linha-do-tempo">Explorar a linha do tempo completa →</Link></div>
 
@@ -412,6 +393,25 @@ function LibraryPageInner() {
             </div>
           )}
         </>
+      )}
+
+      {loggedIn && last && (
+        <section className="library-continue" aria-label="Continue lendo">
+          <Link className="library-continue-main" href={`/estudo/${last.id}`}>
+            <span className="last-study-kicker">CONTINUE LENDO</span>
+            <strong>{last.title}</strong>
+            {last.passage && <span className="last-study-passage">{last.passage}</span>}
+            <span className="last-study-go">Abrir estudo →</span>
+          </Link>
+          {nextStudy && (
+            <Link className="library-continue-next" href={`/estudo/${nextStudy.id}`}>
+              <span className="last-study-kicker">PRÓXIMO NA SEQUÊNCIA</span>
+              <strong>{nextStudy.passage_label}</strong>
+              <span className="last-study-passage">{nextStudy.title} · {AUDIENCE_LABELS[nextStudy.audience_age_group ?? "adult"]}</span>
+              <span className="last-study-go">Continuar →</span>
+            </Link>
+          )}
+        </section>
       )}
 
       {error && <div className="error-banner">{error}</div>}
