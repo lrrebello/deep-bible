@@ -736,6 +736,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 /* Tema escuro opcional, compartilhado entre páginas e áreas administrativas */
 .theme-toggle { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:7px 11px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink); font:inherit; font-size:10px; font-weight:700; cursor:pointer; white-space:nowrap; }
 .theme-toggle:hover { background:rgba(183,121,31,.10); }
+.theme-toggle-icon { flex:0 0 auto; display:block; }
 :root[data-theme="dark"] { color-scheme:dark; --ink:#eee9df; --muted:#b8b0a2; --paper:#171d19; --line:rgba(222,211,190,.16); --gold:#d4a65c; --deep:#263b30; }
 :root[data-theme="dark"] body { background:#171d19; color:#eee9df; }
 :root[data-theme="dark"] .app-shell, :root[data-theme="dark"] .admin-shell { color:#eee9df; }
@@ -4162,8 +4163,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .study-heading{flex-wrap:wrap;padding:18px 0 12px}
   /* Menu mobile sobreposto, sem empurrar conteúdo */
   .app-header{flex-wrap:nowrap}
-  .theme-toggle{font-size:0;min-width:44px;min-height:44px}
-  .theme-toggle::first-letter{font-size:17px}
+  .theme-toggle{min-width:44px;min-height:44px;padding:0}
+  .theme-toggle-label{display:none}
   .header-nav{display:none}
   .header-nav.open{display:flex;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:60;flex-direction:column;align-items:stretch;gap:2px;padding:10px;border:1px solid var(--line);border-radius:14px;background:#fffdf8;box-shadow:0 18px 44px rgba(48,38,22,.22);max-height:calc(100dvh - 90px);overflow-y:auto}
   :root[data-theme="dark"] .header-nav.open{background:#222b25}
@@ -4178,3 +4179,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .home-cta-link:hover{color:var(--gold)}
 .library-share-menu{left:auto;right:0}
 .library-share-compact{margin-top:0;padding-top:0;border-top:0}
+
+.share-icon{display:inline-block;vertical-align:-3px}
+.library-share-toggle .share-icon{vertical-align:middle}
