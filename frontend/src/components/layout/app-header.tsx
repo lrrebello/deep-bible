@@ -61,6 +61,7 @@ export function AppHeader() {
         {user && <Link className={pathname.startsWith("/novo-estudo") ? "header-link active" : "header-link"} href="/novo-estudo" onClick={() => setMenuOpen(false)}>Novo estudo</Link>}
         <Link className={pathname.startsWith("/linha-do-tempo") ? "header-link active" : "header-link"} href="/linha-do-tempo" onClick={() => setMenuOpen(false)}>Linha do tempo</Link>
         <Link className={pathname.startsWith("/atlas") ? "header-link active" : "header-link"} href="/atlas" onClick={() => setMenuOpen(false)}>Atlas</Link>
+        <Link className={pathname.startsWith("/arvore-genealogica") ? "header-link active" : "header-link"} href="/arvore-genealogica" onClick={() => setMenuOpen(false)}>Árvore genealógica</Link>
         {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
