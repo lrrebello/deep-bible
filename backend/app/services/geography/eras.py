@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.5"
+ATLAS_ERAS_VERSION = "1.6"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -128,6 +128,12 @@ _POLY_EGITO_TARDIO = [[31.60,29.80],[31.50,32.30],[30.60,32.60],[29.90,32.20],
                       [27.50,30.80],[30.90,29.90]]
 _POLY_GALIA = [[48.80,1.50],[48.20,6.00],[47.50,7.50],[45.50,6.80],[43.50,7.00],
                [43.20,3.00],[45.50,-1.00],[47.80,-1.50]]
+
+_POLY_EUROPA_LATINA_MED = [[54.80,-3.00],[53.50,5.00],[54.50,14.00],[50.00,20.00],[46.50,16.00],[43.50,12.50],[40.00,16.00],[38.00,10.00],[43.50,3.00],[43.50,-2.00],[48.80,-2.00],[50.80,1.50]]
+_POLY_BIZANCIO_MED = [[42.50,22.00],[42.20,28.00],[41.50,33.00],[39.50,38.00],[37.00,36.50],[36.50,30.00],[38.00,26.50],[39.50,23.00],[41.00,21.50]]
+_POLY_ISLAMICO_MED = [[37.00,-6.00],[36.80,3.00],[33.50,10.00],[31.50,20.00],[31.50,32.50],[29.00,36.00],[24.00,39.50],[21.00,40.50],[24.00,44.00],[30.00,48.00],[35.00,44.00],[36.50,36.50],[34.00,36.00],[32.00,35.50],[31.00,30.00],[34.00,15.00],[36.50,2.00],[37.50,-3.00]]
+_POLY_RUS_ESLAVO_MED = [[54.80,24.00],[55.00,32.00],[52.00,36.00],[49.50,33.00],[48.50,28.00],[49.00,22.00],[51.50,21.00]]
+_POLY_IBERIA_MED = [[43.80,-9.00],[43.50,-2.00],[42.50,3.20],[39.50,0.30],[37.00,-2.00],[36.00,-5.50],[37.00,-9.00],[39.50,-9.50]]
 
 
 def _territory(name, kind, color, polygon, confidence, note):
@@ -1060,6 +1066,100 @@ _ERAS = [
                                     "Belém: mosteiro e tradução da Vulgata"]),
         ],
     },
+    {
+        "id": "cristianismo-medieval",
+        "timeline_era_id": "medieval",
+        "title": "Cristianismo medieval",
+        "period_label": "c. 590–1516 d.C. (Gregório Magno à véspera da Reforma)",
+        "summary": "Europa latina, Bizâncio, mundo islâmico e Rus eslava em relação constante: "
+                   "missões, ícones e Filioque, cisma Oriente-Ocidente, reforma gregoriana, cruzadas, "
+                   "universidades, mendicantes, Avignon, Constança, imprensa e humanismo bíblico.",
+        "uncertainty_note": "Os contornos são esquemáticos e nenhuma fronteira medieval ficou parada "
+                            "por nove séculos: impérios, califados, reinos e obediências eclesiásticas "
+                            "mudaram repetidamente. Expansões aparecem por exemplos nomeados; batalha de "
+                            "Tours/Poitiers e Grande Morávia são marcadores regionais.",
+        "sources": [_GETTY_TGN, _PLEIADES, _ATLAS_ACADEMICOS],
+        "territories": [
+            _territory("Europa latina medieval (esquemático)", "regiao", "#9d0208",
+                       _POLY_EUROPA_LATINA_MED, "approximate",
+                       _SCHEMATIC + " Não é um Estado nem uma jurisdição eclesiástica única."),
+            _territory("Império bizantino (esquemático)", "reino", "#457b9d",
+                       _POLY_BIZANCIO_MED, "approximate",
+                       _SCHEMATIC + " Extensão variou drasticamente entre 590 e 1453."),
+            _territory("Mundo islâmico medieval (exemplos de extensão)", "regiao", "#588157",
+                       _POLY_ISLAMICO_MED, "approximate",
+                       _SCHEMATIC + " Reúne regiões sob governos islâmicos em momentos diferentes; não afirma domínio simultâneo de tudo."),
+            _territory("Rus e Europa eslava (esquemático)", "regiao", "#bc6c25",
+                       _POLY_RUS_ESLAVO_MED, "approximate",
+                       _SCHEMATIC + " Cristianização gradual, com tradições bizantina e latina em contato e conflito."),
+            _territory("Península Ibérica medieval", "regiao", "#606c38",
+                       _POLY_IBERIA_MED, "approximate",
+                       _SCHEMATIC + " Reinos cristãos e governos islâmicos dividiram a península de modos variáveis."),
+        ],
+        "cities": [
+            _city("rome", "sede", "Roma de Gregório Magno, Carlos Magno, reforma gregoriana e papado ocidental."),
+            _city("canterbury", "missão/sede", "Missão de Agostinho e sede de Anselmo."),
+            _city("mecca", "origem", "Meca do surgimento do Islã."),
+            _city("medina", "comunidade", "Medina da Hégira e da comunidade muçulmana inicial."),
+            _city("constantinople", "capital/sede", "Capital bizantina: concílios, ícones, cisma, cruzadas e queda de 1453."),
+            _city("jerusalem", "cidade santa", "Jerusalém sob governos islâmicos, cruzados e aiúbidas/mamelucos no período."),
+            _city("damascus", "capital", "Damasco omíada e centro do Oriente islâmico."),
+            _city("alexandria-egypt", "sede", "Alexandria cristã sob governos islâmicos."),
+            _city("cordoba", "capital", "Córdoba de al-Andalus."),
+            _city("whitby", "sínodo", "Whitby e a decisão sobre a Páscoa."),
+            _city("poitiers", "batalha/região", "Região de Tours/Poitiers, batalha de 732."),
+            _city("nicaea", "concílio", "Niceia II, restauração dos ícones em 787."),
+            _city("aachen", "corte", "Aachen carolíngia."),
+            _city("great-moravia-region", "missão/região", "Grande Morávia de Cirilo e Metódio; marcador regional."),
+            _city("kiev", "capital", "Kiev da Rus cristianizada."),
+            _city("cluny", "abadia", "Cluny e a reforma monástica."),
+            _city("canossa", "episódio", "Canossa, penitência de Henrique IV."),
+            _city("worms", "concordata", "Worms, concordata de 1122."),
+            _city("bologna", "universidade", "Bolonha e o estudo do direito."),
+            _city("paris", "universidade", "Paris escolástica e mendicante."),
+            _city("oxford", "universidade", "Oxford e Wycliffe."),
+            _city("clermont", "concílio", "Clermont, convocação da Primeira Cruzada."),
+            _city("antioch-syria", "principado/sede", "Antioquia cruzada e sede oriental."),
+            _city("venice", "república marítima", "Veneza e a Quarta Cruzada."),
+            _city("toulouse", "dissidência/repressão", "Toulouse, cátaros/valdenses e cruzada albigense."),
+            _city("assisi", "ordem mendicante", "Assis de Francisco."),
+            _city("lyon", "concílio", "Lião II e a tentativa de união de 1274."),
+            _city("avignon", "residência papal", "Avignon papal e obediência rival."),
+            _city("constance", "concílio", "Constança, fim do cisma e condenação de Hus."),
+            _city("prague", "universidade/movimento", "Praga de Hus e dos hussitas."),
+            _city("mainz", "imprensa", "Mainz de Gutenberg."),
+            _city("granada", "reino/conquista", "Granada conquistada em 1492."),
+            _city("seville", "inquisição", "Sevilha, centro inicial da Inquisição espanhola."),
+            _city("basel", "imprensa/humanismo", "Basileia de Erasmo e do Novo Testamento grego."),
+            _city("wearmouth-jarrow", "mosteiro", "Beda em Wearmouth-Jarrow."),
+            _city("bingen", "mosteiro", "Hildegarda no Reno."),
+            _city("siena", "mística", "Catarina de Sena."),
+        ],
+        "routes": [
+            _route("Missão romana a Kent (esquemático)", ["rome", "canterbury"],
+                   "Origem e destino da missão enviada por Gregório Magno; não reconstrói o trajeto dos monges.",
+                   "approximate", route_id="medieval-missao-canterbury", short_label="Roma a Cantuária",
+                   timeline_event_id="augustine-canterbury-mission",
+                   stop_references=["Roma: envio por Gregório Magno", "Cantuária: estabelecimento em Kent"]),
+            _route("Cirilo e Metódio: Constantinopla à Grande Morávia (esquemático)",
+                   ["constantinople", "great-moravia-region"],
+                   "Origem bizantina e destino regional da missão eslava; trajeto exato não afirmado.",
+                   "approximate", route_id="medieval-cirilo-metodio", short_label="Missão eslava",
+                   timeline_event_id="cyril-methodius-mission",
+                   stop_references=["Constantinopla: envio imperial/patriarcal", "Grande Morávia: missão e tradução"]),
+            _route("Primeira Cruzada: Clermont a Jerusalém (marcos, esquemático)",
+                   ["clermont", "constantinople", "antioch-syria", "jerusalem"],
+                   "Marcos principais de exércitos diferentes; não é uma única coluna nem estrada reconstruída.",
+                   "approximate", route_id="medieval-primeira-cruzada", short_label="Primeira Cruzada",
+                   timeline_event_ids=["clermont-first-crusade", "jerusalem-crusader-kingdom"],
+                   stop_references=["Clermont: convocação de Urbano II", "Constantinopla: passagem e tensão com Bizâncio", "Antioquia: cerco e principado latino", "Jerusalém: conquista de 1099"]),
+            _route("Quarta Cruzada: Veneza a Constantinopla (esquemático)", ["venice", "constantinople"],
+                   "Origem veneziana e destino constantinopolitano; desvios e escalas omitidos.",
+                   "approximate", route_id="medieval-quarta-cruzada", short_label="Quarta Cruzada",
+                   timeline_event_id="fourth-crusade-1204",
+                   stop_references=["Veneza: transporte e financiamento", "Constantinopla: conquista e saque de 1204"]),
+        ],
+    },
 ]
 
 
@@ -1749,6 +1849,55 @@ _PATRISTIC_PLACE_LINKS = [
 ]
 _EVENT_PLACE_LINKS.extend(_PATRISTIC_PLACE_LINKS)
 
+# Cristianismo medieval (2026-12-27): cada evento/pessoa abre só nos lugares envolvidos.
+def _mlink(link_id,label,title,event_ids,note,places):
+    return {"id":link_id,"short_label":label,"title":title,"timeline_event_ids":event_ids,"note":note,"places":places,"era_id":"cristianismo-medieval"}
+
+_MEDIEVAL_PLACE_LINKS=[
+    _mlink("medieval-gregory-great", "Gregório: Roma", "Pontificado de Gregório Magno — Roma", ["gregory-great"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("rome", "principal", _LUGAR_EVENTO, "Pontificado de Gregório Magno — Roma", "Roma de Gregório I e do envio da missão a Kent.")]),
+    _mlink("medieval-islam-emergence", "Islã: Meca e Medina", "Surgimento do Islã — Meca, Medina e expansão por exemplos", ["islam-emergence"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("mecca", "principal", _LUGAR_EVENTO, "Surgimento do Islã — Meca, Medina e expansão por exemplos", "Meca do início da pregação de Maomé."), ("medina", "principal", _LUGAR_EVENTO, "Surgimento do Islã — Meca, Medina e expansão por exemplos", "Medina da Hégira e da comunidade inicial."), ("damascus", "principal", _LUGAR_EVENTO, "Surgimento do Islã — Meca, Medina e expansão por exemplos", "Exemplo de capital omíada após a expansão."), ("jerusalem", "principal", _LUGAR_EVENTO, "Surgimento do Islã — Meca, Medina e expansão por exemplos", "Exemplo de cidade santa sob governo islâmico inicial."), ("alexandria-egypt", "principal", _LUGAR_EVENTO, "Surgimento do Islã — Meca, Medina e expansão por exemplos", "Exemplo de grande sede cristã sob novo governo.")]),
+    _mlink("medieval-whitby-synod", "Whitby 664", "Sínodo de Whitby — Whitby", ["whitby-synod"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("whitby", "principal", _LUGAR_EVENTO, "Sínodo de Whitby — Whitby", "Mosteiro de Hilda e decisão pascal.")]),
+    _mlink("medieval-constantinople-iii", "Constantinopla III", "Terceiro Concílio de Constantinopla — Constantinopla", ["constantinople-iii"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Terceiro Concílio de Constantinopla — Constantinopla", "Cidade do concílio de 680-681."), ("rome", "principal", _LUGAR_EVENTO, "Terceiro Concílio de Constantinopla — Constantinopla", "Cartas de Honório I e legados romanos no debate.")]),
+    _mlink("medieval-islam-iberia-tours", "Ibéria e Tours", "Expansão islâmica na Ibéria e Tours/Poitiers", ["islam-iberia-tours"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("cordoba", "principal", _LUGAR_EVENTO, "Expansão islâmica na Ibéria e Tours/Poitiers", "Córdoba, centro de al-Andalus."), ("poitiers", "principal", _LUGAR_EVENTO, "Expansão islâmica na Ibéria e Tours/Poitiers", "Região de Tours/Poitiers; local exato da batalha debatido.")]),
+    _mlink("medieval-iconoclasm-nicaea-ii", "Ícones e Niceia II", "Crise iconoclasta e Niceia II", ["iconoclasm-nicaea-ii"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Crise iconoclasta e Niceia II", "Capital imperial e patriarcal da controvérsia."), ("nicaea", "principal", _LUGAR_EVENTO, "Crise iconoclasta e Niceia II", "Niceia II, 787."), ("damascus", "principal", _LUGAR_EVENTO, "Crise iconoclasta e Niceia II", "João Damasceno escreveu sob governo omíada, fora do alcance imperial.")]),
+    _mlink("medieval-pepin-donation", "Pepino e Roma", "Doação de Pepino — Roma e Itália central", ["pepin-donation"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("rome", "principal", _LUGAR_EVENTO, "Doação de Pepino — Roma e Itália central", "Territórios entregues ao papa e aliança franco-papal.")]),
+    _mlink("medieval-charlemagne-coronation", "Carlos Magno: Roma/Aachen", "Coroação de Carlos Magno — Roma e Aachen", ["charlemagne-coronation"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("rome", "principal", _LUGAR_EVENTO, "Coroação de Carlos Magno — Roma e Aachen", "Coroação por Leão III em 800."), ("aachen", "principal", _LUGAR_EVENTO, "Coroação de Carlos Magno — Roma e Aachen", "Corte e centro do império carolíngio.")]),
+    _mlink("medieval-triumph-orthodoxy", "Triunfo da Ortodoxia", "Restauração dos ícones — Constantinopla", ["triumph-orthodoxy"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Restauração dos ícones — Constantinopla", "Restauração pública dos ícones em 843.")]),
+    _mlink("medieval-photian-schism-filioque", "Fócio e Filioque", "Cisma fociano e Filioque — Constantinopla e Roma", ["photian-schism-filioque"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Cisma fociano e Filioque — Constantinopla e Roma", "Fócio e os concílios de 867-880."), ("rome", "principal", _LUGAR_EVENTO, "Cisma fociano e Filioque — Constantinopla e Roma", "Nicolau I, legados e a tradição latina do Filioque.")]),
+    _mlink("medieval-cluny-reform", "Cluny 910", "Reforma de Cluny — Cluny", ["cluny-reform"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("cluny", "principal", _LUGAR_EVENTO, "Reforma de Cluny — Cluny", "Abadia fundada em 910.")]),
+    _mlink("medieval-rus-baptism", "Kiev 988", "Batismo da Rus — Kiev e Constantinopla", ["rus-baptism"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("kiev", "principal", _LUGAR_EVENTO, "Batismo da Rus — Kiev e Constantinopla", "Kiev de Vladimir."), ("constantinople", "principal", _LUGAR_EVENTO, "Batismo da Rus — Kiev e Constantinopla", "Fonte bizantina de clero, liturgia e aliança.")]),
+    _mlink("medieval-schism", "Cisma 1054", "Cisma Oriente-Ocidente — Constantinopla e Roma", ["schism"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Cisma Oriente-Ocidente — Constantinopla e Roma", "Excomunhões de 1054 e patriarca Cerulário."), ("rome", "principal", _LUGAR_EVENTO, "Cisma Oriente-Ocidente — Constantinopla e Roma", "Leão IX e seus legados.")]),
+    _mlink("medieval-canossa-investiture", "Canossa e Worms", "Querela das Investiduras — Canossa, Roma e Worms", ["canossa-investiture"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("canossa", "principal", _LUGAR_EVENTO, "Querela das Investiduras — Canossa, Roma e Worms", "Penitência de Henrique IV em 1077."), ("rome", "principal", _LUGAR_EVENTO, "Querela das Investiduras — Canossa, Roma e Worms", "Gregório VII e a reforma papal."), ("worms", "principal", _LUGAR_EVENTO, "Querela das Investiduras — Canossa, Roma e Worms", "Concordata de 1122.")]),
+    _mlink("medieval-universities-scholastic-beginnings", "Universidades", "Universidades e escolástica — Bolonha, Paris e Oxford", ["universities-scholastic-beginnings"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("bologna", "principal", _LUGAR_EVENTO, "Universidades e escolástica — Bolonha, Paris e Oxford", "Direito e corporação universitária."), ("paris", "principal", _LUGAR_EVENTO, "Universidades e escolástica — Bolonha, Paris e Oxford", "Teologia escolástica."), ("oxford", "principal", _LUGAR_EVENTO, "Universidades e escolástica — Bolonha, Paris e Oxford", "Universidade inglesa.")]),
+    _mlink("medieval-anselm-cur-deus-homo", "Anselmo: Cantuária", "Anselmo — Cantuária", ["anselm-cur-deus-homo"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("canterbury", "principal", _LUGAR_EVENTO, "Anselmo — Cantuária", "Sede arquiepiscopal de Anselmo.")]),
+    _mlink("medieval-cathars-waldensians-repression", "Cátaros e valdenses", "Dissidência e repressão — Toulouse e Lião", ["cathars-waldensians-repression"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("toulouse", "principal", _LUGAR_EVENTO, "Dissidência e repressão — Toulouse e Lião", "Sul francês, cruzada albigense e inquisição."), ("lyon", "principal", _LUGAR_EVENTO, "Dissidência e repressão — Toulouse e Lião", "Lião de Pedro Valdo e dos valdenses.")]),
+    _mlink("medieval-mendicant-orders", "Mendicantes", "Ordens mendicantes — Assis, Toulouse e Paris", ["mendicant-orders"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("assisi", "principal", _LUGAR_EVENTO, "Ordens mendicantes — Assis, Toulouse e Paris", "Francisco de Assis."), ("toulouse", "principal", _LUGAR_EVENTO, "Ordens mendicantes — Assis, Toulouse e Paris", "Domingos e os pregadores no sul francês."), ("paris", "principal", _LUGAR_EVENTO, "Ordens mendicantes — Assis, Toulouse e Paris", "Mendicantes nas universidades.")]),
+    _mlink("medieval-lateran", "Latrão IV 1215", "Quarto Concílio de Latrão — Roma", ["lateran"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("rome", "principal", _LUGAR_EVENTO, "Quarto Concílio de Latrão — Roma", "Concílio convocado por Inocêncio III.")]),
+    _mlink("medieval-aquinas-summa", "Aquino: Paris", "Tomás de Aquino — Paris e Itália", ["aquinas-summa"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("paris", "principal", _LUGAR_EVENTO, "Tomás de Aquino — Paris e Itália", "Ensino universitário parisiense."), ("rome", "principal", _LUGAR_EVENTO, "Tomás de Aquino — Paris e Itália", "Itália de Tomás e da corte papal em momentos de sua carreira.")]),
+    _mlink("medieval-lyons-ii-union", "Lião II 1274", "Segundo Concílio de Lião — Lião e Constantinopla", ["lyons-ii-union"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("lyon", "principal", _LUGAR_EVENTO, "Segundo Concílio de Lião — Lião e Constantinopla", "Concílio de 1274."), ("constantinople", "principal", _LUGAR_EVENTO, "Segundo Concílio de Lião — Lião e Constantinopla", "Miguel VIII e a recepção bizantina rejeitada.")]),
+    _mlink("medieval-avignon-papacy", "Avignon", "Papado de Avignon — Avignon e Roma", ["avignon-papacy"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("avignon", "principal", _LUGAR_EVENTO, "Papado de Avignon — Avignon e Roma", "Residência papal no século XIV."), ("rome", "principal", _LUGAR_EVENTO, "Papado de Avignon — Avignon e Roma", "Cidade abandonada como residência e destino do retorno.")]),
+    _mlink("medieval-western-schism", "Cisma ocidental", "Cisma do Ocidente — Roma, Avignon e Pisa/Constança", ["western-schism"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("rome", "principal", _LUGAR_EVENTO, "Cisma do Ocidente — Roma, Avignon e Pisa/Constança", "Obediência romana."), ("avignon", "principal", _LUGAR_EVENTO, "Cisma do Ocidente — Roma, Avignon e Pisa/Constança", "Obediência avignonense."), ("constance", "principal", _LUGAR_EVENTO, "Cisma do Ocidente — Roma, Avignon e Pisa/Constança", "Constança encerra o cisma.")]),
+    _mlink("medieval-constance-hus", "Constança e Hus", "Constança, Wycliffe e Hus — Constança, Praga e Oxford", ["constance-hus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constance", "principal", _LUGAR_EVENTO, "Constança, Wycliffe e Hus — Constança, Praga e Oxford", "Concílio e execução de Hus."), ("prague", "principal", _LUGAR_EVENTO, "Constança, Wycliffe e Hus — Constança, Praga e Oxford", "Praga de Hus e dos hussitas."), ("oxford", "principal", _LUGAR_EVENTO, "Constança, Wycliffe e Hus — Constança, Praga e Oxford", "Oxford de Wycliffe.")]),
+    _mlink("medieval-constantinople-fall", "Queda de Constantinopla", "Queda de Constantinopla — Constantinopla", ["constantinople-fall"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Queda de Constantinopla — Constantinopla", "Conquista otomana de 1453.")]),
+    _mlink("medieval-printing-gutenberg-bible", "Gutenberg: Mainz", "Imprensa e Bíblia de Gutenberg — Mainz", ["printing-gutenberg-bible"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("mainz", "principal", _LUGAR_EVENTO, "Imprensa e Bíblia de Gutenberg — Mainz", "Oficinas de tipos móveis.")]),
+    _mlink("medieval-spanish-inquisition-expulsion", "Inquisição e expulsão", "Inquisição espanhola e expulsão — Sevilha e Granada", ["spanish-inquisition-expulsion"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("seville", "principal", _LUGAR_EVENTO, "Inquisição espanhola e expulsão — Sevilha e Granada", "Centro inicial inquisitorial."), ("granada", "principal", _LUGAR_EVENTO, "Inquisição espanhola e expulsão — Sevilha e Granada", "Conquista de 1492 e édito de expulsão no mesmo ano.")]),
+    _mlink("medieval-erasmus-new-testament", "Erasmo: Basileia", "Erasmo e o Novo Testamento grego — Basileia", ["erasmus-new-testament"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("basel", "principal", _LUGAR_EVENTO, "Erasmo e o Novo Testamento grego — Basileia", "Publicação do Novum Instrumentum em 1516.")]),
+    _mlink("medieval-gregory", "Gregório Magno", "Gregório Magno — Roma", ["gregory"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("rome", "principal", _LUGAR_EVENTO, "Gregório Magno — Roma", "Bispo de Roma.")]),
+    _mlink("medieval-bede", "Beda", "Beda — Wearmouth-Jarrow", ["bede"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("wearmouth-jarrow", "principal", _LUGAR_EVENTO, "Beda — Wearmouth-Jarrow", "Mosteiro de Beda.")]),
+    _mlink("medieval-john-damascus", "João Damasceno", "João Damasceno — Damasco", ["john-damascus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("damascus", "principal", _LUGAR_EVENTO, "João Damasceno — Damasco", "Teólogo sob governo omíada.")]),
+    _mlink("medieval-photius", "Fócio", "Fócio — Constantinopla", ["photius"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("constantinople", "principal", _LUGAR_EVENTO, "Fócio — Constantinopla", "Patriarca e erudito bizantino.")]),
+    _mlink("medieval-anselm", "Anselmo", "Anselmo — Cantuária", ["anselm"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("canterbury", "principal", _LUGAR_EVENTO, "Anselmo — Cantuária", "Arcebispo de Cantuária.")]),
+    _mlink("medieval-hildegard-bingen", "Hildegarda", "Hildegarda — Bingen", ["hildegard-bingen"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("bingen", "principal", _LUGAR_EVENTO, "Hildegarda — Bingen", "Mosteiros de Hildegarda no Reno.")]),
+    _mlink("medieval-francis-assisi", "Francisco", "Francisco — Assis", ["francis-assisi"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("assisi", "principal", _LUGAR_EVENTO, "Francisco — Assis", "Cidade de Francisco.")]),
+    _mlink("medieval-dominic-guzman", "Domingos", "Domingos — Toulouse", ["dominic-guzman"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("toulouse", "principal", _LUGAR_EVENTO, "Domingos — Toulouse", "Pregação dominicana inicial no sul francês.")]),
+    _mlink("medieval-thomas-aquinas", "Tomás de Aquino", "Tomás de Aquino — Paris", ["thomas-aquinas"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("paris", "principal", _LUGAR_EVENTO, "Tomás de Aquino — Paris", "Ensino universitário de Tomás.")]),
+    _mlink("medieval-catherine-siena", "Catarina de Sena", "Catarina — Sena e Avignon", ["catherine-siena"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("siena", "principal", _LUGAR_EVENTO, "Catarina — Sena e Avignon", "Cidade de Catarina."), ("avignon", "principal", _LUGAR_EVENTO, "Catarina — Sena e Avignon", "Pressão pelo retorno papal a Roma.")]),
+    _mlink("medieval-john-wycliffe", "Wycliffe", "Wycliffe — Oxford", ["john-wycliffe"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("oxford", "principal", _LUGAR_EVENTO, "Wycliffe — Oxford", "Universidade de Oxford.")]),
+    _mlink("medieval-jan-hus", "Jan Hus", "Jan Hus — Praga e Constança", ["jan-hus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("prague", "principal", _LUGAR_EVENTO, "Jan Hus — Praga e Constança", "Pregação e universidade em Praga."), ("constance", "principal", _LUGAR_EVENTO, "Jan Hus — Praga e Constança", "Julgamento e execução.")]),
+    _mlink("medieval-erasmus", "Erasmo", "Erasmo — Basileia", ["erasmus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados na nota de cada lugar.", [("basel", "principal", _LUGAR_EVENTO, "Erasmo — Basileia", "Edição do Novo Testamento grego.")]),
+]
+_EVENT_PLACE_LINKS.extend(_MEDIEVAL_PLACE_LINKS)
+
 
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
@@ -1868,6 +2017,16 @@ _LABELS_BY_ERA = {
         _label("Egito", 28.50, 31.00, "provincia"),
         _label("Capadócia", 38.80, 35.20, "provincia"),
         _label("Bitínia", 40.90, 30.20, "provincia"),
+    ],
+    "cristianismo-medieval": [
+        _label("Mar Mediterrâneo", 36.50, 18.00, "mar"),
+        _label("Europa latina", 48.50, 8.00, "regiao"),
+        _label("Bizâncio", 40.50, 30.00, "reino"),
+        _label("Mundo islâmico", 30.00, 35.00, "regiao"),
+        _label("Rus de Kiev", 51.50, 30.00, "regiao"),
+        _label("Al-Andalus / Ibéria", 39.50, -4.00, "regiao"),
+        _label("Inglaterra", 52.80, -1.50, "regiao"),
+        _label("Arábia", 24.00, 43.00, "regiao"),
     ],
 }
 
