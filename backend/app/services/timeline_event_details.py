@@ -4971,6 +4971,11 @@ from app.services.timeline_medieval_details import MEDIEVAL_EVENT_DETAILS
 
 EVENT_DETAILS.update(MEDIEVAL_EVENT_DETAILS)
 
+# Reforma e Contrarreforma (2026-12-27): mesmo padrão, módulo próprio.
+from app.services.timeline_reformation_details import REFORMATION_EVENT_DETAILS
+
+EVENT_DETAILS.update(REFORMATION_EVENT_DETAILS)
+
 
 def attach_event_details(events: list[dict]) -> list[dict]:
     """Devolve cópias dos eventos com ``detail`` onde houver conteúdo completo.
