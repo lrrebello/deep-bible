@@ -4086,9 +4086,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .genealogy-detail h2{margin:.2rem 0}
 .genealogy-note{font-size:.9rem;opacity:.82}
 .genealogy-study-link{display:inline-flex;margin-left:8px;font-size:.85rem;color:#8a6d3b;text-decoration:underline;text-underline-offset:3px}
+.genealogy-band{position:absolute;pointer-events:none;font-size:.8rem;font-weight:800;letter-spacing:.14em;color:#8a6d3b;white-space:nowrap}
+.genealogy-node.dashed{border-style:dashed}
+.genealogy-legend-dashed{background:transparent!important;border-style:dashed!important}
 :root[data-theme="dark"] .genealogy-lead{color:#c9c0ae}
 :root[data-theme="dark"] .genealogy-era-tabs button,:root[data-theme="dark"] .genealogy-detail,:root[data-theme="dark"] .genealogy-search input,:root[data-theme="dark"] .genealogy-toolbar,:root[data-theme="dark"] .genealogy-legend{background:#202922;color:#eee9df}
 :root[data-theme="dark"] .genealogy-frame{background:#17211b}
 :root[data-theme="dark"] .genealogy-viewport{background:radial-gradient(circle at 50% 0,#223128,#17211b 72%)}
 :root[data-theme="dark"] .genealogy-connectors path{stroke:#cbb27a}
+:root[data-theme="dark"] .genealogy-band{color:#cbb27a}
 @media(max-width:820px){.genealogy-shell{padding:20px 12px 44px}.genealogy-viewport{max-height:72vh}.genealogy-hint{display:none}.genealogy-toolbar button{padding:8px 10px}}

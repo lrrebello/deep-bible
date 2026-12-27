@@ -6,23 +6,35 @@ const explorer=readFileSync(new URL("../src/components/genealogy/genealogy-explo
 const css=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8");
 const header=readFileSync(new URL("../src/components/layout/app-header.tsx",import.meta.url),"utf8");
 const study=readFileSync(new URL("../src/components/study/study-view.tsx",import.meta.url),"utf8");
-test("árvore avança por época com patriarcas e fontes",()=>{
-  for(const label of ["Abraão","Isaque","Jacó e Esaú","Filhos de Jacó e Esaú"]) assert.ok(data.includes(label));
-  for(const ref of ["Gn 12,1-4","Gn 35,23-26","Gn 36,9-14"]) assert.ok(data.includes(ref));
+test("árvore avança por época de Adão a Jesus com fontes",()=>{
+  for(const label of ["Adão a Noé","Noé a Abraão","Abraão","Isaque","Jacó e Esaú","Filhos de Jacó e Esaú","Judá a Davi","Davi ao exílio","Exílio a Jesus"]) assert.ok(data.includes(label),label);
+  for(const ref of ["Gn 5,1-5","Gn 10,21-31","Gn 12,1-4","Gn 35,23-26","Gn 36,9-14","Rt 4,18-22","Mt 1,8-11","Mt 1,13-15","Lc 3,23-38"]) assert.ok(data.includes(ref),ref);
+  for(const name of ['"adao", "Adão"','"noe", "Noé"','"davi", "Davi"','"maria", "Maria"','"jesus", "Jesus"']) assert.ok(data.includes(name),name);
   assert.ok(explorer.includes("peopleUntilEra"));
   assert.ok(explorer.includes("Fontes"));
 });
+test("divergências Mateus e Lucas nomeadas, sem harmonização forçada",()=>{
+  // Cainã só na LXX/Lucas, reis omitidos por Mateus, pais de José e de Salatiel
+  for(const token of ["caina-lxx","LXX · Lc 3,36","omitido em Mt 1","acazias","joas","amazias","jeoaquim","salatiel-mt","salatiel-lc","jaco-pai-jose","eli-lc","Admim e Arni","como se cuidava"]) assert.ok(data.includes(token),token);
+  for(const token of ["DASHED_EDGES","person.dashed","dashed: true"]) assert.ok(explorer.includes(token)||data.includes(token),token);
+  assert.ok(css.includes(".genealogy-node.dashed{border-style:dashed}"));
+  // Mateus e Lucas lado a lado convergindo em José/Maria/Jesus
+  assert.ok(explorer.includes('chainPos(["salatiel-mt"'));
+  assert.ok(explorer.includes('"eli-lc"], 1250, 3992'));
+  assert.ok(explorer.includes('put("jesus", 990, 7700'));
+});
 test("diagrama visual: irmãos lado a lado, mães coloridas e conectores",()=>{
-  for(const mother of ['"lia","Lia"','"bila","Bila"','"zilpa","Zilpa"','"raquel","Raquel"','"ada","Ada"','"basemate","Basemate"','"oolibama","Oolibama"']) assert.ok(data.includes(mother),mother);
+  for(const mother of ['"lia", "Lia"','"bila", "Bila"','"zilpa", "Zilpa"','"raquel", "Raquel"','"ada", "Ada"','"basemate", "Basemate"','"oolibama", "Oolibama"','"tamar", "Tamar"','"raabe", "Raabe"','"rute", "Rute"']) assert.ok(data.includes(mother),mother);
   assert.ok(data.includes("mother"));
-  for(const token of ["UNIONS","SPOUSE_ROWS","busPath","genealogy-connectors","FAMILY_COLORS","LEGEND"]) assert.ok(explorer.includes(token),token);
+  for(const token of ["MOTHER_GROUPS","SPOUSE_ROWS","busPath","genealogy-connectors","FAMILY_COLORS","LEGEND","BANDS","genealogy-band"]) assert.ok(explorer.includes(token),token);
   // Jacó e Esaú na mesma fileira, filhos em fileira agrupados por mãe
-  assert.ok(explorer.includes('jaco: { x: 626, y: 450 }, esau: { x: 1776, y: 450 }'));
+  assert.ok(explorer.includes('put("jaco", 626, 450 + S); put("esau", 1776, 450 + S)'));
   assert.ok(explorer.includes("childRow"));
   assert.ok(css.includes(".genealogy-node{position:absolute"));
+  assert.ok(css.includes(".genealogy-band{position:absolute"));
 });
 test("zoom de pinça, botões, tela cheia e transição suave",()=>{
-  for(const token of ["onPointerDown","onPointerMove","pinch","zoomTo","fitAll","requestFullscreen","Tela cheia","Ver tudo","Centralizar"]) assert.ok(explorer.includes(token),token);
+  for(const token of ["onPointerDown","onPointerMove","pinch","zoomTo","fitAll","requestFullscreen","Tela cheia","Ver tudo","Centralizar","pickEra"]) assert.ok(explorer.includes(token),token);
   assert.ok(css.includes("touch-action:none"));
   assert.ok(css.includes("overflow:auto"));
   assert.ok(css.includes(".genealogy-canvas.smooth{transition:transform .35s ease}"));

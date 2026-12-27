@@ -2,50 +2,151 @@ export type GenealogyEra = { id: string; label: string; range: string; summary: 
 export type GenealogyPerson = {
   id: string; name: string; era: number; branch: string; parents?: string[];
   spouse?: string; mother?: string; family: string; note: string; references: string[];
+  badge?: string; dashed?: boolean;
 };
 export const GENEALOGY_ERAS: GenealogyEra[] = [
+  { id: "adao-noe", label: "Adão a Noé", range: "Gênesis 4–5", summary: "De Adão e Eva, a linha de Sete chega a Noé; Caim e Abel aparecem ao lado, sem esconder a ruptura." },
+  { id: "noe-abraao", label: "Noé a Abraão", range: "Gênesis 9–11", summary: "Sem, Cam e Jafé se espalham nos povos de Gênesis 10; pela linha de Sem a história chega a Terá e Abrão." },
   { id: "abraao", label: "Abraão", range: "Gênesis 11–25", summary: "A promessa começa numa família: Abrão, Sarai e Ló partem de Harã." },
   { id: "isaque", label: "Isaque", range: "Gênesis 21–28", summary: "A promessa passa ao filho de Sara e se abre também para Ismael e os filhos de Quetura." },
   { id: "jaco-esau", label: "Jacó e Esaú", range: "Gênesis 25–36", summary: "Dois irmãos, dois povos: Israel e Edom nascem da mesma casa." },
   { id: "filhos", label: "Filhos de Jacó e Esaú", range: "Gênesis 29–36; 46", summary: "As doze tribos e as casas de Edom aparecem com mães, nomes e referências." },
+  { id: "juda-davi", label: "Judá a Davi", range: "Gênesis 38; Êxodo 6; Rute 4", summary: "De Perez, filho de Judá e Tamar, a linha chega a Davi passando por Raabe e Rute; ao lado, a casa de Levi chega a Moisés." },
+  { id: "davi-exilio", label: "Davi ao exílio", range: "Mateus 1,6-11; 1 Crônicas 3", summary: "Os reis de Judá de Salomão a Jeconias, incluindo os que Mateus omite para fechar suas catorze gerações." },
+  { id: "exilio-jesus", label: "Exílio a Jesus", range: "Mateus 1,12-16; Lucas 3,23-38", summary: "Mateus e Lucas contam a chegada a Jesus por caminhos diferentes — Salomão e Natã, Jacó e Eli. As duas linhas ficam lado a lado, divergência nomeada, sem harmonização forçada." },
 ];
-const FAMILY_BY_BRANCH:Record<string,string>={Origem:"origem",Promessa:"promessa",Família:"familia",Ismael:"ismael",Quetura:"quetura",Israel:"israel",Edom:"edom"};
-const p = (id:string,name:string,era:number,branch:string,note:string,references:string[],parents?:string[],spouse?:string,mother?:string,family?:string):GenealogyPerson=>({id,name,era,branch,note,references,parents,spouse,mother,family:family??FAMILY_BY_BRANCH[branch]??"familia"});
+const FAMILY_BY_BRANCH: Record<string, string> = {
+  Origem: "origem", Promessa: "promessa", Família: "familia", Ismael: "ismael", Quetura: "quetura",
+  Israel: "israel", Edom: "edom", "Primeiras gerações": "sete", "Linha de Sete": "sete", "Linha de Caim": "caim",
+  Noé: "noe", Sem: "sem", Cam: "cam", Jafé: "jafe", Judá: "juda", Levi: "levi-casa",
+  "Casa de Davi": "davi", "Reis de Judá": "reis", Mateus: "mateus", Lucas: "lucas", Jesus: "jesus",
+};
+type Extra = { badge?: string; dashed?: boolean };
+const p = (id: string, name: string, era: number, branch: string, note: string, references: string[], parents?: string[], spouse?: string, mother?: string, family?: string, extra?: Extra): GenealogyPerson =>
+  ({ id, name, era, branch, note, references, parents, spouse, mother, family: family ?? FAMILY_BY_BRANCH[branch] ?? "familia", badge: extra?.badge, dashed: extra?.dashed });
+/* cadeia de gerações: cada nome é filho do anterior na lista */
+const chain = (items: [string, string][], era: number, branch: string, firstParent: string, note: string, references: string[], family?: string): GenealogyPerson[] =>
+  items.map(([id, name], i) => p(id, name, era, branch, note, references, [i === 0 ? firstParent : items[i - 1][0]], undefined, undefined, family));
+
 export const GENEALOGY_PEOPLE: GenealogyPerson[] = [
-  p("tera","Terá",0,"Origem","Pai de Abrão, Naor e Harã; sai de Ur e morre em Harã.",["Gn 11,26-32"],undefined,"—"),
-  p("abraao","Abraão (Abrão)",0,"Promessa","Chamado a sair da terra do pai; recebe a promessa de descendência e bênção para as famílias da terra.",["Gn 12,1-4","Gn 17,1-8"],["tera"],"Sara; Hagar; Quetura"),
-  p("sara","Sara (Sarai)",0,"Promessa","Esposa de Abraão e mãe de Isaque; a promessa passa por ela.",["Gn 17,15-19","Gn 21,1-7"],undefined,"Abraão"),
-  p("lo","Ló",0,"Família","Sobrinho de Abrão; parte com ele e depois se separa para a campina do Jordão.",["Gn 12,4-5","Gn 13,5-13"]),
-  p("hagar","Hagar",1,"Ismael","Serva egípcia de Sara e mãe de Ismael; Deus a ouve no deserto.",["Gn 16,1-16","Gn 21,8-21"],undefined,"Abraão",undefined,"hagar"),
-  p("ismael","Ismael",1,"Ismael","Filho de Abraão com Hagar; pai de doze príncipes segundo Gênesis 25.",["Gn 16,15","Gn 25,12-18"],["abraao","hagar"],"—","Hagar"),
-  p("isaque","Isaque",1,"Promessa","Filho de Abraão e Sara; herda a promessa e casa com Rebeca.",["Gn 21,1-7","Gn 26,1-5"],["abraao","sara"],"Rebeca"),
-  p("rebeca","Rebeca",1,"Promessa","Esposa de Isaque e mãe de Esaú e Jacó.",["Gn 24,67","Gn 25,21-26"],undefined,"Isaque"),
-  p("quetura","Quetura",1,"Quetura","Esposa de Abraão depois da morte de Sara; mãe de seis filhos.",["Gn 25,1-6"],undefined,"Abraão",undefined,"quetura"),
-  p("filhos-quetura","Filhos de Quetura",1,"Quetura","Zinrã, Jocsã, Medã, Midiã, Isbaque e Suá: outras casas ligadas a Abraão.",["Gn 25,1-6"],["abraao","quetura"],undefined,"Quetura"),
-  p("esau","Esaú (Edom)",2,"Edom","Filho mais velho de Isaque; pai dos edomitas.",["Gn 25,24-26","Gn 36,1-8"],["isaque","rebeca"],"Ada; Oolibama; Basemate"),
-  p("jaco","Jacó (Israel)",2,"Israel","Filho de Isaque; recebe o nome Israel e é pai das doze tribos.",["Gn 25,24-26","Gn 32,28","Gn 35,23-26"],["isaque","rebeca"],"Lia; Raquel; Bila; Zilpa"),
-  // mães: cada cor na árvore é a casa/mãe dos filhos abaixo dela
-  p("lia","Lia",2,"Israel","Primeira esposa de Jacó; mãe de Rúben, Simeão, Levi, Judá, Issacar, Zebulom e Diná.",["Gn 29,16-35","Gn 30,17-21"],undefined,"Jacó",undefined,"lia"),
-  p("bila","Bila",2,"Israel","Serva de Raquel dada a Jacó; mãe de Dã e Naftali.",["Gn 29,29","Gn 30,3-8"],undefined,"Jacó",undefined,"bila"),
-  p("zilpa","Zilpa",2,"Israel","Serva de Lia dada a Jacó; mãe de Gade e Aser.",["Gn 29,24","Gn 30,9-13"],undefined,"Jacó",undefined,"zilpa"),
-  p("raquel","Raquel",2,"Israel","Esposa amada de Jacó; mãe de José e Benjamim, morre no parto de Benjamim.",["Gn 29,18-30","Gn 35,16-20"],undefined,"Jacó",undefined,"raquel"),
-  p("ada","Ada",2,"Edom","Esposa de Esaú, filha de Elom, o heteu; mãe de Elifaz.",["Gn 36,2-4"],undefined,"Esaú",undefined,"ada"),
-  p("basemate","Basemate",2,"Edom","Esposa de Esaú, filha de Ismael; mãe de Reuel. As listas de Gn 26, 28 e 36 variam nos nomes das esposas de Esaú.",["Gn 28,9","Gn 36,3-4"],undefined,"Esaú",undefined,"basemate"),
-  p("oolibama","Oolibama",2,"Edom","Esposa de Esaú, filha de Aná; mãe de Jeús, Jalão e Coré.",["Gn 36,2-5"],undefined,"Esaú",undefined,"oolibama"),
-  // filhos de Jacó por mãe
-  ...[
-    ["ruben","Rúben","Lia"],["simeao","Simeão","Lia"],["levi","Levi","Lia"],["juda","Judá","Lia"],["issacar","Issacar","Lia"],["zebulom","Zebulom","Lia"],["dina","Diná","Lia"],
-    ["da","Dã","Bila"],["naftali","Naftali","Bila"],["gade","Gade","Zilpa"],["aser","Aser","Zilpa"],["jose","José","Raquel"],["benjamim","Benjamim","Raquel"],
-  ].map(([id,name,mother])=>p(id,name,3,"Israel",`Filho${name==="Diná"?"a":""} de Jacó com ${mother}.`,["Gn 29,31-35,18","Gn 35,23-26"],["jaco",mother.toLocaleLowerCase("pt-BR")],undefined,mother,mother.toLocaleLowerCase("pt-BR"))),
-  p("efraim","Efraim",3,"Israel","Filho de José com Asenate, abençoado por Jacó como tribo.",["Gn 41,45-52","Gn 48,8-20"],["jose"],undefined,"Asenate","raquel"),
-  p("manasses","Manassés",3,"Israel","Filho de José com Asenate, abençoado por Jacó como tribo.",["Gn 41,45-51","Gn 48,8-20"],["jose"],undefined,"Asenate","raquel"),
-  ...[
-    ["elifaz","Elifaz","Ada"],["reuel","Reuel","Basemate"],["jeus","Jeús","Oolibama"],["jala","Jalão","Oolibama"],["core","Coré","Oolibama"],
-  ].map(([id,name,mother])=>p(id,name,3,"Edom",`Filho de Esaú com ${mother}; casa de Edom.`,["Gn 36,9-14"],["esau",mother.toLocaleLowerCase("pt-BR")],undefined,mother,mother.toLocaleLowerCase("pt-BR"))),
+  /* Adão a Noé — Gênesis 4–5; Lucas 3,36-38 */
+  p("adao", "Adão", 0, "Primeiras gerações", "Primeiro homem; Lucas fecha a genealogia de Jesus nele, «filho de Deus».", ["Gn 1,26-2,25", "Gn 5,1-5", "Lc 3,38"], undefined, "Eva", undefined, "adao"),
+  p("eva", "Eva", 0, "Primeiras gerações", "Esposa de Adão, «mãe de todos os viventes».", ["Gn 2,18-25", "Gn 3,20"], undefined, "Adão", undefined, "adao"),
+  p("caim", "Caim", 0, "Linha de Caim", "Primogênito de Adão e Eva; mata Abel e sai da presença do Senhor, mas sua descendência constrói cidades e ofícios.", ["Gn 4,1-17"], ["adao", "eva"], undefined, "Eva"),
+  p("abel", "Abel", 0, "Primeiras gerações", "Pastor, morto pelo irmão Caim; Hebreus o lembra pela fé.", ["Gn 4,2-10", "Hb 11,4"], ["adao", "eva"], undefined, "Eva", "familia"),
+  p("sete", "Sete", 0, "Linha de Sete", "Filho dado «em lugar de Abel»; é pela linha dele que Gênesis 5 e Lucas 3 seguem até Noé.", ["Gn 4,25-26", "Gn 5,3-8", "Lc 3,38"], ["adao", "eva"], undefined, "Eva"),
+  p("desc-caim", "Descendentes de Caim", 0, "Linha de Caim", "Resumo de Gênesis 4: Enoque, Irade, Meujael, Metusael e Lameque; de Lameque vêm Jabal, Jubal, Tubalcaim e Naamá. Resumo dito como resumo, não pessoa única.", ["Gn 4,17-24"], ["caim"]),
+  p("outros-filhos", "Outros filhos e filhas", 0, "Primeiras gerações", "Gênesis 5 repete «gerou filhos e filhas» em cada geração: a árvore mostra a linha nomeada, não toda a família.", ["Gn 5,4-32"], ["adao", "eva"]),
+  ...chain([["enos", "Enos"], ["caina-enos", "Cainã"], ["maalalel", "Maalalel"], ["jarede", "Jarede"]], 0, "Linha de Sete", "sete",
+    "Nome na linha de Sete em Gênesis 5, sem narrativa própria; «no tempo de Enos, começou-se a invocar o nome do Senhor».", ["Gn 4,26", "Gn 5,6-20", "Lc 3,37-38"]),
+  p("enoque", "Enoque", 0, "Linha de Sete", "«Andou com Deus; e já não era, porque Deus o tomou para si.» Pai de Metusalém.", ["Gn 5,21-24", "Hb 11,5"], ["jarede"]),
+  p("metusalem", "Metusalém", 0, "Linha de Sete", "O mais longevo das listas: 969 anos em Gênesis 5.", ["Gn 5,25-27"], ["enoque"]),
+  p("lameque-sete", "Lameque", 0, "Linha de Sete", "Pai de Noé; espera consolo «da terra que o Senhor amaldiçoou». Não confundir com o Lameque da linha de Caim.", ["Gn 5,28-31"], ["metusalem"]),
+  p("noe", "Noé", 0, "Noé", "Pai de Sem, Cam e Jafé; a família que atravessa o dilúvio e recomeça a humanidade.", ["Gn 5,32", "Gn 6,9-9,29"], ["lameque-sete"], "esposa não nomeada"),
+  /* Noé a Abraão — Gênesis 9–11 */
+  p("jafe", "Jafé", 1, "Jafé", "Filho de Noé; Gênesis 10 lista seus filhos entre os povos do norte e das ilhas.", ["Gn 9,18-27", "Gn 10,2-5"], ["noe"]),
+  p("cam", "Cam", 1, "Cam", "Filho de Noé; pai de Cuxe, Mizraim, Pute e Canaã. A maldição de Gênesis 9 cai sobre Canaã, não sobre Cam — e o texto não fala de cor de pele.", ["Gn 9,18-27", "Gn 10,6-20"], ["noe"]),
+  p("sem", "Sem", 1, "Sem", "Filho de Noé; é pela linha dele que Gênesis 11 chega a Abrão. «Semitas» vem do nome dele.", ["Gn 9,26-27", "Gn 10,21-31", "Gn 11,10-26"], ["noe"]),
+  p("povos-jafe", "Povos de Jafé", 1, "Jafé", "Resumo de Gênesis 10: Gomer, Magogue, Madai, Javã, Tubal, Meseque e Tiras, e os filhos deles.", ["Gn 10,2-5"], ["jafe"]),
+  p("povos-cam", "Povos de Cam", 1, "Cam", "Resumo de Gênesis 10: Cuxe (pai de Ninrode), Mizraim (Egito), Pute e Canaã, com suas cidades e fronteiras.", ["Gn 10,6-20"], ["cam"]),
+  p("povos-sem", "Povos de Sem", 1, "Sem", "Resumo de Gênesis 10: Elão, Assur, Arfaxade, Lude e Arã. A linha que segue é a de Arfaxade.", ["Gn 10,21-31"], ["sem"]),
+  p("arfacade", "Arfaxade", 1, "Sem", "Filho de Sem nascido depois do dilúvio; pai de Salá no texto hebraico de Gênesis 11.", ["Gn 10,22-24", "Gn 11,10-13"], ["sem"]),
+  p("caina-lxx", "Cainã", 1, "Sem", "Nome que a Septuaginta (LXX) e Lucas 3,36 colocam entre Arfaxade e Salá; o texto hebraico de Gênesis 11 vai direto de Arfaxade a Salá. Divergência antiga, mostrada tracejada.", ["Gn 11,12-13 (LXX)", "Lc 3,36"], ["arfacade"], undefined, undefined, "lucas", { badge: "LXX · Lc 3,36", dashed: true }),
+  ...chain([["sala", "Salá"], ["heber", "Héber"], ["pelegue", "Pelegue"], ["re", "Reú"], ["serugue", "Serugue"], ["naor-tera", "Naor"]], 1, "Sem", "arfacade",
+    "Nome na linha de Sem em Gênesis 11; em Pelegue, diz o texto, «se repartiu a terra».", ["Gn 11,12-25", "Lc 3,34-36"]),
+  p("tera", "Terá", 1, "Origem", "Pai de Abrão, Naor e Harã; sai de Ur e morre em Harã.", ["Gn 11,26-32"], ["naor-tera"], "—"),
+  /* Abraão — existente, época 2 */
+  p("abraao", "Abraão (Abrão)", 2, "Promessa", "Chamado a sair da terra do pai; recebe a promessa de descendência e bênção para as famílias da terra.", ["Gn 12,1-4", "Gn 17,1-8"], ["tera"], "Sara; Hagar; Quetura"),
+  p("sara", "Sara (Sarai)", 2, "Promessa", "Esposa de Abraão e mãe de Isaque; a promessa passa por ela.", ["Gn 17,15-19", "Gn 21,1-7"], undefined, "Abraão"),
+  p("lo", "Ló", 2, "Família", "Sobrinho de Abrão; parte com ele e depois se separa para a campina do Jordão.", ["Gn 12,4-5", "Gn 13,5-13"]),
+  /* Isaque — época 3 */
+  p("hagar", "Hagar", 3, "Ismael", "Serva egípcia de Sara e mãe de Ismael; Deus a ouve no deserto.", ["Gn 16,1-16", "Gn 21,8-21"], undefined, "Abraão", undefined, "hagar"),
+  p("ismael", "Ismael", 3, "Ismael", "Filho de Abraão com Hagar; pai de doze príncipes segundo Gênesis 25.", ["Gn 16,15", "Gn 25,12-18"], ["abraao", "hagar"], "—", "Hagar"),
+  p("isaque", "Isaque", 3, "Promessa", "Filho de Abraão e Sara; herda a promessa e casa com Rebeca.", ["Gn 21,1-7", "Gn 26,1-5"], ["abraao", "sara"], "Rebeca"),
+  p("rebeca", "Rebeca", 3, "Promessa", "Esposa de Isaque e mãe de Esaú e Jacó.", ["Gn 24,67", "Gn 25,21-26"], undefined, "Isaque"),
+  p("quetura", "Quetura", 3, "Quetura", "Esposa de Abraão depois da morte de Sara; mãe de seis filhos.", ["Gn 25,1-6"], undefined, "Abraão", undefined, "quetura"),
+  p("filhos-quetura", "Filhos de Quetura", 3, "Quetura", "Zinrã, Jocsã, Medã, Midiã, Isbaque e Suá: outras casas ligadas a Abraão.", ["Gn 25,1-6"], ["abraao", "quetura"], undefined, "Quetura"),
+  /* Jacó e Esaú — época 4 */
+  p("esau", "Esaú (Edom)", 4, "Edom", "Filho mais velho de Isaque; pai dos edomitas.", ["Gn 25,24-26", "Gn 36,1-8"], ["isaque", "rebeca"], "Ada; Oolibama; Basemate"),
+  p("jaco", "Jacó (Israel)", 4, "Israel", "Filho de Isaque; recebe o nome Israel e é pai das doze tribos.", ["Gn 25,24-26", "Gn 32,28", "Gn 35,23-26"], ["isaque", "rebeca"], "Lia; Raquel; Bila; Zilpa"),
+  p("lia", "Lia", 4, "Israel", "Primeira esposa de Jacó; mãe de Rúben, Simeão, Levi, Judá, Issacar, Zebulom e Diná.", ["Gn 29,16-35", "Gn 30,17-21"], undefined, "Jacó", undefined, "lia"),
+  p("bila", "Bila", 4, "Israel", "Serva de Raquel dada a Jacó; mãe de Dã e Naftali.", ["Gn 29,29", "Gn 30,3-8"], undefined, "Jacó", undefined, "bila"),
+  p("zilpa", "Zilpa", 4, "Israel", "Serva de Lia dada a Jacó; mãe de Gade e Aser.", ["Gn 29,24", "Gn 30,9-13"], undefined, "Jacó", undefined, "zilpa"),
+  p("raquel", "Raquel", 4, "Israel", "Esposa amada de Jacó; mãe de José e Benjamim, morre no parto de Benjamim.", ["Gn 29,18-30", "Gn 35,16-20"], undefined, "Jacó", undefined, "raquel"),
+  p("ada", "Ada", 4, "Edom", "Esposa de Esaú, filha de Elom, o heteu; mãe de Elifaz.", ["Gn 36,2-4"], undefined, "Esaú", undefined, "ada"),
+  p("basemate", "Basemate", 4, "Edom", "Esposa de Esaú, filha de Ismael; mãe de Reuel. As listas de Gn 26, 28 e 36 variam nos nomes das esposas de Esaú.", ["Gn 28,9", "Gn 36,3-4"], undefined, "Esaú", undefined, "basemate"),
+  p("oolibama", "Oolibama", 4, "Edom", "Esposa de Esaú, filha de Aná; mãe de Jeús, Jalão e Coré.", ["Gn 36,2-5"], undefined, "Esaú", undefined, "oolibama"),
+  /* Filhos — época 5 */
+  ...([
+    ["ruben", "Rúben", "Lia"], ["simeao", "Simeão", "Lia"], ["levi", "Levi", "Lia"], ["juda", "Judá", "Lia"], ["issacar", "Issacar", "Lia"], ["zebulom", "Zebulom", "Lia"], ["dina", "Diná", "Lia"],
+    ["da", "Dã", "Bila"], ["naftali", "Naftali", "Bila"], ["gade", "Gade", "Zilpa"], ["aser", "Aser", "Zilpa"], ["jose", "José", "Raquel"], ["benjamim", "Benjamim", "Raquel"],
+  ] as [string, string, string][]).map(([id, name, mother]) => p(id, name, 5, "Israel", `Filho${name === "Diná" ? "a" : ""} de Jacó com ${mother}.`, ["Gn 29,31-35,18", "Gn 35,23-26"], ["jaco", mother.toLocaleLowerCase("pt-BR")], undefined, mother, mother.toLocaleLowerCase("pt-BR"))),
+  p("efraim", "Efraim", 5, "Israel", "Filho de José com Asenate, abençoado por Jacó como tribo.", ["Gn 41,45-52", "Gn 48,8-20"], ["jose"], undefined, "Asenate", "raquel"),
+  p("manasses", "Manassés", 5, "Israel", "Filho de José com Asenate, abençoado por Jacó como tribo.", ["Gn 41,45-51", "Gn 48,8-20"], ["jose"], undefined, "Asenate", "raquel"),
+  ...([
+    ["elifaz", "Elifaz", "Ada"], ["reuel", "Reuel", "Basemate"], ["jeus", "Jeús", "Oolibama"], ["jala", "Jalão", "Oolibama"], ["core", "Coré", "Oolibama"],
+  ] as [string, string, string][]).map(([id, name, mother]) => p(id, name, 5, "Edom", `Filho de Esaú com ${mother}; casa de Edom.`, ["Gn 36,9-14"], ["esau", mother.toLocaleLowerCase("pt-BR")], undefined, mother, mother.toLocaleLowerCase("pt-BR"))),
+  /* Judá a Davi — época 6 */
+  p("tamar", "Tamar", 6, "Judá", "Nora de Judá; mãe de Perez e Zera. É a primeira das mulheres nomeadas na genealogia de Mateus.", ["Gn 38", "Mt 1,3"], undefined, "Judá", undefined, "tamar"),
+  p("zera", "Zera", 6, "Judá", "Gêmeo de Perez, filho de Judá e Tamar; a linha de Mateus segue por Perez.", ["Gn 38,27-30", "Mt 1,3"], ["juda", "tamar"], undefined, "Tamar"),
+  p("perez", "Perez", 6, "Judá", "Filho de Judá e Tamar; dele descem as casas de Judá até Davi.", ["Gn 38,29", "Rt 4,18-22", "Mt 1,3"], ["juda", "tamar"], undefined, "Tamar"),
+  p("esrom", "Esrom", 6, "Judá", "Filho de Perez; pai de Rão em Rute e Mateus. Lucas 3,33 traz Admim e Arni entre Esrom e Aminadabe — as listas não coincidem nome a nome.", ["Rt 4,18-19", "Mt 1,3", "Lc 3,33"], ["perez"]),
+  p("rao", "Rão", 6, "Judá", "Filho de Esrom (Mateus ARA o chama Arão); pai de Aminadabe.", ["Rt 4,19", "1Cr 2,9-10", "Mt 1,3-4"], ["esrom"]),
+  p("aminadabe", "Aminadabe", 6, "Judá", "Pai de Naassom e de Eliseba, esposa de Arão.", ["Êx 6,23", "Rt 4,19-20"], ["rao"]),
+  p("naassom", "Naassom", 6, "Judá", "Príncipe de Judá no deserto; pai de Salmom.", ["Nm 1,7", "Rt 4,20"], ["aminadabe"]),
+  p("salmom", "Salmom", 6, "Judá", "Pai de Boaz. Mateus diz que foi «de Raabe»; Lucas 3,32 o chama Salá. O Antigo Testamento não nomeia a esposa dele.", ["Rt 4,20-21", "Mt 1,5", "Lc 3,32"], ["naassom"], "Raabe"),
+  p("raabe", "Raabe", 6, "Judá", "De Jericó, acolhe os espias e entra na genealogia de Jesus em Mateus como mãe de Boaz.", ["Js 2", "Mt 1,5"], undefined, "Salmom", undefined, "raabe"),
+  p("boaz", "Boaz", 6, "Judá", "Resgatador de Rute em Belém; pai de Obede.", ["Rt 2-4", "Mt 1,5"], ["salmom", "raabe"], "Rute", "Raabe"),
+  p("rute", "Rute", 6, "Judá", "Moabita que se apega a Noemi e ao Deus de Israel; mãe de Obede, avó de Jessé.", ["Rt 1,16-17", "Rt 4,13-17", "Mt 1,5"], undefined, "Boaz", undefined, "rute"),
+  p("obede", "Obede", 6, "Judá", "Filho de Boaz e Rute; pai de Jessé.", ["Rt 4,17-22"], ["boaz", "rute"], undefined, "Rute"),
+  p("jesse", "Jessé", 6, "Judá", "De Belém, pai de Davi, o mais novo dos seus filhos.", ["1Sm 16,1-13", "Rt 4,22"], ["obede"]),
+  p("davi", "Davi", 6, "Casa de Davi", "Rei de Israel; Mateus o chama «rei Davi» e Lucas volta a ele por Natã, outro filho. Salomão e Natã são filhos de Bate-Seba.", ["1Sm 16-17", "2Sm 7", "Mt 1,6", "Lc 3,31"], ["jesse"], "Bate-Seba e outras"),
+  p("bate-seba", "Bate-Seba", 6, "Casa de Davi", "Mãe de Salomão e Natã; Mateus a nomeia como «a que fora mulher de Urias», sem esconder o caminho.", ["2Sm 11-12", "1Cr 3,5", "Mt 1,6"], undefined, "Davi", undefined, "bate-seba"),
+  p("coate", "Coate", 6, "Levi", "Filho de Levi; dele vêm Anrão e a casa sacerdotal.", ["Êx 6,16-18"], ["levi"]),
+  p("anrao", "Anrão", 6, "Levi", "Filho de Coate; marido de Joquebede, pai de Moisés, Arão e Miriã.", ["Êx 6,18-20"], ["coate"], "Joquebede"),
+  p("joquebede", "Joquebede", 6, "Levi", "Mãe de Moisés, Arão e Miriã; esconde o bebê no Nilo.", ["Êx 2,1-10", "Êx 6,20"], undefined, "Anrão", undefined, "joquebede"),
+  p("moises", "Moisés", 6, "Levi", "Libertador e legislador; não é antepassado de Jesus, mas a casa de Levi anda ao lado da de Judá na história.", ["Êx 2-4", "Êx 6,20"], ["anrao", "joquebede"], undefined, "Joquebede"),
+  p("arao", "Arão", 6, "Levi", "Irmão de Moisés, primeiro sumo sacerdote; casa com Eliseba, filha de Aminadabe — Judá e Levi se cruzam aqui.", ["Êx 4,14-16", "Êx 6,23"], ["anrao", "joquebede"], "Eliseba", "Joquebede"),
+  p("miria", "Miriã", 6, "Levi", "Profetisa, irmã de Moisés e Arão; canta depois da travessia do mar.", ["Êx 15,20-21", "Êx 6,20"], ["anrao", "joquebede"], undefined, "Joquebede"),
+  /* Davi ao exílio — época 7 */
+  p("salomao", "Salomão", 7, "Reis de Judá", "Filho de Davi e Bate-Seba; rei sábio, constrói o templo. É por ele que Mateus segue; Lucas segue por Natã.", ["1Rs 1-11", "Mt 1,6-7"], ["davi", "bate-seba"], undefined, "Bate-Seba"),
+  ...chain([["roboao", "Roboão"], ["abias", "Abias"], ["asa", "Asa"], ["josafa", "Josafá"], ["jorao", "Jorão"]], 7, "Reis de Judá", "salomao",
+    "Rei de Judá na linha de Mateus 1 e 1 Crônicas 3.", ["Mt 1,7-8", "1Cr 3,10-12"]),
+  p("acazias", "Acazias", 7, "Reis de Judá", "Rei de Judá, filho de Jorão e Atalia. Mateus o omite entre Jorão e Uzias para fechar catorze gerações; aqui ele aparece tracejado.", ["2Rs 8,24-27", "1Cr 3,11"], ["jorao"], undefined, undefined, undefined, { badge: "omitido em Mt 1", dashed: true }),
+  p("joas", "Joás", 7, "Reis de Judá", "Escondido de Atalia e coroado criança. Também omitido por Mateus entre Jorão e Uzias.", ["2Rs 11-12", "1Cr 3,11"], ["acazias"], undefined, undefined, undefined, { badge: "omitido em Mt 1", dashed: true }),
+  p("amazias", "Amazias", 7, "Reis de Judá", "Filho de Joás, pai de Uzias. Terceiro rei omitido por Mateus nesse trecho.", ["2Rs 14,1-22", "1Cr 3,12"], ["joas"], undefined, undefined, undefined, { badge: "omitido em Mt 1", dashed: true }),
+  ...chain([["uzias", "Uzias"], ["jotao", "Jotão"], ["acaz", "Acaz"], ["ezequias", "Ezequias"], ["manasses-rei", "Manassés"], ["amom", "Amom"], ["josias", "Josias"]], 7, "Reis de Judá", "amazias",
+    "Rei de Judá na linha de Mateus 1 e 1 Crônicas 3.", ["Mt 1,8-11", "1Cr 3,12-15"]),
+  p("jeoaquim", "Jeoaquim", 7, "Reis de Judá", "Filho de Josias e pai de Jeconias. Mateus passa de Josias direto a Jeconias, omitindo Jeoaquim.", ["2Rs 23,34-24,6", "1Cr 3,15-16"], ["josias"], undefined, undefined, undefined, { badge: "omitido em Mt 1", dashed: true }),
+  p("jeconias", "Jeconias", 7, "Reis de Judá", "Levado ao exílio na Babilônia. Jeremias anuncia que nenhum descendente seu se sentaria no trono de Davi — tensão que a linha de Mateus carrega e a de Lucas contorna por Natã.", ["2Rs 24,8-17", "Jr 22,24-30", "Mt 1,11-12"], ["jeoaquim"]),
+  p("reis-israel", "Reis de Israel (norte)", 7, "Família", "Resumo: depois de Salomão o reino se divide; os reis do norte, de Jeroboão a Oseias, não entram na linha de Mateus nem na de Lucas, e o reino cai em 722 a.C.", ["1Rs 12", "2Rs 17"], ["salomao"]),
+  /* Exílio a Jesus — época 8: Mateus e Lucas lado a lado */
+  p("salatiel-mt", "Salatiel", 8, "Mateus", "Mateus o faz filho de Jeconias; Lucas o faz filho de Neri, e 1 Crônicas 3 o lista entre os filhos de Jeconias, com Zorobabel filho de Pedaías. Mesmo nome, pais diferentes nas listas.", ["Mt 1,12", "Lc 3,27", "1Cr 3,17-19"], ["jeconias"]),
+  p("zorobabel-mt", "Zorobabel", 8, "Mateus", "Líder do retorno do exílio e da reconstrução do templo. Depois dele, Mateus segue por Abiúde e Lucas por Resa.", ["Ed 3,1-13", "Ag 1-2", "Mt 1,12-13", "Lc 3,27"], ["salatiel-mt"]),
+  ...chain([["abiude", "Abiúde"], ["eliaquim-mt", "Eliaquim"], ["azor", "Azor"], ["sadoque", "Sadoque"], ["aquim", "Aquim"], ["eliude", "Eliúde"], ["eleazar", "Eleazar"], ["mata", "Matã"]], 8, "Mateus", "zorobabel-mt",
+    "Nome na lista de Mateus depois do exílio, sem narrativa própria no texto.", ["Mt 1,13-15"]),
+  p("jaco-pai-jose", "Jacó", 8, "Mateus", "Pai de José segundo Mateus 1,16. Lucas 3,23 chama José de filho de Eli — as duas listas não coincidem aqui.", ["Mt 1,15-16", "Lc 3,23"], ["mata"]),
+  p("nata", "Natã", 8, "Lucas", "Filho de Davi e Bate-Seba; é por ele, e não por Salomão, que Lucas 3 desce até Jesus.", ["2Sm 5,14", "1Cr 3,5", "Lc 3,31"], ["davi", "bate-seba"], undefined, "Bate-Seba", "lucas", { badge: "linha de Lucas" }),
+  ...chain([["matata", "Matatá"], ["mena", "Mená"], ["melea", "Meleá"], ["eliaquim-lc", "Eliaquim"], ["jona", "Jonã"], ["jose-lc1", "José"], ["juda-lc", "Judá"], ["simeao-lc", "Simeão"], ["levi-lc1", "Levi"], ["matate-lc1", "Matate"], ["jorim", "Jorim"], ["eliezer", "Eliézer"], ["josue-lc", "Josué"], ["er-lc", "Er"], ["elmada", "Elmadã"], ["cosa", "Cosã"], ["adi", "Adi"], ["melqui-lc1", "Melqui"], ["neri", "Neri"]], 8, "Lucas", "nata",
+    "Nome na lista de Lucas 3, sem narrativa própria no texto.", ["Lc 3,28-31"]),
+  p("salatiel-lc", "Salatiel", 8, "Lucas", "Lucas o faz filho de Neri; Mateus, filho de Jeconias. O nome reaparece nas duas listas com pai diferente.", ["Lc 3,27", "Mt 1,12"], ["neri"]),
+  p("zorobabel-lc", "Zorobabel", 8, "Lucas", "O mesmo líder do retorno; depois dele Lucas segue por Resa, e Mateus por Abiúde.", ["Lc 3,27", "Mt 1,13"], ["salatiel-lc"]),
+  ...chain([["resa", "Resa"], ["joana-lc", "Joanã"], ["joda", "Jodá"], ["joseque", "Joseque"], ["semei", "Semei"], ["matatias-lc1", "Matatias"], ["maate", "Maate"], ["nagai", "Nagai"], ["esli", "Esli"], ["naum", "Naum"], ["amos", "Amós"], ["matatias-lc2", "Matatias"], ["jose-lc2", "José"], ["janai", "Janai"], ["melqui-lc2", "Melqui"], ["levi-lc2", "Levi"], ["matate-lc2", "Matate"]], 8, "Lucas", "zorobabel-lc",
+    "Nome na lista de Lucas 3, sem narrativa própria no texto.", ["Lc 3,23-27"]),
+  p("eli-lc", "Eli", 8, "Lucas", "Pai de José segundo Lucas 3,23; Mateus diz que o pai de José é Jacó. Explicações tradicionais — linha de Maria, levirato — são leituras posteriores: o texto de Lucas não nomeia Maria na lista.", ["Lc 3,23", "Mt 1,16"], ["matate-lc2"], undefined, undefined, undefined, { badge: "pai de José em Lc" }),
+  p("jose-nt", "José", 8, "Jesus", "Marido de Maria e pai legal de Jesus: Mateus o liga a Jacó, Lucas a Eli (linha tracejada). Lucas ressalva: Jesus era «como se cuidava» filho de José.", ["Mt 1,16-25", "Lc 2,1-7", "Lc 3,23"], ["jaco-pai-jose"], "Maria", undefined, "jesus", { badge: "marido de Maria" }),
+  p("maria", "Maria", 8, "Jesus", "Mãe de Jesus; Mateus quebra o padrão da lista: José é «marido de Maria, da qual nasceu Jesus».", ["Mt 1,16-25", "Lc 1,26-38", "Lc 2,1-20"], undefined, "José", undefined, "maria", { badge: "mãe de Jesus" }),
+  p("jesus", "Jesus", 8, "Jesus", "Filho de Maria, chamado Cristo: «filho de Davi, filho de Abraão» em Mateus; em Lucas, a lista sobe até «Adão, filho de Deus». As duas genealogias chegam nele por caminhos diferentes.", ["Mt 1,1-17", "Lc 3,23-38"], ["maria"], undefined, "Maria", "jesus", { badge: "o Cristo" }),
 ];
-export function peopleUntilEra(era:number){return GENEALOGY_PEOPLE.filter(person=>person.era<=era)}
-export function genealogyPersonForStudy(text:string){
-  const normalized=text.toLocaleLowerCase("pt-BR");
-  const aliases:[string,string[]][]=[["abraao",["abrão","abraão","genesis 12","gênesis 12"]],["isaque",["isaque"]],["jaco",["jacó","jaco"]],["esau",["esaú","esau"]],["jose",["josé","jose"]]];
-  return aliases.find(([,terms])=>terms.some(term=>normalized.includes(term)))?.[0] ?? null;
+export function peopleUntilEra(era: number) { return GENEALOGY_PEOPLE.filter((person) => person.era <= era); }
+export function genealogyPersonForStudy(text: string) {
+  const normalized = text.toLocaleLowerCase("pt-BR");
+  const aliases: [string, string[]][] = [
+    ["jesus", ["jesus", "mateus 1", "lucas 3"]], ["maria", ["maria"]], ["davi", ["davi"]], ["salomao", ["salomão", "salomao"]],
+    ["moises", ["moisés", "moises"]], ["noe", ["noé", "noe", "gênesis 6", "gênesis 7", "gênesis 8", "gênesis 9"]],
+    ["adao", ["adão", "adao", "gênesis 1", "gênesis 2", "gênesis 3", "gênesis 4", "gênesis 5"]],
+    ["abraao", ["abrão", "abraão", "genesis 12", "gênesis 12"]], ["isaque", ["isaque"]], ["jaco", ["jacó", "jaco"]],
+    ["esau", ["esaú", "esau"]], ["jose", ["josé", "jose"]], ["juda", ["judá", "juda"]],
+  ];
+  return aliases.find(([, terms]) => terms.some((term) => normalized.includes(term)))?.[0] ?? null;
 }
