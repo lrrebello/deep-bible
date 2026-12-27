@@ -662,7 +662,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
 
           {!exportingStudyPdf && (
             <details className="study-actions-more">
-              <summary aria-label="Compartilhar e PDFs">⤴ Compartilhar · PDF</summary>
+              <summary aria-label="Compartilhar e PDFs"><svg className="share-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13" /><path d="m7 8 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg> Compartilhar · PDF</summary>
               <div className="study-actions-body">
                 {result.status === "published" && !result.editorialPreview && (
                   <ShareStudy studyId={result.study_id} title={study.title} passageLabel={study.passage_label} summary={study.summary} />

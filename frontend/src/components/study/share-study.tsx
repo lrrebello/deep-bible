@@ -124,7 +124,7 @@ export function ShareStudy({ studyId, title, passageLabel, summary, compact }: P
           onClick={() => setMenuOpen((open) => !open)}
           onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}
         >
-          <span aria-hidden="true">⤴</span>
+          <svg className="share-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13" /><path d="m7 8 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>
         </button>
         {menuOpen && (
           <div className="library-share-menu" role="group" aria-label={`Compartilhar: ${title}`}>
