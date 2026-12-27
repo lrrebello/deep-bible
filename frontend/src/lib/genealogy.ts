@@ -2,7 +2,7 @@ export type GenealogyEra = { id: string; label: string; range: string; summary: 
 export type GenealogyPerson = {
   id: string; name: string; era: number; branch: string; parents?: string[];
   spouse?: string; mother?: string; family: string; note: string; references: string[];
-  badge?: string; dashed?: boolean;
+  badge?: string; dashed?: boolean; subtitle?: string;
 };
 export const GENEALOGY_ERAS: GenealogyEra[] = [
   { id: "adao-noe", label: "Adão a Noé", range: "Gênesis 4–5", summary: "De Adão e Eva, a linha de Sete chega a Noé; Caim e Abel aparecem ao lado, sem esconder a ruptura." },
@@ -21,9 +21,9 @@ const FAMILY_BY_BRANCH: Record<string, string> = {
   Noé: "noe", Sem: "sem", Cam: "cam", Jafé: "jafe", Judá: "juda", Levi: "levi-casa",
   "Casa de Davi": "davi", "Reis de Judá": "reis", Mateus: "mateus", Lucas: "lucas", Jesus: "jesus",
 };
-type Extra = { badge?: string; dashed?: boolean };
+type Extra = { badge?: string; dashed?: boolean; subtitle?: string };
 const p = (id: string, name: string, era: number, branch: string, note: string, references: string[], parents?: string[], spouse?: string, mother?: string, family?: string, extra?: Extra): GenealogyPerson =>
-  ({ id, name, era, branch, note, references, parents, spouse, mother, family: family ?? FAMILY_BY_BRANCH[branch] ?? "familia", badge: extra?.badge, dashed: extra?.dashed });
+  ({ id, name, era, branch, note, references, parents, spouse, mother, family: family ?? FAMILY_BY_BRANCH[branch] ?? "familia", badge: extra?.badge, dashed: extra?.dashed, subtitle: extra?.subtitle });
 /* cadeia de gerações: cada nome é filho do anterior na lista */
 const chain = (items: [string, string][], era: number, branch: string, firstParent: string, note: string, references: string[], family?: string): GenealogyPerson[] =>
   items.map(([id, name], i) => p(id, name, era, branch, note, references, [i === 0 ? firstParent : items[i - 1][0]], undefined, undefined, family));
@@ -42,14 +42,14 @@ export const GENEALOGY_PEOPLE: GenealogyPerson[] = [
   p("enoque", "Enoque", 0, "Linha de Sete", "«Andou com Deus; e já não era, porque Deus o tomou para si.» Pai de Metusalém.", ["Gn 5,21-24", "Hb 11,5"], ["jarede"]),
   p("metusalem", "Metusalém", 0, "Linha de Sete", "O mais longevo das listas: 969 anos em Gênesis 5.", ["Gn 5,25-27"], ["enoque"]),
   p("lameque-sete", "Lameque", 0, "Linha de Sete", "Pai de Noé; espera consolo «da terra que o Senhor amaldiçoou». Não confundir com o Lameque da linha de Caim.", ["Gn 5,28-31"], ["metusalem"]),
-  p("noe", "Noé", 0, "Noé", "Pai de Sem, Cam e Jafé; a família que atravessa o dilúvio e recomeça a humanidade.", ["Gn 5,32", "Gn 6,9-9,29"], ["lameque-sete"], "esposa não nomeada"),
+  p("noe", "Noé", 0, "Noé", "Pai de Sem, Cam e Jafé; a família que atravessa o dilúvio e recomeça a humanidade.", ["Gn 5,32", "Gn 6,9-9,29"], ["lameque-sete"], "esposa não nomeada", undefined, undefined, { subtitle: "pai de Sem, Cam e Jafé" }),
   /* Noé a Abraão — Gênesis 9–11 */
-  p("jafe", "Jafé", 1, "Jafé", "Filho de Noé; Gênesis 10 lista seus filhos entre os povos do norte e das ilhas.", ["Gn 9,18-27", "Gn 10,2-5"], ["noe"]),
-  p("cam", "Cam", 1, "Cam", "Filho de Noé; pai de Cuxe, Mizraim, Pute e Canaã. A maldição de Gênesis 9 cai sobre Canaã, não sobre Cam — e o texto não fala de cor de pele.", ["Gn 9,18-27", "Gn 10,6-20"], ["noe"]),
-  p("sem", "Sem", 1, "Sem", "Filho de Noé; é pela linha dele que Gênesis 11 chega a Abrão. «Semitas» vem do nome dele.", ["Gn 9,26-27", "Gn 10,21-31", "Gn 11,10-26"], ["noe"]),
-  p("povos-jafe", "Povos de Jafé", 1, "Jafé", "Resumo de Gênesis 10: Gomer, Magogue, Madai, Javã, Tubal, Meseque e Tiras, e os filhos deles.", ["Gn 10,2-5"], ["jafe"]),
-  p("povos-cam", "Povos de Cam", 1, "Cam", "Resumo de Gênesis 10: Cuxe (pai de Ninrode), Mizraim (Egito), Pute e Canaã, com suas cidades e fronteiras.", ["Gn 10,6-20"], ["cam"]),
-  p("povos-sem", "Povos de Sem", 1, "Sem", "Resumo de Gênesis 10: Elão, Assur, Arfaxade, Lude e Arã. A linha que segue é a de Arfaxade.", ["Gn 10,21-31"], ["sem"]),
+  p("jafe", "Jafé", 1, "Jafé", "Filho de Noé; Gênesis 10 lista seus filhos entre os povos do norte e das ilhas.", ["Gn 9,18-27", "Gn 10,2-5"], ["noe"], undefined, undefined, undefined, { subtitle: "filho de Noé" }),
+  p("cam", "Cam", 1, "Cam", "Filho de Noé; pai de Cuxe, Mizraim, Pute e Canaã. A maldição de Gênesis 9 cai sobre Canaã, não sobre Cam — e o texto não fala de cor de pele.", ["Gn 9,18-27", "Gn 10,6-20"], ["noe"], undefined, undefined, undefined, { subtitle: "filho de Noé" }),
+  p("sem", "Sem", 1, "Sem", "Filho de Noé; é pela linha dele que Gênesis 11 chega a Abrão. «Semitas» vem do nome dele.", ["Gn 9,26-27", "Gn 10,21-31", "Gn 11,10-26"], ["noe"], undefined, undefined, undefined, { subtitle: "filho de Noé" }),
+  p("povos-jafe", "Povos de Jafé", 1, "Jafé", "Resumo de Gênesis 10: Gomer, Magogue, Madai, Javã, Tubal, Meseque e Tiras, e os filhos deles.", ["Gn 10,2-5"], ["jafe"], undefined, undefined, undefined, { subtitle: "resumo de Gênesis 10" }),
+  p("povos-cam", "Povos de Cam", 1, "Cam", "Resumo de Gênesis 10: Cuxe (pai de Ninrode), Mizraim (Egito), Pute e Canaã, com suas cidades e fronteiras.", ["Gn 10,6-20"], ["cam"], undefined, undefined, undefined, { subtitle: "resumo de Gênesis 10" }),
+  p("povos-sem", "Povos de Sem", 1, "Sem", "Resumo de Gênesis 10: Elão, Assur, Arfaxade, Lude e Arã. A linha que segue é a de Arfaxade.", ["Gn 10,21-31"], ["sem"], undefined, undefined, undefined, { subtitle: "resumo de Gênesis 10" }),
   p("arfacade", "Arfaxade", 1, "Sem", "Filho de Sem nascido depois do dilúvio; pai de Salá no texto hebraico de Gênesis 11.", ["Gn 10,22-24", "Gn 11,10-13"], ["sem"]),
   p("caina-lxx", "Cainã", 1, "Sem", "Nome que a Septuaginta (LXX) e Lucas 3,36 colocam entre Arfaxade e Salá; o texto hebraico de Gênesis 11 vai direto de Arfaxade a Salá. Divergência antiga, mostrada tracejada.", ["Gn 11,12-13 (LXX)", "Lc 3,36"], ["arfacade"], undefined, undefined, "lucas", { badge: "LXX · Lc 3,36", dashed: true }),
   ...chain([["sala", "Salá"], ["heber", "Héber"], ["pelegue", "Pelegue"], ["re", "Reú"], ["serugue", "Serugue"], ["naor-tera", "Naor"]], 1, "Sem", "arfacade",
@@ -58,14 +58,14 @@ export const GENEALOGY_PEOPLE: GenealogyPerson[] = [
   /* Abraão — existente, época 2 */
   p("abraao", "Abraão (Abrão)", 2, "Promessa", "Chamado a sair da terra do pai; recebe a promessa de descendência e bênção para as famílias da terra.", ["Gn 12,1-4", "Gn 17,1-8"], ["tera"], "Sara; Hagar; Quetura"),
   p("sara", "Sara (Sarai)", 2, "Promessa", "Esposa de Abraão e mãe de Isaque; a promessa passa por ela.", ["Gn 17,15-19", "Gn 21,1-7"], undefined, "Abraão"),
-  p("lo", "Ló", 2, "Família", "Sobrinho de Abrão; parte com ele e depois se separa para a campina do Jordão.", ["Gn 12,4-5", "Gn 13,5-13"]),
+  p("lo", "Ló", 2, "Família", "Sobrinho de Abrão; parte com ele e depois se separa para a campina do Jordão.", ["Gn 12,4-5", "Gn 13,5-13"], undefined, undefined, undefined, undefined, { subtitle: "sobrinho de Abrão" }),
   /* Isaque — época 3 */
   p("hagar", "Hagar", 3, "Ismael", "Serva egípcia de Sara e mãe de Ismael; Deus a ouve no deserto.", ["Gn 16,1-16", "Gn 21,8-21"], undefined, "Abraão", undefined, "hagar"),
   p("ismael", "Ismael", 3, "Ismael", "Filho de Abraão com Hagar; pai de doze príncipes segundo Gênesis 25.", ["Gn 16,15", "Gn 25,12-18"], ["abraao", "hagar"], "—", "Hagar"),
   p("isaque", "Isaque", 3, "Promessa", "Filho de Abraão e Sara; herda a promessa e casa com Rebeca.", ["Gn 21,1-7", "Gn 26,1-5"], ["abraao", "sara"], "Rebeca"),
   p("rebeca", "Rebeca", 3, "Promessa", "Esposa de Isaque e mãe de Esaú e Jacó.", ["Gn 24,67", "Gn 25,21-26"], undefined, "Isaque"),
   p("quetura", "Quetura", 3, "Quetura", "Esposa de Abraão depois da morte de Sara; mãe de seis filhos.", ["Gn 25,1-6"], undefined, "Abraão", undefined, "quetura"),
-  p("filhos-quetura", "Filhos de Quetura", 3, "Quetura", "Zinrã, Jocsã, Medã, Midiã, Isbaque e Suá: outras casas ligadas a Abraão.", ["Gn 25,1-6"], ["abraao", "quetura"], undefined, "Quetura"),
+  p("filhos-quetura", "Filhos de Quetura", 3, "Quetura", "Zinrã, Jocsã, Medã, Midiã, Isbaque e Suá: outras casas ligadas a Abraão.", ["Gn 25,1-6"], ["abraao", "quetura"], undefined, "Quetura", undefined, { subtitle: "casa de Abraão" }),
   /* Jacó e Esaú — época 4 */
   p("esau", "Esaú (Edom)", 4, "Edom", "Filho mais velho de Isaque; pai dos edomitas.", ["Gn 25,24-26", "Gn 36,1-8"], ["isaque", "rebeca"], "Ada; Oolibama; Basemate"),
   p("jaco", "Jacó (Israel)", 4, "Israel", "Filho de Isaque; recebe o nome Israel e é pai das doze tribos.", ["Gn 25,24-26", "Gn 32,28", "Gn 35,23-26"], ["isaque", "rebeca"], "Lia; Raquel; Bila; Zilpa"),
@@ -138,6 +138,21 @@ export const GENEALOGY_PEOPLE: GenealogyPerson[] = [
   p("maria", "Maria", 8, "Jesus", "Mãe de Jesus; Mateus quebra o padrão da lista: José é «marido de Maria, da qual nasceu Jesus».", ["Mt 1,16-25", "Lc 1,26-38", "Lc 2,1-20"], undefined, "José", undefined, "maria", { badge: "mãe de Jesus" }),
   p("jesus", "Jesus", 8, "Jesus", "Filho de Maria, chamado Cristo: «filho de Davi, filho de Abraão» em Mateus; em Lucas, a lista sobe até «Adão, filho de Deus». As duas genealogias chegam nele por caminhos diferentes.", ["Mt 1,1-17", "Lc 3,23-38"], ["maria"], undefined, "Maria", "jesus", { badge: "o Cristo" }),
 ];
+/* Subtítulo do nó sem repetir palavra: ramo que já está no nome, ou que é o
+   próprio cônjuge/mãe (Tamar: ramo Judá, cônjuge Judá), não entra duas vezes. */
+export function genealogySubtitle(person: GenealogyPerson): string {
+  if (person.badge) return person.badge;
+  if (person.subtitle) return person.subtitle;
+  const spouse = person.spouse && person.spouse !== "—" && person.spouse !== "esposa não nomeada"
+    ? person.spouse.split(";")[0].trim() : undefined;
+  const relationName = person.mother ?? spouse;
+  const relation = person.mother ? `mãe ${person.mother}` : spouse ? `com ${spouse}` : undefined;
+  const branchRedundant = person.branch === person.name || person.name.includes(person.branch)
+    || (relationName !== undefined && person.branch.split(" ").includes(relationName));
+  if (relation && branchRedundant) return person.name.includes(relationName!) ? GENEALOGY_ERAS[person.era].label : relation;
+  if (relation) return `${person.branch} · ${relation}`;
+  return branchRedundant ? GENEALOGY_ERAS[person.era].label : person.branch;
+}
 export function peopleUntilEra(era: number) { return GENEALOGY_PEOPLE.filter((person) => person.era <= era); }
 export function genealogyPersonForStudy(text: string) {
   const normalized = text.toLocaleLowerCase("pt-BR");

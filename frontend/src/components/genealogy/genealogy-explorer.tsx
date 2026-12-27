@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GENEALOGY_ERAS, GENEALOGY_PEOPLE, peopleUntilEra, type GenealogyPerson } from "@/lib/genealogy";
+import { GENEALOGY_ERAS, GENEALOGY_PEOPLE, genealogySubtitle, peopleUntilEra, type GenealogyPerson } from "@/lib/genealogy";
 
 /* Diagrama visual de Adão a Jesus, no formato aprovado do quadro de Jacó e
    Esaú: irmãos lado a lado, casais ligados, filhos agrupados e coloridos
@@ -256,12 +256,7 @@ export function GenealogyExplorer() {
     if (event.ctrlKey || event.metaKey) { event.preventDefault(); zoomTo(zoom * (event.deltaY < 0 ? 1.12 : 0.89)); }
   };
 
-  const subtitle = (person: GenealogyPerson) =>
-    person.badge ? person.badge
-    : person.id === "lo" ? "sobrinho de Abrão"
-    : person.mother ? `${person.branch} · mãe ${person.mother}`
-    : person.spouse && person.spouse !== "—" ? `${person.branch} · com ${person.spouse.split(";")[0]}`
-    : person.branch;
+  const subtitle = genealogySubtitle;
 
   /* conectores derivados dos pais declarados nos dados */
   const connectors: { d: string; dashed?: boolean }[] = [];

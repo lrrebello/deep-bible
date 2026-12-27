@@ -45,3 +45,11 @@ test("referência achável e link discreto no estudo",()=>{
   assert.ok(header.includes("/arvore-genealogica"));
   assert.ok(study.includes("Ver família na árvore genealógica"));
 });
+test("subtítulo do nó não repete palavra (Tamar: Judá · com Judá)",()=>{
+  assert.ok(data.includes("export function genealogySubtitle"));
+  assert.ok(explorer.includes("genealogySubtitle"));
+  // ramo que é o próprio cônjuge/mãe ou já está no nome não entra duas vezes
+  for(const token of ["branchRedundant","person.name.includes(person.branch)","relationName"]) assert.ok(data.includes(token),token);
+  // rótulos curados onde ramo = nome ou resumo
+  for(const label of ['subtitle: "pai de Sem, Cam e Jafé"','subtitle: "filho de Noé"','subtitle: "resumo de Gênesis 10"','subtitle: "casa de Abraão"','subtitle: "sobrinho de Abrão"']) assert.ok(data.includes(label),label);
+});
