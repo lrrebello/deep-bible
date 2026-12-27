@@ -42,7 +42,7 @@ export const GENEALOGY_PEOPLE: GenealogyPerson[] = [
   p("enoque", "Enoque", 0, "Linha de Sete", "«Andou com Deus; e já não era, porque Deus o tomou para si.» Pai de Metusalém.", ["Gn 5,21-24", "Hb 11,5"], ["jarede"]),
   p("metusalem", "Metusalém", 0, "Linha de Sete", "O mais longevo das listas: 969 anos em Gênesis 5.", ["Gn 5,25-27"], ["enoque"]),
   p("lameque-sete", "Lameque", 0, "Linha de Sete", "Pai de Noé; espera consolo «da terra que o Senhor amaldiçoou». Não confundir com o Lameque da linha de Caim.", ["Gn 5,28-31"], ["metusalem"]),
-  p("noe", "Noé", 0, "Noé", "Pai de Sem, Cam e Jafé; a família que atravessa o dilúvio e recomeça a humanidade.", ["Gn 5,32", "Gn 6,9-9,29"], ["lameque-sete"], "esposa não nomeada", undefined, undefined, { subtitle: "pai de Sem, Cam e Jafé" }),
+  p("noe", "Noé", 0, "Noé", "Pai de Sem, Cam e Jafé; a família que atravessa o dilúvio e recomeça a humanidade.", ["Gn 5,32", "Gn 6,9-9,29", "Gn 10,1"], ["lameque-sete"], "esposa não nomeada", undefined, undefined, { subtitle: "pai de Sem, Cam e Jafé" }),
   /* Noé a Abraão — Gênesis 9–11 */
   p("jafe", "Jafé", 1, "Jafé", "Filho de Noé; Gênesis 10 lista seus filhos entre os povos do norte e das ilhas.", ["Gn 9,18-27", "Gn 10,2-5"], ["noe"], undefined, undefined, undefined, { subtitle: "filho de Noé" }),
   p("cam", "Cam", 1, "Cam", "Filho de Noé; pai de Cuxe, Mizraim, Pute e Canaã. A maldição de Gênesis 9 cai sobre Canaã, não sobre Cam — e o texto não fala de cor de pele.", ["Gn 9,18-27", "Gn 10,6-20"], ["noe"], undefined, undefined, undefined, { subtitle: "filho de Noé" }),
@@ -154,6 +154,125 @@ export function genealogySubtitle(person: GenealogyPerson): string {
   return branchRedundant ? GENEALOGY_ERAS[person.era].label : person.branch;
 }
 export function peopleUntilEra(era: number) { return GENEALOGY_PEOPLE.filter((person) => person.era <= era); }
+
+/* Ficha da pessoa ligada ao resto do Bereia: passagens onde ela aparece,
+   estudos publicados dessas passagens (ou que a nomeiam), mapa da época
+   no atlas e período/busca na linha do tempo. */
+export type GenealogyStudy = {
+  id: number; title: string; passage_label?: string | null; subtitle?: string | null;
+  summary?: string | null; audience_age_group?: string | null;
+};
+const normalizeText = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+export function genealogyPersonName(person: GenealogyPerson): string {
+  return person.name.replace(/\s*\([^)]*\)\s*/g, "").trim();
+}
+function personNameTerms(person: GenealogyPerson): string[] {
+  const terms = new Set<string>();
+  const main = genealogyPersonName(person);
+  // Resumo de várias casas não é pessoa: não casa estudo pelo nome do resumo.
+  if (!/^(descendentes|outros|povos|filhos|reis)\b/i.test(main)) terms.add(main);
+  const alternate = person.name.match(/\(([^)]+)\)/)?.[1];
+  // Abrão/Sarai são o mesmo nome antigo; Israel/Edom são povo, não apelido.
+  if (alternate && !/^(israel|edom)$/i.test(alternate)) terms.add(alternate);
+  // Nome curto demais casa com palavra comum («sem», «ló»): só pela passagem.
+  return [...terms].filter((term) => term.length > 3);
+}
+const BOOK_BY_ABBREV: Record<string, string> = {
+  gn: "genesis", ex: "exodo", lv: "levitico", nm: "numeros", dt: "deuteronomio",
+  js: "josue", jz: "juizes", rt: "rute", "1sm": "1 samuel", "2sm": "2 samuel",
+  "1rs": "1 reis", "2rs": "2 reis", "1cr": "1 cronicas", "2cr": "2 cronicas",
+  ed: "esdras", ne: "neemias", ag: "ageu", jr: "jeremias", mt: "mateus",
+  lc: "lucas", hb: "hebreus",
+};
+type PassageRange = { book: string; from: number; to: number };
+function referenceRange(reference: string): PassageRange | null {
+  const match = reference.trim().match(/^([1-3]?\s?[A-Za-zÀ-ÿ]{1,3})\s+(\d+)(?:,(\d+))?(?:\s*[-–]\s*(?:(\d+),)?(\d+))?/);
+  if (!match) return null;
+  const book = BOOK_BY_ABBREV[normalizeText(match[1].replace(/\s/g, ""))];
+  if (!book) return null;
+  const from = Number(match[2]);
+  // «Gn 29,31-35,18» atravessa capítulos; «Gn 12,1-4» é versículo no mesmo;
+  // «Rt 2-4» é intervalo de capítulos.
+  const to = match[4] ? Number(match[4]) : match[3] ? from : match[5] ? Number(match[5]) : from;
+  return { book, from, to: Math.max(from, to) };
+}
+function passageLabelRange(label: string): PassageRange | null {
+  const match = label.trim().match(/^(.+?)\s+(\d+)(?:\s*[-–]\s*(\d+))?(?:,.*)?$/);
+  if (!match) return null;
+  const from = Number(match[2]);
+  return { book: normalizeText(match[1]), from, to: match[3] ? Math.max(from, Number(match[3])) : from };
+}
+/** Estudos publicados da passagem da pessoa, ou que a nomeiam no mesmo livro. */
+export function studiesForGenealogyPerson(person: GenealogyPerson, studies: GenealogyStudy[], limit = 12): GenealogyStudy[] {
+  const ranges = person.references.map(referenceRange).filter((range): range is PassageRange => Boolean(range));
+  const books = new Set(ranges.map((range) => range.book));
+  const terms = personNameTerms(person).map((term) => new RegExp(`\\b${normalizeText(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`));
+  return studies
+    .map((study, index) => {
+      const range = study.passage_label ? passageLabelRange(study.passage_label) : null;
+      const passageHit = Boolean(range && ranges.some((ref) => ref.book === range.book && range.from <= ref.to && ref.from <= range.to));
+      // Nome só conta no mesmo livro das referências: o José de Gênesis não
+      // puxa estudo do José de Mateus, nem o contrário.
+      const nameHit = Boolean(range && books.has(range.book)
+        && terms.some((term) => term.test(normalizeText(`${study.title} ${study.subtitle ?? ""} ${study.summary ?? ""}`))));
+      return { study, index, score: (passageHit ? 2 : 0) + (nameHit ? 1 : 0) };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, limit)
+    .map((entry) => entry.study);
+}
+
+export type GenealogyPersonLinks = {
+  atlasEra: string | null; atlasLabel: string | null;
+  timelinePeriod: string; timelineLabel: string; query: string;
+};
+const ATLAS_ERA_LABELS: Record<string, string> = {
+  patriarcas: "Patriarcas", "exodo-conquista": "Êxodo, deserto e conquista",
+  juizes: "Juízes e tribos", "monarquia-unida": "Monarquia unida (Saul, Davi e Salomão)",
+  "reinos-divididos": "Reinos divididos: Israel e Judá", exilio: "Queda de Judá e exílio babilônico",
+  persa: "Período persa e retorno", helenistico: "Período helenístico e hasmoneus",
+  "romano-nt": "Judeia romana e Novo Testamento",
+};
+const TIMELINE_PERIOD_LABELS: Record<string, string> = {
+  origens: "Mundo primevo e genealogias", patriarcas: "Patriarcas",
+  exodo: "Êxodo, deserto e conquista", juizes: "Juízes e monarquia unida",
+  reinos: "Reinos divididos e exílio", persa: "Período persa e retorno",
+  helenistico: "Período helenístico", romano: "Judeia romana e Novo Testamento",
+};
+/* [época do atlas, período da linha do tempo] por época da árvore; mundo
+   primevo não tem mapa próprio: lugar sem identificação segura não ganha pino. */
+const ERA_LINKS: [string | null, string][] = [
+  [null, "origens"], [null, "origens"], ["patriarcas", "patriarcas"],
+  ["patriarcas", "patriarcas"], ["patriarcas", "patriarcas"], ["patriarcas", "patriarcas"],
+  ["juizes", "juizes"], ["reinos-divididos", "reinos"], ["helenistico", "helenistico"],
+];
+const PERSON_LINKS: Record<string, [string, string]> = {
+  tera: ["patriarcas", "patriarcas"], tamar: ["patriarcas", "patriarcas"],
+  zera: ["patriarcas", "patriarcas"], perez: ["patriarcas", "patriarcas"],
+  esrom: ["patriarcas", "patriarcas"], rao: ["patriarcas", "patriarcas"],
+  aminadabe: ["exodo-conquista", "exodo"], naassom: ["exodo-conquista", "exodo"],
+  salmom: ["exodo-conquista", "exodo"], raabe: ["exodo-conquista", "exodo"],
+  coate: ["exodo-conquista", "exodo"], anrao: ["exodo-conquista", "exodo"],
+  joquebede: ["exodo-conquista", "exodo"], moises: ["exodo-conquista", "exodo"],
+  arao: ["exodo-conquista", "exodo"], miria: ["exodo-conquista", "exodo"],
+  davi: ["monarquia-unida", "juizes"], "bate-seba": ["monarquia-unida", "juizes"],
+  salomao: ["monarquia-unida", "juizes"], nata: ["monarquia-unida", "juizes"],
+  jeoaquim: ["exilio", "reinos"], jeconias: ["exilio", "reinos"],
+  "salatiel-mt": ["persa", "persa"], "zorobabel-mt": ["persa", "persa"],
+  "salatiel-lc": ["persa", "persa"], "zorobabel-lc": ["persa", "persa"],
+  "jose-nt": ["romano-nt", "romano"], maria: ["romano-nt", "romano"],
+  jesus: ["romano-nt", "romano"],
+};
+export function genealogyPersonLinks(person: GenealogyPerson): GenealogyPersonLinks {
+  const [atlasEra, timelinePeriod] = PERSON_LINKS[person.id] ?? ERA_LINKS[person.era] ?? [null, "origens"];
+  return {
+    atlasEra, atlasLabel: atlasEra ? ATLAS_ERA_LABELS[atlasEra] ?? atlasEra : null,
+    timelinePeriod, timelineLabel: TIMELINE_PERIOD_LABELS[timelinePeriod] ?? timelinePeriod,
+    query: genealogyPersonName(person),
+  };
+}
 export function genealogyPersonForStudy(text: string) {
   const normalized = text.toLocaleLowerCase("pt-BR");
   const aliases: [string, string[]][] = [
