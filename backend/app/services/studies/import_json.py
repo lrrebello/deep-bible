@@ -492,11 +492,18 @@ def extract_import_package(content: dict) -> tuple[dict | None, list[dict]]:
             }
     proposals = content.pop("image_proposals", None) or []
     images = []
+    seen_scene_hashes = set()
     for item in proposals:
         decoded = _decode_imported_image(str(item.get("data_base64") or ""))
         if decoded is None:  # já validado em validate_study_content
             continue
         image_bytes, mime = decoded
+        # Mesma imagem repetida na mesma cena entra uma vez só; a mesma
+        # imagem em cenas diferentes (central x cena) continua valendo.
+        scene_hash = (item["scene_index"], hashlib.sha256(image_bytes).hexdigest())
+        if scene_hash in seen_scene_hashes:
+            continue
+        seen_scene_hashes.add(scene_hash)
         images.append({
             "scene_index": item["scene_index"],
             "caption": str(item.get("caption") or "").strip()[:250],

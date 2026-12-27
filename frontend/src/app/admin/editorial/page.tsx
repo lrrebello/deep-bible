@@ -59,6 +59,7 @@ type ImageRow = { id: number; scene_index: number; title: string; prompt?: strin
 type UploadItem = {
   key: string; file: File; preview: string; scene: number; caption: string;
   status: "queued" | "sending" | "done" | "error"; progress: number; error?: string;
+  duplicate?: boolean;
 };
 type MapRow = {
   id: number; title: string; event_description: string; map_type: string; map_plan: any;
@@ -393,10 +394,6 @@ export default function EditorialPage() {
     setUploadQueue((old) => { old.forEach((item) => URL.revokeObjectURL(item.preview)); return []; });
     setPreferredUploadScene(null);
     setUploadInputKey((key) => key + 1);
-    setRevisionImportRaw("");
-    setRevisionImportFileName("");
-    setRevisionImportSummary("Conteúdo substituído por JSON importado");
-    setRevisionImageMapping({});
   }
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   // Fila na URL (?estado=&busca=&faixa=&estudo=): voltar preserva busca,
@@ -611,11 +608,6 @@ export default function EditorialPage() {
   const [importPassage, setImportPassage] = useState("");
   const [importFileName, setImportFileName] = useState("");
   const [importing, setImporting] = useState(false);
-  const [revisionImportRaw, setRevisionImportRaw] = useState("");
-  const [revisionImportFileName, setRevisionImportFileName] = useState("");
-  const [revisionImportSummary, setRevisionImportSummary] = useState("Conteúdo substituído por JSON importado");
-  const [revisionImageMapping, setRevisionImageMapping] = useState<Record<number, number | null>>({});
-  const [revisionImporting, setRevisionImporting] = useState(false);
   const [editingMapId, setEditingMapId] = useState<number | null>(null);
 
   useEffect(() => { setEditingMapId(null); }, [selected?.id]);
@@ -807,51 +799,6 @@ export default function EditorialPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao importar o estudo.");
     } finally { setImporting(false); }
-  }
-
-  function parseRevisionImport(raw: string) {
-    try {
-      const parsed = JSON.parse(raw);
-      const content = parsed?.content && typeof parsed.content === "object" ? parsed.content : parsed;
-      return content && typeof content === "object" ? content : null;
-    } catch { return null; }
-  }
-
-  function prepareRevisionImport(raw: string, fileName = "") {
-    setRevisionImportRaw(raw);
-    setRevisionImportFileName(fileName);
-    const content = parseRevisionImport(raw);
-    const scenes = Array.isArray(content?.visual_scenes) ? content.visual_scenes : [];
-    const mapping: Record<number, number | null> = {};
-    images.filter((img) => img.status === "approved").forEach((img) => {
-      mapping[img.id] = img.scene_index >= -1 && img.scene_index < scenes.length ? img.scene_index : null;
-    });
-    setRevisionImageMapping(mapping);
-  }
-
-  async function importRevisionJson() {
-    if (!selected || !revisionImportRaw.trim()) return;
-    if (editorDirty) { setError("Há alterações não salvas neste estudo. Salve ou volte à fila antes de importar a revisão, para nada ser descartado em silêncio."); return; }
-    setRevisionImporting(true); setError(""); setMessage("");
-    try {
-      const r = await apiFetch(`/api/v1/editorial/studies/${selected.id}/revision/import-json`, {
-        method: "POST",
-        body: JSON.stringify({
-          raw_json: revisionImportRaw,
-          file_name: revisionImportFileName || null,
-          change_summary: revisionImportSummary.trim() || "Conteúdo substituído por JSON importado",
-          image_scene_mapping: revisionImageMapping,
-        }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || "Não foi possível importar a revisão.");
-      setMessage(d.message || "Nova versão importada como revisão pendente do mesmo estudo.");
-      setRevisionImportRaw(""); setRevisionImportFileName(""); setRevisionImageMapping({});
-      await openStudy(selected.id);
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao importar a revisão.");
-    } finally { setRevisionImporting(false); }
   }
 
   async function openStudy(id: number, hint?: string | null) {
@@ -1100,6 +1047,7 @@ export default function EditorialPage() {
     const anchorTop = anchor ? anchor.getBoundingClientRect().top : null;
     setUploading(true); setBusy(true); setError(""); setMessage("");
     let sent = 0;
+    let duplicates = 0;
     try {
       await savePendingEdits();
       for (const item of pending) {
@@ -1129,8 +1077,8 @@ export default function EditorialPage() {
             xhr.send(form);
           });
           if (!result.ok) throw new Error(result.data.detail || "Não foi possível enviar esta imagem. Nada foi salvo.");
-          sent += 1;
-          updateUploadItem(item.key, { status: "done", progress: 100 });
+          if (result.data.duplicate) duplicates += 1; else sent += 1;
+          updateUploadItem(item.key, { status: "done", progress: 100, duplicate: Boolean(result.data.duplicate) });
         } catch (e) {
           updateUploadItem(item.key, {
             status: "error", progress: 0,
@@ -1138,11 +1086,16 @@ export default function EditorialPage() {
           });
         }
       }
-      if (sent) {
+      if (sent || duplicates) {
         await openStudy(selected.id);
-        setMessage(sent === 1
+        const parts: string[] = [];
+        if (sent) parts.push(sent === 1
           ? "Imagem enviada e aguardando aprovação, na galeria abaixo."
           : `${sent} imagens enviadas e aguardando aprovação, na galeria abaixo.`);
+        if (duplicates) parts.push(duplicates === 1
+          ? "1 imagem já estava neste estudo nesta cena e não foi duplicada."
+          : `${duplicates} imagens já estavam neste estudo nestas cenas e não foram duplicadas.`);
+        setMessage(parts.join(" "));
         // Itens enviados saem da fila; os que falharam ficam para tentar de novo.
         setUploadQueue((old) => {
           old.filter((item) => item.status === "done").forEach((item) => URL.revokeObjectURL(item.preview));
@@ -2109,7 +2062,8 @@ export default function EditorialPage() {
                         imagem — confira e troque se precisar. <strong>Selecionar não envia
                         nada</strong>: elas só entram neste estudo ao clicar em “Enviar”.
                         Cada imagem nasce pendente e só fica pública depois de aprovada por
-                        outra pessoa. Trocar de estudo limpa esta fila.
+                        outra pessoa. Se a imagem já veio no JSON do estudo, enviar de
+                        novo não duplica. Trocar de estudo limpa esta fila.
                       </p>
                       <label>
                         Arquivos das imagens
@@ -2154,7 +2108,7 @@ export default function EditorialPage() {
                                     <span className="admin-maint-progress-bar"><i style={{ width: `${item.progress}%` }} /></span>
                                   </div>
                                 )}
-                                {item.status === "done" && <p className="admin-upload-status ok" role="status">Enviada, aguardando aprovação.</p>}
+                                {item.status === "done" && <p className="admin-upload-status ok" role="status">{item.duplicate ? "Já estava neste estudo nesta cena; não duplicou." : "Enviada, aguardando aprovação."}</p>}
                                 {item.status === "error" && <p className="admin-upload-status erro" role="alert">{item.error}</p>}
                               </div>
                               {item.status !== "done" && (
@@ -2548,82 +2502,7 @@ export default function EditorialPage() {
           <details className="admin-maint-details">
             <summary>Modo avançado · JSON completo (uso excepcional)</summary>
             <p className="admin-maint-muted">
-              Para substituir o conteúdo inteiro, importe o arquivo JSON: ele entra como
-              revisão pendente deste mesmo estudo, sem criar estudo novo e sem despublicar.
-              As imagens aprovadas são preservadas e o remapeamento só é aplicado na republicação.
-            </p>
-            <div className="admin-import-json">
-              <label>
-                Arquivo .json da nova versão
-                <input type="file" accept=".json,application/json" disabled={busy || revisionImporting}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    if (file.size > 10_000_000) {
-                      setError("Arquivo grande demais para importar (limite de 10 MB, já contando imagens embutidas).");
-                      return;
-                    }
-                    prepareRevisionImport(await file.text(), file.name);
-                    setError("");
-                  }} />
-              </label>
-              <label>
-                Ou cole o conteúdo do JSON
-                <textarea value={revisionImportRaw} rows={6} spellCheck={false}
-                  placeholder='{"title": "…", "summary": "…", …}'
-                  onChange={(e) => prepareRevisionImport(e.target.value)} />
-              </label>
-              <label>
-                Resumo da alteração
-                <input type="text" value={revisionImportSummary}
-                  onChange={(e) => setRevisionImportSummary(e.target.value)} />
-              </label>
-              {(() => {
-                const parsed = parseRevisionImport(revisionImportRaw);
-                const scenes = Array.isArray(parsed?.visual_scenes) ? parsed.visual_scenes : [];
-                const approved = images.filter((img) => img.status === "approved");
-                if (!revisionImportRaw.trim()) return null;
-                if (!parsed) return <p className="admin-maint-meta">JSON ainda não reconhecido; confira o arquivo ou o texto colado.</p>;
-                return (
-                  <>
-                    <p className="admin-maint-meta">
-                      Nova versão: <strong>{parsed.title || "sem título"}</strong> · {scenes.length} cena(s).
-                      {approved.length ? " Confira para onde vai cada imagem aprovada:" : " Sem imagens aprovadas para preservar."}
-                    </p>
-                    {approved.map((img) => (
-                      <label key={img.id}>
-                        Imagem aprovada: {img.title}
-                        <select
-                          value={revisionImageMapping[img.id] === null || revisionImageMapping[img.id] === undefined ? "" : String(revisionImageMapping[img.id])}
-                          onChange={(e) => setRevisionImageMapping((old) => ({
-                            ...old,
-                            [img.id]: e.target.value === "" ? null : Number(e.target.value),
-                          }))}>
-                          <option value="">Guardar sem usar nesta revisão</option>
-                          <option value="-1">Cena central do infográfico</option>
-                          {scenes.map((scene: any, index: number) => (
-                            <option key={index} value={index}>
-                              Cena {index + 1}: {scene?.title || scene?.reference || "sem título"}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    ))}
-                  </>
-                );
-              })()}
-              <div className="admin-maint-actions">
-                <button type="button" className="primary-action"
-                  disabled={busy || revisionImporting || !revisionImportRaw.trim() || editorDirty || Boolean(saveBlockReason)}
-                  onClick={importRevisionJson}>
-                  {revisionImporting ? "Importando revisão…" : "Importar como revisão deste estudo"}
-                </button>
-                {editorDirty && <span className="admin-maint-muted">Salve as alterações pendentes antes de importar.</span>}
-              </div>
-              {revisionImportFileName && <p className="admin-maint-meta">Arquivo selecionado: {revisionImportFileName}</p>}
-            </div>
-            <p className="admin-maint-muted">
-              Edição manual do JSON atual: o texto só é aplicado ao sair do campo e ainda precisa ser salvo como nova versão.
+              Edite com cuidado: o JSON só é aplicado ao sair do campo e ainda precisa ser salvo como nova versão.
             </p>
             <textarea
               key={`${selected.id}-${selected.revision_id}-${selected.version_number}`}
