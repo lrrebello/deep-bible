@@ -658,12 +658,11 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             selectTab(TAB_LABELS[next][0]);
             document.getElementById(`study-tab-${TAB_LABELS[next][0]}`)?.focus();
           }}>{TAB_LABELS.map(([id, label, number]) => <button key={id} id={`study-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`study-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} className={activeTab === id ? "tab active" : "tab"} onClick={() => selectTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</div>
-          <p className="mobile-nav-hint">No celular, deslize a navegação para acessar as quatro áreas do estudo.</p>
 
 
           {!exportingStudyPdf && (
             <details className="study-actions-more">
-              <summary>Mais ações — compartilhar e PDFs</summary>
+              <summary aria-label="Compartilhar e PDFs">⤴ Compartilhar · PDF</summary>
               <div className="study-actions-body">
                 {result.status === "published" && !result.editorialPreview && (
                   <ShareStudy studyId={result.study_id} title={study.title} passageLabel={study.passage_label} summary={study.summary} />

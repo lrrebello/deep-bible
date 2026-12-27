@@ -124,7 +124,7 @@ export function ShareStudy({ studyId, title, passageLabel, summary, compact }: P
           onClick={() => setMenuOpen((open) => !open)}
           onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}
         >
-          Compartilhar {menuOpen ? "▴" : "▾"}
+          <span aria-hidden="true">⤴</span>
         </button>
         {menuOpen && (
           <div className="library-share-menu" role="group" aria-label={`Compartilhar: ${title}`}>
