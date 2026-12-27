@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.6"
+ATLAS_ERAS_VERSION = "1.7"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -134,6 +134,14 @@ _POLY_BIZANCIO_MED = [[42.50,22.00],[42.20,28.00],[41.50,33.00],[39.50,38.00],[3
 _POLY_ISLAMICO_MED = [[37.00,-6.00],[36.80,3.00],[33.50,10.00],[31.50,20.00],[31.50,32.50],[29.00,36.00],[24.00,39.50],[21.00,40.50],[24.00,44.00],[30.00,48.00],[35.00,44.00],[36.50,36.50],[34.00,36.00],[32.00,35.50],[31.00,30.00],[34.00,15.00],[36.50,2.00],[37.50,-3.00]]
 _POLY_RUS_ESLAVO_MED = [[54.80,24.00],[55.00,32.00],[52.00,36.00],[49.50,33.00],[48.50,28.00],[49.00,22.00],[51.50,21.00]]
 _POLY_IBERIA_MED = [[43.80,-9.00],[43.50,-2.00],[42.50,3.20],[39.50,0.30],[37.00,-2.00],[36.00,-5.50],[37.00,-9.00],[39.50,-9.50]]
+
+
+_POLY_EUROPA_CATOLICA_REF = [[48.80,-2.00],[50.80,1.50],[51.50,5.00],[50.00,9.00],[48.00,14.00],[45.50,14.00],[43.50,12.50],[40.00,16.00],[38.00,10.00],[43.50,3.00],[43.50,-2.00],[37.00,-6.00],[37.00,-9.00],[43.80,-9.00],[46.50,-2.00]]
+_POLY_EUROPA_LUTERANA_REF = [[54.80,8.00],[55.50,12.00],[54.50,18.00],[52.50,20.00],[50.50,15.00],[49.50,10.00],[50.50,7.00],[52.50,6.00]]
+_POLY_EUROPA_REFORMADA_REF = [[47.80,5.50],[47.60,9.50],[46.20,10.50],[45.80,7.00],[46.40,5.80]]
+_POLY_INGLATERRA_REF = [[55.80,-3.50],[54.80,-1.50],[51.30,1.40],[50.70,-1.80],[50.20,-4.50],[53.30,-4.60],[55.00,-5.50]]
+_POLY_ORIENTE_ORTODOXO_REF = [[55.00,24.00],[56.00,32.00],[52.00,37.00],[48.50,35.00],[46.50,30.00],[47.50,24.00],[50.00,22.00]]
+_POLY_OTOMANO_REF = [[42.50,20.00],[42.20,28.00],[41.50,35.00],[37.00,36.50],[36.50,30.00],[38.00,26.50],[39.50,23.00],[41.00,20.50]]
 
 
 def _territory(name, kind, color, polygon, confidence, note):
@@ -1160,6 +1168,105 @@ _ERAS = [
                    stop_references=["Veneza: transporte e financiamento", "Constantinopla: conquista e saque de 1204"]),
         ],
     },
+    {
+        "id": "reforma-contrarreforma",
+        "timeline_era_id": "reforma",
+        "title": "Reforma e Contrarreforma",
+        "period_label": "1517–1648 d.C. (das 95 teses à Paz de Vestfália)",
+        "summary": "Europa dividida em confissões e cristianismo tornando-se global: "
+                   "Wittenberg e Zurique, Genebra e Trento, Londres e Edimburgo, "
+                   "missões jesuítas da Ásia ao Brasil, guerras de religião e Vestfália.",
+        "uncertainty_note": "Os contornos são esquemáticos e nenhuma fronteira confessional "
+                            "ficou parada entre 1517 e 1648: territórios mudaram de religião "
+                            "com governantes, guerras e migrações, e minorias viveram sob "
+                            "todas as bandeiras. Missões globais aparecem por exemplos nomeados, "
+                            "sem afirmar cristianização dos povos alcançados.",
+        "sources": [_GETTY_TGN, _ATLAS_ACADEMICOS],
+        "territories": [
+            _territory("Europa predominantemente católica (esquemático)", "regiao", "#9d0208",
+                       _POLY_EUROPA_CATOLICA_REF, "approximate",
+                       _SCHEMATIC + " Reúne regiões majoritariamente católicas em momentos diferentes; não afirma ausência de protestantes."),
+            _territory("Europa luterana (esquemático)", "regiao", "#457b9d",
+                       _POLY_EUROPA_LUTERANA_REF, "approximate",
+                       _SCHEMATIC + " Norte e centro alemães e Escandinávia em formação confessional variável."),
+            _territory("Centros reformados (esquemático)", "regiao", "#2a9d8f",
+                       _POLY_EUROPA_REFORMADA_REF, "approximate",
+                       _SCHEMATIC + " Suíça reformada como núcleo; comunidades reformadas existiram muito além do contorno."),
+            _territory("Inglaterra anglicana (esquemático)", "reino", "#bc6c25",
+                       _POLY_INGLATERRA_REF, "approximate",
+                       _SCHEMATIC + " Igreja estabelecida sob a coroa, disputada por católicos e puritanos."),
+            _territory("Europa ortodoxa oriental (esquemático)", "regiao", "#6a4c93",
+                       _POLY_ORIENTE_ORTODOXO_REF, "approximate",
+                       _SCHEMATIC + " Terras ortodoxas sob príncipes russos e polaco-lituanos, em fronteiras móveis."),
+            _territory("Império Otomano (esquemático)", "reino", "#588157",
+                       _POLY_OTOMANO_REF, "approximate",
+                       _SCHEMATIC + " Cristãos ortodoxos, católicos e outros viveram sob governo otomano com estatutos variados."),
+        ],
+        "cities": [
+            _city("wittenberg","origem","95 teses e universidade de Lutero."),
+            _city("leipzig","debate","Debate de Leipzig, 1519."),
+            _city("worms","dieta","Dieta de Worms, 1521."),
+            _city("wartburg-eisenach","tradução","Wartburg, tradução do Novo Testamento."),
+            _city("zurich","reforma suíça","Zuínglio, Bullinger e batismos de 1525."),
+            _city("marburg","colóquio","Marburgo, 1529."),
+            _city("augsburg","confissão/paz","Confissão de 1530 e Paz de 1555."),
+            _city("munster","cidade radical/paz","Münster anabatista e Vestfália."),
+            _city("london","capital","Reforma inglesa, King James e Westminster."),
+            _city("canterbury","sede","Cranmer e sede arquiepiscopal."),
+            _city("oxford","universidade","Tyndale e tradutores ingleses."),
+            _city("geneva","cidade reformada","Calvino, Ordenanças e Serveto."),
+            _city("strasbourg","ponte reformada","Bucer e exílio de Calvino."),
+            _city("basel","imprensa/refúgio","Erasmo, Calvino e impressão reformada."),
+            _city("trent","concílio","Concílio de Trento."),
+            _city("regensburg","colóquio","Ratisbona, 1541."),
+            _city("rome","sede papal","Roma papal, jesuítas e Inquisição romana."),
+            _city("lisbon","missões","Partida das missões portuguesas."),
+            _city("goa","missões","Base jesuíta na Índia."),
+            _city("kagoshima","missões","Xavier no Japão."),
+            _city("salvador-bahia","missões","Jesuítas no Brasil."),
+            _city("mexico-city","missões/colonização","Nova Espanha e Las Casas."),
+            _city("edinburgh","reforma escocesa","Knox e Confissão Escocesa."),
+            _city("avila","reforma católica","Teresa e Carmelo descalço."),
+            _city("heidelberg","catecismo","Catecismo de Heidelberg."),
+            _city("antwerp","iconoclasmo","Países Baixos espanhóis."),
+            _city("amsterdam","refúgio/batistas","Batistas e dissidentes."),
+            _city("paris","capital/massacre","São Bartolomeu e guerras de religião."),
+            _city("nantes","édito","Édito de Nantes."),
+            _city("dordrecht","sínodo","Sínodo de Dort."),
+            _city("leiden","exílio","Peregrinos e Armínio."),
+            _city("plymouth-massachusetts","colônia","Plymouth dos peregrinos."),
+            _city("prague","guerra","Início da Guerra dos Trinta Anos."),
+            _city("osnabruck","paz","Vestfália."),
+            _city("constantinople","patriarcado","Cirilo Lucaris sob governo otomano."),
+            _city("seville","inquisição","Inquisição espanhola."),
+        ],
+        "routes": [
+            _route("Lutero: Wittenberg, Worms e Wartburg (esquemático)",
+                   ["wittenberg", "worms", "wartburg-eisenach"],
+                   "Marcos da ruptura e da tradução; não reconstrói o trajeto nem o sequestro encenado.",
+                   "approximate", route_id="reforma-lutero-worms-wartburg", short_label="Lutero a Worms",
+                   timeline_event_ids=["worms", "luther-german-new-testament"],
+                   stop_references=["Wittenberg: 95 teses e universidade", "Worms: Dieta de 1521", "Wartburg: tradução do Novo Testamento"]),
+            _route("Calvino: Paris, Basileia, Genebra e Estrasburgo (esquemático)",
+                   ["paris", "basel", "geneva", "strasbourg"],
+                   "Fuga, Institutas, Genebra e exílio; marcos, não estrada reconstruída.",
+                   "approximate", route_id="reforma-calvino-genebra", short_label="Calvino a Genebra",
+                   timeline_event_ids=["calvin-institutes", "geneva-ordinances"],
+                   stop_references=["Paris: formação e fuga", "Basileia: Institutas de 1536", "Genebra: Ordenanças de 1541", "Estrasburgo: exílio e Bucer"]),
+            _route("Missões jesuítas: Lisboa, Goa e Japão (exemplos, esquemático)",
+                   ["lisbon", "goa", "kagoshima"],
+                   "Exemplos nomeados de uma rede global; não é uma única viagem nem mapa de cristianização.",
+                   "approximate", route_id="reforma-missoes-jesuitas", short_label="Missões jesuítas",
+                   timeline_event_id="global-catholic-missions",
+                   stop_references=["Lisboa: partida sob padroado português", "Goa: base na Índia", "Kagoshima: Xavier no Japão, 1549"]),
+            _route("Peregrinos: Leiden a Plymouth (esquemático)",
+                   ["leiden", "plymouth-massachusetts"],
+                   "Origem do exílio e destino colonial; travessia atlântica simplificada.",
+                   "approximate", route_id="reforma-peregrinos-mayflower", short_label="Mayflower",
+                   timeline_event_id="mayflower-pilgrims",
+                   stop_references=["Leiden: exílio dos separados ingleses", "Plymouth: fundação em terra wampanoag"]),
+        ],
+    },
 ]
 
 
@@ -1899,6 +2006,71 @@ _MEDIEVAL_PLACE_LINKS=[
 _EVENT_PLACE_LINKS.extend(_MEDIEVAL_PLACE_LINKS)
 
 
+# Reforma e Contrarreforma (2026-12-27): cada evento/pessoa abre só nos
+# lugares envolvidos; missões globais por exemplos nomeados.
+def _rlink(link_id,label,title,event_ids,note,places):
+    return {"id":link_id,"short_label":label,"title":title,"timeline_event_ids":event_ids,"note":note,"places":places,"era_id":"reforma-contrarreforma"}
+
+_REFORMATION_PLACE_LINKS=[
+    _rlink("reforma-reformation", "95 teses", "95 teses — lugares envolvidos", ["reformation"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wittenberg", "principal", _LUGAR_EVENTO, "95 teses", "Lugar envolvido em 95 teses."), ("rome", "principal", _LUGAR_EVENTO, "95 teses", "Lugar envolvido em 95 teses.")]),
+    _rlink("reforma-leipzig-debate", "Leipzig 1519", "Leipzig 1519 — lugares envolvidos", ["leipzig-debate"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("leipzig", "principal", _LUGAR_EVENTO, "Leipzig 1519", "Lugar envolvido em Leipzig 1519."), ("wittenberg", "principal", _LUGAR_EVENTO, "Leipzig 1519", "Lugar envolvido em Leipzig 1519.")]),
+    _rlink("reforma-worms", "Worms 1521", "Worms 1521 — lugares envolvidos", ["worms"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("worms", "principal", _LUGAR_EVENTO, "Worms 1521", "Lugar envolvido em Worms 1521."), ("wittenberg", "principal", _LUGAR_EVENTO, "Worms 1521", "Lugar envolvido em Worms 1521.")]),
+    _rlink("reforma-luther-german-new-testament", "NT alemão", "NT alemão — lugares envolvidos", ["luther-german-new-testament"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wartburg-eisenach", "principal", _LUGAR_EVENTO, "NT alemão", "Lugar envolvido em NT alemão."), ("wittenberg", "principal", _LUGAR_EVENTO, "NT alemão", "Lugar envolvido em NT alemão.")]),
+    _rlink("reforma-zurich-disputations", "Zurique 1523", "Zurique 1523 — lugares envolvidos", ["zurich-disputations"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("zurich", "principal", _LUGAR_EVENTO, "Zurique 1523", "Lugar envolvido em Zurique 1523.")]),
+    _rlink("reforma-peasants-war", "Camponeses", "Camponeses — lugares envolvidos", ["peasants-war"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wittenberg", "principal", _LUGAR_EVENTO, "Camponeses", "Lugar envolvido em Camponeses."), ("munster", "principal", _LUGAR_EVENTO, "Camponeses", "Lugar envolvido em Camponeses.")]),
+    _rlink("reforma-anabaptist-beginnings", "Batismos 1525", "Batismos 1525 — lugares envolvidos", ["anabaptist-beginnings"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("zurich", "principal", _LUGAR_EVENTO, "Batismos 1525", "Lugar envolvido em Batismos 1525.")]),
+    _rlink("reforma-marburg-colloquy", "Marburgo 1529", "Marburgo 1529 — lugares envolvidos", ["marburg-colloquy"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("marburg", "principal", _LUGAR_EVENTO, "Marburgo 1529", "Lugar envolvido em Marburgo 1529."), ("wittenberg", "principal", _LUGAR_EVENTO, "Marburgo 1529", "Lugar envolvido em Marburgo 1529."), ("zurich", "principal", _LUGAR_EVENTO, "Marburgo 1529", "Lugar envolvido em Marburgo 1529.")]),
+    _rlink("reforma-augsburg-confession", "Augsburgo 1530", "Augsburgo 1530 — lugares envolvidos", ["augsburg-confession"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("augsburg", "principal", _LUGAR_EVENTO, "Augsburgo 1530", "Lugar envolvido em Augsburgo 1530."), ("wittenberg", "principal", _LUGAR_EVENTO, "Augsburgo 1530", "Lugar envolvido em Augsburgo 1530.")]),
+    _rlink("reforma-munster-anabaptists", "Münster 1534", "Münster 1534 — lugares envolvidos", ["munster-anabaptists"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("munster", "principal", _LUGAR_EVENTO, "Münster 1534", "Lugar envolvido em Münster 1534.")]),
+    _rlink("reforma-english-reformation", "Inglaterra 1534", "Inglaterra 1534 — lugares envolvidos", ["english-reformation"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Inglaterra 1534", "Lugar envolvido em Inglaterra 1534."), ("canterbury", "principal", _LUGAR_EVENTO, "Inglaterra 1534", "Lugar envolvido em Inglaterra 1534.")]),
+    _rlink("reforma-calvin-institutes", "Institutas 1536", "Institutas 1536 — lugares envolvidos", ["calvin-institutes"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("basel", "principal", _LUGAR_EVENTO, "Institutas 1536", "Lugar envolvido em Institutas 1536."), ("paris", "principal", _LUGAR_EVENTO, "Institutas 1536", "Lugar envolvido em Institutas 1536.")]),
+    _rlink("reforma-jesuits-founded", "Jesuítas 1540", "Jesuítas 1540 — lugares envolvidos", ["jesuits-founded"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Jesuítas 1540", "Lugar envolvido em Jesuítas 1540."), ("lisbon", "principal", _LUGAR_EVENTO, "Jesuítas 1540", "Lugar envolvido em Jesuítas 1540.")]),
+    _rlink("reforma-regensburg-colloquy", "Ratisbona 1541", "Ratisbona 1541 — lugares envolvidos", ["regensburg-colloquy"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("regensburg", "principal", _LUGAR_EVENTO, "Ratisbona 1541", "Lugar envolvido em Ratisbona 1541."), ("rome", "principal", _LUGAR_EVENTO, "Ratisbona 1541", "Lugar envolvido em Ratisbona 1541."), ("wittenberg", "principal", _LUGAR_EVENTO, "Ratisbona 1541", "Lugar envolvido em Ratisbona 1541.")]),
+    _rlink("reforma-geneva-ordinances", "Genebra 1541", "Genebra 1541 — lugares envolvidos", ["geneva-ordinances"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("geneva", "principal", _LUGAR_EVENTO, "Genebra 1541", "Lugar envolvido em Genebra 1541."), ("strasbourg", "principal", _LUGAR_EVENTO, "Genebra 1541", "Lugar envolvido em Genebra 1541.")]),
+    _rlink("reforma-roman-inquisition", "Inquisição romana", "Inquisição romana — lugares envolvidos", ["roman-inquisition"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Inquisição romana", "Lugar envolvido em Inquisição romana."), ("seville", "principal", _LUGAR_EVENTO, "Inquisição romana", "Lugar envolvido em Inquisição romana.")]),
+    _rlink("reforma-trent", "Trento", "Trento — lugares envolvidos", ["trent"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("trent", "principal", _LUGAR_EVENTO, "Trento", "Lugar envolvido em Trento."), ("rome", "principal", _LUGAR_EVENTO, "Trento", "Lugar envolvido em Trento.")]),
+    _rlink("reforma-global-catholic-missions", "Missões globais", "Missões globais — lugares envolvidos", ["global-catholic-missions"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lisbon", "principal", _LUGAR_EVENTO, "Missões globais", "Lugar envolvido em Missões globais."), ("goa", "principal", _LUGAR_EVENTO, "Missões globais", "Lugar envolvido em Missões globais."), ("kagoshima", "principal", _LUGAR_EVENTO, "Missões globais", "Lugar envolvido em Missões globais."), ("salvador-bahia", "principal", _LUGAR_EVENTO, "Missões globais", "Lugar envolvido em Missões globais."), ("mexico-city", "principal", _LUGAR_EVENTO, "Missões globais", "Lugar envolvido em Missões globais.")]),
+    _rlink("reforma-servetus-execution", "Serveto 1553", "Serveto 1553 — lugares envolvidos", ["servetus-execution"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("geneva", "principal", _LUGAR_EVENTO, "Serveto 1553", "Lugar envolvido em Serveto 1553.")]),
+    _rlink("reforma-augsburg-peace", "Paz de Augsburgo", "Paz de Augsburgo — lugares envolvidos", ["augsburg-peace"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("augsburg", "principal", _LUGAR_EVENTO, "Paz de Augsburgo", "Lugar envolvido em Paz de Augsburgo.")]),
+    _rlink("reforma-elizabethan-settlement", "Inglaterra isabelina", "Inglaterra isabelina — lugares envolvidos", ["elizabethan-settlement"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Inglaterra isabelina", "Lugar envolvido em Inglaterra isabelina."), ("canterbury", "principal", _LUGAR_EVENTO, "Inglaterra isabelina", "Lugar envolvido em Inglaterra isabelina.")]),
+    _rlink("reforma-scottish-reformation", "Escócia 1560", "Escócia 1560 — lugares envolvidos", ["scottish-reformation"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("edinburgh", "principal", _LUGAR_EVENTO, "Escócia 1560", "Lugar envolvido em Escócia 1560."), ("geneva", "principal", _LUGAR_EVENTO, "Escócia 1560", "Lugar envolvido em Escócia 1560.")]),
+    _rlink("reforma-teresa-avila-reform", "Teresa de Ávila", "Teresa de Ávila — lugares envolvidos", ["teresa-avila-reform"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("avila", "principal", _LUGAR_EVENTO, "Teresa de Ávila", "Lugar envolvido em Teresa de Ávila.")]),
+    _rlink("reforma-heidelberg-catechism", "Heidelberg 1563", "Heidelberg 1563 — lugares envolvidos", ["heidelberg-catechism"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("heidelberg", "principal", _LUGAR_EVENTO, "Heidelberg 1563", "Lugar envolvido em Heidelberg 1563."), ("geneva", "principal", _LUGAR_EVENTO, "Heidelberg 1563", "Lugar envolvido em Heidelberg 1563.")]),
+    _rlink("reforma-dutch-iconoclasm-revolt", "Países Baixos", "Países Baixos — lugares envolvidos", ["dutch-iconoclasm-revolt"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("antwerp", "principal", _LUGAR_EVENTO, "Países Baixos", "Lugar envolvido em Países Baixos."), ("amsterdam", "principal", _LUGAR_EVENTO, "Países Baixos", "Lugar envolvido em Países Baixos.")]),
+    _rlink("reforma-saint-bartholomew", "São Bartolomeu", "São Bartolomeu — lugares envolvidos", ["saint-bartholomew"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("paris", "principal", _LUGAR_EVENTO, "São Bartolomeu", "Lugar envolvido em São Bartolomeu.")]),
+    _rlink("reforma-formula-of-concord", "Concórdia luterana", "Concórdia luterana — lugares envolvidos", ["formula-of-concord"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wittenberg", "principal", _LUGAR_EVENTO, "Concórdia luterana", "Lugar envolvido em Concórdia luterana."), ("augsburg", "principal", _LUGAR_EVENTO, "Concórdia luterana", "Lugar envolvido em Concórdia luterana.")]),
+    _rlink("reforma-edict-of-nantes", "Nantes 1598", "Nantes 1598 — lugares envolvidos", ["edict-of-nantes"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("nantes", "principal", _LUGAR_EVENTO, "Nantes 1598", "Lugar envolvido em Nantes 1598."), ("paris", "principal", _LUGAR_EVENTO, "Nantes 1598", "Lugar envolvido em Nantes 1598.")]),
+    _rlink("reforma-baptist-beginnings-amsterdam", "Batistas 1609", "Batistas 1609 — lugares envolvidos", ["baptist-beginnings-amsterdam"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("amsterdam", "principal", _LUGAR_EVENTO, "Batistas 1609", "Lugar envolvido em Batistas 1609."), ("london", "principal", _LUGAR_EVENTO, "Batistas 1609", "Lugar envolvido em Batistas 1609.")]),
+    _rlink("reforma-king-james-bible", "King James 1611", "King James 1611 — lugares envolvidos", ["king-james-bible"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "King James 1611", "Lugar envolvido em King James 1611."), ("oxford", "principal", _LUGAR_EVENTO, "King James 1611", "Lugar envolvido em King James 1611.")]),
+    _rlink("reforma-thirty-years-war", "Guerra dos Trinta Anos", "Guerra dos Trinta Anos — lugares envolvidos", ["thirty-years-war"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("prague", "principal", _LUGAR_EVENTO, "Guerra dos Trinta Anos", "Lugar envolvido em Guerra dos Trinta Anos."), ("munster", "principal", _LUGAR_EVENTO, "Guerra dos Trinta Anos", "Lugar envolvido em Guerra dos Trinta Anos."), ("osnabruck", "principal", _LUGAR_EVENTO, "Guerra dos Trinta Anos", "Lugar envolvido em Guerra dos Trinta Anos.")]),
+    _rlink("reforma-synod-dort", "Dort 1618", "Dort 1618 — lugares envolvidos", ["synod-dort"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("dordrecht", "principal", _LUGAR_EVENTO, "Dort 1618", "Lugar envolvido em Dort 1618."), ("leiden", "principal", _LUGAR_EVENTO, "Dort 1618", "Lugar envolvido em Dort 1618.")]),
+    _rlink("reforma-mayflower-pilgrims", "Mayflower", "Mayflower — lugares envolvidos", ["mayflower-pilgrims"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("leiden", "principal", _LUGAR_EVENTO, "Mayflower", "Lugar envolvido em Mayflower."), ("plymouth-massachusetts", "principal", _LUGAR_EVENTO, "Mayflower", "Lugar envolvido em Mayflower.")]),
+    _rlink("reforma-cyril-lucaris-confession", "Lucaris 1629", "Lucaris 1629 — lugares envolvidos", ["cyril-lucaris-confession"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("constantinople", "principal", _LUGAR_EVENTO, "Lucaris 1629", "Lugar envolvido em Lucaris 1629."), ("geneva", "principal", _LUGAR_EVENTO, "Lucaris 1629", "Lugar envolvido em Lucaris 1629.")]),
+    _rlink("reforma-westminster-assembly", "Westminster", "Westminster — lugares envolvidos", ["westminster-assembly"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Westminster", "Lugar envolvido em Westminster."), ("edinburgh", "principal", _LUGAR_EVENTO, "Westminster", "Lugar envolvido em Westminster.")]),
+    _rlink("reforma-westphalia", "Vestfália 1648", "Vestfália 1648 — lugares envolvidos", ["westphalia"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("munster", "principal", _LUGAR_EVENTO, "Vestfália 1648", "Lugar envolvido em Vestfália 1648."), ("osnabruck", "principal", _LUGAR_EVENTO, "Vestfália 1648", "Lugar envolvido em Vestfália 1648.")]),
+    _rlink("reforma-luther", "Lutero", "Lutero — lugares envolvidos", ["luther"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wittenberg", "principal", _LUGAR_EVENTO, "Lutero", "Lugar envolvido em Lutero."), ("worms", "principal", _LUGAR_EVENTO, "Lutero", "Lugar envolvido em Lutero.")]),
+    _rlink("reforma-zwingli", "Zuínglio", "Zuínglio — lugares envolvidos", ["zwingli"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("zurich", "principal", _LUGAR_EVENTO, "Zuínglio", "Lugar envolvido em Zuínglio.")]),
+    _rlink("reforma-calvin", "Calvino", "Calvino — lugares envolvidos", ["calvin"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("geneva", "principal", _LUGAR_EVENTO, "Calvino", "Lugar envolvido em Calvino."), ("basel", "principal", _LUGAR_EVENTO, "Calvino", "Lugar envolvido em Calvino."), ("strasbourg", "principal", _LUGAR_EVENTO, "Calvino", "Lugar envolvido em Calvino.")]),
+    _rlink("reforma-menno", "Menno Simons", "Menno Simons — lugares envolvidos", ["menno"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("amsterdam", "principal", _LUGAR_EVENTO, "Menno Simons", "Lugar envolvido em Menno Simons."), ("munster", "principal", _LUGAR_EVENTO, "Menno Simons", "Lugar envolvido em Menno Simons.")]),
+    _rlink("reforma-william-tyndale", "Tyndale", "Tyndale — lugares envolvidos", ["william-tyndale"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("oxford", "principal", _LUGAR_EVENTO, "Tyndale", "Lugar envolvido em Tyndale."), ("antwerp", "principal", _LUGAR_EVENTO, "Tyndale", "Lugar envolvido em Tyndale."), ("london", "principal", _LUGAR_EVENTO, "Tyndale", "Lugar envolvido em Tyndale.")]),
+    _rlink("reforma-philip-melanchthon", "Melanchthon", "Melanchthon — lugares envolvidos", ["philip-melanchthon"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wittenberg", "principal", _LUGAR_EVENTO, "Melanchthon", "Lugar envolvido em Melanchthon."), ("augsburg", "principal", _LUGAR_EVENTO, "Melanchthon", "Lugar envolvido em Melanchthon.")]),
+    _rlink("reforma-martin-bucer", "Bucer", "Bucer — lugares envolvidos", ["martin-bucer"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("strasbourg", "principal", _LUGAR_EVENTO, "Bucer", "Lugar envolvido em Bucer."), ("london", "principal", _LUGAR_EVENTO, "Bucer", "Lugar envolvido em Bucer.")]),
+    _rlink("reforma-heinrich-bullinger", "Bullinger", "Bullinger — lugares envolvidos", ["heinrich-bullinger"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("zurich", "principal", _LUGAR_EVENTO, "Bullinger", "Lugar envolvido em Bullinger.")]),
+    _rlink("reforma-thomas-cranmer", "Cranmer", "Cranmer — lugares envolvidos", ["thomas-cranmer"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("canterbury", "principal", _LUGAR_EVENTO, "Cranmer", "Lugar envolvido em Cranmer."), ("london", "principal", _LUGAR_EVENTO, "Cranmer", "Lugar envolvido em Cranmer."), ("oxford", "principal", _LUGAR_EVENTO, "Cranmer", "Lugar envolvido em Cranmer.")]),
+    _rlink("reforma-john-knox", "Knox", "Knox — lugares envolvidos", ["john-knox"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("edinburgh", "principal", _LUGAR_EVENTO, "Knox", "Lugar envolvido em Knox."), ("geneva", "principal", _LUGAR_EVENTO, "Knox", "Lugar envolvido em Knox.")]),
+    _rlink("reforma-ignatius-loyola", "Inácio de Loyola", "Inácio de Loyola — lugares envolvidos", ["ignatius-loyola"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Inácio de Loyola", "Lugar envolvido em Inácio de Loyola."), ("paris", "principal", _LUGAR_EVENTO, "Inácio de Loyola", "Lugar envolvido em Inácio de Loyola.")]),
+    _rlink("reforma-francis-xavier", "Xavier", "Xavier — lugares envolvidos", ["francis-xavier"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lisbon", "principal", _LUGAR_EVENTO, "Xavier", "Lugar envolvido em Xavier."), ("goa", "principal", _LUGAR_EVENTO, "Xavier", "Lugar envolvido em Xavier."), ("kagoshima", "principal", _LUGAR_EVENTO, "Xavier", "Lugar envolvido em Xavier.")]),
+    _rlink("reforma-bartolome-de-las-casas", "Las Casas", "Las Casas — lugares envolvidos", ["bartolome-de-las-casas"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("seville", "principal", _LUGAR_EVENTO, "Las Casas", "Lugar envolvido em Las Casas."), ("mexico-city", "principal", _LUGAR_EVENTO, "Las Casas", "Lugar envolvido em Las Casas.")]),
+    _rlink("reforma-teresa-avila", "Teresa de Ávila", "Teresa de Ávila — lugares envolvidos", ["teresa-avila"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("avila", "principal", _LUGAR_EVENTO, "Teresa de Ávila", "Lugar envolvido em Teresa de Ávila.")]),
+    _rlink("reforma-balthasar-hubmaier", "Hubmaier", "Hubmaier — lugares envolvidos", ["balthasar-hubmaier"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("zurich", "principal", _LUGAR_EVENTO, "Hubmaier", "Lugar envolvido em Hubmaier.")]),
+    _rlink("reforma-thomas-muntzer", "Müntzer", "Müntzer — lugares envolvidos", ["thomas-muntzer"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("leipzig", "principal", _LUGAR_EVENTO, "Müntzer", "Lugar envolvido em Müntzer."), ("wittenberg", "principal", _LUGAR_EVENTO, "Müntzer", "Lugar envolvido em Müntzer.")]),
+    _rlink("reforma-jacob-arminius", "Armínio", "Armínio — lugares envolvidos", ["jacob-arminius"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("leiden", "principal", _LUGAR_EVENTO, "Armínio", "Lugar envolvido em Armínio."), ("amsterdam", "principal", _LUGAR_EVENTO, "Armínio", "Lugar envolvido em Armínio.")]),
+    _rlink("reforma-wesley", "Wesley", "Wesley — lugares envolvidos", ["wesley"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Wesley", "Lugar envolvido em Wesley."), ("oxford", "principal", _LUGAR_EVENTO, "Wesley", "Lugar envolvido em Wesley.")]),
+    _rlink("reforma-marie-dentiere", "Marie Dentière", "Marie Dentière — lugares envolvidos", ["marie-dentiere"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("geneva", "principal", _LUGAR_EVENTO, "Marie Dentière", "Lugar envolvido em Marie Dentière.")]),
+]
+_EVENT_PLACE_LINKS.extend(_REFORMATION_PLACE_LINKS)
+
+
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
 
@@ -2027,6 +2199,15 @@ _LABELS_BY_ERA = {
         _label("Al-Andalus / Ibéria", 39.50, -4.00, "regiao"),
         _label("Inglaterra", 52.80, -1.50, "regiao"),
         _label("Arábia", 24.00, 43.00, "regiao"),
+    ],
+    "reforma-contrarreforma": [
+        _label("Mar Mediterrâneo", 36.50, 18.00, "mar"),
+        _label("Europa católica", 46.50, 5.00, "regiao"),
+        _label("Terras luteranas", 53.50, 13.00, "regiao"),
+        _label("Inglaterra", 52.80, -1.50, "regiao"),
+        _label("Europa ortodoxa", 52.50, 30.00, "regiao"),
+        _label("Império Otomano", 40.50, 30.00, "reino"),
+        _label("Atlântico", 35.00, -35.00, "mar"),
     ],
 }
 
