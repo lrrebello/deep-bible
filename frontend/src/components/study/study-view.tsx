@@ -9,6 +9,7 @@ import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
 import { initialTimelineScrollLeft, labelWidthPercent, packAlternating } from "@/lib/timeline-layout";
 import { normalizeAudienceAgeGroup } from "@/lib/audience-age";
 import { canExportStudy } from "@/lib/export-access";
+import { genealogyPersonForStudy } from "@/lib/genealogy";
 
 export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
 type Tab = "infographic" | "timeline" | "geography" | "commentary";
@@ -622,6 +623,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     || study?.generation_metadata?.audience_age_group || "adult").toLowerCase();
   // História Kids só faz sentido no estudo infantil (até 11 anos).
   const isChildStudy = normalizeAudienceAgeGroup(audienceRaw) === "child";
+  const genealogyPerson = genealogyPersonForStudy(`${study?.passage_label ?? ""} ${study?.title ?? ""} ${study?.summary ?? ""}`);
 
   return (
         <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} onKeyDown={handleNarrativeReferenceKey} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
@@ -642,6 +644,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             </div>
             <span className="study-tag">{result.origin === "library" ? "BIBLIOTECA" : result.reused ? "RECUPERADO" : "NOVO ESTUDO"}</span>
             {study.audience_label && <span className="audience-tag">{study.audience_label}</span>}
+            {genealogyPerson && <a className="genealogy-study-link" href={`/arvore-genealogica?pessoa=${genealogyPerson}`}>Ver família na árvore genealógica →</a>}
           </section>
           <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />
           <div className="tabbar" role="tablist" aria-label="Seções do estudo" onKeyDown={(event) => {
