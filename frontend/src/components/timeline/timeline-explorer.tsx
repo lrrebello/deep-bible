@@ -153,6 +153,10 @@ export function TimelineExplorer() {
       })
       .then((result) => {
         setData(result);
+        // Busca vinda de outra referência (ex.: ficha da árvore genealógica):
+        // abre já procurando a pessoa, sem obrigar a digitar de novo.
+        const requestedSearch = new URLSearchParams(window.location.search).get("busca");
+        if (requestedSearch) setSearchQuery(requestedSearch);
         const requested = new URLSearchParams(window.location.search).get("periodo");
         if (requested) {
           const requestedEra = requested === GENEALOGY_ERA_ID ? "origens" : requested;

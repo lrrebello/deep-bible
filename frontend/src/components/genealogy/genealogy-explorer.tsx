@@ -1,6 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GENEALOGY_ERAS, GENEALOGY_PEOPLE, genealogySubtitle, peopleUntilEra, type GenealogyPerson } from "@/lib/genealogy";
+import { GENEALOGY_ERAS, GENEALOGY_PEOPLE, genealogyPersonLinks, genealogySubtitle, peopleUntilEra, studiesForGenealogyPerson, type GenealogyPerson, type GenealogyStudy } from "@/lib/genealogy";
+import { apiFetch } from "@/lib/api";
+
+const AUDIENCE_LABELS: Record<string, string> = { adult: "Adultos", youth: "Jovens", child: "Crianças" };
 
 /* Diagrama visual de Adão a Jesus, no formato aprovado do quadro de Jacó e
    Esaú: irmãos lado a lado, casais ligados, filhos agrupados e coloridos
@@ -142,6 +145,8 @@ export function GenealogyExplorer() {
   const [zoom, setZoom] = useState(0.72);
   const [smooth, setSmooth] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
+  const [studies, setStudies] = useState<GenealogyStudy[] | null>(null);
+  const [studiesFailed, setStudiesFailed] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -158,6 +163,21 @@ export function GenealogyExplorer() {
   const selected = GENEALOGY_PEOPLE.find((p) => p.id === selectedId) ?? visible[0];
   const canvasH = CANVAS_H[era];
   const legend = LEGEND.filter(([family]) => visible.some((p) => p.family === family));
+  const personLinks = selected ? genealogyPersonLinks(selected) : null;
+  const personStudies = useMemo(
+    () => (selected && studies ? studiesForGenealogyPerson(selected, studies) : []),
+    [selected, studies],
+  );
+
+  /* Estudos publicados uma vez só; a ficha casa pela passagem/nome da pessoa. */
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch("/api/v1/library/studies?sort=bible&limit=100&offset=0")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("studies"))))
+      .then((rows: GenealogyStudy[]) => { if (!cancelled) setStudies(Array.isArray(rows) ? rows : []); })
+      .catch(() => { if (!cancelled) setStudiesFailed(true); });
+    return () => { cancelled = true; };
+  }, []);
 
   const scrollToPoint = useCallback((x: number, y: number, z: number, behavior: ScrollBehavior = "smooth") => {
     const el = viewportRef.current; if (!el) return;
@@ -368,8 +388,29 @@ export function GenealogyExplorer() {
         {selected.parents?.length ? <p><strong>Pais na árvore:</strong> {selected.parents.map((id) => GENEALOGY_PEOPLE.find((p) => p.id === id)?.name ?? id).join(" e ")}</p> : null}
         {selected.spouse && selected.spouse !== "—" && <p><strong>Cônjuge(s):</strong> {selected.spouse}</p>}
         {childrenOf(selected.id).length > 0 && <><h3>Filhos na árvore</h3><div className="genealogy-matches">{childrenOf(selected.id).map((child) => <button key={child.id} type="button" onClick={() => pick(child.id)}>{child.name}</button>)}</div></>}
-        <h3>Fontes</h3><ul>{selected.references.map((ref) => <li key={ref}>{ref}</li>)}</ul>
-        <p className="genealogy-note">Nomes e parentescos vêm do texto bíblico citado. Quando uma lista resume várias casas, omite reis ou diverge de outra lista, isso está dito na nota e marcado tracejado, sem transformar resumo em pessoa única nem harmonizar à força.</p>
+        <h3>Onde {personLinks?.query} aparece</h3>
+        <p><strong>Passagens:</strong></p>
+        <ul className="genealogy-passages">{selected.references.map((ref) => <li key={ref}>{ref}</li>)}</ul>
+        <h3>Estudos publicados</h3>
+        {studies === null && !studiesFailed
+          ? <p className="genealogy-note">Procurando estudos dessa passagem…</p>
+          : personStudies.length > 0
+            ? <ul className="genealogy-study-list">{personStudies.map((study) => <li key={study.id}>
+                <a href={`/estudo/${study.id}`}>{study.passage_label ? `${study.passage_label} · ` : ""}{study.title}</a>
+                <span>{AUDIENCE_LABELS[study.audience_age_group ?? "adult"] ?? study.audience_age_group}</span>
+              </li>)}</ul>
+            : <p className="genealogy-note">{studiesFailed
+                ? "Não foi possível conferir os estudos agora."
+                : "Ainda não há estudo publicado dessa passagem ou nomeando esta pessoa."}</p>}
+        {personLinks && <p><a className="genealogy-inline-link" href={`/biblioteca?q=${encodeURIComponent(personLinks.query)}`}>Buscar na biblioteca →</a></p>}
+        <h3>Mapa e linha do tempo</h3>
+        {personLinks && <div className="genealogy-link-row">
+          {personLinks.atlasEra
+            ? <a className="genealogy-link-button" href={`/atlas?epoca=${personLinks.atlasEra}`}>Mapa da época: {personLinks.atlasLabel} →</a>
+            : <span className="genealogy-note">Sem mapa próprio: os lugares do mundo primevo não têm identificação segura, e lugar sem identificação não ganha pino.</span>}
+          <a className="genealogy-link-button" href={`/linha-do-tempo?periodo=${personLinks.timelinePeriod}&busca=${encodeURIComponent(personLinks.query)}`}>Linha do tempo: {personLinks.timelineLabel} →</a>
+        </div>}
+        <p className="genealogy-note">Nomes e parentescos vêm do texto bíblico citado nas passagens. Quando uma lista resume várias casas, omite reis ou diverge de outra lista, isso está dito na nota e marcado tracejado, sem transformar resumo em pessoa única nem harmonizar à força.</p>
       </aside>
     </div>}
   </section>;
