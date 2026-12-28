@@ -13,6 +13,7 @@ from app.schemas.accounts import (
     RegisterRequest,
     ResetPasswordRequest,
 )
+from app.services.access_log import record_access_event
 from app.services.accounts import (
     audience_for_date_of_birth,
     audit_account_event,
@@ -87,6 +88,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     """), {"email": email, "display_name": payload.display_name.strip(),
            "password_hash": hash_password(payload.password),
            "date_of_birth": payload.date_of_birth}).mappings().one()
+    record_access_event(db, row["id"], "registered", request)
     db.commit()
     # Cadastro novo nasce pendente: sem papel e sem geração até o
     # administrador aprovar. O token permite ler o publicado e ver o estado.
@@ -113,10 +115,18 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     stored_hash = row["password_hash"] if row else _DUMMY_PASSWORD_HASH
     if not verify_password(payload.password, stored_hash) or not row:
         login_limiter.record(key, window)
+        if row:
+            # Só conta existente entra no log; e-mail digitado nunca é guardado.
+            record_access_event(db, row["id"], "login_failed", request)
+            db.commit()
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos.")
     if not row["is_active"]:
+        record_access_event(db, row["id"], "login_failed", request)
+        db.commit()
         raise HTTPException(status_code=403, detail="Esta conta está desativada.")
     login_limiter.clear(key)
+    record_access_event(db, row["id"], "login_success", request)
+    db.commit()
     roles = db.execute(text("SELECT r.slug FROM roles r JOIN user_roles ur ON ur.role_id=r.id WHERE ur.user_id=:id ORDER BY r.slug"), {"id": row["id"]}).scalars().all()
     return {"access_token": create_access_token(row["id"], row["token_version"]),
             "token_type": "bearer", "user": _public_user(row, roles)}
@@ -125,6 +135,20 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
 @router.get("/me")
 def me(user=Depends(get_current_user)):
     return _public_user(user, user["roles"])
+
+
+@router.get("/me/access-logs")
+def my_access_logs(user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """A própria pessoa vê os acessos recentes da conta dela."""
+    rows = db.execute(text("""
+        SELECT event, ip_masked, device_summary, created_at
+        FROM account_access_logs
+        WHERE user_id = :id
+          AND created_at >= NOW() - make_interval(days => 180)
+        ORDER BY created_at DESC, id DESC
+        LIMIT 20
+    """), {"id": user["id"]}).mappings().all()
+    return [dict(row) for row in rows]
 
 
 @router.patch("/me")
@@ -234,6 +258,7 @@ def reset_password(payload: ResetPasswordRequest, request: Request,
     """), {"user_id": user["id"]})
     audit_account_event(db, user["id"], "user.password_reset_completed", user["id"],
            {"source": claimed["source"]})
+    record_access_event(db, user["id"], "password_reset_completed", request)
     db.commit()
     login_limiter.clear(f"login:{ip}:{user['email'].lower()}")
     return {"message": "Senha redefinida. Entre com a nova senha; sessões antigas foram encerradas."}

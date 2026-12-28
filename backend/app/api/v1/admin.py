@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,8 @@ def list_users(user=Depends(require_permission("users.manage_roles")), db: Sessi
     rows = db.execute(text("""
         SELECT u.id, u.email, u.display_name, u.is_active, u.approval_status, u.created_at,
                u.date_of_birth,
+               (SELECT max(l.created_at) FROM account_access_logs l
+                 WHERE l.user_id = u.id AND l.event = 'login_success') AS last_login_at,
                COALESCE(array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL), '{}') AS roles
         FROM app_users u LEFT JOIN user_roles ur ON ur.user_id=u.id
         LEFT JOIN roles r ON r.id=ur.role_id
@@ -237,3 +239,40 @@ def decide_approval(user_id: int, payload: ApprovalRequest, actor=Depends(requir
     db.commit()
     return {"user_id": user_id, "approval_status": payload.decision,
             "role": payload.role_slug if role else None}
+
+
+@router.get("/access-logs")
+def list_access_logs(
+    event: str | None = Query(default=None, max_length=40),
+    search: str | None = Query(default=None, max_length=160),
+    limit: int = Query(default=100, ge=1, le=200),
+    user=Depends(require_permission("users.manage_roles")),
+    db: Session = Depends(get_db),
+):
+    """Log de acesso às contas, só para quem administra usuários.
+
+    Mostra quem, o evento e quando, com IP mascarado e aparelho resumido.
+    Nunca expõe data de nascimento, senha, token nem e-mail digitado em
+    tentativa falha (isso nem é guardado). Retenção de 180 dias.
+    """
+    allowed = {"registered", "login_success", "login_failed",
+               "password_reset_completed"}
+    if event is not None and event not in allowed:
+        raise HTTPException(status_code=422, detail="Evento de acesso inválido.")
+    rows = db.execute(text("""
+        SELECT l.id, l.user_id, u.display_name, u.email, l.event,
+               l.ip_masked, l.device_summary, l.created_at
+        FROM account_access_logs l
+        JOIN app_users u ON u.id = l.user_id
+        WHERE l.created_at >= NOW() - make_interval(days => 180)
+          AND (CAST(:event AS text) IS NULL OR l.event = :event)
+          AND (CAST(:search AS text) IS NULL
+               OR lower(u.display_name) LIKE :pattern
+               OR lower(u.email) LIKE :pattern)
+        ORDER BY l.created_at DESC, l.id DESC
+        LIMIT :limit
+    """), {"event": event,
+           "search": search.strip() if search and search.strip() else None,
+           "pattern": f"%{search.strip().lower()}%" if search and search.strip() else None,
+           "limit": limit}).mappings().all()
+    return {"retention_days": 180, "items": [dict(row) for row in rows]}

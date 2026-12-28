@@ -29,3 +29,14 @@ export function approvalLabel(status: string | null | undefined): string {
   if (status === "rejected") return "Recusada";
   return "Aprovada";
 }
+
+export const ACCESS_EVENT_LABELS: Record<string, string> = {
+  registered: "Conta criada",
+  login_success: "Entrou",
+  login_failed: "Tentativa recusada",
+  password_reset_completed: "Senha redefinida",
+};
+
+export function accessEventLabel(event: string): string {
+  return ACCESS_EVENT_LABELS[event] ?? event.replace(/_/g, " ");
+}

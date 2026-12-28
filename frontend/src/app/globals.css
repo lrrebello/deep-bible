@@ -4210,3 +4210,23 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 
 .share-icon{display:inline-block;vertical-align:-3px}
 .library-share-toggle .share-icon{vertical-align:middle}
+
+/* Log de acesso (administração e perfil): lista simples, tema claro/escuro */
+.access-log-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+.access-log-filters label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.access-log-filters select, .access-log-filters input { min-height: 43px; padding: 10px 12px; border: 1px solid #ded5c7; border-radius: 4px; background: #fffefa; color: #3e372d; font: inherit; font-size: 13px; }
+.access-log-filters button { min-height: 43px; padding: 10px 18px; border: 0; border-radius: 4px; background: #78613d; color: white; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.access-log-list { display: grid; gap: 8px; }
+.access-log-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding: 12px 14px; border: 1px solid #eee5d6; border-radius: 6px; background: rgba(128,128,128,.04); }
+.access-log-item div { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; min-width: 0; }
+.access-log-item span, .access-log-item small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.profile-access-logs { margin-top: 24px; padding-top: 18px; border-top: 1px solid #f0ebe3; text-align: left; }
+.profile-access-logs h2 { margin: 0 0 8px; font-size: 16px; }
+.profile-access-logs p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.profile-access-logs ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.profile-access-logs li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid #eee5d6; border-radius: 6px; background: rgba(128,128,128,.04); font-size: 12px; }
+.profile-access-logs li span { color: var(--muted); overflow-wrap: anywhere; }
+:root[data-theme="dark"] .access-log-filters select, :root[data-theme="dark"] .access-log-filters input { background: #18211b; border-color: #465448; color: #eee9df; }
+:root[data-theme="dark"] .access-log-item, :root[data-theme="dark"] .profile-access-logs li { border-color: #465448; }
+:root[data-theme="dark"] .profile-access-logs { border-top-color: #465448; }
+@media (max-width: 560px) { .access-log-filters label, .access-log-filters button { flex: 1 1 100%; } .access-log-filters select, .access-log-filters input { width: 100%; } }
