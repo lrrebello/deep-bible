@@ -3875,6 +3875,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .infographic-artwork-button>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .infographic-artwork-shade,.infographic-artwork-caption{pointer-events:none}
 .poster-hero-button:focus-visible,.poster-step-button:focus-visible,.infographic-artwork-button:focus-visible{outline:3px solid #ffb300;outline-offset:-3px}
+/* Carregamento da ilustração (2026-12-28): skeleton neutro opaco até a
+   imagem real chegar, com fade-in — nada de cena genérica por baixo
+   fingindo ser a ilustração da etapa. */
+.poster-image-skeleton{position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#e7e4dc 40%,#f6f3ec 50%,#e7e4dc 60%);background-size:200% 100%;animation:poster-skeleton-shimmer 1.4s ease-in-out infinite}
+@keyframes poster-skeleton-shimmer{from{background-position:120% 0}to{background-position:-80% 0}}
+.poster-hero-button>img.poster-hero-image,.poster-step-button>img.poster-step-art{opacity:0;transition:opacity .35s ease}
+.poster-hero-button>img.poster-hero-image.is-loaded,.poster-step-button>img.poster-step-art.is-loaded{opacity:1}
+:root[data-theme="dark"] .poster-image-skeleton{background:linear-gradient(100deg,#2c332d 40%,#3a423b 50%,#2c332d 60%);background-size:200% 100%}
+@media (prefers-reduced-motion:reduce){.poster-image-skeleton{animation:none}.poster-hero-button>img.poster-hero-image,.poster-step-button>img.poster-step-art{transition:none}}
+@media print{.poster-image-skeleton{display:none!important}.poster-hero-button>img.poster-hero-image,.poster-step-button>img.poster-step-art{opacity:1!important}}
 .image-lightbox{position:fixed;inset:0;z-index:200;background:#0a0e0c;display:flex;flex-direction:column;color:#fff}
 .image-lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;flex-wrap:wrap}
 .image-lightbox-bar button,.image-lightbox-bar a{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;min-height:42px}
