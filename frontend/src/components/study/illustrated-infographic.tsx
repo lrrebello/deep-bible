@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ImageLightbox, type LightboxImage } from "./image-lightbox";
 import { fitPosterText } from "@/lib/poster-text";
 
@@ -135,6 +135,46 @@ function HeroFallback() {
   );
 }
 
+// Arte do pôster com carregamento honesto: enquanto a ilustração real
+// não chega, aparece só um skeleton neutro — nunca a vinheta genérica
+// (paisagem, cidade, barco) por baixo, que quem abre pela primeira vez
+// lê como imagem trocada (2026-12-28). A vinheta volta apenas quando
+// não há imagem aprovada ou ela falha de verdade.
+function PosterArtwork({ image, fallback, buttonClassName, imgClassName, ariaLabel, alt, onOpen, fetchPriority, zoomHint }: {
+  image?: { url: string; title: string };
+  fallback: ReactNode;
+  buttonClassName: string;
+  imgClassName: string;
+  ariaLabel: string;
+  alt: string;
+  onOpen: () => void;
+  fetchPriority?: "high";
+  zoomHint?: boolean;
+}) {
+  const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
+  if (!image || state === "error") return <>{fallback}</>;
+  return (
+    <button type="button" className={buttonClassName} aria-label={ariaLabel} onClick={onOpen}>
+      {state === "loading" && <span className="poster-image-skeleton" aria-hidden="true" />}
+      <img
+        key={image.url}
+        className={`${imgClassName}${state === "loaded" ? " is-loaded" : ""}`}
+        src={image.url}
+        alt={image.title || alt}
+        decoding="async"
+        fetchPriority={fetchPriority}
+        ref={(node) => {
+          // Imagem já em cache pode terminar antes do onLoad ligar.
+          if (node?.complete && node.naturalWidth > 0 && state === "loading") setState("loaded");
+        }}
+        onLoad={() => setState("loaded")}
+        onError={() => setState("error")}
+      />
+      {zoomHint && <span className="poster-zoom-hint" aria-hidden="true">⛶ Ampliar</span>}
+    </button>
+  );
+}
+
 export function IllustratedInfographic({ study, sceneImages, hideExportButton, canDownload = true, loginHref }: Props) {
   const context = study?.interpretive_context ?? {};
   const infographic = study?.editorial_infographics?.illustrated ?? {};
@@ -244,8 +284,18 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton, c
           </div>
 
           <header className="poster-center">
-            <HeroFallback />
-            {hero && <button type="button" className="poster-hero-button" aria-label="Ampliar ilustração principal" onClick={() => setLightbox({ url: hero.url, title: hero.title || ribbon, caption: ribbon })}><img key={hero.url} className="poster-hero-image" src={hero.url} alt={hero.title || "Ilustração principal do estudo, sem texto"} decoding="async" fetchPriority="high" onError={(event) => event.currentTarget.remove()} /><span className="poster-zoom-hint" aria-hidden="true">⛶ Ampliar</span></button>}
+            <PosterArtwork
+              key={hero?.url ?? "sem-hero"}
+              image={hero}
+              fallback={<HeroFallback />}
+              buttonClassName="poster-hero-button"
+              imgClassName="poster-hero-image"
+              ariaLabel="Ampliar ilustração principal"
+              alt="Ilustração principal do estudo, sem texto"
+              onOpen={() => hero && setLightbox({ url: hero.url, title: hero.title || ribbon, caption: ribbon })}
+              fetchPriority="high"
+              zoomHint
+            />
             <div className="poster-veil" aria-hidden="true" />
             <div className="poster-title">
               <div className="poster-crown" aria-hidden="true">♛</div>
@@ -297,8 +347,16 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton, c
                     {first(item.reference, item.references?.[0], passageLabel) && <span>{fit(first(item.reference, item.references?.[0], passageLabel), 44)}</span>}
                   </div>
                   <div className="poster-step-art-wrap">
-                    <StepFallback index={i} />
-                    {image && <button type="button" className="poster-step-button" aria-label={`Ampliar ilustração da etapa ${i + 1}: ${stepTitle}`} onClick={() => setLightbox({ url: image.url, title: image.title || stepTitle, caption: stepBody ? `${stepTitle}. ${stepBody}` : stepTitle })}><img className="poster-step-art" src={image.url} alt={image.title || `Ilustração da etapa ${i + 1}, sem texto`} onError={(event) => event.currentTarget.remove()} /></button>}
+                    <PosterArtwork
+                      key={image?.url ?? `sem-etapa-${i}`}
+                      image={image}
+                      fallback={<StepFallback index={i} />}
+                      buttonClassName="poster-step-button"
+                      imgClassName="poster-step-art"
+                      ariaLabel={`Ampliar ilustração da etapa ${i + 1}: ${stepTitle}`}
+                      alt={`Ilustração da etapa ${i + 1}, sem texto`}
+                      onOpen={() => image && setLightbox({ url: image.url, title: image.title || stepTitle, caption: stepBody ? `${stepTitle}. ${stepBody}` : stepTitle })}
+                    />
                   </div>
                   <div className="poster-step-body">
                     <b>{stepTitle}.</b>{stepBody && <>{" "}{stepBody}</>}

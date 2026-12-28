@@ -202,6 +202,33 @@ def test_gallery_search_covers_book_and_theme(client, make_user):
     assert set(by_passage) == {themed, other}
 
 
+def test_gallery_search_reference_matches_exact_chapter(client, make_user):
+    # Regressão 2026-12-28: "Gênesis 1" trazia Gênesis 10–13 e 1 Coríntios
+    # pela correspondência por trecho de texto.
+    owner = make_user()
+    marker = uuid.uuid4().hex[:6]
+    gn1, _ = _insert_study(owner["id"], "published", "shared",
+                           title=f"{marker} criação", chapter=1)
+    gn13, _ = _insert_study(owner["id"], "published", "shared",
+                            title=f"{marker} Abrão e Ló", chapter=13,
+                            passage_label="Gênesis 13")
+    co11, _ = _insert_study(owner["id"], "published", "shared",
+                            title=f"{marker} ceia", book_abbr="1Co", chapter=11,
+                            passage_label="1 Coríntios 11,17-34",
+                            content_extra={"summary": "Como em Gênesis 1, Deus..."})
+
+    def search(q):
+        return [x["id"] for x in client.get(
+            "/api/v1/library/studies", params={"q": q, "limit": 100}).json()]
+
+    found = search("Gênesis 1")
+    assert gn1 in found and gn13 not in found and co11 not in found
+    assert gn13 in search("Gênesis 13")
+    assert co11 in search("1 Coríntios 11")
+    # Texto livre continua achando pelo título.
+    assert gn13 in search(marker)
+
+
 def test_published_detail_hides_drafts(client, make_user):
     owner = make_user()
     draft_id, _ = _insert_study(owner["id"], "draft", "private")

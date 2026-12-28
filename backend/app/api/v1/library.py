@@ -1,6 +1,7 @@
 import json
 import hashlib
 import os
+import re
 import time
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -124,6 +125,7 @@ def _resolve_library_passage(row: dict, books: list[dict], books_by_id: dict):
             row["_chapter_start"] = passage["chapter_start"]
             row["_verse_start"] = passage.get("verse_start") or 1
             row["_chapter_end"] = passage["chapter_end"]
+            row["_verse_end"] = passage.get("verse_end")
             row["book_name"] = book["name"]
             if book["id"] not in book_ids:
                 book_ids.append(book["id"])
@@ -159,6 +161,46 @@ def _library_sort_key(row: dict, sort: str):
     )
 
 
+def _parse_search_passage(q: str | None, books: list[dict]) -> dict | None:
+    """Busca que é uma referência ("Gênesis 1", "João 21,15-17") vira
+    passagem estruturada; texto livre devolve None e cai na busca textual.
+    "João 3.16" também é referência: ponto entre números vira vírgula."""
+    if not q or not q.strip():
+        return None
+    return parse_passage_label(re.sub(r"(\d)\.(\d)", r"\1,\2", q.strip()), books)
+
+
+def _passage_overlaps(row: dict, query: dict) -> bool:
+    """A passagem do estudo cobre a referência buscada, no mesmo livro.
+
+    Capítulo exato: "Gênesis 1" casa com o estudo de Gênesis 1 (e com um
+    panorâmico que o inclua), nunca com Gênesis 10–13 nem com outro livro
+    que só mencione o texto no resumo — a busca por trecho de texto
+    pegava todos esses (2026-12-28).
+    """
+    if query["book_id"] not in (row.get("_book_ids") or []):
+        return False
+    chapter_start, chapter_end = row.get("_chapter_start"), row.get("_chapter_end")
+    if not chapter_start or not chapter_end:
+        return False
+    verse_end = row.get("_verse_end")
+    row_start = (chapter_start, row.get("_verse_start") or 1)
+    # verse_end 999 é a convenção de capítulo inteiro da geração.
+    row_end = (chapter_end, verse_end if verse_end and verse_end < 999 else 999)
+    query_start = (query["chapter_start"], query.get("verse_start") or 1)
+    query_end = (query["chapter_end"], query.get("verse_end") or 999)
+    return row_start <= query_end and query_start <= row_end
+
+
+def _library_search_matches(row: dict, needle: str, passage_query: dict | None) -> bool:
+    if passage_query is not None:
+        return _passage_overlaps(row, passage_query)
+    haystack = normalize_text(" ".join(str(row.get(field) or "") for field in (
+        "title", "passage_label", "subtitle", "_summary_full",
+        "_topics_text", "book_name")) + " " + " ".join(row.get("books") or []))
+    return needle in haystack
+
+
 @router.get("/studies")
 def list_published_studies(
     q: str | None = Query(default=None, max_length=120),
@@ -173,7 +215,8 @@ def list_published_studies(
     """Galeria pública: somente estudos publicados e compartilhados (não exige login).
 
     Devolve um resumo leve de cada estudo; o conteúdo completo vem de /studies/{id}.
-    A busca cobre título, passagem, livro, subtítulo, resumo e temas; a
+    A busca cobre título, passagem, livro, subtítulo, resumo e temas;
+    referência com capítulo ("Gênesis 1") casa pela passagem exata. A
     ordenação padrão é a ordem bíblica da primeira passagem do estudo,
     derivada do rótulo quando o estudo legado não tem passagem gravada.
     """
@@ -196,6 +239,7 @@ def list_published_studies(
                fp.chapter_start AS _chapter_start,
                fp.verse_start AS _verse_start,
                fp.chapter_end AS _chapter_end,
+               fp.verse_end AS _verse_end,
                (SELECT COALESCE(array_agg(DISTINCT b.name), '{{}}') FROM study_passages sp
                   JOIN bible_books b ON b.id=sp.book_id WHERE sp.study_id=s.id) AS books,
                (SELECT COALESCE(array_agg(DISTINCT sp.book_id), '{{}}') FROM study_passages sp
@@ -213,7 +257,7 @@ def list_published_studies(
         ) sr ON TRUE
         LEFT JOIN LATERAL (
             SELECT b.name AS book_name, b.canonical_order,
-                   sp.chapter_start, sp.verse_start, sp.chapter_end
+                   sp.chapter_start, sp.verse_start, sp.chapter_end, sp.verse_end
             FROM study_passages sp JOIN bible_books b ON b.id=sp.book_id
             WHERE sp.study_id=s.id
             ORDER BY sp.position ASC, b.canonical_order ASC, sp.chapter_start ASC
@@ -227,12 +271,11 @@ def list_published_studies(
     items = [_resolve_library_passage(dict(row), books, books_by_id) for row in rows]
     needle = normalize_text(q) if q and q.strip() else ""
     if needle:
-        def matches(row):
-            haystack = normalize_text(" ".join(str(row.get(field) or "") for field in (
-                "title", "passage_label", "subtitle", "_summary_full",
-                "_topics_text", "book_name")) + " " + " ".join(row.get("books") or []))
-            return needle in haystack
-        items = [row for row in items if matches(row)]
+        # Referência com capítulo casa pela passagem, não por trecho de
+        # texto: "Gênesis 1" não pode trazer Gênesis 10–13.
+        passage_query = _parse_search_passage(q, books)
+        items = [row for row in items
+                 if _library_search_matches(row, needle, passage_query)]
     if book_id is not None:
         items = [row for row in items if book_id in row["_book_ids"]]
     if testament is not None:
