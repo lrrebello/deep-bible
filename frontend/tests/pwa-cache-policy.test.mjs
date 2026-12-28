@@ -19,7 +19,6 @@ for (const path of [
   "/api/v1/library/studies/23",
   "/api/v1/library/studies/23/images",
   "/api/v1/library/studies/23/maps",
-  "/api/v1/library/studies/23/passage-text",
   "/api/v1/library/images/cena.png",
   "/api/v1/library/maps/mapa.png",
   "/api/v1/timeline",
@@ -34,6 +33,7 @@ for (const path of [
   "/api/v1/library/my-notes",
   "/api/v1/library/studies/23/kids-story.pdf",
   "/api/v1/library/studies/23/share-image.png",
+  "/api/v1/library/studies/23/passage-text",
   "/api/v1/admin/images/studies/23",
   "/api/v1/auth/me",
   "/api/v1/editorial/queue",
@@ -54,6 +54,7 @@ const registerSource = readFileSync(new URL("../src/components/pwa-register.tsx"
 const configSource = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
 const updaterSource = readFileSync(new URL("../../atualizar-producao.sh", import.meta.url), "utf8");
 
+assert.ok(swSource.includes('request.headers.has("authorization")'));
 assert.notEqual(policy.CACHE_VERSION, "bereia-v1", "versão do cache precisa subir para purgar HTML velho");
 assert.ok(registerSource.includes(`"${policy.CACHE_VERSION}"`), "pwa-register e sw.js na mesma versão de cache");
 assert.ok(swSource.includes('cache: "no-cache"'), "network-first revalida, sem HTML velho do cache HTTP");

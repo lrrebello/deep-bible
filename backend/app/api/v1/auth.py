@@ -91,7 +91,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     # Cadastro novo nasce pendente: sem papel e sem geração até o
     # administrador aprovar. O token permite ler o publicado e ver o estado.
     return {"access_token": create_access_token(row["id"], row["token_version"]), "token_type": "bearer",
-            "message": "Conta criada. Ela está aguardando aprovação do administrador; enquanto isso você pode ler os estudos publicados.",
+            "message": "Conta criada. Você já pode ler os estudos completos e baixar imagens e PDFs; gerar estudos novos aguarda a aprovação do administrador.",
             "user": _public_user(row, [])}
 
 

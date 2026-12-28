@@ -9,7 +9,7 @@ export type LightboxImage = { url: string; title: string; caption?: string };
 // amplia de verdade (pinça, arrastar, botões), com legenda de sentido,
 // baixar e compartilhar a imagem — pedido do Lucas em 2026-12-24, depois
 // de mandar imagem na mão para o filho porque o sistema não abria.
-export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClose: () => void }) {
+export function ImageLightbox({ image, onClose, canDownload = true, loginHref = "/login" }: { image: LightboxImage; onClose: () => void; canDownload?: boolean; loginHref?: string }) {
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [notice, setNotice] = useState("");
@@ -121,8 +121,10 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
           <button type="button" onClick={() => zoom(1 / 1.35)} aria-label="Diminuir zoom" disabled={scale <= 1}>−</button>
           <button type="button" onClick={reset} aria-label="Voltar ao tamanho normal">{Math.round(scale * 100)}%</button>
           <button type="button" onClick={() => zoom(1.35)} aria-label="Aumentar zoom" disabled={scale >= 5}>+</button>
-          <button type="button" onClick={download} disabled={busy} aria-label="Baixar imagem">Baixar</button>
-          <button type="button" onClick={share} disabled={busy} aria-label="Compartilhar imagem">{busy ? "Preparando…" : "Compartilhar"}</button>
+          {canDownload ? <>
+            <button type="button" onClick={download} disabled={busy} aria-label="Baixar imagem">Baixar</button>
+            <button type="button" onClick={share} disabled={busy} aria-label="Compartilhar imagem">{busy ? "Preparando…" : "Compartilhar"}</button>
+          </> : <a href={loginHref}>Entrar para baixar</a>}
         </div>
       </div>
       <div

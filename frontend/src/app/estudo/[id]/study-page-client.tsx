@@ -61,7 +61,7 @@ export function StudyPageClient() {
         if (!response.ok) throw new Error(response.status === 404 ? "Estudo não encontrado, ou ainda não publicado." : data.detail || "Não foi possível abrir o estudo.");
         if (cancelled) return;
         const content = data.content ?? {};
-        setResult({ study_id: String(data.id), status: data.status ?? "published", study: { passage_label: data.passage_label, ...content, audience_age_group: content.audience_age_group ?? data.audience_age_group }, visualizations: content.visualizations, origin: "library" });
+        setResult({ study_id: String(data.id), status: data.status ?? "published", access_level: data.access_level, full_study_locked: data.full_study_locked, study: { passage_label: data.passage_label, ...content, audience_age_group: content.audience_age_group ?? data.audience_age_group }, visualizations: content.visualizations, origin: "library" });
         saveLastStudy({ id: data.id, title: content.title ?? data.title, passage: data.passage_label });
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Erro ao abrir o estudo.");

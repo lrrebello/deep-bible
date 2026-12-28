@@ -36,6 +36,7 @@ export default function LoginPage() {
     const voltar = params.get("voltar") || "";
     // Só rota interna: nada de redirecionar para fora do Bereia.
     if (voltar.startsWith("/") && !voltar.startsWith("//")) setReturnTo(voltar);
+    if (params.get("modo") === "cadastro") setMode("register");
     if (params.get("motivo") === "expirada" || params.get("senha") === "redefinida") setShowForm(true);
     if (params.get("motivo") === "expirada") {
       setMessage("Sua sessão expirou. Entre de novo para continuar de onde estava.");
@@ -97,13 +98,11 @@ export default function LoginPage() {
       // e no /me quando a própria pessoa abre o perfil/biblioteca.
       const { date_of_birth: _omitBirthDate, ...storedUser } = data.user ?? {};
       saveSession(data.access_token, storedUser);
-      if (data.user?.approval_status === "pending") {
-        setMessageOk(true);
-        setMessage("Conta criada e aguardando aprovação do administrador. Você já pode ler os estudos publicados; a geração de estudos é liberada depois da aprovação.");
-        return;
-      }
+      // Conta pendente já lê o estudo completo e baixa arquivos:
+      // volta direto para onde a pessoa estava. Aprovação é só para
+      // gerar estudos novos e usar a área interna.
       if (data.user?.approval_status === "rejected") {
-        setMessage("Seu cadastro não foi aprovado pelo administrador. Você pode ler os estudos publicados; para pedir uma nova análise, fale com o administrador.");
+        setMessage("Seu cadastro não foi aprovado pelo administrador. Você pode ver o infográfico e as abas dos estudos publicados; para pedir uma nova análise, fale com o administrador.");
         return;
       }
       window.location.replace(returnTo);
@@ -129,7 +128,9 @@ export default function LoginPage() {
     ? "Sua sessão neste aparelho continua ativa. É só seguir para onde queria ir — ou entrar com outra conta, se for o caso."
     : mode === "forgot"
     ? "Informe o e-mail da conta. Se houver uma conta com ele, enviaremos as instruções para criar uma nova senha. O administrador também pode gerar um link para você."
-    : "Acesse sua área para acompanhar estudos, anotações e recursos da biblioteca. Contas novas passam pela aprovação do administrador.";
+    : mode === "register"
+      ? "Conta gratuita: com ela você lê os estudos completos, lê a passagem dentro do estudo e baixa imagens e PDFs. Gerar estudos novos passa pela aprovação do administrador."
+      : "Acesse sua área para ler os estudos completos, baixar imagens e PDFs e acompanhar seus estudos.";
 
   return (
     <main className="account-shell">

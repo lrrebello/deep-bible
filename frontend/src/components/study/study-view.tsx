@@ -11,7 +11,7 @@ import { normalizeAudienceAgeGroup } from "@/lib/audience-age";
 import { canExportStudy } from "@/lib/export-access";
 import { genealogyPersonForStudy } from "@/lib/genealogy";
 
-export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
+export type StudyResult = { study_id: string; status: string; reused?: boolean; study: any; visualizations?: any; origin?: "generated" | "library"; editorialPreview?: boolean; access_level?: "public" | "full"; full_study_locked?: boolean; map_generation?: {status:"queued"|"not_needed"|"provider_unavailable"|"not_available"} };
 type Tab = "infographic" | "timeline" | "geography" | "commentary";
 export type StudyTab = Tab;
 
@@ -624,6 +624,32 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
   // História Kids só faz sentido no estudo infantil (até 11 anos).
   const isChildStudy = normalizeAudienceAgeGroup(audienceRaw) === "child";
   const genealogyPerson = genealogyPersonForStudy(`${study?.passage_label ?? ""} ${study?.title ?? ""} ${study?.summary ?? ""}`);
+  // Vitrine pública: visitante vê infográfico e abas; estudo completo,
+  // passagem e downloads são de quem está logado (o servidor nem manda
+  // o conteúdo completo para visitante — aqui é só a tela do convite).
+  const fullStudyLocked = result.status === "published" && !result.editorialPreview
+    && result.full_study_locked === true;
+  const studyReturn = `/estudo/${result.study_id}`;
+  const loginHref = `/login?voltar=${encodeURIComponent(studyReturn)}`;
+  const registerHref = `/login?modo=cadastro&voltar=${encodeURIComponent(studyReturn)}`;
+  const lockedInvite = (
+    <section id="estudo-completo" className="full-study-locked" aria-label="Estudo completo para quem tem conta">
+      <div className="full-study-locked-copy">
+        <span className="full-study-locked-kicker">ESTUDO COMPLETO</span>
+        <h3>Continue além do infográfico</h3>
+        <p>
+          Você já viu o panorama e as abas. Com uma conta gratuita você lê o
+          estudo completo — contexto, análise do texto, línguas originais,
+          referências e reflexões —, lê a passagem dentro do estudo e baixa
+          as imagens e os PDFs.
+        </p>
+      </div>
+      <div className="full-study-locked-actions">
+        <a className="primary-action" href={registerHref}>Criar conta gratuita</a>
+        <a className="secondary-action" href={loginHref}>Já tenho conta · Entrar</a>
+      </div>
+    </section>
+  );
 
   return (
         <section id="estudo-gerado" onClick={handleNarrativeReferenceClick} onKeyDown={handleNarrativeReferenceKey} className={`study-workspace ${exportingStudyPdf ? "study-pdf-export" : ""}`}>
@@ -646,7 +672,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             {study.audience_label && <span className="audience-tag">{study.audience_label}</span>}
             {genealogyPerson && <a className="genealogy-study-link" href={`/arvore-genealogica?pessoa=${genealogyPerson}`}>Ver família na árvore genealógica →</a>}
           </section>
-          <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />
+          {!fullStudyLocked && <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />}
           <div className="tabbar" role="tablist" aria-label="Seções do estudo" onKeyDown={(event) => {
             const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
             if (!keys.includes(event.key)) return;
@@ -665,8 +691,15 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
               <summary aria-label="Compartilhar e PDFs"><svg className="share-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13" /><path d="m7 8 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg> Compartilhar · PDF</summary>
               <div className="study-actions-body">
                 {result.status === "published" && !result.editorialPreview && (
-                  <ShareStudy studyId={result.study_id} title={study.title} passageLabel={study.passage_label} summary={study.summary} />
+                  <ShareStudy studyId={result.study_id} title={study.title} passageLabel={study.passage_label} summary={study.summary} canDownload={!fullStudyLocked} />
                 )}
+                {fullStudyLocked ? (
+                  <p className="study-actions-locked">
+                    Baixar imagens e PDFs é para quem tem conta.{" "}
+                    <a href={registerHref}>Criar conta gratuita</a> ou{" "}
+                    <a href={loginHref}>entrar</a> para liberar.
+                  </p>
+                ) : (
                 <div className="study-actions-pdfs">
                   <div className="study-actions-pdf">
                     <button type="button" className="secondary-action study-export-button" onClick={exportPosterPdf}>
@@ -687,12 +720,13 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                     </div>
                   )}
                 </div>
+                )}
                 {posterMessage && <p role="status" className="notice">{posterMessage}</p>}
               </div>
             </details>
           )}
 
-          {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} hideExportButton /></div>}
+          {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} hideExportButton canDownload={!fullStudyLocked} loginHref={loginHref} /></div>}
 
           {(activeTab === "timeline" || exportingStudyPdf) && <section id="study-panel-timeline" role="tabpanel" aria-labelledby="study-tab-timeline" className="panel global-history-timeline">
             <div className="panel-heading"><div><h3>Linha do tempo do período do estudo</h3><p>Só o período da passagem, com os marcos relacionados destacados. A cronologia completa fica na página própria.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">PERÍODO DO ESTUDO</span></div>
@@ -925,11 +959,14 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             {theologicalTopics.length > 0 ? <div className="commentary-grid">{theologicalTopics.map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).filter((position: any) => hasText(position?.explanation)).map((position: any, i: number) => <p key={i}><strong>{hasText(position.position) ? position.position : "Perspectiva"}:</strong>{" "}{position.explanation}</p>)}</article>)}</div>
             : isPublicView ? <p className="notice">Este estudo não traz uma seção teológica separada; a leitura contextual abaixo apresenta o sentido da passagem.</p>
             : <p className="notice">Ainda não há análises teológicas desenvolvidas para este estudo. Gere novamente a área teológica na Central Editorial.</p>}
-            {contextEntries.length > 0 && <p className="notice"><button type="button" className="secondary-action" onClick={() => { setFullStudyOpen(true); document.getElementById("estudo-completo")?.scrollIntoView({ behavior: "smooth" }); }}>Abrir o estudo completo abaixo das abas ↓</button></p>}
+            {fullStudyLocked
+              ? <p className="notice">O aprofundamento completo abaixo das abas é para quem tem conta. <a href={registerHref}>Criar conta gratuita</a> ou <a href={loginHref}>entrar</a> para continuar.</p>
+              : contextEntries.length > 0 && <p className="notice"><button type="button" className="secondary-action" onClick={() => { setFullStudyOpen(true); document.getElementById("estudo-completo")?.scrollIntoView({ behavior: "smooth" }); }}>Abrir o estudo completo abaixo das abas ↓</button></p>}
             {historicalInterpretations.length > 0 && <section className="historical-commentary"><div className="panel-heading"><div><h3>História da interpretação cristã</h3><p>Leituras de autores de diferentes períodos da história da Igreja, apresentadas como sínteses e não como citações literais.</p></div><span className="panel-hint">AO LONGO DA HISTÓRIA</span></div>{historicalInterpretations.map((item: any, i: number) => <article className="historical-commentary-card" key={i}><div>{[item.period, item.tradition].filter(hasText).length > 0 && <span>{[item.period, item.tradition].filter(hasText).join(" · ")}</span>}<h4>{item.author}</h4>{hasText(item.work) && <small>{item.work}{hasText(item.locator) ? ` · ${item.locator}` : ""}</small>}</div><p>{item.summary}</p><p><strong>Relação com a passagem:</strong>{" "}{item.connection_to_passage}</p>{!isPublicView && hasText(item.research_note) && <p className="historical-research-note"><strong>Conferência editorial:</strong>{" "}{item.research_note} A referência ainda não foi verificada na obra original.</p>}</article>)}</section>}
             {traditionsAndEvidence.length > 0 && <section className="historical-commentary"><div className="panel-heading"><div><h3>Tradições e evidências históricas</h3><p>Registro de como cada tradição é transmitida e do que as fontes permitem afirmar. A documentação de uma tradição não comprova automaticamente o acontecimento narrado por ela.</p></div><span className="panel-hint">FONTES E EVIDÊNCIAS</span></div>{traditionsAndEvidence.map((item: any, i: number) => { const meta = [SOURCE_TYPE_LABELS[item.source_type], confidenceLabel(item.confidence)].filter(Boolean).join(" · "); return <article className="historical-commentary-card" key={i}><div>{meta && <span>{meta}</span>}<h4>{item.tradition_or_claim}</h4></div><p>{item.description}</p>{hasText(item.earliest_attestation) && <p><strong>Primeiro testemunho conhecido:</strong>{" "}{item.earliest_attestation}</p>}<p><strong>Evidências:</strong>{" "}{item.evidence}</p>{hasText(item.assessment) && <p><strong>Avaliação e limites:</strong>{" "}{item.assessment}</p>}{(item.references ?? []).some((ref: any) => hasText(ref?.source)) && <ul>{item.references.filter((ref: any) => hasText(ref?.source)).map((ref: any, j: number) => <li key={j}><strong>{ref.source}</strong>{hasText(ref.locator) ? ` · ${ref.locator}` : ""}{hasText(ref.url) ? <> · <a href={ref.url} target="_blank" rel="noreferrer">Consultar fonte</a></> : ""}</li>)}</ul>}</article>; })}</section>}
             <div className="source-note">As interpretações devem ser conferidas com as fontes indicadas. Não atribuímos opiniões a autores sem referência verificável.</div></section>}
 
+          {fullStudyLocked ? lockedInvite : <>
           <details id="estudo-completo" className="full-study-details" open={exportingStudyPdf || fullStudyOpen} onToggle={(event) => setFullStudyOpen((event.target as HTMLDetailsElement).open)}>
             <summary><strong>Estudo completo</strong><span>Contexto, análise, línguas originais, referências e reflexões — o aprofundamento além do infográfico.</span></summary>
           {fullStudySections.length > 1 && <nav className="full-study-index" aria-label="Índice do estudo completo">{fullStudySections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>}
@@ -949,6 +986,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
           {limitationItems.length > 0 && <div id="limitacoes" className="notice"><strong>Limitações e pontos de atenção</strong><ul>{limitationItems.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></div>}
           {!exportingStudyPdf && <div className="full-study-close"><button type="button" className="secondary-action" onClick={() => { setFullStudyOpen(false); document.getElementById("estudo-completo")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Fechar estudo completo ↑</button></div>}
           </details>
+          </>}
           {canExport && result.status === "published" && !result.editorialPreview && !exportingStudyPdf && result.study_id && (
             <section className="study-actions-kids" aria-label="Enviar estudo para o Ecclesia">
               <h3>Exportar para o Ecclesia</h3>

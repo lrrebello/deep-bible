@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { downloadApiFile } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { downloadApiFile, getAccessToken } from "@/lib/api";
 
 /**
  * Ficha detalhada de uma pessoa da história da Igreja, no próprio registro.
@@ -33,6 +33,12 @@ export function TimelinePersonDetail({
   personName?: string;
 }) {
   const [downloading, setDownloading] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [loginHref, setLoginHref] = useState("/login?modo=cadastro");
+  useEffect(() => {
+    setLoggedIn(Boolean(getAccessToken()));
+    setLoginHref(`/login?modo=cadastro&voltar=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }, []);
   const [downloadError, setDownloadError] = useState("");
   async function downloadContent() {
     if (!personId) return;
@@ -54,9 +60,15 @@ export function TimelinePersonDetail({
       {detail.headline && <p className="timeline-event-detail-headline">{detail.headline}</p>}
       {personId && (
         <p className="timeline-event-detail-download">
-          <button type="button" className="era-atlas-era-action" onClick={downloadContent} disabled={downloading}>
-            {downloading ? "Baixando…" : `Baixar ficha completa${personName ? ` — ${personName}` : ""} (Markdown)`}
-          </button>
+          {loggedIn ? (
+            <button type="button" className="era-atlas-era-action" onClick={downloadContent} disabled={downloading}>
+              {downloading ? "Baixando…" : `Baixar ficha completa${personName ? ` — ${personName}` : ""} (Markdown)`}
+            </button>
+          ) : (
+            <a className="era-atlas-era-action" href={loginHref}>
+              Criar conta gratuita para baixar a ficha completa
+            </a>
+          )}
           {downloadError && <span role="alert"> {downloadError}</span>}
         </p>
       )}

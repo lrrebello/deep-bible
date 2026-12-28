@@ -3,7 +3,7 @@ import hashlib
 import os
 import time
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import text
@@ -27,8 +27,35 @@ from app.services.bible.passage import (
 )
 from app.services.bible.passage_backfill import derive_study_passage
 from app.services.studies.visualizations import build_visualizations
+from app.services.studies.public_access import can_read_full_study, public_study_content
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
+
+
+def _optional_reader_user(credentials, db):
+    """Quem pode ler o estudo completo, se houver sessão válida.
+
+    Visitante, sessão inválida/expirada e cadastro recusado viram None
+    (vitrine pública); conta pendente ou aprovada lê tudo.
+    """
+    if credentials is None:
+        return None
+    try:
+        user = get_current_user(credentials, db)
+    except HTTPException:
+        return None
+    return user if can_read_full_study(user) else None
+
+
+def _require_reader_user(credentials, db):
+    user = _optional_reader_user(credentials, db)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Entre ou crie sua conta gratuita para ver o estudo "
+                   "completo e baixar os arquivos.",
+            headers={"WWW-Authenticate": "Bearer"})
+    return user
 
 # Público/faixa etária do estudo: mora no conteúdo da revisão
 # (audience_age_group, gravado na geração e normalizado na importação).
@@ -328,7 +355,16 @@ def get_my_study_maps(study_id: int, user=Depends(get_approved_user), db: Sessio
 
 
 @router.get("/studies/{study_id}")
-def get_published_study(study_id: int, db: Session = Depends(get_db)):
+def get_published_study(
+        study_id: int, response: Response,
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+        db: Session = Depends(get_db)):
+    """Estudo publicado: vitrine para visitante, completo para logado.
+
+    Sem conta, a resposta traz só infográfico e abas (allowlist em
+    public_access); o estudo completo nem sai do servidor. Logado —
+    inclusive conta nova aguardando aprovação — recebe tudo.
+    """
     row = db.execute(text("""
         SELECT s.id, s.title, s.passage_label, s.status, s.published_at,
                sr.version_number, sr.content, sr.generated_by_model, sr.generation_metadata
@@ -351,7 +387,22 @@ def get_published_study(study_id: int, db: Session = Depends(get_db)):
     current_geography = current_visuals.get("geography") or {}
     if "historical_atlas" not in current_geography:
         content["visualizations"] = build_visualizations(content)
+    # A resposta muda com o login: nenhum cache compartilhado pode
+    # guardar a vitrine para o logado nem o completo para o visitante.
+    response.headers["Vary"] = "Authorization"
+    if _optional_reader_user(credentials, db) is not None:
+        response.headers["Cache-Control"] = "private, no-store"
         result["content"] = content
+        result["access_level"] = "full"
+        result["full_study_locked"] = False
+    else:
+        response.headers["Cache-Control"] = "public, max-age=60"
+        result["content"] = public_study_content(content)
+        # Bastidor de geração também não é vitrine.
+        result.pop("generated_by_model", None)
+        result.pop("generation_metadata", None)
+        result["access_level"] = "public"
+        result["full_study_locked"] = True
     return result
 
 
@@ -475,7 +526,10 @@ def _passage_study_row(db: Session, study_id: int, published_only: bool):
 @router.get("/studies/{study_id}/passage-text")
 def get_published_study_passage_text(
         study_id: int, chapter: int | None = Query(default=None, ge=1),
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
         db: Session = Depends(get_db)):
+    # Ler a passagem dentro do estudo é aprofundamento: só logado.
+    _require_reader_user(credentials, db)
     row = _passage_study_row(db, study_id, published_only=True)
     if not row:
         raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
@@ -517,13 +571,18 @@ def _approved_image_paths(db: Session, study_id: int) -> dict:
 @router.get("/studies/{study_id}/share-image.png")
 def get_study_share_image(study_id: int, formato: str = Query(default="poster",
                                                               pattern="^(poster|og)$"),
+                          credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
                           db: Session = Depends(get_db)):
     """Pôster do infográfico para compartilhar (WhatsApp/redes) e cartão
     Open Graph (`?formato=og`, 1200x630) do link no Facebook.
 
     Só estudo publicado e compartilhado: rascunho e estudo pessoal não
-    compartilham, para não vazar o que ainda está em revisão.
+    compartilham, para não vazar o que ainda está em revisão. O cartão
+    OG é público (é a vitrine do link nas redes); baixar o pôster é
+    download, e download é só para logado.
     """
+    if formato != "og":
+        _require_reader_user(credentials, db)
     row = db.execute(text("""
         SELECT s.id, s.title, s.passage_label, sr.content
         FROM shared_studies s
@@ -552,7 +611,8 @@ def get_study_share_image(study_id: int, formato: str = Query(default="poster",
         headers={
             "Content-Disposition":
                 f'inline; filename="{share_image_filename(content["title"], row["passage_label"])}"',
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": ("public, max-age=3600" if formato == "og"
+                              else "private, max-age=3600"),
         },
     )
 
@@ -713,14 +773,33 @@ def export_kids_story_pdf(
 
 
 @router.get("/studies/{study_id}/ecclesia-package")
-def get_ecclesia_package(study_id: int, db: Session = Depends(get_db)):
+def get_ecclesia_package(
+        study_id: int, request: Request,
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+        db: Session = Depends(get_db)):
     """Manifesto para o Ecclesia importar sem PDF manual.
 
     Só estudo publicado e compartilhado, nas três faixas: criança vira
     história Kids, jovem/adulto viram lição com exercícios opcionais.
     Conteúdo de leitor por allowlist e só imagens aprovadas, com hash.
     No Ecclesia entra sempre como rascunho aguardando revisão.
+
+    Exportar é administrativo e o pacote carrega o estudo completo:
+    visitante não baixa. Vale a chamada servidor->servidor pelo
+    endereço local (o Ecclesia roda na mesma máquina e chama
+    127.0.0.1:8001; pelo domínio público quem responde é o Caddy, com
+    o Host público) ou uma conta editor_admin/superadmin logada.
     """
+    host = (request.headers.get("host") or "").strip().lower()
+    hostname = host.rsplit("@", 1)[-1].split("]")[0].strip("[")
+    if ":" in hostname:
+        hostname = hostname.rsplit(":", 1)[0]
+    if hostname not in {"127.0.0.1", "localhost", "::1"}:
+        user = _optional_approved_user(credentials, db)
+        if not (user and set(user["roles"]) & {"editor_admin", "superadmin"}):
+            raise HTTPException(
+                status_code=403,
+                detail="A exportação é administrativa e fica com a equipe editorial.")
     row = db.execute(text("""
         SELECT s.id, s.title, s.passage_label, s.published_at,
                sr.version_number, sr.content

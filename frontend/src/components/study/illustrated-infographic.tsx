@@ -9,7 +9,7 @@ import { fitPosterText } from "@/lib/poster-text";
 // todo o texto é texto de verdade sobreposto pelo sistema, derivado
 // dos campos já verificados do estudo e resumido para caber nos quadros.
 // Quadro sem conteúdo é omitido — nada de caixa vazia nem "não informado".
-type Props = { study: any; sceneImages: Record<number, { url: string; title: string }>; hideExportButton?: boolean };
+type Props = { study: any; sceneImages: Record<number, { url: string; title: string }>; hideExportButton?: boolean; canDownload?: boolean; loginHref?: string };
 
 function str(value: unknown): string {
   if (typeof value === "string") return value.trim();
@@ -135,7 +135,7 @@ function HeroFallback() {
   );
 }
 
-export function IllustratedInfographic({ study, sceneImages, hideExportButton }: Props) {
+export function IllustratedInfographic({ study, sceneImages, hideExportButton, canDownload = true, loginHref }: Props) {
   const context = study?.interpretive_context ?? {};
   const infographic = study?.editorial_infographics?.illustrated ?? {};
   const structure = arr(study?.structure);
@@ -349,7 +349,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton }:
           Ilustrações são representações artísticas, não evidência histórica.
         </p>
       </article>
-      {lightbox && <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />}
+      {lightbox && <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} canDownload={canDownload} loginHref={loginHref} />}
     </section>
   );
 }

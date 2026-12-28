@@ -14,6 +14,7 @@ type Props = {
   passageLabel?: string;
   summary?: string;
   compact?: boolean;
+  canDownload?: boolean;
 };
 
 function shareText(title: string, passageLabel?: string, summary?: string): string {
@@ -25,7 +26,7 @@ function shareText(title: string, passageLabel?: string, summary?: string): stri
   return short ? `${heading}\n${short}` : heading;
 }
 
-export function ShareStudy({ studyId, title, passageLabel, summary, compact }: Props) {
+export function ShareStudy({ studyId, title, passageLabel, summary, compact, canDownload = true }: Props) {
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -167,7 +168,7 @@ export function ShareStudy({ studyId, title, passageLabel, summary, compact }: P
           setMessage(await copyLink() ? "Link copiado." : "Não deu para copiar o link.")}>
           Copiar link
         </button>
-        {!compact && (
+        {!compact && canDownload && (
           <button type="button" className="share-button share-button-infographic"
                   disabled={busy} onClick={shareInfographic}>
             {busy ? "Gerando imagem…" : "Infográfico (imagem)"}
