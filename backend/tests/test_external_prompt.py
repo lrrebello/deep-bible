@@ -59,7 +59,20 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "Paralelos sinóticos em estudo de evangelho" in flat
     assert "incluindo omissões relevantes" in flat
     assert "conclusão devocional simples" in flat
-    assert "Quem só olhar o pôster deve sair edificado" in flat
+    assert "Quem só olhar o pôster deve sair edificado" not in flat
+    # Pegada devocional do infográfico (pedido do Lucas no Gênesis 13,
+    # 2026-12-28): pôster edifica sozinho, resumo fecha o arco dentro do
+    # orçamento (o do Gênesis 13 estourou e quase cortou a promessa) e
+    # nada de moralismo transacional.
+    assert "Muita gente só vai ver o pôster" in flat
+    assert "precisa edificar sozinho" in flat
+    assert "o que a passagem mostra, (2) a verdade central e (3) a resposta" in flat
+    assert "fechando o arco (começo, tensão e desfecho/promessa" in flat
+    assert "resumo que só prepara e deixa a resolução de fora falhou" in flat
+    assert "Edificar sem moralismo nem troca" in flat
+    assert "não transforme a promessa em fórmula" in flat
+    assert "o consolo nasce do que Deus faz e diz no texto" in flat
+    assert "infográfico edificando sozinho" in flat
     # Pôster sem reticências (Gênesis 12 adulto, 2026-12-27): campo curto
     # e completo na origem, com orçamento por campo.
     assert "sem reticências de continuação" in flat
