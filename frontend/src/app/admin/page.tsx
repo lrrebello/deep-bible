@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, clearSession, getAccessToken } from "@/lib/api";
-import { audienceLabel, roleLabel } from "@/lib/account-labels";
+import { accessEventLabel, audienceLabel, roleLabel } from "@/lib/account-labels";
 import { AppHeader } from "@/components/layout/app-header";
 
 type AdminUser = {
@@ -15,6 +15,12 @@ type AdminUser = {
   created_at: string;
   roles: string[];
   audience_age_group?: string | null;
+  last_login_at?: string | null;
+};
+type AccessLog = {
+  id: number; user_id: number; display_name: string; email: string;
+  event: string; ip_masked?: string | null; device_summary?: string | null;
+  created_at: string;
 };
 type ResetLink = { url: string; expiresAt: string };
 type Role = { slug: string; name: string; description: string | null };
@@ -32,6 +38,9 @@ export default function AdminPage() {
   // Trava de clique duplo: uma ação por vez em toda a tela.
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [resetLinks, setResetLinks] = useState<Record<number, ResetLink>>({});
+  const [accessLogs, setAccessLogs] = useState<AccessLog[]>([]);
+  const [accessEvent, setAccessEvent] = useState("");
+  const [accessSearch, setAccessSearch] = useState("");
 
   const loadData = useCallback(async () => {
     const [meResponse, usersResponse, rolesResponse] = await Promise.all([
@@ -50,6 +59,11 @@ export default function AdminPage() {
     setCurrentUser(me);
     setUsers(await usersResponse.json());
     setRoles(await rolesResponse.json());
+    const logsResponse = await apiFetch("/api/v1/admin/access-logs?limit=100");
+    if (logsResponse.ok) {
+      const logs = await logsResponse.json();
+      setAccessLogs(Array.isArray(logs) ? logs : logs.items ?? []);
+    }
   }, []);
 
   useEffect(() => {
@@ -153,6 +167,22 @@ export default function AdminPage() {
     }
   }
 
+  async function filterAccessLogs(event: string, search: string) {
+    setAccessEvent(event);
+    setAccessSearch(search);
+    const params = new URLSearchParams({ limit: "100" });
+    if (event) params.set("event", event);
+    if (search.trim()) params.set("search", search.trim());
+    try {
+      const response = await apiFetch(`/api/v1/admin/access-logs?${params.toString()}`);
+      if (!response.ok) throw new Error("Não foi possível carregar o log de acesso.");
+      const logs = await response.json();
+      setAccessLogs(Array.isArray(logs) ? logs : logs.items ?? []);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Erro ao carregar o log de acesso.");
+    }
+  }
+
   function signOut() {
     clearSession();
     window.location.href = "/login";
@@ -189,7 +219,7 @@ export default function AdminPage() {
           <div className="admin-user-list">
             {filteredUsers.map((user) => (
               <article className="admin-user" key={user.id}>
-                <div className="admin-user-main"><div className="admin-avatar">{user.display_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div><h3>{user.display_name}</h3><p>{user.email}</p><small>Conta #{user.id} · {new Date(user.created_at).toLocaleDateString("pt-BR")}</small></div></div>
+                <div className="admin-user-main"><div className="admin-avatar">{user.display_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div><h3>{user.display_name}</h3><p>{user.email}</p><small>Conta #{user.id} · cadastro em {new Date(user.created_at).toLocaleDateString("pt-BR")}{user.last_login_at ? ` · último acesso em ${new Date(user.last_login_at).toLocaleString("pt-BR")}` : " · ainda não entrou"}</small></div></div>
                 <div className="admin-user-meta"><span className={user.is_active ? "status-active" : "status-inactive"}>{!user.is_active ? "Desativada" : user.approval_status === "pending" ? "Aguardando aprovação" : user.approval_status === "rejected" ? "Recusada" : "Ativa"}</span><div className="role-chips">{user.roles.map((role) => <span className="role-chip" key={role}>{roleLabel(role)}</span>)}</div><small>{audienceLabel(user.audience_age_group)}</small></div>
                 <div className="admin-role-actions"><label htmlFor={`role-${user.id}`}>Adicionar papel</label><div><select id={`role-${user.id}`} value={selectedRoles[user.id] ?? ""} onChange={(event) => setSelectedRoles((previous) => ({ ...previous, [user.id]: event.target.value }))}><option value="">Selecione…</option>{roles.filter((role) => !user.roles.includes(role.slug) && (role.slug !== "superadmin" || currentUser?.roles.includes("superadmin"))).map((role) => <option value={role.slug} key={role.slug}>{roleLabel(role.slug)}</option>)}</select><button type="button" disabled={!selectedRoles[user.id] || busyAction !== null} onClick={() => changeRole(user.id, selectedRoles[user.id], "add")}>{busyAction === `role-${user.id}-add` ? "Aguarde…" : "Atribuir"}</button></div></div>
                 {user.roles.length > 0 && <div className="admin-revoke-actions"><span>Remover papel:</span>{user.roles.filter((role) => role !== "user").map((role) => <button type="button" key={role} disabled={busyAction !== null} onClick={() => { if (window.confirm(`Remover o papel ${roleLabel(role)} de ${user.display_name}?`)) changeRole(user.id, role, "remove"); }}>− {roleLabel(role)}</button>)}</div>}
@@ -213,6 +243,35 @@ export default function AdminPage() {
               </article>
             ))}
             {filteredUsers.length === 0 && <p className="admin-empty">Nenhum usuário encontrado.</p>}
+          </div>
+        </section>
+        <section className="admin-panel">
+          <div className="admin-panel-head"><div><h2>Log de acesso</h2><p>Quem entrou, tentou entrar ou redefiniu a senha nos últimos 180 dias. Por privacidade, o IP vai mascarado, o aparelho é só um resumo e nada de senha, token ou data de nascimento aparece aqui.</p></div></div>
+          <div className="access-log-filters">
+            <label>Evento
+              <select value={accessEvent} onChange={(event) => filterAccessLogs(event.target.value, accessSearch)}>
+                <option value="">Todos</option>
+                <option value="login_success">Entrou</option>
+                <option value="login_failed">Tentativa recusada</option>
+                <option value="registered">Conta criada</option>
+                <option value="password_reset_completed">Senha redefinida</option>
+              </select>
+            </label>
+            <label>Buscar pessoa
+              <input aria-label="Buscar no log de acesso" placeholder="Nome ou e-mail" value={accessSearch}
+                onChange={(event) => setAccessSearch(event.target.value)}
+                onKeyDown={(event) => { if (event.key === "Enter") filterAccessLogs(accessEvent, accessSearch); }} />
+            </label>
+            <button type="button" onClick={() => filterAccessLogs(accessEvent, accessSearch)}>Buscar</button>
+          </div>
+          <div className="access-log-list">
+            {accessLogs.map((log) => (
+              <article className="access-log-item" key={log.id}>
+                <div><strong>{accessEventLabel(log.event)}</strong><span>{log.display_name} · {log.email}</span></div>
+                <small>{new Date(log.created_at).toLocaleString("pt-BR")}{log.device_summary ? ` · ${log.device_summary}` : ""}{log.ip_masked ? ` · IP ${log.ip_masked}` : ""}</small>
+              </article>
+            ))}
+            {accessLogs.length === 0 && <p className="admin-empty">Nenhum acesso registrado nesse filtro ainda. O registro começa a partir da atualização do sistema.</p>}
           </div>
         </section>
         </>

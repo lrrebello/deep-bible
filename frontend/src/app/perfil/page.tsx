@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { apiFetch, clearSession, getAccessToken, saveSession } from "@/lib/api";
-import { approvalLabel, audienceLabel, roleLabel } from "@/lib/account-labels";
+import { accessEventLabel, approvalLabel, audienceLabel, roleLabel } from "@/lib/account-labels";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 function localToday(): string {
@@ -22,6 +22,13 @@ type Profile = {
   audience_age_group?: string | null;
 };
 
+type AccessLog = {
+  event: string;
+  ip_masked?: string | null;
+  device_summary?: string | null;
+  created_at: string;
+};
+
 export default function PerfilPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState("");
@@ -30,6 +37,7 @@ export default function PerfilPage() {
   const [messageOk, setMessageOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [accessLogs, setAccessLogs] = useState<AccessLog[]>([]);
 
   useEffect(() => {
     if (!getAccessToken()) {
@@ -48,6 +56,11 @@ export default function PerfilPage() {
         setProfile(data);
         setDisplayName(data.display_name || "");
         setDateOfBirth(data.date_of_birth || "");
+        apiFetch("/api/v1/auth/me/access-logs")
+          .then(async (logsResponse) => {
+            if (logsResponse.ok) setAccessLogs(await logsResponse.json());
+          })
+          .catch(() => {});
       })
       .catch((error) => {
         const raw = error instanceof Error ? error.message : "";
@@ -142,6 +155,20 @@ export default function PerfilPage() {
                 {busy ? "Salvando…" : "Salvar perfil"}
               </button>
             </form>
+            <section className="profile-access-logs" aria-label="Acessos recentes da sua conta">
+              <h2>Acessos recentes da sua conta</h2>
+              <p>Só você e a administração veem isto. Guardamos por até 180 dias, com IP mascarado e aparelho resumido — sem senha nem localização precisa.</p>
+              {accessLogs.length ? (
+                <ul>
+                  {accessLogs.map((log, index) => (
+                    <li key={`${log.created_at}-${index}`}>
+                      <strong>{accessEventLabel(log.event)}</strong>
+                      <span>{new Date(log.created_at).toLocaleString("pt-BR")}{log.device_summary ? ` · ${log.device_summary}` : ""}{log.ip_masked ? ` · IP ${log.ip_masked}` : ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>Nenhum acesso registrado ainda. O registro começa a partir da atualização do sistema.</p>}
+            </section>
             <p className="account-footnote">
               Esqueceu a senha? Saia e use “Esqueci minha senha” na tela de entrada,
               ou peça um link ao administrador.
