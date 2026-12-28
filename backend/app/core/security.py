@@ -69,8 +69,23 @@ def get_current_user(
 
 def _approval_block(user) -> HTTPException:
     if user.get("approval_status") == "rejected":
-        return HTTPException(status_code=403, detail="Seu cadastro não foi aprovado pelo administrador. Você pode ler os estudos publicados; para pedir uma nova análise, fale com o administrador.")
-    return HTTPException(status_code=403, detail="Sua conta está aguardando aprovação do administrador. Enquanto isso, você pode ler os estudos publicados, mas ainda não pode gerar estudos nem usar a área interna.")
+        return HTTPException(status_code=403, detail="Seu cadastro não foi aprovado pelo administrador. Você pode ver o infográfico e as abas dos estudos publicados; para pedir uma nova análise, fale com o administrador.")
+    return HTTPException(status_code=403, detail="Sua conta está aguardando aprovação do administrador. Enquanto isso, você já pode ler os estudos completos e baixar os arquivos, mas ainda não pode gerar estudos nem usar a área interna.")
+
+
+def get_reader_user(user=Depends(get_current_user)):
+    """Logado para ler o estudo completo e baixar arquivos.
+
+    Conta nova aguardando aprovação já lê tudo (aprovação é para gerar
+    e para a área interna); cadastro recusado não.
+    """
+    if user.get("approval_status") == "rejected":
+        raise HTTPException(
+            status_code=403,
+            detail="Seu cadastro não foi aprovado pelo administrador. "
+                   "Você pode ver o infográfico e as abas dos estudos; "
+                   "para pedir uma nova análise, fale com o administrador.")
+    return user
 
 
 def get_approved_user(user=Depends(get_current_user)):

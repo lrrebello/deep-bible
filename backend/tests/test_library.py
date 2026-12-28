@@ -318,3 +318,74 @@ def test_my_study_map_visible_to_owner_and_editorial_before_publication(client, 
                       headers=stranger["headers"]).status_code == 403
     # E o endpoint público continua fechado para estudo não publicado.
     assert client.get(f"/api/v1/library/studies/{sid}/maps").status_code == 404
+
+
+def test_published_study_public_showcase_and_full_only_logged_in(client, make_user):
+    # Vitrine pública (2026-12-28): visitante vê infográfico e abas;
+    # estudo completo, passagem e downloads só com conta. Conta nova
+    # pendente já lê tudo; recusada volta a ser visitante.
+    owner = make_user()
+    sid, _ = _insert_study(
+        owner["id"], "published", "shared",
+        topics=[{"topic": "Confiança", "interpretations": [
+            {"position": "Leitura", "explanation": "Aba Teologia."}]}],
+        content_extra={
+            "structure": [{"title": "Etapa", "reference": "Gn 1,1",
+                           "explanation": "Infográfico."}],
+            "pastoral_reflections": ["Primeira.", "Segunda completa."],
+            "exegetical_analysis": {"main_thesis": "Tese completa."},
+            "original_language_notes": [{"original_text": "בראשית"}],
+        })
+
+    public = client.get(f"/api/v1/library/studies/{sid}")
+    assert public.status_code == 200
+    body = public.json()
+    assert body["access_level"] == "public"
+    assert body["full_study_locked"] is True
+    assert body["content"]["structure"][0]["explanation"] == "Infográfico."
+    assert body["content"]["theological_topics"][0]["topic"] == "Confiança"
+    assert body["content"]["pastoral_reflections"] == ["Primeira."]
+    assert "exegetical_analysis" not in body["content"]
+    assert "original_language_notes" not in body["content"]
+    assert "generated_by_model" not in body
+    # Downloads e passagem fechados para visitante; cartão OG aberto.
+    assert client.get(
+        f"/api/v1/library/studies/{sid}/passage-text").status_code == 401
+    assert client.get(
+        f"/api/v1/library/studies/{sid}/share-image.png").status_code == 401
+    assert client.get(
+        f"/api/v1/library/studies/{sid}/share-image.png",
+        params={"formato": "og"}).status_code == 200
+    # Pacote de exportação não é vitrine (host público do teste).
+    assert client.get(
+        f"/api/v1/library/studies/{sid}/ecclesia-package").status_code == 403
+
+    # Conta recém-criada, ainda pendente: já lê o completo.
+    registered = client.post("/api/v1/auth/register", json={
+        "email": f"pendente-{uuid.uuid4().hex[:8]}@example.com",
+        "display_name": "Leitor Novo", "password": "senha-segura-123"})
+    assert registered.status_code == 201, registered.text
+    pending_headers = {
+        "Authorization": f"Bearer {registered.json()['access_token']}"}
+    full = client.get(f"/api/v1/library/studies/{sid}",
+                      headers=pending_headers).json()
+    assert full["access_level"] == "full"
+    assert full["full_study_locked"] is False
+    assert full["content"]["exegetical_analysis"]["main_thesis"] == "Tese completa."
+    assert full["content"]["pastoral_reflections"] == [
+        "Primeira.", "Segunda completa."]
+    assert client.get(f"/api/v1/library/studies/{sid}/share-image.png",
+                      headers=pending_headers).status_code == 200
+
+    # Cadastro recusado volta a ver só a vitrine.
+    with SessionLocal() as db:
+        db.execute(text(
+            "UPDATE app_users SET approval_status='rejected' WHERE id=:id"),
+            {"id": registered.json()["user"]["id"]})
+        db.commit()
+    rejected = client.get(f"/api/v1/library/studies/{sid}",
+                          headers=pending_headers).json()
+    assert rejected["access_level"] == "public"
+    assert "exegetical_analysis" not in rejected["content"]
+    assert client.get(f"/api/v1/library/studies/{sid}/share-image.png",
+                      headers=pending_headers).status_code == 401

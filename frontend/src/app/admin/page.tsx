@@ -173,7 +173,7 @@ export default function AdminPage() {
       {loading ? <div className="loading">Carregando painel…</div> : !error || users.length > 0 ? (
         <>
         <section className="admin-panel">
-          <div className="admin-panel-head"><div><h2>Aguardando aprovação</h2><p>{pendingUsers.length} cadastro(s) novo(s). Sem aprovação, a conta só lê os estudos publicados e não gera nada com IA.</p></div></div>
+          <div className="admin-panel-head"><div><h2>Aguardando aprovação</h2><p>{pendingUsers.length} cadastro(s) novo(s). Sem aprovação, a conta já lê os estudos completos e baixa arquivos, mas não gera nada com IA.</p></div></div>
           <div className="admin-user-list">
             {pendingUsers.map((user) => (
               <article className="admin-user" key={user.id}>

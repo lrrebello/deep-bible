@@ -17,7 +17,7 @@
 // Subir a versão a cada mudança de política: a ativação apaga os caches
 // antigos (HTML velho apontando para CSS/JS com hash já apagado do build
 // deixava o iPad sem estilo mesmo fechando e abrindo o app).
-const CACHE_VERSION = "bereia-v2";
+const CACHE_VERSION = "bereia-v3";
 const PAGE_CACHE = `${CACHE_VERSION}-paginas`;
 const DATA_CACHE = `${CACHE_VERSION}-dados`;
 const STATIC_CACHE = `${CACHE_VERSION}-estatico`;
@@ -30,7 +30,7 @@ const CACHEABLE_PAGE = /^\/(biblioteca|atlas|linha-do-tempo)?$|^\/estudo\/\d+$/;
 const CACHEABLE_API = [
   /^\/api\/v1\/library\/studies$/,
   /^\/api\/v1\/library\/studies\/\d+$/,
-  /^\/api\/v1\/library\/studies\/\d+\/(images|maps|passage-text)$/,
+  /^\/api\/v1\/library\/studies\/\d+\/(images|maps)$/,
   /^\/api\/v1\/library\/(images|maps)\/[^/]+$/,
   /^\/api\/v1\/timeline$/,
   /^\/api\/v1\/geography\/atlas\/eras(\/[^/]+)?$/,
@@ -157,6 +157,7 @@ if (typeof self !== "undefined" && self.addEventListener) {
       return;
     }
 
+    if (request.headers.has("authorization")) return;
     if (BereiaCachePolicy.isCacheableApi(pathname)) {
       event.respondWith(networkFirst(request, DATA_CACHE));
       return;

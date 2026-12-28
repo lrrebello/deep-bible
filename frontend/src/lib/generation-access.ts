@@ -38,14 +38,14 @@ export function generationAccessFromUser(user: unknown): GenerationAccess {
     return {
       state: "pending", canGenerate: false,
       title: "Sua conta está aguardando aprovação",
-      explanation: "Enquanto o administrador não aprova o cadastro, você pode ler todos os estudos publicados na biblioteca, mas ainda não pode gerar estudos novos. Não precisa montar nada aqui por enquanto — quando a conta for aprovada com papel de colaborador, esta tela libera a geração.",
+      explanation: "Enquanto o administrador não aprova o cadastro, você já pode ler os estudos completos e baixar imagens e PDFs, mas ainda não pode gerar estudos novos. Não precisa montar nada aqui por enquanto — quando a conta for aprovada com papel de colaborador, esta tela libera a geração.",
     };
   }
   if (approval === "rejected") {
     return {
       state: "rejected", canGenerate: false,
       title: "Seu cadastro não foi aprovado",
-      explanation: "Você pode ler os estudos publicados na biblioteca. Para gerar estudos ou pedir uma nova análise do cadastro, fale com o administrador.",
+      explanation: "Você pode ver o infográfico e as abas dos estudos publicados. Para gerar estudos ou pedir uma nova análise do cadastro, fale com o administrador.",
     };
   }
   // Se o /me um dia expuser permissões, elas mandam (é a regra do backend).
@@ -80,6 +80,6 @@ export function generationAccessFromUser(user: unknown): GenerationAccess {
   return {
     state: "no-role", canGenerate: false,
     title: "Sua conta ainda não tem papel de geração",
-    explanation: "Você pode ler os estudos publicados na biblioteca. Para gerar estudos novos, o administrador precisa atribuir um papel de colaborador (ou acima) à sua conta.",
+    explanation: "Você pode ler os estudos completos e baixar imagens e PDFs. Para gerar estudos novos, o administrador precisa atribuir um papel de colaborador (ou acima) à sua conta.",
   };
 }

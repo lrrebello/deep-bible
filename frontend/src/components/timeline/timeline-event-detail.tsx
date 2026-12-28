@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { downloadApiFile } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { downloadApiFile, getAccessToken } from "@/lib/api";
 
 /**
  * Conteúdo completo de um evento histórico, no próprio evento.
@@ -59,6 +59,12 @@ export function TimelineEventDetail({
 }) {
   const first = detail.first_layer;
   const [downloading, setDownloading] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [loginHref, setLoginHref] = useState("/login?modo=cadastro");
+  useEffect(() => {
+    setLoggedIn(Boolean(getAccessToken()));
+    setLoginHref(`/login?modo=cadastro&voltar=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }, []);
   const [downloadError, setDownloadError] = useState("");
   async function downloadContent() {
     if (!eventId) return;
@@ -80,9 +86,15 @@ export function TimelineEventDetail({
       {detail.headline && <p className="timeline-event-detail-headline">{detail.headline}</p>}
       {eventId && (
         <p className="timeline-event-detail-download">
-          <button type="button" className="era-atlas-era-action" onClick={downloadContent} disabled={downloading}>
-            {downloading ? "Baixando…" : `Baixar conteúdo completo${eventTitle ? ` — ${eventTitle}` : ""} (Markdown)`}
-          </button>
+          {loggedIn ? (
+            <button type="button" className="era-atlas-era-action" onClick={downloadContent} disabled={downloading}>
+              {downloading ? "Baixando…" : `Baixar conteúdo completo${eventTitle ? ` — ${eventTitle}` : ""} (Markdown)`}
+            </button>
+          ) : (
+            <a className="era-atlas-era-action" href={loginHref}>
+              Criar conta gratuita para baixar o conteúdo completo
+            </a>
+          )}
           {downloadError && <span role="alert"> {downloadError}</span>}
         </p>
       )}

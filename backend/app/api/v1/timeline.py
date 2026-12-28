@@ -1,5 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
+
+from app.core.security import get_reader_user
 
 from app.services.timeline_data import EVENTS, TIMELINE_SPANS, get_global_timeline
 from app.services.timeline_event_details import EVENT_DETAILS, render_event_detail_markdown
@@ -13,7 +15,7 @@ def global_timeline(passage_label: str | None = None):
     return get_global_timeline(passage_label)
 
 @router.get("/events/{event_id}/download.md")
-def download_event_detail(event_id: str):
+def download_event_detail(event_id: str, user=Depends(get_reader_user)):
     """Baixa o conteúdo completo do evento em Markdown, com fontes.
 
     Gerado da mesma estrutura que a tela mostra (uma fonte só), para o
@@ -32,7 +34,7 @@ def download_event_detail(event_id: str):
 
 
 @router.get("/people/{person_id}/download.md")
-def download_person_detail(person_id: str):
+def download_person_detail(person_id: str, user=Depends(get_reader_user)):
     """Baixa a ficha completa da pessoa em Markdown, com fontes.
 
     Gerado da mesma estrutura que a tela mostra (uma fonte só), para o

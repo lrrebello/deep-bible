@@ -3478,6 +3478,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .full-study-details { background: #202822; }
 @media print { .full-study-details > summary { display: none; } }
 
+/* Convite do estudo completo para visitante: vitrine aberta, aprofundamento
+   e downloads com conta gratuita. */
+.full-study-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 22px; padding: 22px; border: 1px solid #c9b991; border-left: 3px solid var(--gold); border-radius: 14px; background: #fffaf0; }
+.full-study-locked-copy { flex: 1 1 340px; min-width: 0; }
+.full-study-locked-kicker { color: #98733b; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.full-study-locked h3 { margin: 6px 0 8px; font: 700 22px "Playfair Display", serif; color: var(--ink); }
+.full-study-locked p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; max-width: 640px; }
+.full-study-locked-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.full-study-locked-actions a { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; text-align: center; }
+.study-actions-locked { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+:root[data-theme="dark"] .full-study-locked { background: #2a2f22; border-color: #6b5a35; }
+:root[data-theme="dark"] .full-study-locked-kicker { color: #d4a65c; }
+@media (max-width: 560px) {
+  .full-study-locked { padding: 18px; }
+  .full-study-locked-actions, .full-study-locked-actions a { flex: 1 1 100%; }
+}
+@media print { .full-study-locked { display: none !important; } }
+
 /* ===== Biblioteca reorganizada: busca na frente, filtros recolhidos =====
    Padrão em ordem bíblica com divisórias por livro; "Filtrar" e a setinha
    de ordenação ficam discretos para a tela não virar painel de controle. */

@@ -29,7 +29,8 @@ export default function Home() {
         <article className="home-card">
           <h2>Sem conta, você já pode</h2>
           <ul>
-            <li>Ler os estudos publicados na <Link href="/biblioteca">biblioteca</Link>, começando pelo infográfico ilustrado.</li>
+            <li>Ver os estudos publicados na <Link href="/biblioteca">biblioteca</Link>: infográfico ilustrado e as abas de mapa, linha do tempo e teologia.</li>
+            <li>Com uma conta gratuita, você lê também o estudo completo e baixa imagens e PDFs.</li>
             <li>Caminhar pelo <Link href="/atlas">atlas das épocas</Link>: territórios, cidades, rotas e plantas de cidades antigas, com a incerteza marcada.</li>
             <li>Percorrer a <Link href="/linha-do-tempo">linha do tempo</Link> da história bíblica e da igreja.</li>
           </ul>

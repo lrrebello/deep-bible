@@ -19,7 +19,7 @@ import { useEffect } from "react";
  * numa página sem estilo ao fechar e abrir o app.
  */
 // Manter em sincronia com CACHE_VERSION em public/sw.js.
-const CACHE_VERSION = "bereia-v2";
+const CACHE_VERSION = "bereia-v3";
 const CACHEABLE_PAGE = /^\/(biblioteca|atlas|linha-do-tempo)?$|^\/estudo\/\d+$/;
 const RECOVERY_KEY = "bereia-cache-recovery";
 

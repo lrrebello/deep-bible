@@ -110,7 +110,11 @@ def test_share_image_endpoint_only_for_published(client, make_user):
     draft = insert("draft", "private")
     personal = insert("published", "private")
 
-    response = client.get(f"/api/v1/library/studies/{published}/share-image.png")
+    # Baixar o pôster é só para logado; o cartão OG segue público.
+    assert client.get(
+        f"/api/v1/library/studies/{published}/share-image.png").status_code == 401
+    response = client.get(f"/api/v1/library/studies/{published}/share-image.png",
+                          headers=owner["headers"])
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     with Image.open(io.BytesIO(response.content)) as image:
@@ -123,11 +127,14 @@ def test_share_image_endpoint_only_for_published(client, make_user):
         assert image.size == (1200, 630)
 
     # Rascunho e estudo pessoal não compartilham.
-    assert client.get(f"/api/v1/library/studies/{draft}/share-image.png").status_code == 404
-    assert client.get(f"/api/v1/library/studies/{personal}/share-image.png").status_code == 404
+    assert client.get(f"/api/v1/library/studies/{draft}/share-image.png",
+                      headers=owner["headers"]).status_code == 404
+    assert client.get(f"/api/v1/library/studies/{personal}/share-image.png",
+                      headers=owner["headers"]).status_code == 404
     assert client.get(
         f"/api/v1/library/studies/{published}/share-image.png",
-        params={"formato": "story"}).status_code == 422
+        params={"formato": "story"},
+        headers=owner["headers"]).status_code == 422
 
 
 def test_plan_step_body_is_reader_caption_not_image_briefing():
