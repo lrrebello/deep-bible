@@ -679,16 +679,6 @@ export function TimelineExplorer() {
               {cursorGroups.length === 0 && genealogyCursorSpans.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : cursorGroups.map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name ?? item.title).join(", ")}</p>)}
               {genealogyCursorSpans.some((item) => item.genealogical_group === "antediluvian") && <p><strong>Genealogias — antes do dilúvio (anos relativos):</strong> {genealogyCursorSpans.filter((item) => item.genealogical_group === "antediluvian").map((item) => item.name).join(", ")}</p>}
               {genealogyCursorSpans.some((item) => item.genealogical_group === "postdiluvian") && <p><strong>Genealogias — depois do dilúvio (anos relativos):</strong> {genealogyCursorSpans.filter((item) => item.genealogical_group === "postdiluvian").map((item) => item.name).join(", ")}</p>}
-              {/* Ajuste fino do ponto, discreto e junto do resultado: a
-                  navegação principal é pelos períodos/faixas do gráfico
-                  abaixo (toque move o ponto); este controle mantém o
-                  percurso fino e o acesso por teclado sem a barra amarela
-                  dominando a tela. */}
-              <div className="timeline-cursor-adjust">
-                <label htmlFor="public-timeline-slider">Ajustar o ponto {focusedSegment ? "neste período" : "na cronologia"} <span>ou toque numa faixa do gráfico abaixo</span></label>
-                <input id="public-timeline-slider" type="range" min={focusedSegment ? focusedSegment.index * 1000 : 0} max={focusedSegment ? focusedSegment.index * 1000 + 999 : Math.max(1, segments.length * 1000 - 1)} step={1} value={cursor} aria-valuetext={`${activeSegment?.title ?? ""} — ${activeSegment?.period ?? ""}${cursorYearLabel ? `, ponto ${cursorYearLabel}` : ""}`} onChange={(event) => setCursor(Number(event.target.value))}/>
-                <div className="timeline-cursor-adjust-ends"><span>{focusedSegment ? shortPeriodLabel(focusedSegment.period) || "Início do período" : "Início"}</span><span>{focusedSegment ? "Fim do período" : "Atualidade"}</span></div>
-              </div>
             </div>
             <div className="timeline-graph-focus-tools">{focusedSegment ? <><span>Visualização ampliada: <strong>{focusedSegment.title}</strong></span><button type="button" onClick={() => setFocusedEraId(null)}>Voltar à cronologia completa</button></> : <span>Toque ou clique no nome de um período para ampliá-lo; toque numa faixa para mover o ponto da cronologia.</span>}{(focusedSegment ?? activeSegment) && <button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment((focusedSegment ?? activeSegment)!)}>{atlasEras && !segmentHasAtlas((focusedSegment ?? activeSegment)!) ? `Ver mapa da época mais próxima de ${(focusedSegment ?? activeSegment)!.title}` : `Ver mapa da época — ${(focusedSegment ?? activeSegment)!.title}`}</button>}</div>
             <div className="timeline-unified-graph-scroll" ref={graphScrollRef}><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
