@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, resolveApiUrl } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 
 // Texto base do estudo ("Ler a passagem"): barrinha recolhível entre o
 // título e o infográfico. O texto NÃO fica gravado no estudo — ao abrir,
@@ -68,12 +68,14 @@ export function PassageText({ studyId, status, editorialPreview, passageLabel, t
       const path = status === "published" && !editorialPreview
         ? `/api/v1/library/studies/${studyId}/passage-text${query}`
         : `/api/v1/library/my-studies/${studyId}/passage-text${query}`;
-      const response = status === "published" && !editorialPreview
-        ? await fetch(resolveApiUrl(path))
-        : await apiFetch(path);
-      const payload = (await response.json().catch(() => ({}))) as PassageTextData;
+      // Ler a passagem é aprofundamento só para logado, inclusive no
+      // estudo publicado: apiFetch leva o token da sessão. Fetch cru
+      // aqui recebia 401 mesmo com o Lucas logado (Gênesis 14).
+      const response = await apiFetch(path);
+      const payload = (await response.json().catch(() => ({}))) as PassageTextData & { detail?: string };
       if (!response.ok) {
-        throw new Error("Não foi possível carregar o texto da passagem agora.");
+        throw new Error(payload.detail || payload.message
+          || "Não foi possível carregar o texto da passagem agora.");
       }
       if (chapter) {
         setChapterData(payload.chapters?.[0] ?? null);
