@@ -37,7 +37,7 @@ def test_public_timeline_api_returns_global_history(client):
     response = client.get("/api/v1/timeline", params={"passage_label": "João 1"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["version"] == "3.9"
+    assert payload["version"] == "4.0"
     assert "jesus" in payload["highlighted_event_ids"]
     assert any(event["id"] == "reformation" for event in payload["events"])
     assert any(span["id"] == "samuel" for span in payload["spans"])
@@ -86,7 +86,7 @@ def test_timeline_highlights_jonah_and_his_eighth_century_context():
 
 def test_timeline_version_and_chronological_sequence():
     timeline = get_global_timeline()
-    assert timeline["version"] == "3.9"
+    assert timeline["version"] == "4.0"
     genesis_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "origens"]
     patriarch_ids = [event["id"] for event in timeline["events"] if event["era_id"] == "patriarcas"]
     assert genesis_ids.index("origens-genesis") < genesis_ids.index("fall") < genesis_ids.index("noah-flood") < genesis_ids.index("babel")
@@ -922,7 +922,7 @@ def test_missing_minor_prophets_are_present_with_dating_uncertainty_disclosed():
 def test_timeline_version_and_span_identifiers_are_consistent():
     timeline = get_global_timeline()
     ids = [item["id"] for item in timeline["spans"]]
-    assert timeline["version"] == "3.9"
+    assert timeline["version"] == "4.0"
     assert len(ids) == len(set(ids))
 
 
@@ -994,7 +994,7 @@ def test_daniel_narratives_are_individual_timeline_events():
 
 def test_timeline_36_has_unique_event_ids_and_orders():
     timeline = get_global_timeline()
-    assert timeline["version"] == "3.9"
+    assert timeline["version"] == "4.0"
     ids = [event["id"] for event in timeline["events"]]
     assert len(ids) == len(set(ids))
     for era_id in {event["era_id"] for event in timeline["events"]}:
