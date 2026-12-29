@@ -33,6 +33,7 @@ EXPECTED_TIMELINE_ERA = {
     "cristianismo-medieval": "medieval",
     "reforma-contrarreforma": "reforma",
     "ortodoxia-pietismo-avivamentos": "pos_reforma",
+    "missoes-abolicao-novos-movimentos": "moderna",
 }
 
 
@@ -70,8 +71,7 @@ def test_eras_cover_expected_timeline_eras():
 # Períodos sem mapa próprio, de propósito: mundo primevo/genealogias e
 # pós-Igreja antiga. Israel no Egito usa o atlas do êxodo (alias no
 # frontend). Nenhum outro período bíblico pode ficar sem época.
-SEM_MAPA_PROPRIO = {"origens", "genealogias",
-                    "moderna", "contemporanea"}
+SEM_MAPA_PROPRIO = {"origens", "genealogias", "contemporanea"}
 ALIAS_ATLAS = {"egito": "exodo"}
 
 
@@ -144,12 +144,13 @@ def test_unknown_era_returns_none():
 
 
 # Região plausível do atlas (mundo bíblico e, desde a Reforma, missões
-# globais: Brasil, México, Índia e Japão entram de propósito): coordenada
+# globais: Brasil, México, Índia, Japão e, desde 1800–1914, a costa
+# oeste dos EUA entram de propósito): coordenada
 # fora daqui é erro de dado — foi assim que cidade unresolved com null
 # virou marcador em 0,0 (África Central/Congo) no frontend. Exceção
 # legítima entra em COORDENADAS_FORA_DA_REGIAO com justificativa escrita.
 LAT_MIN, LAT_MAX = -35.0, 60.0
-LNG_MIN, LNG_MAX = -105.0, 145.0
+LNG_MIN, LNG_MAX = -125.0, 145.0
 COORDENADAS_FORA_DA_REGIAO = {}  # id/nome -> justificativa
 
 
@@ -361,7 +362,7 @@ def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
             assert len(stops) > 1, route["name"]
             assert [stop["order"] for stop in stops] == list(range(1, len(stops) + 1))
             assert all(stop["latitude"] and stop["longitude"] for stop in stops)
-    assert total == 64  # 56 até a Idade Média + 4 da Reforma + 4 de 1648–1800
+    assert total == 68  # 56 até a Idade Média + 4 da Reforma + 4 de 1648–1800 + 4 de 1800–1914
     # Guarda-chuvas abrem conjunto de rotas, nenhuma escondida.
     assert linked_events["conquest-canaan"] == ["josue-centro", "josue-norte", "josue-sul"]
     assert linked_events["paul"] == ["paulo-1", "paulo-2", "paulo-3", "paulo-roma"]
@@ -420,7 +421,7 @@ def test_composicao_livros_lugar_principal_e_debate_nomeado():
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["igreja-primitiva"]["place_links"]} == set(links)
     assert all(not e["place_links"] for era_id, e in summary.items()
-               if era_id not in ("igreja-primitiva", "igreja-patristica", "cristianismo-medieval", "reforma-contrarreforma", "ortodoxia-pietismo-avivamentos"))
+               if era_id not in ("igreja-primitiva", "igreja-patristica", "cristianismo-medieval", "reforma-contrarreforma", "ortodoxia-pietismo-avivamentos", "missoes-abolicao-novos-movimentos"))
 
 
 def test_epoca_patristica_liga_eventos_e_autores():
@@ -532,5 +533,35 @@ def test_epoca_pos_reforma_liga_eventos_e_pessoas():
     assert routes["pos-reforma-exodo-huguenote"]["timeline_event"]["id"] == "revocation-edict-nantes"
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["ortodoxia-pietismo-avivamentos"]["place_links"]} == set(links)
+    assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
+               for c in era["cities"])
+
+
+def test_epoca_moderna_liga_eventos_e_pessoas():
+    """1800–1914: todos os eventos e pessoas da era abrem mapa filtrado só
+    com lugares envolvidos; Brasil, África, Ásia e pentecostalismo entram
+    por exemplos nomeados e rotas esquemáticas rotuladas."""
+    from app.services.timeline_data import EVENTS, TIMELINE_SPANS
+
+    era = get_atlas_era("missoes-abolicao-novos-movimentos")
+    assert era["timeline_era_id"] == "moderna"
+    assert "1800" in era["period_label"] and "1914" in era["period_label"]
+    covered = {}
+    for view in era["routes"] + era["place_links"]:
+        for event in view["timeline_events"]:
+            covered.setdefault(event["id"], []).append(view["id"])
+    events = {e["id"] for e in EVENTS if e["era_id"] == "moderna"}
+    spans = {s["id"] for s in TIMELINE_SPANS if s["era_id"] == "moderna"}
+    assert len(events) == 36 and events <= set(covered)
+    assert len(spans) == 26 and spans <= set(covered)
+    links = {link["id"]: link for link in era["place_links"]}
+    assert links["moderna-brazil-abolition-1888"]["stops"][0]["name"] == "Rio de Janeiro"
+    assert links["moderna-azusa"]["stops"][0]["name"] == "Los Angeles"
+    assert links["moderna-edinburgh"]["stops"][0]["name"] == "Edimburgo"
+    routes = {r["id"]: r for r in era["routes"]}
+    assert routes["moderna-judson-birmania"]["stops"][-1]["name"] == "Rangoon"
+    assert routes["moderna-azusa-expansao"]["timeline_event"]["id"] == "azusa"
+    summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
+    assert {link["route_id"] for link in summary["missoes-abolicao-novos-movimentos"]["place_links"]} == set(links)
     assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
                for c in era["cities"])

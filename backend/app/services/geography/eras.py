@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.8"
+ATLAS_ERAS_VERSION = "1.9"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -145,6 +145,12 @@ _POLY_AMERICAS_COLONIAIS = [[48.00,-68.00],[38.00,-75.00],[25.00,-80.00],[10.00,
 _POLY_AFRICA_CENTRO_OCIDENTAL = [[6.00,6.00],[2.00,12.00],[-4.00,14.00],[-12.00,14.00],[-17.00,12.00],[-10.00,8.00],[0.00,5.00]]
 _POLY_ASIA_MISSOES = [[36.00,68.00],[30.00,82.00],[22.00,92.00],[12.00,80.00],[8.00,73.00],[20.00,65.00]]
 _POLY_OTOMANO_REF = [[42.50,20.00],[42.20,28.00],[41.50,35.00],[37.00,36.50],[36.50,30.00],[38.00,26.50],[39.50,23.00],[41.00,20.50]]
+
+_POLY_EUROPA_MOD = [[55.00,-5.00],[54.00,8.00],[55.00,18.00],[52.00,24.00],[47.00,20.00],[44.00,14.00],[40.00,16.00],[38.00,10.00],[43.00,3.00],[43.00,-2.00],[37.00,-6.00],[37.00,-9.00],[44.00,-9.00],[48.00,-2.00]]
+_POLY_AMERICA_NORTE_MOD = [[49.00,-95.00],[45.00,-75.00],[38.00,-76.00],[30.00,-82.00],[26.00,-97.00],[32.00,-110.00],[40.00,-122.00],[48.00,-123.00]]
+_POLY_AMERICA_LATINA_MOD = [[12.00,-72.00],[0.00,-50.00],[-10.00,-37.00],[-23.00,-42.00],[-34.00,-54.00],[-25.00,-66.00],[-5.00,-78.00],[8.00,-77.00]]
+_POLY_AFRICA_MOD = [[32.00,10.00],[30.00,32.00],[15.00,38.00],[5.00,42.00],[-5.00,39.00],[-20.00,35.00],[-34.00,20.00],[-25.00,15.00],[-10.00,13.00],[5.00,6.00],[15.00,-17.00],[25.00,-15.00]]
+_POLY_ASIA_MOD = [[42.00,60.00],[45.00,90.00],[40.00,120.00],[32.00,122.00],[22.00,108.00],[10.00,100.00],[8.00,78.00],[20.00,66.00],[30.00,58.00]]
 
 
 def _territory(name, kind, color, polygon, confidence, note):
@@ -1396,8 +1402,121 @@ _ERAS = [
                    stop_references=["Kettering: sociedade missionária, 1792", "Londres: embarque", "Serampore: tradução e imprensa"]),
         ],
     },
+    {
+        "id": "missoes-abolicao-novos-movimentos",
+        "timeline_era_id": "moderna",
+        "title": "Missões, abolição e novos movimentos",
+        "period_label": "1800–1914 d.C. (de Cane Ridge a Edimburgo)",
+        "summary": "Cristianismo global sob impérios e avivamentos: sociedades "
+                   "bíblicas e missões, abolição e igrejas negras, Brasil "
+                   "protestante nascente, novos movimentos, crítica histórica, "
+                   "Darwin, dogmas, evangelho social, fundamentalismo e "
+                   "pentecostalismo nascente.",
+        "uncertainty_note": "Os contornos são esquemáticos e os impérios "
+                            "coloniais mudaram o mapa várias vezes entre 1800 "
+                            "e 1914. Missões aparecem por exemplos nomeados, "
+                            "sem afirmar cristianização dos povos alcançados; "
+                            "colonização, escravidão e racismo fazem parte "
+                            "do mapa, não são pano de fundo neutro, e igrejas "
+                            "locais africanas, asiáticas e latino-americanas "
+                            "são agentes, não só receptoras.",
+        "sources": [_GETTY_TGN, _ATLAS_ACADEMICOS],
+        "territories": [
+            _territory("Europa das igrejas históricas e novos movimentos (esquemático)", "regiao", "#9d0208",
+                       _POLY_EUROPA_MOD, "approximate",
+                       _SCHEMATIC + " Católicos, ortodoxos, protestantes históricos, avivamentos e teologia liberal disputando o mesmo continente."),
+            _territory("América do Norte revivalista e escravocrata (esquemático)", "regiao", "#bc6c25",
+                       _POLY_AMERICA_NORTE_MOD, "approximate",
+                       _SCHEMATIC + " Avivamentos, escravidão e emancipação, igrejas negras e novos movimentos."),
+            _territory("América Latina católica e protestantismo nascente (esquemático)", "regiao", "#2a9d8f",
+                       _POLY_AMERICA_LATINA_MOD, "approximate",
+                       _SCHEMATIC + " Catolicismo oficial ou majoritário, escravidão até 1888 no Brasil e missões protestantes pequenas."),
+            _territory("África sob partilha colonial e igrejas africanas (esquemático)", "regiao", "#606c38",
+                       _POLY_AFRICA_MOD, "approximate",
+                       _SCHEMATIC + " Partilha de Berlim, missões sob impérios e liderança cristã africana nomeada."),
+            _territory("Ásia das missões e das igrejas locais (esquemático)", "regiao", "#264653",
+                       _POLY_ASIA_MOD, "approximate",
+                       _SCHEMATIC + " Exemplos nomeados na Birmânia, China, Coreia e Índia; sem contorno de cristianização."),
+            _territory("Império Otomano (esquemático)", "reino", "#588157",
+                       _POLY_OTOMANO_REF, "approximate",
+                       _SCHEMATIC + " Cristãos ortodoxos, católicos e protestantes sob governo otomano em declínio."),
+        ],
+        "cities": [
+            _city("cane-ridge-kentucky","acampamento","Cane Ridge, 1801."),
+            _city("london","missões/império","Sociedades bíblicas, abolição e Exército de Salvação."),
+            _city("liverpool","tráfico","Porto do tráfico britânico."),
+            _city("rio-de-janeiro","Brasil","Corte, presbiterianos e abolição."),
+            _city("salvador-bahia","Brasil","Brasil católico e escravocrata."),
+            _city("recife","Brasil","Nordeste e abolicionismo."),
+            _city("yangon","Birmânia","Missão de Judson."),
+            _city("philadelphia","igreja negra","Richard Allen e a AME."),
+            _city("new-york","EUA","Milleritas, Moody e Mott."),
+            _city("palmyra-new-york","mórmons","Origens SUD."),
+            _city("salt-lake-city","mórmons","Utah dos santos dos últimos dias."),
+            _city("oxford","universidade","Movimento de Oxford e Darwin."),
+            _city("tuebingen","universidade","Strauss."),
+            _city("boston","EUA","Missões americanas e adventismo."),
+            _city("hamburg","diaconia","Wichern."),
+            _city("nanjing","Taiping","Capital taiping."),
+            _city("rome","sede papal","Pio IX e Vaticano I."),
+            _city("paris","França","Catolicismo francês."),
+            _city("cape-town","África austral","Livingstone."),
+            _city("luanda","tráfico","Angola e tráfico atlântico."),
+            _city("quelimane","Moçambique","Travessia de Livingstone."),
+            _city("downe-kent","Darwin","Casa de Darwin."),
+            _city("lagos","Níger","Crowther."),
+            _city("freetown","libertos","Serra Leoa."),
+            _city("shanghai","China","Porto de tratado e missões."),
+            _city("beijing","China","Boxer e corte Qing."),
+            _city("washington-dc","EUA","Emancipação."),
+            _city("atlanta","igrejas negras","Escolas e igrejas negras."),
+            _city("keswick","santidade","Convenções de Keswick."),
+            _city("brussels","Congo","Leopoldo II."),
+            _city("mbanza-kongo","Congo","Cristianismo congolês antigo."),
+            _city("northfield-massachusetts","estudantes","Mount Hermon, 1886."),
+            _city("pune","Índia","Ramabai."),
+            _city("berlin","Berlim","Conferência de 1885 e Harnack."),
+            _city("swansea","Gales","Avivamento de 1904."),
+            _city("los-angeles","pentecostalismo","Rua Azusa."),
+            _city("chicago","fundamentalismo","Moody e editoras."),
+            _city("pyongyang","Coreia","Avivamento de 1907."),
+            _city("seoul","Coreia","Igreja coreana."),
+            _city("rochester-new-york","evangelho social","Rauschenbusch."),
+            _city("edinburgh","missões","Conferência de 1910."),
+            _city("oberlin-ohio","Finney","Oberlin College."),
+            _city("montego-bay","Jamaica","Sam Sharpe."),
+            _city("georgetown-demerara","Demerara","Rebelião de 1823."),
+            _city("serampore","Índia","Imprensa missionária."),
+            _city("lisbon","Portugal","Corte que partiu para o Rio."),
+        ],
+        "routes": [
+            _route("Judson: Boston, Serampore e Rangoon (esquemático)",
+                   ["boston", "serampore", "yangon"],
+                   "Envio americano, contato com a Índia missionária e base na Birmânia; não reconstrói a viagem.",
+                   "approximate", route_id="moderna-judson-birmania", short_label="Judson à Birmânia",
+                   timeline_event_id="judson-burma-missions",
+                   stop_references=["Boston: envio missionário americano", "Serampore: imprensa e tradução", "Rangoon: missão na Birmânia"]),
+            _route("Livingstone: Cabo, Luanda e Quelimane (esquemático)",
+                   ["cape-town", "luanda", "quelimane"],
+                   "Marcos da travessia africana de Livingstone; traçado simplificado, não é o itinerário.",
+                   "approximate", route_id="moderna-livingstone-africa", short_label="Livingstone na África",
+                   timeline_event_id="livingstone-missionary-travels",
+                   stop_references=["Cidade do Cabo: base inicial", "Luanda: costa atlântica e tráfico", "Quelimane: fim da travessia"]),
+            _route("Hudson Taylor: Londres, Xangai e Pequim (esquemático)",
+                   ["london", "shanghai", "beijing"],
+                   "Envio, porto de tratado e interior chinês como exemplos; não é uma única viagem.",
+                   "approximate", route_id="moderna-taylor-china", short_label="Taylor à China",
+                   timeline_event_id="hudson-taylor-china-inland-mission",
+                   stop_references=["Londres: fundação da missão", "Xangai: porto de chegada", "Pequim: interior e corte Qing"]),
+            _route("Azusa e a expansão pentecostal (exemplos, esquemático)",
+                   ["los-angeles", "chicago", "new-york"],
+                   "Exemplos nomeados da difusão pentecostal nos EUA; o movimento também nasceu em outros focos.",
+                   "approximate", route_id="moderna-azusa-expansao", short_label="Expansão de Azusa",
+                   timeline_event_id="azusa",
+                   stop_references=["Los Angeles: Rua Azusa, 1906", "Chicago: difusão e editoras", "Nova York: difusão urbana"]),
+        ],
+    },
 ]
-
 
 # ---------------------------------------------------------------------------
 # Ligação rota -> eventos da linha do tempo (decisão editorial, 2026-12-24).
@@ -2268,6 +2387,78 @@ _EARLY_MODERN_PLACE_LINKS=[
 _EVENT_PLACE_LINKS.extend(_EARLY_MODERN_PLACE_LINKS)
 
 
+# Missões, abolição e novos movimentos (2026-12-29): cada evento/pessoa
+# abre só nos lugares envolvidos, na época do atlas correspondente.
+def _modlink(link_id,label,title,event_ids,note,places):
+    return {"id":link_id,"short_label":label,"title":title,"timeline_event_ids":event_ids,"note":note,"places":places,"era_id":"missoes-abolicao-novos-movimentos"}
+
+_MODERN_PLACE_LINKS=[
+    _modlink("moderna-cane-ridge-second-awakening", "Cane Ridge 1801", "Cane Ridge 1801 — lugares envolvidos", ["cane-ridge-second-awakening"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("cane-ridge-kentucky", "principal", _LUGAR_EVENTO, "Cane Ridge 1801", "Lugar envolvido em Cane Ridge 1801."), ("boston", "principal", _LUGAR_EVENTO, "Cane Ridge 1801", "Lugar envolvido em Cane Ridge 1801.")]),
+    _modlink("moderna-british-foreign-bible-society", "Sociedade Bíblica 1804", "Sociedade Bíblica 1804 — lugares envolvidos", ["british-foreign-bible-society"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Sociedade Bíblica 1804", "Lugar envolvido em Sociedade Bíblica 1804.")]),
+    _modlink("moderna-abolition-slave-trade-1807", "Tráfico abolido 1807", "Tráfico abolido 1807 — lugares envolvidos", ["abolition-slave-trade-1807"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Tráfico abolido 1807", "Lugar envolvido em Tráfico abolido 1807."), ("liverpool", "principal", _LUGAR_EVENTO, "Tráfico abolido 1807", "Lugar envolvido em Tráfico abolido 1807.")]),
+    _modlink("moderna-brazil-court-religious-tolerance", "Rio 1808", "Rio 1808 — lugares envolvidos", ["brazil-court-religious-tolerance"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Rio 1808", "Lugar envolvido em Rio 1808."), ("lisbon", "principal", _LUGAR_EVENTO, "Rio 1808", "Lugar envolvido em Rio 1808.")]),
+    _modlink("moderna-judson-burma-missions", "Judson 1813", "Judson 1813 — lugares envolvidos", ["judson-burma-missions"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("yangon", "principal", _LUGAR_EVENTO, "Judson 1813", "Lugar envolvido em Judson 1813."), ("boston", "principal", _LUGAR_EVENTO, "Judson 1813", "Lugar envolvido em Judson 1813."), ("serampore", "principal", _LUGAR_EVENTO, "Judson 1813", "Lugar envolvido em Judson 1813.")]),
+    _modlink("moderna-ame-church-richard-allen", "AME 1816", "AME 1816 — lugares envolvidos", ["ame-church-richard-allen"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("philadelphia", "principal", _LUGAR_EVENTO, "AME 1816", "Lugar envolvido em AME 1816."), ("new-york", "principal", _LUGAR_EVENTO, "AME 1816", "Lugar envolvido em AME 1816.")]),
+    _modlink("moderna-mormon-church-founded", "Mórmons 1830", "Mórmons 1830 — lugares envolvidos", ["mormon-church-founded"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("palmyra-new-york", "principal", _LUGAR_EVENTO, "Mórmons 1830", "Lugar envolvido em Mórmons 1830."), ("salt-lake-city", "principal", _LUGAR_EVENTO, "Mórmons 1830", "Lugar envolvido em Mórmons 1830.")]),
+    _modlink("moderna-british-slavery-abolition-1833", "Abolição britânica 1833", "Abolição britânica 1833 — lugares envolvidos", ["british-slavery-abolition-1833"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Abolição britânica 1833", "Lugar envolvido em Abolição britânica 1833."), ("montego-bay", "principal", _LUGAR_EVENTO, "Abolição britânica 1833", "Lugar envolvido em Abolição britânica 1833."), ("georgetown-demerara", "principal", _LUGAR_EVENTO, "Abolição britânica 1833", "Lugar envolvido em Abolição britânica 1833.")]),
+    _modlink("moderna-oxford", "Oxford 1833", "Oxford 1833 — lugares envolvidos", ["oxford"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("oxford", "principal", _LUGAR_EVENTO, "Oxford 1833", "Lugar envolvido em Oxford 1833."), ("london", "principal", _LUGAR_EVENTO, "Oxford 1833", "Lugar envolvido em Oxford 1833.")]),
+    _modlink("moderna-strauss-life-of-jesus", "Strauss 1835", "Strauss 1835 — lugares envolvidos", ["strauss-life-of-jesus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("tuebingen", "principal", _LUGAR_EVENTO, "Strauss 1835", "Lugar envolvido em Strauss 1835."), ("berlin", "principal", _LUGAR_EVENTO, "Strauss 1835", "Lugar envolvido em Strauss 1835.")]),
+    _modlink("moderna-millerite-great-disappointment", "Desapontamento 1844", "Desapontamento 1844 — lugares envolvidos", ["millerite-great-disappointment"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("boston", "principal", _LUGAR_EVENTO, "Desapontamento 1844", "Lugar envolvido em Desapontamento 1844."), ("new-york", "principal", _LUGAR_EVENTO, "Desapontamento 1844", "Lugar envolvido em Desapontamento 1844.")]),
+    _modlink("moderna-wichern-inner-mission", "Missão Interior 1848", "Missão Interior 1848 — lugares envolvidos", ["wichern-inner-mission"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("hamburg", "principal", _LUGAR_EVENTO, "Missão Interior 1848", "Lugar envolvido em Missão Interior 1848."), ("berlin", "principal", _LUGAR_EVENTO, "Missão Interior 1848", "Lugar envolvido em Missão Interior 1848.")]),
+    _modlink("moderna-taiping-rebellion-christianity", "Taiping 1851", "Taiping 1851 — lugares envolvidos", ["taiping-rebellion-christianity"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("nanjing", "principal", _LUGAR_EVENTO, "Taiping 1851", "Lugar envolvido em Taiping 1851."), ("shanghai", "principal", _LUGAR_EVENTO, "Taiping 1851", "Lugar envolvido em Taiping 1851.")]),
+    _modlink("moderna-immaculate-conception-1854", "Imaculada 1854", "Imaculada 1854 — lugares envolvidos", ["immaculate-conception-1854"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Imaculada 1854", "Lugar envolvido em Imaculada 1854."), ("paris", "principal", _LUGAR_EVENTO, "Imaculada 1854", "Lugar envolvido em Imaculada 1854.")]),
+    _modlink("moderna-livingstone-missionary-travels", "Livingstone 1857", "Livingstone 1857 — lugares envolvidos", ["livingstone-missionary-travels"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("cape-town", "principal", _LUGAR_EVENTO, "Livingstone 1857", "Lugar envolvido em Livingstone 1857."), ("luanda", "principal", _LUGAR_EVENTO, "Livingstone 1857", "Lugar envolvido em Livingstone 1857."), ("quelimane", "principal", _LUGAR_EVENTO, "Livingstone 1857", "Lugar envolvido em Livingstone 1857."), ("london", "principal", _LUGAR_EVENTO, "Livingstone 1857", "Lugar envolvido em Livingstone 1857.")]),
+    _modlink("moderna-darwin-origin-of-species", "Darwin 1859", "Darwin 1859 — lugares envolvidos", ["darwin-origin-of-species"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("downe-kent", "principal", _LUGAR_EVENTO, "Darwin 1859", "Lugar envolvido em Darwin 1859."), ("london", "principal", _LUGAR_EVENTO, "Darwin 1859", "Lugar envolvido em Darwin 1859."), ("oxford", "principal", _LUGAR_EVENTO, "Darwin 1859", "Lugar envolvido em Darwin 1859.")]),
+    _modlink("moderna-brazil-presbyterian-church-1862", "Presbiterianos Rio 1862", "Presbiterianos Rio 1862 — lugares envolvidos", ["brazil-presbyterian-church-1862"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Presbiterianos Rio 1862", "Lugar envolvido em Presbiterianos Rio 1862."), ("salvador-bahia", "principal", _LUGAR_EVENTO, "Presbiterianos Rio 1862", "Lugar envolvido em Presbiterianos Rio 1862.")]),
+    _modlink("moderna-crowther-niger-bishop", "Crowther 1864", "Crowther 1864 — lugares envolvidos", ["crowther-niger-bishop"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lagos", "principal", _LUGAR_EVENTO, "Crowther 1864", "Lugar envolvido em Crowther 1864."), ("freetown", "principal", _LUGAR_EVENTO, "Crowther 1864", "Lugar envolvido em Crowther 1864."), ("london", "principal", _LUGAR_EVENTO, "Crowther 1864", "Lugar envolvido em Crowther 1864.")]),
+    _modlink("moderna-hudson-taylor-china-inland-mission", "Hudson Taylor 1865", "Hudson Taylor 1865 — lugares envolvidos", ["hudson-taylor-china-inland-mission"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("shanghai", "principal", _LUGAR_EVENTO, "Hudson Taylor 1865", "Lugar envolvido em Hudson Taylor 1865."), ("beijing", "principal", _LUGAR_EVENTO, "Hudson Taylor 1865", "Lugar envolvido em Hudson Taylor 1865."), ("london", "principal", _LUGAR_EVENTO, "Hudson Taylor 1865", "Lugar envolvido em Hudson Taylor 1865.")]),
+    _modlink("moderna-emancipation-black-churches", "Emancipação 1865", "Emancipação 1865 — lugares envolvidos", ["emancipation-black-churches"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("washington-dc", "principal", _LUGAR_EVENTO, "Emancipação 1865", "Lugar envolvido em Emancipação 1865."), ("atlanta", "principal", _LUGAR_EVENTO, "Emancipação 1865", "Lugar envolvido em Emancipação 1865."), ("philadelphia", "principal", _LUGAR_EVENTO, "Emancipação 1865", "Lugar envolvido em Emancipação 1865.")]),
+    _modlink("moderna-vatican-i-infallibility", "Vaticano I 1870", "Vaticano I 1870 — lugares envolvidos", ["vatican-i-infallibility"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Vaticano I 1870", "Lugar envolvido em Vaticano I 1870.")]),
+    _modlink("moderna-keswick-holiness-1875", "Keswick 1875", "Keswick 1875 — lugares envolvidos", ["keswick-holiness-1875"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("keswick", "principal", _LUGAR_EVENTO, "Keswick 1875", "Lugar envolvido em Keswick 1875."), ("london", "principal", _LUGAR_EVENTO, "Keswick 1875", "Lugar envolvido em Keswick 1875.")]),
+    _modlink("moderna-salvation-army-booth", "Exército de Salvação 1878", "Exército de Salvação 1878 — lugares envolvidos", ["salvation-army-booth"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Exército de Salvação 1878", "Lugar envolvido em Exército de Salvação 1878.")]),
+    _modlink("moderna-congo-berlin-conference-missions", "Berlim/Congo 1885", "Berlim/Congo 1885 — lugares envolvidos", ["congo-berlin-conference-missions"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Berlim/Congo 1885", "Lugar envolvido em Berlim/Congo 1885."), ("brussels", "principal", _LUGAR_EVENTO, "Berlim/Congo 1885", "Lugar envolvido em Berlim/Congo 1885."), ("mbanza-kongo", "principal", _LUGAR_EVENTO, "Berlim/Congo 1885", "Lugar envolvido em Berlim/Congo 1885.")]),
+    _modlink("moderna-student-volunteer-movement", "Voluntários 1886", "Voluntários 1886 — lugares envolvidos", ["student-volunteer-movement"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("northfield-massachusetts", "principal", _LUGAR_EVENTO, "Voluntários 1886", "Lugar envolvido em Voluntários 1886."), ("new-york", "principal", _LUGAR_EVENTO, "Voluntários 1886", "Lugar envolvido em Voluntários 1886.")]),
+    _modlink("moderna-brazil-abolition-1888", "Abolição Brasil 1888", "Abolição Brasil 1888 — lugares envolvidos", ["brazil-abolition-1888"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Abolição Brasil 1888", "Lugar envolvido em Abolição Brasil 1888."), ("salvador-bahia", "principal", _LUGAR_EVENTO, "Abolição Brasil 1888", "Lugar envolvido em Abolição Brasil 1888."), ("recife", "principal", _LUGAR_EVENTO, "Abolição Brasil 1888", "Lugar envolvido em Abolição Brasil 1888.")]),
+    _modlink("moderna-ramabai-mukti-mission", "Ramabai 1889", "Ramabai 1889 — lugares envolvidos", ["ramabai-mukti-mission"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("pune", "principal", _LUGAR_EVENTO, "Ramabai 1889", "Lugar envolvido em Ramabai 1889.")]),
+    _modlink("moderna-harnack-what-is-christianity", "Harnack 1900", "Harnack 1900 — lugares envolvidos", ["harnack-what-is-christianity"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Harnack 1900", "Lugar envolvido em Harnack 1900.")]),
+    _modlink("moderna-boxer-martyrs-china", "Boxer 1900", "Boxer 1900 — lugares envolvidos", ["boxer-martyrs-china"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("beijing", "principal", _LUGAR_EVENTO, "Boxer 1900", "Lugar envolvido em Boxer 1900."), ("shanghai", "principal", _LUGAR_EVENTO, "Boxer 1900", "Lugar envolvido em Boxer 1900.")]),
+    _modlink("moderna-welsh-revival-1904", "Gales 1904", "Gales 1904 — lugares envolvidos", ["welsh-revival-1904"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("swansea", "principal", _LUGAR_EVENTO, "Gales 1904", "Lugar envolvido em Gales 1904."), ("london", "principal", _LUGAR_EVENTO, "Gales 1904", "Lugar envolvido em Gales 1904.")]),
+    _modlink("moderna-azusa", "Azusa 1906", "Azusa 1906 — lugares envolvidos", ["azusa"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("los-angeles", "principal", _LUGAR_EVENTO, "Azusa 1906", "Lugar envolvido em Azusa 1906."), ("chicago", "principal", _LUGAR_EVENTO, "Azusa 1906", "Lugar envolvido em Azusa 1906."), ("new-york", "principal", _LUGAR_EVENTO, "Azusa 1906", "Lugar envolvido em Azusa 1906.")]),
+    _modlink("moderna-pyongyang-revival-1907", "Pyongyang 1907", "Pyongyang 1907 — lugares envolvidos", ["pyongyang-revival-1907"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("pyongyang", "principal", _LUGAR_EVENTO, "Pyongyang 1907", "Lugar envolvido em Pyongyang 1907."), ("seoul", "principal", _LUGAR_EVENTO, "Pyongyang 1907", "Lugar envolvido em Pyongyang 1907.")]),
+    _modlink("moderna-rauschenbusch-social-gospel", "Evangelho social 1907", "Evangelho social 1907 — lugares envolvidos", ["rauschenbusch-social-gospel"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rochester-new-york", "principal", _LUGAR_EVENTO, "Evangelho social 1907", "Lugar envolvido em Evangelho social 1907."), ("new-york", "principal", _LUGAR_EVENTO, "Evangelho social 1907", "Lugar envolvido em Evangelho social 1907.")]),
+    _modlink("moderna-scofield-reference-bible", "Scofield 1909", "Scofield 1909 — lugares envolvidos", ["scofield-reference-bible"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("chicago", "principal", _LUGAR_EVENTO, "Scofield 1909", "Lugar envolvido em Scofield 1909."), ("new-york", "principal", _LUGAR_EVENTO, "Scofield 1909", "Lugar envolvido em Scofield 1909.")]),
+    _modlink("moderna-fundamentals", "Fundamentals 1910", "Fundamentals 1910 — lugares envolvidos", ["fundamentals"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("chicago", "principal", _LUGAR_EVENTO, "Fundamentals 1910", "Lugar envolvido em Fundamentals 1910."), ("los-angeles", "principal", _LUGAR_EVENTO, "Fundamentals 1910", "Lugar envolvido em Fundamentals 1910.")]),
+    _modlink("moderna-edinburgh", "Edimburgo 1910", "Edimburgo 1910 — lugares envolvidos", ["edinburgh"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("edinburgh", "principal", _LUGAR_EVENTO, "Edimburgo 1910", "Lugar envolvido em Edimburgo 1910."), ("london", "principal", _LUGAR_EVENTO, "Edimburgo 1910", "Lugar envolvido em Edimburgo 1910.")]),
+    _modlink("moderna-charles-finney", "Charles G. Finney", "Charles G. Finney — lugares envolvidos", ["charles-finney"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("oberlin-ohio", "principal", _LUGAR_EVENTO, "Charles G. Finney", "Lugar envolvido em Charles G. Finney."), ("rochester-new-york", "principal", _LUGAR_EVENTO, "Charles G. Finney", "Lugar envolvido em Charles G. Finney.")]),
+    _modlink("moderna-richard-allen", "Richard Allen", "Richard Allen — lugares envolvidos", ["richard-allen"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("philadelphia", "principal", _LUGAR_EVENTO, "Richard Allen", "Lugar envolvido em Richard Allen.")]),
+    _modlink("moderna-adoniram-judson", "Adoniram Judson", "Adoniram Judson — lugares envolvidos", ["adoniram-judson"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("yangon", "principal", _LUGAR_EVENTO, "Adoniram Judson", "Lugar envolvido em Adoniram Judson.")]),
+    _modlink("moderna-ann-judson", "Ann Hasseltine Judson", "Ann Hasseltine Judson — lugares envolvidos", ["ann-judson"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("yangon", "principal", _LUGAR_EVENTO, "Ann Hasseltine Judson", "Lugar envolvido em Ann Hasseltine Judson.")]),
+    _modlink("moderna-joseph-smith", "Joseph Smith", "Joseph Smith — lugares envolvidos", ["joseph-smith"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("palmyra-new-york", "principal", _LUGAR_EVENTO, "Joseph Smith", "Lugar envolvido em Joseph Smith.")]),
+    _modlink("moderna-john-henry-newman", "John Henry Newman", "John Henry Newman — lugares envolvidos", ["john-henry-newman"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("oxford", "principal", _LUGAR_EVENTO, "John Henry Newman", "Lugar envolvido em John Henry Newman."), ("rome", "principal", _LUGAR_EVENTO, "John Henry Newman", "Lugar envolvido em John Henry Newman.")]),
+    _modlink("moderna-david-friedrich-strauss", "David Friedrich Strauss", "David Friedrich Strauss — lugares envolvidos", ["david-friedrich-strauss"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("tuebingen", "principal", _LUGAR_EVENTO, "David Friedrich Strauss", "Lugar envolvido em David Friedrich Strauss.")]),
+    _modlink("moderna-ellen-white", "Ellen G. White", "Ellen G. White — lugares envolvidos", ["ellen-white"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("boston", "principal", _LUGAR_EVENTO, "Ellen G. White", "Lugar envolvido em Ellen G. White.")]),
+    _modlink("moderna-johann-hinrich-wichern", "Johann Hinrich Wichern", "Johann Hinrich Wichern — lugares envolvidos", ["johann-hinrich-wichern"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("hamburg", "principal", _LUGAR_EVENTO, "Johann Hinrich Wichern", "Lugar envolvido em Johann Hinrich Wichern.")]),
+    _modlink("moderna-pius-ix", "Pio IX", "Pio IX — lugares envolvidos", ["pius-ix"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Pio IX", "Lugar envolvido em Pio IX.")]),
+    _modlink("moderna-david-livingstone", "David Livingstone", "David Livingstone — lugares envolvidos", ["david-livingstone"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("cape-town", "principal", _LUGAR_EVENTO, "David Livingstone", "Lugar envolvido em David Livingstone."), ("quelimane", "principal", _LUGAR_EVENTO, "David Livingstone", "Lugar envolvido em David Livingstone.")]),
+    _modlink("moderna-charles-darwin", "Charles Darwin", "Charles Darwin — lugares envolvidos", ["charles-darwin"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("downe-kent", "principal", _LUGAR_EVENTO, "Charles Darwin", "Lugar envolvido em Charles Darwin."), ("london", "principal", _LUGAR_EVENTO, "Charles Darwin", "Lugar envolvido em Charles Darwin.")]),
+    _modlink("moderna-ashbel-simonton", "Ashbel Green Simonton", "Ashbel Green Simonton — lugares envolvidos", ["ashbel-simonton"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Ashbel Green Simonton", "Lugar envolvido em Ashbel Green Simonton.")]),
+    _modlink("moderna-samuel-ajayi-crowther", "Samuel Ajayi Crowther", "Samuel Ajayi Crowther — lugares envolvidos", ["samuel-ajayi-crowther"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lagos", "principal", _LUGAR_EVENTO, "Samuel Ajayi Crowther", "Lugar envolvido em Samuel Ajayi Crowther."), ("freetown", "principal", _LUGAR_EVENTO, "Samuel Ajayi Crowther", "Lugar envolvido em Samuel Ajayi Crowther.")]),
+    _modlink("moderna-hudson-taylor", "Hudson Taylor", "Hudson Taylor — lugares envolvidos", ["hudson-taylor"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("shanghai", "principal", _LUGAR_EVENTO, "Hudson Taylor", "Lugar envolvido em Hudson Taylor."), ("beijing", "principal", _LUGAR_EVENTO, "Hudson Taylor", "Lugar envolvido em Hudson Taylor.")]),
+    _modlink("moderna-frederick-douglass", "Frederick Douglass", "Frederick Douglass — lugares envolvidos", ["frederick-douglass"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("washington-dc", "principal", _LUGAR_EVENTO, "Frederick Douglass", "Lugar envolvido em Frederick Douglass."), ("rochester-new-york", "principal", _LUGAR_EVENTO, "Frederick Douglass", "Lugar envolvido em Frederick Douglass.")]),
+    _modlink("moderna-william-booth", "William Booth", "William Booth — lugares envolvidos", ["william-booth"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "William Booth", "Lugar envolvido em William Booth.")]),
+    _modlink("moderna-catherine-booth", "Catherine Booth", "Catherine Booth — lugares envolvidos", ["catherine-booth"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Catherine Booth", "Lugar envolvido em Catherine Booth.")]),
+    _modlink("moderna-pandita-ramabai", "Pandita Ramabai", "Pandita Ramabai — lugares envolvidos", ["pandita-ramabai"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("pune", "principal", _LUGAR_EVENTO, "Pandita Ramabai", "Lugar envolvido em Pandita Ramabai.")]),
+    _modlink("moderna-adolf-von-harnack", "Adolf von Harnack", "Adolf von Harnack — lugares envolvidos", ["adolf-von-harnack"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Adolf von Harnack", "Lugar envolvido em Adolf von Harnack.")]),
+    _modlink("moderna-evan-roberts", "Evan Roberts", "Evan Roberts — lugares envolvidos", ["evan-roberts"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("swansea", "principal", _LUGAR_EVENTO, "Evan Roberts", "Lugar envolvido em Evan Roberts.")]),
+    _modlink("moderna-william-seymour", "William J. Seymour", "William J. Seymour — lugares envolvidos", ["william-seymour"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("los-angeles", "principal", _LUGAR_EVENTO, "William J. Seymour", "Lugar envolvido em William J. Seymour.")]),
+    _modlink("moderna-walter-rauschenbusch", "Walter Rauschenbusch", "Walter Rauschenbusch — lugares envolvidos", ["walter-rauschenbusch"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rochester-new-york", "principal", _LUGAR_EVENTO, "Walter Rauschenbusch", "Lugar envolvido em Walter Rauschenbusch."), ("new-york", "principal", _LUGAR_EVENTO, "Walter Rauschenbusch", "Lugar envolvido em Walter Rauschenbusch.")]),
+    _modlink("moderna-cyrus-scofield", "Cyrus I. Scofield", "Cyrus I. Scofield — lugares envolvidos", ["cyrus-scofield"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("chicago", "principal", _LUGAR_EVENTO, "Cyrus I. Scofield", "Lugar envolvido em Cyrus I. Scofield.")]),
+    _modlink("moderna-john-r-mott", "John R. Mott", "John R. Mott — lugares envolvidos", ["john-r-mott"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("new-york", "principal", _LUGAR_EVENTO, "John R. Mott", "Lugar envolvido em John R. Mott."), ("edinburgh", "principal", _LUGAR_EVENTO, "John R. Mott", "Lugar envolvido em John R. Mott.")]),
+    _modlink("moderna-spurgeon", "Charles Spurgeon", "Charles Spurgeon — lugares envolvidos", ["spurgeon"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Charles Spurgeon", "Lugar envolvido em Charles Spurgeon.")]),
+]
+_EVENT_PLACE_LINKS.extend(_MODERN_PLACE_LINKS)
+
+
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
 
@@ -2422,8 +2613,23 @@ _LABELS_BY_ERA = {
         _label("China", 33.00, 109.00, "reino"),
         _label("Coreia", 37.80, 128.20, "reino"),
     ],
+    "missoes-abolicao-novos-movimentos": [
+        _label("Oceano Atlântico", 18.00, -38.00, "mar"),
+        _label("Europa", 50.00, 14.00, "regiao"),
+        _label("Inglaterra", 52.60, -1.60, "reino"),
+        _label("Alemanha", 51.10, 10.40, "regiao"),
+        _label("Estados Unidos", 39.00, -98.00, "reino"),
+        _label("Brasil", -12.00, -52.00, "regiao"),
+        _label("África", 2.00, 22.00, "regiao"),
+        _label("Congo", -3.00, 23.00, "regiao"),
+        _label("Índia", 21.00, 78.00, "regiao"),
+        _label("China", 33.00, 109.00, "reino"),
+        _label("Coreia", 37.80, 128.20, "reino"),
+        _label("Birmânia", 21.00, 96.00, "regiao"),
+        _label("Império Otomano", 39.50, 31.00, "reino"),
+        _label("Oceano Pacífico", 15.00, -124.00, "mar"),
+    ],
 }
-
 
 @lru_cache(maxsize=1)
 def _catalog_by_id() -> dict:

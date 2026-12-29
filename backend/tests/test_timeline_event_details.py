@@ -175,3 +175,37 @@ def test_all_early_modern_events_have_full_detail_and_download():
         assert "## Assuntos debatidos" in markdown
         assert "## Fontes primárias" in markdown
         assert "## Tradições e interpretações" in markdown
+
+
+def test_all_modern_events_have_full_detail_and_download():
+    """1800–1914: continuação cronológica após 1648–1800, no mesmo padrão:
+    conteúdo completo no evento, fontes com locator, debates e tradições.
+    Oxford, Azusa, Fundamentals, Edimburgo e a Sociedade Bíblica saíram
+    do resumo da era moderna."""
+    from app.services.timeline_event_details import render_event_detail_markdown
+
+    events = [e for e in EVENTS if e["era_id"] == "moderna"]
+    assert len(events) == 36
+    assert [e["year"] for e in sorted(events, key=lambda e: e["order"])] == sorted(e["year"] for e in events)
+    assert events[0]["year"] >= 1800 and events[-1]["year"] <= 1914
+    assert {e["id"] for e in events} <= set(EVENT_DETAILS)
+    for event in events:
+        detail = EVENT_DETAILS[event["id"]]
+        assert detail["headline"]
+        assert len(detail["first_layer"]["paragraphs"]) >= 2
+        assert detail["first_layer"]["key_point"] and detail["first_layer"]["reflection"]
+        assert len(detail["debated_topics"]) >= 2
+        for topic in detail["debated_topics"]:
+            assert len(topic["positions"]) >= 2
+            assert all(p["label"] and p["stance"] and p["source_ref"] for p in topic["positions"])
+        assert len(detail["primary_sources"]) >= 3
+        assert all(s["author"] and s["work"] and s["locator"] and s["summary"] and s["what_it_shows"] for s in detail["primary_sources"])
+        assert detail["decision"]["paragraphs"] and detail["decision"]["not_decided"]
+        assert len(detail["open_questions"]) >= 2
+        assert any(word in detail["traditions"][0]["label"].lower() for word in ("maioria", "majoritária", "consenso"))
+        assert detail["sources_note"]
+        markdown = render_event_detail_markdown(event)
+        assert markdown.startswith(f"# {event['title']}")
+        assert "## Assuntos debatidos" in markdown
+        assert "## Fontes primárias" in markdown
+        assert "## Tradições e interpretações" in markdown
