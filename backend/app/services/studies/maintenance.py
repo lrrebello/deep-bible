@@ -35,6 +35,36 @@ BLOCK_CONTENT_FIELDS = {
     "aplicacao": ("pastoral_reflections",),
 }
 
+# Faixa infantil não tem camada acadêmica: línguas originais e tradições
+# nascem vazias de propósito (padrão do prompt). Ausentes, não são pendência
+# de checklist nem travam a publicação com aviso; se um estudo infantil tiver
+# conteúdo nessas seções, elas contam normalmente.
+CHILD_OPTIONAL_BLOCKS = frozenset({"linguas_originais", "tradicoes"})
+CHILD_OPTIONAL_FIELDS = frozenset(
+    {"original_language_notes", "traditions_and_evidence"})
+
+
+def normalize_audience(value):
+    key = _clean(value).casefold()
+    if key in ("child", "crianca", "criança", "criancas", "crianças", "infantil"):
+        return "child"
+    if key in ("youth", "jovem", "jovens"):
+        return "youth"
+    return "adult"
+
+
+def study_audience(study, content, revision_metadata=None):
+    """Faixa do estudo: conteúdo, metadados da revisão ou linha do estudo."""
+    content = _as_dict(content)
+    revision_metadata = _as_dict(revision_metadata)
+    return normalize_audience(
+        content.get("audience_age_group")
+        or _as_dict(content.get("generation_metadata")).get("audience_age_group")
+        or revision_metadata.get("audience_age_group")
+        or _as_dict(study).get("audience_age_group")
+    )
+
+
 _BLOCK_ITEM_FIELD = {
     "contexto_historico": "historical_context",
     "analise_literaria": "text_observations",
@@ -251,9 +281,10 @@ def block_item_count(block, content):
     return len(value) if isinstance(value, list) else 0
 
 
-def derive_block_states(study, content, extracted):
+def derive_block_states(study, content, extracted, audience=None):
     """Estado de cada bloco: nao_gerado|rascunho|em_revisao|aprovado|
-    desatualizado|nao_verificado|falhou."""
+    desatualizado|nao_verificado|falhou|nao_aplicavel (infantil sem a
+    seção acadêmica opcional)."""
     status = _clean(_as_dict(study).get("status")) or "draft"
     latest_revision_id = _as_dict(study).get("revision_id")
     published_revision_id = _as_dict(study).get("published_revision_id")
@@ -271,7 +302,12 @@ def derive_block_states(study, content, extracted):
         prov = extracted["blocks"].get(block, {})
         itens = block_item_count(block, content)
         estado_meta = prov.get("estado_meta")
-        if estado_meta == "falhou":
+        if (audience == "child" and block in CHILD_OPTIONAL_BLOCKS
+                and itens == 0):
+            # Ausência é o padrão da faixa, não pendência — mesmo se uma
+            # geração antiga registrou falha/vazio nessas seções.
+            estado = "nao_aplicavel"
+        elif estado_meta == "falhou":
             estado = "falhou"
         elif estado_meta == "desatualizado" or (
             prov.get("anchors_hash")
@@ -424,7 +460,8 @@ def build_checklist(study, extracted, blocos, complementos, approved_current=Fal
     )
     anchors = extracted.get("anchors") or {}
     nucleo_ok = bool(_clean(anchors.get("pergunta_central")) and _clean(anchors.get("tese")))
-    generated = sum(1 for b in blocos if b["estado"] != "nao_gerado")
+    required = [b for b in blocos if b["estado"] != "nao_aplicavel"]
+    generated = sum(1 for b in required if b["estado"] != "nao_gerado")
     failed = [b for b in blocos if b["estado"] in ("falhou", "desatualizado")]
     unverified = [b for b in blocos if b["estado"] == "nao_verificado"]
     checklist = [
@@ -440,8 +477,8 @@ def build_checklist(study, extracted, blocos, complementos, approved_current=Fal
         },
         {
             "item": "Seções geradas",
-            "ok": generated == len(blocos),
-            "detalhe": f"{generated} de {len(blocos)} seções geradas.",
+            "ok": generated == len(required),
+            "detalhe": f"{generated} de {len(required)} seções geradas.",
         },
         {
             "item": "Nenhuma seção falhou ou ficou desatualizada",
@@ -541,7 +578,9 @@ def build_maintenance_summary(study, content, revision_metadata, images=None,
     study = _as_dict(study)
     content = _as_dict(content)
     extracted = extract_generation_metadata(revision_metadata, content)
-    blocos = derive_block_states(study, content, extracted)
+    blocos = derive_block_states(
+        study, content, extracted,
+        audience=study_audience(study, content, revision_metadata))
     complementos = derive_complementos(content, images=images, maps=maps)
     anchors = extracted.get("anchors")
     nucleo = None
@@ -573,15 +612,20 @@ def build_maintenance_summary(study, content, revision_metadata, images=None,
 def queue_parts(study, content, revision_metadata, images=None, maps=None):
     """(partes_aprovadas, partes_total, esperando_voce) para a fila editorial.
 
-    Partes = 6 blocos + complementos. ``esperando_voce`` é frase em linguagem
+    Partes = blocos aplicáveis à faixa + complementos. ``esperando_voce`` é frase em linguagem
     humana ou None quando nada espera ação editorial.
     """
     study = _as_dict(study)
     content = _as_dict(content)
     extracted = extract_generation_metadata(revision_metadata, content)
-    blocos = derive_block_states(study, content, extracted)
+    blocos = derive_block_states(
+        study, content, extracted,
+        audience=study_audience(study, content, revision_metadata))
     complementos = derive_complementos(content, images=images, maps=maps)
-    partes_total = len(blocos) + len(complementos)
+    # Seção que não se aplica à faixa não entra no total de partes.
+    partes_total = (
+        sum(1 for b in blocos if b["estado"] != "nao_aplicavel")
+        + len(complementos))
     partes_aprovadas = sum(1 for b in blocos if b["estado"] == "aprovado") + sum(
         1 for c in complementos if c["estado"] == "aprovado"
     )

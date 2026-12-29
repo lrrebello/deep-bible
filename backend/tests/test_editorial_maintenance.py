@@ -607,3 +607,61 @@ def test_regenerate_block_falha_nao_levanta(monkeypatch):
             "https://example.invalid/v1", "chave-falsa", "modelo-teste",
             "resumo", "João 21", "NVI", "texto", ANCHORS,
         )
+
+
+def test_checklist_infantil_sem_linguas_e_tradicoes_nao_e_pendencia():
+    """Infantil nasce sem línguas/tradições: fora do checklist, sem aviso."""
+    content = make_content(audience_age_group="child")
+    summary = build_maintenance_summary(
+        {"id": 74, "status": "in_review", "visibility": "shared",
+         "revision_id": 10, "published_revision_id": None, "version_number": 1},
+        content, {}, approved_current=True,
+    )
+    estados = {b["block"]: b["estado"] for b in summary["blocos"]}
+    assert estados["linguas_originais"] == "nao_aplicavel"
+    assert estados["tradicoes"] == "nao_aplicavel"
+    secoes = next(i for i in summary["checklist"] if i["item"] == "Seções geradas")
+    assert secoes["ok"] is True
+    assert secoes["detalhe"] == "4 de 4 seções geradas."
+    assert all(item["ok"] for item in summary["checklist"]
+               if item["item"] != "Complementos sem aprovação pendente")
+
+    aprovadas, total, esperando = queue_parts(
+        {"status": "in_review", "visibility": "shared", "revision_id": 10,
+         "published_revision_id": None, "version_number": 1},
+        content, {}, images={"approved": 4}, maps={"approved": 1},
+    )
+    assert total == 10  # 4 blocos aplicáveis + 6 complementos
+    assert esperando == "Esperando você: aguardando seu parecer."
+
+
+def test_checklist_adulto_sem_linguas_e_tradicoes_continua_pendencia():
+    summary = build_maintenance_summary(
+        {"id": 72, "status": "in_review", "visibility": "shared",
+         "revision_id": 10, "published_revision_id": None, "version_number": 1},
+        make_content(), {}, approved_current=True,
+    )
+    estados = {b["block"]: b["estado"] for b in summary["blocos"]}
+    assert estados["linguas_originais"] == "nao_gerado"
+    assert estados["tradicoes"] == "nao_gerado"
+    secoes = next(i for i in summary["checklist"] if i["item"] == "Seções geradas")
+    assert secoes["ok"] is False
+    assert secoes["detalhe"] == "4 de 6 seções geradas."
+
+
+def test_infantil_com_conteudo_nas_secoes_opcionais_conta_normal():
+    content = make_content(
+        audience_age_group="child",
+        original_language_notes=[{"term": "x", "meaning": "y"}],
+        traditions_and_evidence=[{"tradition_or_claim": "z"}],
+    )
+    summary = build_maintenance_summary(
+        {"id": 74, "status": "published", "visibility": "shared",
+         "revision_id": 10, "published_revision_id": 10, "version_number": 1},
+        content, {},
+    )
+    estados = {b["block"]: b["estado"] for b in summary["blocos"]}
+    assert estados["linguas_originais"] == "aprovado"
+    assert estados["tradicoes"] == "aprovado"
+    secoes = next(i for i in summary["checklist"] if i["item"] == "Seções geradas")
+    assert secoes["detalhe"] == "6 de 6 seções geradas."
