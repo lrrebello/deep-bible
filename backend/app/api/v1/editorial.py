@@ -28,6 +28,7 @@ from app.services.ai.progress import (
     progress_callback, record_progress, release_generation_slot, start_job,
 )
 from app.services.studies.maintenance import (
+    CHILD_OPTIONAL_FIELDS,
     apply_block_to_content,
     build_maintenance_summary,
     extract_generation_metadata,
@@ -1500,9 +1501,13 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
     properties={**STUDY_RESPONSE_SCHEMA["properties"],"study_plan":STUDY_PLAN_SCHEMA}
     generation_meta=content.get("generation_metadata") if isinstance(content.get("generation_metadata"),dict) else {}
     checked_empty=set(generation_meta.get("editorial_empty_fields_checked") or [])
+    # Infantil não tem línguas/tradições: completar campos não tenta
+    # gerá-las (nem gasta cota) — ausência é o padrão da faixa.
+    child_optional=CHILD_OPTIONAL_FIELDS if normalize_import_audience(
+        {**content,"generation_metadata":study.get("generation_metadata") or {}})=="child" else frozenset()
     missing=[]
     for key,schema in properties.items():
-        if key=="visualizations":
+        if key=="visualizations" or key in child_optional:
             continue
         current=content.get(key)
         if key in checked_empty:

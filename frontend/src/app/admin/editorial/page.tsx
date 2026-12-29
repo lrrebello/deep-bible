@@ -163,6 +163,10 @@ const blockDefinitions: { block: string; label: string; hint: string; fields: st
   { block: "aplicacao", label: "Aplicação", hint: "Reflexão pastoral a partir do texto, separada da interpretação.", fields: ["pastoral_reflections"] },
 ];
 
+// Infantil não tem camada acadêmica: línguas e tradições ausentes são o
+// padrão da faixa, não pendência de checklist nem aviso ao publicar.
+const childOptionalBlocks = new Set(["linguas_originais", "tradicoes"]);
+
 /* --------------------------------------------------------------- helpers */
 
 function normalizeEstado(estado?: string | null): string {
@@ -173,6 +177,7 @@ function normalizeEstado(estado?: string | null): string {
 
 const estadoLabel: Record<string, string> = {
   nao_gerado: "Não gerado", nao_gerada: "Não gerada", not_generated: "Não gerado",
+  nao_aplicavel: "Não se aplica à faixa",
   ausente: "Não gerado", vazio: "Não gerado", pendente: "Pendente",
   gerando: "Gerando…", generating: "Gerando…",
   rascunho: "Rascunho", draft: "Rascunho",
@@ -288,10 +293,16 @@ function deriveMaintenance(detail: StudyDetail, images: ImageRow[], maps: MapRow
       : "rascunho";
   const modelo = detail.generation_metadata?.model || detail.generation_metadata?.modelo || detail.generated_by_model || null;
 
+  const audience = normalizeAudience(detail.audience_age_group
+    || content.audience_age_group
+    || content.generation_metadata?.audience_age_group
+    || detail.generation_metadata?.audience_age_group);
   const blocos = blockDefinitions.map((def) => {
     const itens = def.fields.reduce((sum, field) => sum + countItems(content[field]), 0);
+    const naoAplicavel = audience === "child" && childOptionalBlocks.has(def.block) && itens === 0;
     return {
-      block: def.block, label: def.label, estado: parteEstado(itens), itens,
+      block: def.block, label: def.label,
+      estado: naoAplicavel ? "nao_aplicavel" : parteEstado(itens), itens,
       proveniencia: itens ? { modelo } : null,
     };
   });
@@ -313,8 +324,8 @@ function deriveMaintenance(detail: StudyDetail, images: ImageRow[], maps: MapRow
     },
     {
       item: "Blocos de texto gerados",
-      ok: blocos.every((b) => b.itens > 0),
-      detalhe: blocos.filter((b) => b.itens === 0).map((b) => b.label).join(", ") || null,
+      ok: blocos.every((b) => b.itens > 0 || b.estado === "nao_aplicavel"),
+      detalhe: blocos.filter((b) => b.itens === 0 && b.estado !== "nao_aplicavel").map((b) => b.label).join(", ") || null,
     },
     {
       item: "Imagens aprovadas",
@@ -1908,7 +1919,9 @@ export default function EditorialPage() {
                   </div>
                   {def?.hint && <p className="admin-maint-muted">{def.hint}</p>}
                   <p className="admin-maint-meta">
-                    {bloco.itens > 0 ? `${bloco.itens} item(ns) nesta parte` : "Nenhum item gerado ainda"}
+                    {bloco.estado === "nao_aplicavel"
+                      ? "Não se aplica à faixa infantil — fora do checklist e sem aviso ao publicar."
+                      : bloco.itens > 0 ? `${bloco.itens} item(ns) nesta parte` : "Nenhum item gerado ainda"}
                   </p>
                   {isDesatualizado(bloco.estado) && (
                     <div className="admin-maint-alert warn">
@@ -1916,12 +1929,13 @@ export default function EditorialPage() {
                       publicação até ser regenerada e aprovada de novo.
                     </div>
                   )}
-                  {prov?.erro && (
+                  {prov?.erro && bloco.estado !== "nao_aplicavel" && (
                     <div className="admin-maint-alert warn">
                       A última geração falhou: {prov.erro} As outras partes não foram afetadas; tente de novo.
                     </div>
                   )}
                   {generating && progressPanel(`bloco:${bloco.block}`)}
+                  {bloco.estado !== "nao_aplicavel" && (
                   <div className="admin-maint-actions">
                     <button type="button"
                       className={isNaoGerado(bloco.estado) || bloco.itens === 0 ? "primary-action" : "secondary-action"}
@@ -1937,6 +1951,7 @@ export default function EditorialPage() {
                       <span className="admin-maint-muted">Restaure o estudo para gerar partes.</span>
                     )}
                   </div>
+                  )}
                   {prov && ([prov.modelo, prov.gerado_em].some((v) => typeof v === "string" && v.trim() !== "" && v.trim() !== "—")
                     || [prov.duracao_s, prov.itens_removidos, prov.itens_qualificados]
                       .some((v) => typeof v === "number" && v > 0)
