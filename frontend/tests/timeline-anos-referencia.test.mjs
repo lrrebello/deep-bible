@@ -25,14 +25,16 @@ test("chips de período mostram o rótulo curto de anos", () => {
   assert.match(explorer, /head\.length <= 30 \? head : ""/);
 });
 
-test("barra amarela de percorrer saiu; ajuste fino discreto mantém a navegação", () => {
+test("slider saiu de vez; navegação é por chips e toque nas faixas", () => {
   assert.ok(!explorer.includes("timeline-global-cursor"), "bloco da barra amarela removido");
   assert.ok(!explorer.includes("Percorrer toda a cronologia"));
-  // o controle continua existindo (teclado + percurso fino), dentro do cartão do ponto
-  assert.match(explorer, /className="timeline-cursor-adjust"/);
-  assert.match(explorer, /id="public-timeline-slider" type="range"/);
-  assert.match(explorer, /aria-valuetext=/);
-  // e tocar numa faixa do gráfico segue movendo o ponto
+  // nenhum slider disfarçado dentro do cartão do ponto
+  assert.ok(!explorer.includes("public-timeline-slider"), "slider removido");
+  assert.ok(!explorer.includes('type="range"'), "sem input range na linha do tempo pública");
+  assert.ok(!explorer.includes("timeline-cursor-adjust"), "sem bloco de ajuste do ponto");
+  assert.ok(!css.includes("timeline-cursor-adjust"), "sem CSS do slider removido");
+  // chips de período e toque numa faixa do gráfico movem o ponto
+  assert.match(explorer, /onClick=\{\(\) => goToSegment\(segment\)\}/);
   assert.match(explorer, /onClick=\{moveCursorFromTrackClick\}/);
   assert.match(explorer, /toque numa faixa para mover o ponto/);
 });
