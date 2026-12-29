@@ -70,6 +70,21 @@ function itemKindClass(item: TimelineItem) {
   return "is-biblical-event";
 }
 
+// Rótulo curto de referência do período para chips e faixa de épocas:
+// a parte antes do ";" (anos ou passagem), sem a ressalva longa. Período
+// só descritivo e comprido (ex.: Israel no Egito) não ganha chip de anos —
+// inventar data onde a cronologia não fixa nenhuma seria pior que omitir.
+function shortPeriodLabel(period: string) {
+  const head = period.split(";")[0].trim();
+  return head.length <= 30 ? head : "";
+}
+function formatCursorYear(value: number) {
+  const year = Math.round(value);
+  if (year < 0) return `≈ ${Math.abs(year)} a.C.`;
+  if (year === 0) return "≈ virada da era";
+  return `≈ ${year} d.C.`;
+}
+
 
 
 function itemRange(item: TimelineItem, mode: string) {
@@ -276,6 +291,13 @@ export function TimelineExplorer() {
   const activeSegment = segments[selectedEraForCursor];
   const localCursor = Math.max(0, Math.min(1, (cursor - selectedEraForCursor * 1000) / 1000));
   const activeEraIds = activeSegment?.eraIds ?? [];
+  // Ano aproximado do ponto atual, só quando o período tem eixo de anos
+  // históricos; sequência narrativa e anos relativos não viram data a.C./d.C.
+  const cursorYearEraId = activeEraIds.find((id) => (eraById.get(id)?.axis_mode ?? "year") === "year");
+  const cursorYearScale = cursorYearEraId ? scaleByEra.get(cursorYearEraId) : undefined;
+  const cursorYearLabel = cursorYearScale
+    ? formatCursorYear(cursorYearScale.min + localCursor * Math.max(1, cursorYearScale.max - cursorYearScale.min))
+    : "";
   const cursorActiveSpans = allSpans.filter((item) => {
     if (!activeEraIds.includes(item.era_id)) return false;
     const scale = scaleByEra.get(item.era_id);
@@ -601,6 +623,7 @@ export function TimelineExplorer() {
                 title={`${segment.title} — ${segment.period} (${eventCountByEra.get(segment.id) ?? 0} registros)`}
                 onClick={() => goToSegment(segment)}>
                 <b>{String(segment.index + 1).padStart(2, "0")}</b> {segment.title}
+                {shortPeriodLabel(segment.period) && <small className="timeline-period-years">{shortPeriodLabel(segment.period)}</small>}
               </button>
             ))}
           </nav>
@@ -651,20 +674,25 @@ export function TimelineExplorer() {
             <div className="timeline-public-filters">
               {([["events", "Marcos bíblicos"], ["rulers", "Reis e governantes"], ["prophets", "Profetas"], ["empires", "Impérios"], ["other", "Outras figuras"]] as const).map(([key, label]) => <label key={key}><input type="checkbox" checked={filters[key]} onChange={(event) => setFilters((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}
             </div>
-            <div className="timeline-global-cursor">
-              <label htmlFor="public-timeline-slider">{focusedSegment ? "Percorrer este período" : "Percorrer toda a cronologia"} <strong>{activeSegment?.title ?? ""}</strong></label>
-              <input id="public-timeline-slider" type="range" min={focusedSegment ? focusedSegment.index * 1000 : 0} max={focusedSegment ? focusedSegment.index * 1000 + 999 : Math.max(1, segments.length * 1000 - 1)} step={1} value={cursor} onChange={(event) => setCursor(Number(event.target.value))}/>
-              <div className="timeline-global-cursor-position"><span>{focusedSegment ? "Início do período" : "Início da cronologia"}</span><span>{activeSegment?.period ?? ""}</span><span>{focusedSegment ? "Fim do período" : "Atualidade"}</span></div>
-            </div>
             <div className="timeline-cursor-summary" aria-live="polite">
-              <div className="timeline-cursor-summary-title"><strong>{activeSegment?.title ?? "Cronologia"}</strong><span>Quem aparece neste ponto da linha?</span></div>
+              <div className="timeline-cursor-summary-title"><strong>{activeSegment?.title ?? "Cronologia"}</strong>{activeSegment?.period && <span className="timeline-cursor-period">{activeSegment.period}{cursorYearLabel ? ` · ponto ${cursorYearLabel}` : ""}</span>}<span>Quem aparece neste ponto da linha?</span></div>
               {cursorGroups.length === 0 && genealogyCursorSpans.length === 0 ? <p>Nenhum personagem ou acontecimento cadastrado neste ponto.</p> : cursorGroups.map((group) => <p key={group.label}><strong>{group.label}:</strong> {group.items.map((item) => item.name ?? item.title).join(", ")}</p>)}
               {genealogyCursorSpans.some((item) => item.genealogical_group === "antediluvian") && <p><strong>Genealogias — antes do dilúvio (anos relativos):</strong> {genealogyCursorSpans.filter((item) => item.genealogical_group === "antediluvian").map((item) => item.name).join(", ")}</p>}
               {genealogyCursorSpans.some((item) => item.genealogical_group === "postdiluvian") && <p><strong>Genealogias — depois do dilúvio (anos relativos):</strong> {genealogyCursorSpans.filter((item) => item.genealogical_group === "postdiluvian").map((item) => item.name).join(", ")}</p>}
+              {/* Ajuste fino do ponto, discreto e junto do resultado: a
+                  navegação principal é pelos períodos/faixas do gráfico
+                  abaixo (toque move o ponto); este controle mantém o
+                  percurso fino e o acesso por teclado sem a barra amarela
+                  dominando a tela. */}
+              <div className="timeline-cursor-adjust">
+                <label htmlFor="public-timeline-slider">Ajustar o ponto {focusedSegment ? "neste período" : "na cronologia"} <span>ou toque numa faixa do gráfico abaixo</span></label>
+                <input id="public-timeline-slider" type="range" min={focusedSegment ? focusedSegment.index * 1000 : 0} max={focusedSegment ? focusedSegment.index * 1000 + 999 : Math.max(1, segments.length * 1000 - 1)} step={1} value={cursor} aria-valuetext={`${activeSegment?.title ?? ""} — ${activeSegment?.period ?? ""}${cursorYearLabel ? `, ponto ${cursorYearLabel}` : ""}`} onChange={(event) => setCursor(Number(event.target.value))}/>
+                <div className="timeline-cursor-adjust-ends"><span>{focusedSegment ? shortPeriodLabel(focusedSegment.period) || "Início do período" : "Início"}</span><span>{focusedSegment ? "Fim do período" : "Atualidade"}</span></div>
+              </div>
             </div>
-            <div className="timeline-graph-focus-tools">{focusedSegment ? <><span>Visualização ampliada: <strong>{focusedSegment.title}</strong></span><button type="button" onClick={() => setFocusedEraId(null)}>Voltar à cronologia completa</button></> : <span>Toque ou clique no nome de um período para ampliá-lo.</span>}{(focusedSegment ?? activeSegment) && <button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment((focusedSegment ?? activeSegment)!)}>{atlasEras && !segmentHasAtlas((focusedSegment ?? activeSegment)!) ? `Ver mapa da época mais próxima de ${(focusedSegment ?? activeSegment)!.title}` : `Ver mapa da época — ${(focusedSegment ?? activeSegment)!.title}`}</button>}</div>
+            <div className="timeline-graph-focus-tools">{focusedSegment ? <><span>Visualização ampliada: <strong>{focusedSegment.title}</strong></span><button type="button" onClick={() => setFocusedEraId(null)}>Voltar à cronologia completa</button></> : <span>Toque ou clique no nome de um período para ampliá-lo; toque numa faixa para mover o ponto da cronologia.</span>}{(focusedSegment ?? activeSegment) && <button type="button" className="era-atlas-era-action" onClick={() => openAtlasForSegment((focusedSegment ?? activeSegment)!)}>{atlasEras && !segmentHasAtlas((focusedSegment ?? activeSegment)!) ? `Ver mapa da época mais próxima de ${(focusedSegment ?? activeSegment)!.title}` : `Ver mapa da época — ${(focusedSegment ?? activeSegment)!.title}`}</button>}</div>
             <div className="timeline-unified-graph-scroll" ref={graphScrollRef}><div className={`timeline-unified-graph ${focusedSegment ? "is-focused" : ""}`} style={{ minWidth: `${focusedSegment ? 1050 : Math.max(segments.length * 380, 1500)}px` }}>
-              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} aria-expanded={focusedEraId === segment.id} title={`${segment.title} — ${segment.labels.join(" + ")}`} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); setAtlasNotice(null); setAtlasRedirect(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small>{segment.labels.join(" + ")}</small><em>Ampliar período</em></button>)}</div>
+              <div className="timeline-unified-era-band">{allAxisSegments.map((segment) => <button type="button" key={segment.id} className={segment.id === atlasSegment?.id ? "era-atlas-focused-era" : undefined} aria-expanded={focusedEraId === segment.id} title={`${segment.title} — ${segment.period} (${segment.labels.join(" + ")})`} onClick={() => { setFocusedEraId(segment.id); setCursor(segment.index * 1000 + 500); setSelected(null); setAtlasNotice(null); setAtlasRedirect(null); }} style={{ left: `${segment.left}%`, width: `${segment.width}%` }}><strong>{segment.title}</strong><small className="timeline-era-years">{segment.period}</small><em>Ampliar período</em></button>)}</div>
               <div className="timeline-unified-graph-rows">
               {filters.events && <div className="timeline-unified-lane timeline-event-index-lane"><strong>Registros</strong><div className="timeline-event-period-index">{graphSegments.map((segment) => {
                 const count = eventCountByEra.get(segment.id) ?? 0;
