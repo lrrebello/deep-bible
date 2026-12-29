@@ -55,7 +55,7 @@ function isHistoricalContextItem(item: TimelineItem) { return item.record_type =
 // Períodos posteriores ao Novo Testamento: os registros são história da
 // Igreja (concílios, Reforma, missões...), não acontecimentos bíblicos —
 // mesmo quando citam uma referência bíblica relacionada.
-const POST_BIBLICAL_ERA_IDS = new Set(["igreja_antiga", "medieval", "reforma", "moderna", "contemporanea"]);
+const POST_BIBLICAL_ERA_IDS = new Set(["igreja_antiga", "medieval", "reforma", "pos_reforma", "moderna", "contemporanea"]);
 function isChurchHistoryItem(item: TimelineItem) { return POST_BIBLICAL_ERA_IDS.has(item.era_id); }
 function itemKindLabel(item: TimelineItem) {
   if (isCompositionItem(item)) return "Composição do texto";
