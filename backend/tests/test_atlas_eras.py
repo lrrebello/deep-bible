@@ -34,6 +34,7 @@ EXPECTED_TIMELINE_ERA = {
     "reforma-contrarreforma": "reforma",
     "ortodoxia-pietismo-avivamentos": "pos_reforma",
     "missoes-abolicao-novos-movimentos": "moderna",
+    "guerras-pentecostalismo-sul-global": "contemporanea",
 }
 
 
@@ -71,7 +72,7 @@ def test_eras_cover_expected_timeline_eras():
 # Períodos sem mapa próprio, de propósito: mundo primevo/genealogias e
 # pós-Igreja antiga. Israel no Egito usa o atlas do êxodo (alias no
 # frontend). Nenhum outro período bíblico pode ficar sem época.
-SEM_MAPA_PROPRIO = {"origens", "genealogias", "contemporanea"}
+SEM_MAPA_PROPRIO = {"origens", "genealogias"}
 ALIAS_ATLAS = {"egito": "exodo"}
 
 
@@ -362,7 +363,7 @@ def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
             assert len(stops) > 1, route["name"]
             assert [stop["order"] for stop in stops] == list(range(1, len(stops) + 1))
             assert all(stop["latitude"] and stop["longitude"] for stop in stops)
-    assert total == 68  # 56 até a Idade Média + 4 da Reforma + 4 de 1648–1800 + 4 de 1800–1914
+    assert total == 72  # 56 até a Idade Média + 4 de cada era pós-Reforma (4 eras)
     # Guarda-chuvas abrem conjunto de rotas, nenhuma escondida.
     assert linked_events["conquest-canaan"] == ["josue-centro", "josue-norte", "josue-sul"]
     assert linked_events["paul"] == ["paulo-1", "paulo-2", "paulo-3", "paulo-roma"]
@@ -421,7 +422,7 @@ def test_composicao_livros_lugar_principal_e_debate_nomeado():
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["igreja-primitiva"]["place_links"]} == set(links)
     assert all(not e["place_links"] for era_id, e in summary.items()
-               if era_id not in ("igreja-primitiva", "igreja-patristica", "cristianismo-medieval", "reforma-contrarreforma", "ortodoxia-pietismo-avivamentos", "missoes-abolicao-novos-movimentos"))
+               if era_id not in ("igreja-primitiva", "igreja-patristica", "cristianismo-medieval", "reforma-contrarreforma", "ortodoxia-pietismo-avivamentos", "missoes-abolicao-novos-movimentos", "guerras-pentecostalismo-sul-global"))
 
 
 def test_epoca_patristica_liga_eventos_e_autores():
@@ -563,5 +564,35 @@ def test_epoca_moderna_liga_eventos_e_pessoas():
     assert routes["moderna-azusa-expansao"]["timeline_event"]["id"] == "azusa"
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["missoes-abolicao-novos-movimentos"]["place_links"]} == set(links)
+    assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
+               for c in era["cities"])
+
+
+def test_epoca_contemporanea_liga_eventos_e_pessoas():
+    """1914–hoje: todos os eventos e pessoas da era abrem mapa filtrado só
+    com lugares envolvidos; Brasil pentecostal, Sul global e temas recentes
+    entram por exemplos nomeados e rotas esquemáticas rotuladas."""
+    from app.services.timeline_data import EVENTS, TIMELINE_SPANS
+
+    era = get_atlas_era("guerras-pentecostalismo-sul-global")
+    assert era["timeline_era_id"] == "contemporanea"
+    assert "1914" in era["period_label"]
+    covered = {}
+    for view in era["routes"] + era["place_links"]:
+        for event in view["timeline_events"]:
+            covered.setdefault(event["id"], []).append(view["id"])
+    events = {e["id"] for e in EVENTS if e["era_id"] == "contemporanea"}
+    spans = {s["id"] for s in TIMELINE_SPANS if s["era_id"] == "contemporanea"}
+    assert len(events) == 36 and events <= set(covered)
+    assert len(spans) == 27 and spans <= set(covered)
+    links = {link["id"]: link for link in era["place_links"]}
+    assert links["contemp-brazil-pentecostal-roots"]["stops"][0]["name"] == "Belém do Pará"
+    assert links["contemp-barmen"]["stops"][0]["name"] == "Barmen"
+    assert links["contemp-ukraine-war-churches-2022"]["stops"][0]["name"] == "Kyiv"
+    routes = {r["id"]: r for r in era["routes"]}
+    assert routes["contemp-pentecostalismo-brasil"]["timeline_event"]["id"] == "brazil-pentecostal-roots"
+    assert routes["contemp-missao-integral"]["stops"][-1]["name"] == "Cidade do Cabo"
+    summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
+    assert {link["route_id"] for link in summary["guerras-pentecostalismo-sul-global"]["place_links"]} == set(links)
     assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
                for c in era["cities"])

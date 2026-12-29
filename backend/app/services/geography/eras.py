@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.9"
+ATLAS_ERAS_VERSION = "2.0"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -145,6 +145,14 @@ _POLY_AMERICAS_COLONIAIS = [[48.00,-68.00],[38.00,-75.00],[25.00,-80.00],[10.00,
 _POLY_AFRICA_CENTRO_OCIDENTAL = [[6.00,6.00],[2.00,12.00],[-4.00,14.00],[-12.00,14.00],[-17.00,12.00],[-10.00,8.00],[0.00,5.00]]
 _POLY_ASIA_MISSOES = [[36.00,68.00],[30.00,82.00],[22.00,92.00],[12.00,80.00],[8.00,73.00],[20.00,65.00]]
 _POLY_OTOMANO_REF = [[42.50,20.00],[42.20,28.00],[41.50,35.00],[37.00,36.50],[36.50,30.00],[38.00,26.50],[39.50,23.00],[41.00,20.50]]
+
+_POLY_EUROPA_CONT = [[60.00,-5.00],[58.00,10.00],[59.00,24.00],[55.00,30.00],[48.00,28.00],[44.00,20.00],[40.00,18.00],[38.00,10.00],[43.00,3.00],[43.00,-2.00],[37.00,-6.00],[37.00,-9.00],[44.00,-9.00],[50.00,-2.00]]
+_POLY_RUSSIA_CONT = [[60.00,30.00],[60.00,60.00],[58.00,90.00],[58.00,120.00],[50.00,140.00],[46.00,110.00],[48.00,70.00],[50.00,40.00],[56.00,32.00]]
+_POLY_AMERICA_NORTE_CONT = [[52.00,-100.00],[48.00,-70.00],[40.00,-72.00],[30.00,-82.00],[26.00,-97.00],[33.00,-114.00],[42.00,-124.00],[49.00,-123.00]]
+_POLY_AMERICA_LATINA_CONT = [[16.00,-92.00],[10.00,-75.00],[0.00,-50.00],[-10.00,-37.00],[-24.00,-44.00],[-35.00,-56.00],[-28.00,-68.00],[-8.00,-79.00],[8.00,-80.00]]
+_POLY_AFRICA_CONT = [[33.00,10.00],[31.00,32.00],[16.00,38.00],[6.00,43.00],[-6.00,40.00],[-22.00,36.00],[-35.00,20.00],[-26.00,14.00],[-8.00,13.00],[5.00,5.00],[14.00,-17.00],[26.00,-14.00]]
+_POLY_ASIA_CONT = [[45.00,55.00],[48.00,90.00],[42.00,122.00],[34.00,128.00],[24.00,116.00],[12.00,102.00],[8.00,78.00],[22.00,64.00],[32.00,52.00]]
+_POLY_ORIENTE_MEDIO_CONT = [[39.00,26.00],[39.00,44.00],[32.00,48.00],[26.00,52.00],[16.00,44.00],[14.00,36.00],[28.00,34.00],[34.00,27.00]]
 
 _POLY_EUROPA_MOD = [[55.00,-5.00],[54.00,8.00],[55.00,18.00],[52.00,24.00],[47.00,20.00],[44.00,14.00],[40.00,16.00],[38.00,10.00],[43.00,3.00],[43.00,-2.00],[37.00,-6.00],[37.00,-9.00],[44.00,-9.00],[48.00,-2.00]]
 _POLY_AMERICA_NORTE_MOD = [[49.00,-95.00],[45.00,-75.00],[38.00,-76.00],[30.00,-82.00],[26.00,-97.00],[32.00,-110.00],[40.00,-122.00],[48.00,-123.00]]
@@ -1516,6 +1524,124 @@ _ERAS = [
                    stop_references=["Los Angeles: Rua Azusa, 1906", "Chicago: difusão e editoras", "Nova York: difusão urbana"]),
         ],
     },
+    {
+        "id": "guerras-pentecostalismo-sul-global",
+        "timeline_era_id": "contemporanea",
+        "title": "Guerras, pentecostalismo e Sul global",
+        "period_label": "1914–hoje (da Grande Guerra à fé digital)",
+        "summary": "Cristianismo global em um século de guerras e avivamentos: "
+                   "perseguições e mártires, ecumenismo e Vaticano II, direitos "
+                   "civis, libertação e missão integral, pentecostalismo "
+                   "brasileiro e do Sul global, mídia, abusos, pandemia e IA.",
+        "uncertainty_note": "Os contornos são esquemáticos e as fronteiras "
+                            "mudaram várias vezes no século XX. O centro de "
+                            "gravidade cristão se deslocou para África, Ásia e "
+                            "América Latina, mas nenhum contorno afirma "
+                            "cristianização de um povo; perseguição, guerra e "
+                            "secularização fazem parte do mapa, e números de "
+                            "mortos e fiéis são estimativas debatidas.",
+        "sources": [_GETTY_TGN, _ATLAS_ACADEMICOS],
+        "territories": [
+            _territory("Europa secularizada e de memória cristã (esquemático)", "regiao", "#9d0208",
+                       _POLY_EUROPA_CONT, "approximate",
+                       _SCHEMATIC + " Guerras mundiais, Shoah, ecumenismo, secularização e acolhimento de refugiados."),
+            _territory("Rússia e espaço pós-soviético (esquemático)", "regiao", "#6a040f",
+                       _POLY_RUSSIA_CONT, "approximate",
+                       _SCHEMATIC + " Perseguição soviética, renascimento pós-1991 e guerra na Ucrânia."),
+            _territory("América do Norte evangelical e plural (esquemático)", "regiao", "#bc6c25",
+                       _POLY_AMERICA_NORTE_CONT, "approximate",
+                       _SCHEMATIC + " Fundamentalismo e neoevangelicalismo, direitos civis, televangelismo e megaigrejas."),
+            _territory("América Latina pentecostal e católica (esquemático)", "regiao", "#2a9d8f",
+                       _POLY_AMERICA_LATINA_CONT, "approximate",
+                       _SCHEMATIC + " Pentecostalismo brasileiro em três ondas, libertação e catolicismo popular."),
+            _territory("África cristã majoritária em crescimento (esquemático)", "regiao", "#606c38",
+                       _POLY_AFRICA_CONT, "approximate",
+                       _SCHEMATIC + " Igrejas independentes africanas, pentecostalismo e genocídio em Ruanda."),
+            _territory("Ásia das igrejas sob pressão e crescimento (esquemático)", "regiao", "#264653",
+                       _POLY_ASIA_CONT, "approximate",
+                       _SCHEMATIC + " China perseguida e crescente, Coreia missionária; exemplos nomeados, sem contorno de cristianização."),
+            _territory("Oriente Médio de comunidades antigas sob ameaça (esquemático)", "regiao", "#588157",
+                       _POLY_ORIENTE_MEDIO_CONT, "approximate",
+                       _SCHEMATIC + " Cristãos históricos do Iraque e da Síria sob o ISIS e êxodos recentes."),
+        ],
+        "cities": [
+            _city("belem-para","pentecostalismo","Assembleia de Deus, 1911."),
+            _city("sao-paulo","Brasil","Congregação Cristã e megaigrejas."),
+            _city("rio-de-janeiro","Brasil","Igreja Universal e política."),
+            _city("brasilia","Brasil","Capital e bancada evangélica."),
+            _city("sarajevo","1914","Atentado que deflagrou a Grande Guerra."),
+            _city("berlin","Alemanha","Guerras, Barmen e Muro."),
+            _city("paris","França","Grande Guerra e refugiados."),
+            _city("london","Inglaterra","Guerras e Stott."),
+            _city("petrograd","Rússia","Revolução de 1917."),
+            _city("moscow","Rússia","Perseguição e patriarcado."),
+            _city("basel","Suíça","Karl Barth."),
+            _city("nkamba","Congo","Kimbangu."),
+            _city("kinshasa","Congo","Igrejas congolesas."),
+            _city("lagos","Nigéria","Igrejas africanas."),
+            _city("dayton-tennessee","EUA","Julgamento Scopes."),
+            _city("mexico-city","México","Guerra Cristera."),
+            _city("wuppertal-barmen","Alemanha","Barmen, 1934."),
+            _city("oswiecim-auschwitz","Shoah","Auschwitz-Birkenau."),
+            _city("amsterdam","Holanda","CMI, 1948."),
+            _city("geneva","Suíça","Ecumenismo."),
+            _city("beijing","China","Três Autonomias e Revolução Cultural."),
+            _city("shanghai","China","Igrejas chinesas."),
+            _city("fuzhou","China","Watchman Nee."),
+            _city("tulsa","EUA","Televangelismo."),
+            _city("los-angeles","EUA","Graham, Aimee e megaigrejas."),
+            _city("van-nuys","EUA","Renovação carismática."),
+            _city("rome","Vaticano","Vaticano II, papas e abusos."),
+            _city("birmingham-alabama","EUA","King, 1963."),
+            _city("atlanta","EUA","Igrejas negras."),
+            _city("washington-dc","EUA","Direitos civis e 11 de setembro."),
+            _city("medellin","Colômbia","Medellín, 1968."),
+            _city("san-salvador","El Salvador","Romero."),
+            _city("lausanne","Suíça","Lausanne, 1974."),
+            _city("south-barrington","EUA","Willow Creek."),
+            _city("chicago","EUA","Neoevangelicalismo e megaigrejas."),
+            _city("philadelphia-ordination","EUA","Ordenações de 1974."),
+            _city("new-york","EUA","11 de setembro e mídia."),
+            _city("krakow","Polônia","João Paulo II."),
+            _city("leipzig","Alemanha","Orações de 1989."),
+            _city("kigali","Ruanda","Genocídio de 1994."),
+            _city("boston","EUA","Spotlight, 2002."),
+            _city("cape-town","África do Sul","Tutu e Lausanne III."),
+            _city("seoul","Coreia","Igreja coreana e fé digital."),
+            _city("buenos-aires","Argentina","Papa Francisco."),
+            _city("mosul","Iraque","Perseguição do ISIS."),
+            _city("damascus","Síria","Cristãos sírios."),
+            _city("athens","Grécia","Refugiados, 2015."),
+            _city("kyiv","Ucrânia","Guerra desde 2022."),
+            _city("pune","Índia","Madre Teresa e Ramabai."),
+        ],
+        "routes": [
+            _route("Pentecostalismo ao Brasil: Chicago, Belém e São Paulo (esquemático)",
+                   ["chicago", "belem-para", "sao-paulo"],
+                   "Raízes americanas e fundações brasileiras como exemplos; não reconstrói viagens.",
+                   "approximate", route_id="contemp-pentecostalismo-brasil", short_label="Pentecostalismo ao Brasil",
+                   timeline_event_id="brazil-pentecostal-roots",
+                   stop_references=["Chicago: avivamento pentecostal americano", "Belém: Assembleia de Deus, 1911", "São Paulo: Congregação Cristã, 1910"]),
+            _route("Perseguição e resistência: Petrogrado, Moscou e Kyiv (esquemático)",
+                   ["petrograd", "moscow", "kyiv"],
+                   "Revolução, perseguição soviética e guerra atual como marcos nomeados.",
+                   "approximate", route_id="contemp-russia-ucrania", short_label="Rússia e Ucrânia",
+                   timeline_event_id="ukraine-war-churches-2022",
+                   stop_references=["Petrogrado: Revolução de 1917", "Moscou: perseguição e patriarcado", "Kyiv: guerra desde 2022"]),
+            _route("Missão integral: Medellín, Lausanne e Cidade do Cabo (esquemático)",
+                   ["medellin", "lausanne", "cape-town"],
+                   "Libertação, Pacto de Lausanne e Sul global como marcos de um mesmo debate missionário.",
+                   "approximate", route_id="contemp-missao-integral", short_label="Missão integral",
+                   timeline_event_id="cape-town-global-south-2010",
+                   stop_references=["Medellín: opção pelos pobres, 1968", "Lausanne: Pacto de 1974", "Cidade do Cabo: Lausanne III, 2010"]),
+            _route("Êxodo do Oriente Médio: Mosul, Damasco e Atenas (esquemático)",
+                   ["mosul", "damascus", "athens"],
+                   "Perseguição do ISIS e rotas de refugiados como exemplos nomeados; não é uma única rota.",
+                   "approximate", route_id="contemp-exodo-oriente-medio", short_label="Êxodo do Oriente Médio",
+                   timeline_event_id="isis-persecution-2014",
+                   stop_references=["Mosul: expulsão de 2014", "Damasco: cristãos sírios", "Atenas: chegada de refugiados, 2015"]),
+        ],
+    },
 ]
 
 # ---------------------------------------------------------------------------
@@ -2459,6 +2585,79 @@ _MODERN_PLACE_LINKS=[
 _EVENT_PLACE_LINKS.extend(_MODERN_PLACE_LINKS)
 
 
+# Guerras, pentecostalismo e Sul global (2026-12-29): cada evento/pessoa
+# abre só nos lugares envolvidos, na época do atlas correspondente.
+def _glink(link_id,label,title,event_ids,note,places):
+    return {"id":link_id,"short_label":label,"title":title,"timeline_event_ids":event_ids,"note":note,"places":places,"era_id":"guerras-pentecostalismo-sul-global"}
+
+_CONTEMP_PLACE_LINKS=[
+    _glink("contemp-brazil-pentecostal-roots", "Pentecostalismo Brasil 1910–14", "Pentecostalismo Brasil 1910–14 — lugares envolvidos", ["brazil-pentecostal-roots"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("belem-para", "principal", _LUGAR_EVENTO, "Pentecostalismo Brasil 1910–14", "Lugar envolvido em Pentecostalismo Brasil 1910–14."), ("sao-paulo", "principal", _LUGAR_EVENTO, "Pentecostalismo Brasil 1910–14", "Lugar envolvido em Pentecostalismo Brasil 1910–14.")]),
+    _glink("contemp-wwi-churches-1914", "Igrejas e a Grande Guerra", "Igrejas e a Grande Guerra — lugares envolvidos", ["wwi-churches-1914"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("sarajevo", "principal", _LUGAR_EVENTO, "Igrejas e a Grande Guerra", "Lugar envolvido em Igrejas e a Grande Guerra."), ("berlin", "principal", _LUGAR_EVENTO, "Igrejas e a Grande Guerra", "Lugar envolvido em Igrejas e a Grande Guerra."), ("paris", "principal", _LUGAR_EVENTO, "Igrejas e a Grande Guerra", "Lugar envolvido em Igrejas e a Grande Guerra."), ("london", "principal", _LUGAR_EVENTO, "Igrejas e a Grande Guerra", "Lugar envolvido em Igrejas e a Grande Guerra.")]),
+    _glink("contemp-russian-revolution-persecution-1917", "Revolução Russa 1917", "Revolução Russa 1917 — lugares envolvidos", ["russian-revolution-persecution-1917"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("petrograd", "principal", _LUGAR_EVENTO, "Revolução Russa 1917", "Lugar envolvido em Revolução Russa 1917."), ("moscow", "principal", _LUGAR_EVENTO, "Revolução Russa 1917", "Lugar envolvido em Revolução Russa 1917.")]),
+    _glink("contemp-barth-romans-1919", "Barth, Romanos 1919", "Barth, Romanos 1919 — lugares envolvidos", ["barth-romans-1919"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("basel", "principal", _LUGAR_EVENTO, "Barth, Romanos 1919", "Lugar envolvido em Barth, Romanos 1919."), ("zurich", "principal", _LUGAR_EVENTO, "Barth, Romanos 1919", "Lugar envolvido em Barth, Romanos 1919.")]),
+    _glink("contemp-kimbangu-african-churches-1921", "Kimbangu 1921", "Kimbangu 1921 — lugares envolvidos", ["kimbangu-african-churches-1921"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("nkamba", "principal", _LUGAR_EVENTO, "Kimbangu 1921", "Lugar envolvido em Kimbangu 1921."), ("kinshasa", "principal", _LUGAR_EVENTO, "Kimbangu 1921", "Lugar envolvido em Kimbangu 1921."), ("lagos", "principal", _LUGAR_EVENTO, "Kimbangu 1921", "Lugar envolvido em Kimbangu 1921.")]),
+    _glink("contemp-scopes-trial-1925", "Scopes 1925", "Scopes 1925 — lugares envolvidos", ["scopes-trial-1925"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("dayton-tennessee", "principal", _LUGAR_EVENTO, "Scopes 1925", "Lugar envolvido em Scopes 1925.")]),
+    _glink("contemp-cristero-war-mexico-1926", "Cristeros 1926", "Cristeros 1926 — lugares envolvidos", ["cristero-war-mexico-1926"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("mexico-city", "principal", _LUGAR_EVENTO, "Cristeros 1926", "Lugar envolvido em Cristeros 1926.")]),
+    _glink("contemp-barmen", "Barmen 1934", "Barmen 1934 — lugares envolvidos", ["barmen"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("wuppertal-barmen", "principal", _LUGAR_EVENTO, "Barmen 1934", "Lugar envolvido em Barmen 1934."), ("berlin", "principal", _LUGAR_EVENTO, "Barmen 1934", "Lugar envolvido em Barmen 1934.")]),
+    _glink("contemp-holocaust-and-churches-1938", "Shoah e igrejas", "Shoah e igrejas — lugares envolvidos", ["holocaust-and-churches-1938"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("oswiecim-auschwitz", "principal", _LUGAR_EVENTO, "Shoah e igrejas", "Lugar envolvido em Shoah e igrejas."), ("berlin", "principal", _LUGAR_EVENTO, "Shoah e igrejas", "Lugar envolvido em Shoah e igrejas."), ("amsterdam", "principal", _LUGAR_EVENTO, "Shoah e igrejas", "Lugar envolvido em Shoah e igrejas.")]),
+    _glink("contemp-neo-evangelicalism-1942", "Neoevangelicalismo 1942", "Neoevangelicalismo 1942 — lugares envolvidos", ["neo-evangelicalism-1942"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("chicago", "principal", _LUGAR_EVENTO, "Neoevangelicalismo 1942", "Lugar envolvido em Neoevangelicalismo 1942."), ("los-angeles", "principal", _LUGAR_EVENTO, "Neoevangelicalismo 1942", "Lugar envolvido em Neoevangelicalismo 1942."), ("new-york", "principal", _LUGAR_EVENTO, "Neoevangelicalismo 1942", "Lugar envolvido em Neoevangelicalismo 1942.")]),
+    _glink("contemp-world-council-churches", "CMI 1948", "CMI 1948 — lugares envolvidos", ["world-council-churches"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("amsterdam", "principal", _LUGAR_EVENTO, "CMI 1948", "Lugar envolvido em CMI 1948."), ("geneva", "principal", _LUGAR_EVENTO, "CMI 1948", "Lugar envolvido em CMI 1948.")]),
+    _glink("contemp-china-church-1949", "China 1949", "China 1949 — lugares envolvidos", ["china-church-1949"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("beijing", "principal", _LUGAR_EVENTO, "China 1949", "Lugar envolvido em China 1949."), ("shanghai", "principal", _LUGAR_EVENTO, "China 1949", "Lugar envolvido em China 1949."), ("fuzhou", "principal", _LUGAR_EVENTO, "China 1949", "Lugar envolvido em China 1949.")]),
+    _glink("contemp-brazil-pentecostal-second-wave-1951", "Segunda onda 1951", "Segunda onda 1951 — lugares envolvidos", ["brazil-pentecostal-second-wave-1951"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("sao-paulo", "principal", _LUGAR_EVENTO, "Segunda onda 1951", "Lugar envolvido em Segunda onda 1951."), ("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Segunda onda 1951", "Lugar envolvido em Segunda onda 1951.")]),
+    _glink("contemp-televangelism-1955", "Televangelismo", "Televangelismo — lugares envolvidos", ["televangelism-1955"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("tulsa", "principal", _LUGAR_EVENTO, "Televangelismo", "Lugar envolvido em Televangelismo."), ("los-angeles", "principal", _LUGAR_EVENTO, "Televangelismo", "Lugar envolvido em Televangelismo.")]),
+    _glink("contemp-charismatic-renewal", "Renovação carismática 1960", "Renovação carismática 1960 — lugares envolvidos", ["charismatic-renewal"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("van-nuys", "principal", _LUGAR_EVENTO, "Renovação carismática 1960", "Lugar envolvido em Renovação carismática 1960."), ("rome", "principal", _LUGAR_EVENTO, "Renovação carismática 1960", "Lugar envolvido em Renovação carismática 1960.")]),
+    _glink("contemp-vatican-ii", "Vaticano II", "Vaticano II — lugares envolvidos", ["vatican-ii"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Vaticano II", "Lugar envolvido em Vaticano II.")]),
+    _glink("contemp-mlk-birmingham-1963", "King, Birmingham 1963", "King, Birmingham 1963 — lugares envolvidos", ["mlk-birmingham-1963"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("birmingham-alabama", "principal", _LUGAR_EVENTO, "King, Birmingham 1963", "Lugar envolvido em King, Birmingham 1963."), ("atlanta", "principal", _LUGAR_EVENTO, "King, Birmingham 1963", "Lugar envolvido em King, Birmingham 1963."), ("washington-dc", "principal", _LUGAR_EVENTO, "King, Birmingham 1963", "Lugar envolvido em King, Birmingham 1963.")]),
+    _glink("contemp-cultural-revolution-china-1966", "Revolução Cultural", "Revolução Cultural — lugares envolvidos", ["cultural-revolution-china-1966"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("beijing", "principal", _LUGAR_EVENTO, "Revolução Cultural", "Lugar envolvido em Revolução Cultural."), ("shanghai", "principal", _LUGAR_EVENTO, "Revolução Cultural", "Lugar envolvido em Revolução Cultural.")]),
+    _glink("contemp-medellin-liberation-theology-1968", "Medellín 1968", "Medellín 1968 — lugares envolvidos", ["medellin-liberation-theology-1968"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("medellin", "principal", _LUGAR_EVENTO, "Medellín 1968", "Lugar envolvido em Medellín 1968."), ("san-salvador", "principal", _LUGAR_EVENTO, "Medellín 1968", "Lugar envolvido em Medellín 1968."), ("sao-paulo", "principal", _LUGAR_EVENTO, "Medellín 1968", "Lugar envolvido em Medellín 1968.")]),
+    _glink("contemp-lausanne-covenant", "Lausanne 1974", "Lausanne 1974 — lugares envolvidos", ["lausanne-covenant"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lausanne", "principal", _LUGAR_EVENTO, "Lausanne 1974", "Lugar envolvido em Lausanne 1974.")]),
+    _glink("contemp-megachurch-willow-creek-1975", "Willow Creek 1975", "Willow Creek 1975 — lugares envolvidos", ["megachurch-willow-creek-1975"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("south-barrington", "principal", _LUGAR_EVENTO, "Willow Creek 1975", "Lugar envolvido em Willow Creek 1975."), ("chicago", "principal", _LUGAR_EVENTO, "Willow Creek 1975", "Lugar envolvido em Willow Creek 1975.")]),
+    _glink("contemp-women-ordination-1976", "Ordenação de mulheres", "Ordenação de mulheres — lugares envolvidos", ["women-ordination-1976"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("philadelphia-ordination", "principal", _LUGAR_EVENTO, "Ordenação de mulheres", "Lugar envolvido em Ordenação de mulheres."), ("new-york", "principal", _LUGAR_EVENTO, "Ordenação de mulheres", "Lugar envolvido em Ordenação de mulheres.")]),
+    _glink("contemp-iurd-neopentecostalism-1977", "Igreja Universal 1977", "Igreja Universal 1977 — lugares envolvidos", ["iurd-neopentecostalism-1977"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Igreja Universal 1977", "Lugar envolvido em Igreja Universal 1977."), ("sao-paulo", "principal", _LUGAR_EVENTO, "Igreja Universal 1977", "Lugar envolvido em Igreja Universal 1977.")]),
+    _glink("contemp-john-paul-ii-poland-1979", "João Paulo II 1979", "João Paulo II 1979 — lugares envolvidos", ["john-paul-ii-poland-1979"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("krakow", "principal", _LUGAR_EVENTO, "João Paulo II 1979", "Lugar envolvido em João Paulo II 1979."), ("rome", "principal", _LUGAR_EVENTO, "João Paulo II 1979", "Lugar envolvido em João Paulo II 1979.")]),
+    _glink("contemp-berlin-wall-churches-1989", "Muro de Berlim 1989", "Muro de Berlim 1989 — lugares envolvidos", ["berlin-wall-churches-1989"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("leipzig", "principal", _LUGAR_EVENTO, "Muro de Berlim 1989", "Lugar envolvido em Muro de Berlim 1989."), ("berlin", "principal", _LUGAR_EVENTO, "Muro de Berlim 1989", "Lugar envolvido em Muro de Berlim 1989.")]),
+    _glink("contemp-rwanda-genocide-churches-1994", "Ruanda 1994", "Ruanda 1994 — lugares envolvidos", ["rwanda-genocide-churches-1994"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("kigali", "principal", _LUGAR_EVENTO, "Ruanda 1994", "Lugar envolvido em Ruanda 1994.")]),
+    _glink("contemp-september-11-churches-2001", "11 de setembro", "11 de setembro — lugares envolvidos", ["september-11-churches-2001"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("new-york", "principal", _LUGAR_EVENTO, "11 de setembro", "Lugar envolvido em 11 de setembro."), ("washington-dc", "principal", _LUGAR_EVENTO, "11 de setembro", "Lugar envolvido em 11 de setembro.")]),
+    _glink("contemp-clergy-sex-abuse-crisis-2002", "Crise dos abusos", "Crise dos abusos — lugares envolvidos", ["clergy-sex-abuse-crisis-2002"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("boston", "principal", _LUGAR_EVENTO, "Crise dos abusos", "Lugar envolvido em Crise dos abusos."), ("rome", "principal", _LUGAR_EVENTO, "Crise dos abusos", "Lugar envolvido em Crise dos abusos.")]),
+    _glink("contemp-cape-town-global-south-2010", "Cidade do Cabo 2010", "Cidade do Cabo 2010 — lugares envolvidos", ["cape-town-global-south-2010"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("cape-town", "principal", _LUGAR_EVENTO, "Cidade do Cabo 2010", "Lugar envolvido em Cidade do Cabo 2010."), ("lagos", "principal", _LUGAR_EVENTO, "Cidade do Cabo 2010", "Lugar envolvido em Cidade do Cabo 2010."), ("seoul", "principal", _LUGAR_EVENTO, "Cidade do Cabo 2010", "Lugar envolvido em Cidade do Cabo 2010.")]),
+    _glink("contemp-pope-francis-2013", "Papa Francisco", "Papa Francisco — lugares envolvidos", ["pope-francis-2013"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("buenos-aires", "principal", _LUGAR_EVENTO, "Papa Francisco", "Lugar envolvido em Papa Francisco."), ("rome", "principal", _LUGAR_EVENTO, "Papa Francisco", "Lugar envolvido em Papa Francisco.")]),
+    _glink("contemp-isis-persecution-2014", "ISIS e perseguição", "ISIS e perseguição — lugares envolvidos", ["isis-persecution-2014"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("mosul", "principal", _LUGAR_EVENTO, "ISIS e perseguição", "Lugar envolvido em ISIS e perseguição."), ("damascus", "principal", _LUGAR_EVENTO, "ISIS e perseguição", "Lugar envolvido em ISIS e perseguição.")]),
+    _glink("contemp-refugee-crisis-europe-2015", "Refugiados 2015", "Refugiados 2015 — lugares envolvidos", ["refugee-crisis-europe-2015"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Refugiados 2015", "Lugar envolvido em Refugiados 2015."), ("athens", "principal", _LUGAR_EVENTO, "Refugiados 2015", "Lugar envolvido em Refugiados 2015."), ("rome", "principal", _LUGAR_EVENTO, "Refugiados 2015", "Lugar envolvido em Refugiados 2015.")]),
+    _glink("contemp-brazil-evangelical-politics-2018", "Evangélicos e política", "Evangélicos e política — lugares envolvidos", ["brazil-evangelical-politics-2018"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("brasilia", "principal", _LUGAR_EVENTO, "Evangélicos e política", "Lugar envolvido em Evangélicos e política."), ("sao-paulo", "principal", _LUGAR_EVENTO, "Evangélicos e política", "Lugar envolvido em Evangélicos e política."), ("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Evangélicos e política", "Lugar envolvido em Evangélicos e política.")]),
+    _glink("contemp-covid-churches-2020", "Covid-19 e igrejas", "Covid-19 e igrejas — lugares envolvidos", ["covid-churches-2020"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rome", "principal", _LUGAR_EVENTO, "Covid-19 e igrejas", "Lugar envolvido em Covid-19 e igrejas."), ("new-york", "principal", _LUGAR_EVENTO, "Covid-19 e igrejas", "Lugar envolvido em Covid-19 e igrejas."), ("sao-paulo", "principal", _LUGAR_EVENTO, "Covid-19 e igrejas", "Lugar envolvido em Covid-19 e igrejas.")]),
+    _glink("contemp-ukraine-war-churches-2022", "Ucrânia 2022", "Ucrânia 2022 — lugares envolvidos", ["ukraine-war-churches-2022"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("kyiv", "principal", _LUGAR_EVENTO, "Ucrânia 2022", "Lugar envolvido em Ucrânia 2022."), ("moscow", "principal", _LUGAR_EVENTO, "Ucrânia 2022", "Lugar envolvido em Ucrânia 2022.")]),
+    _glink("contemp-ai-digital-faith-2023", "IA e fé digital", "IA e fé digital — lugares envolvidos", ["ai-digital-faith-2023"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("seoul", "principal", _LUGAR_EVENTO, "IA e fé digital", "Lugar envolvido em IA e fé digital."), ("sao-paulo", "principal", _LUGAR_EVENTO, "IA e fé digital", "Lugar envolvido em IA e fé digital."), ("new-york", "principal", _LUGAR_EVENTO, "IA e fé digital", "Lugar envolvido em IA e fé digital.")]),
+    _glink("contemp-louis-francescon", "Louis Francescon", "Louis Francescon — lugares envolvidos", ["louis-francescon"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("sao-paulo", "principal", _LUGAR_EVENTO, "Louis Francescon", "Lugar envolvido em Louis Francescon."), ("chicago", "principal", _LUGAR_EVENTO, "Louis Francescon", "Lugar envolvido em Louis Francescon.")]),
+    _glink("contemp-daniel-berg", "Daniel Berg", "Daniel Berg — lugares envolvidos", ["daniel-berg"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("belem-para", "principal", _LUGAR_EVENTO, "Daniel Berg", "Lugar envolvido em Daniel Berg.")]),
+    _glink("contemp-gunnar-vingren", "Gunnar Vingren", "Gunnar Vingren — lugares envolvidos", ["gunnar-vingren"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("belem-para", "principal", _LUGAR_EVENTO, "Gunnar Vingren", "Lugar envolvido em Gunnar Vingren.")]),
+    _glink("contemp-frida-vingren", "Frida Vingren", "Frida Vingren — lugares envolvidos", ["frida-vingren"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("belem-para", "principal", _LUGAR_EVENTO, "Frida Vingren", "Lugar envolvido em Frida Vingren."), ("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Frida Vingren", "Lugar envolvido em Frida Vingren.")]),
+    _glink("contemp-simon-kimbangu", "Simon Kimbangu", "Simon Kimbangu — lugares envolvidos", ["simon-kimbangu"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("nkamba", "principal", _LUGAR_EVENTO, "Simon Kimbangu", "Lugar envolvido em Simon Kimbangu.")]),
+    _glink("contemp-watchman-nee", "Watchman Nee", "Watchman Nee — lugares envolvidos", ["watchman-nee"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("fuzhou", "principal", _LUGAR_EVENTO, "Watchman Nee", "Lugar envolvido em Watchman Nee."), ("shanghai", "principal", _LUGAR_EVENTO, "Watchman Nee", "Lugar envolvido em Watchman Nee.")]),
+    _glink("contemp-aimee-mcpherson", "Aimee Semple McPherson", "Aimee Semple McPherson — lugares envolvidos", ["aimee-mcpherson"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("los-angeles", "principal", _LUGAR_EVENTO, "Aimee Semple McPherson", "Lugar envolvido em Aimee Semple McPherson.")]),
+    _glink("contemp-corrie-ten-boom", "Corrie ten Boom", "Corrie ten Boom — lugares envolvidos", ["corrie-ten-boom"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("amsterdam", "principal", _LUGAR_EVENTO, "Corrie ten Boom", "Lugar envolvido em Corrie ten Boom.")]),
+    _glink("contemp-manoel-de-mello", "Manoel de Mello", "Manoel de Mello — lugares envolvidos", ["manoel-de-mello"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("sao-paulo", "principal", _LUGAR_EVENTO, "Manoel de Mello", "Lugar envolvido em Manoel de Mello.")]),
+    _glink("contemp-oral-roberts", "Oral Roberts", "Oral Roberts — lugares envolvidos", ["oral-roberts"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("tulsa", "principal", _LUGAR_EVENTO, "Oral Roberts", "Lugar envolvido em Oral Roberts.")]),
+    _glink("contemp-martin-luther-king", "Martin Luther King Jr.", "Martin Luther King Jr. — lugares envolvidos", ["martin-luther-king"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("atlanta", "principal", _LUGAR_EVENTO, "Martin Luther King Jr.", "Lugar envolvido em Martin Luther King Jr.."), ("birmingham-alabama", "principal", _LUGAR_EVENTO, "Martin Luther King Jr.", "Lugar envolvido em Martin Luther King Jr..")]),
+    _glink("contemp-gustavo-gutierrez", "Gustavo Gutiérrez", "Gustavo Gutiérrez — lugares envolvidos", ["gustavo-gutierrez"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("medellin", "principal", _LUGAR_EVENTO, "Gustavo Gutiérrez", "Lugar envolvido em Gustavo Gutiérrez.")]),
+    _glink("contemp-oscar-romero", "Óscar Romero", "Óscar Romero — lugares envolvidos", ["oscar-romero"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("san-salvador", "principal", _LUGAR_EVENTO, "Óscar Romero", "Lugar envolvido em Óscar Romero.")]),
+    _glink("contemp-john-stott", "John Stott", "John Stott — lugares envolvidos", ["john-stott"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "John Stott", "Lugar envolvido em John Stott."), ("lausanne", "principal", _LUGAR_EVENTO, "John Stott", "Lugar envolvido em John Stott.")]),
+    _glink("contemp-desmond-tutu", "Desmond Tutu", "Desmond Tutu — lugares envolvidos", ["desmond-tutu"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("cape-town", "principal", _LUGAR_EVENTO, "Desmond Tutu", "Lugar envolvido em Desmond Tutu.")]),
+    _glink("contemp-mother-teresa", "Madre Teresa de Calcutá", "Madre Teresa de Calcutá — lugares envolvidos", ["mother-teresa"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("pune", "principal", _LUGAR_EVENTO, "Madre Teresa de Calcutá", "Lugar envolvido em Madre Teresa de Calcutá."), ("rome", "principal", _LUGAR_EVENTO, "Madre Teresa de Calcutá", "Lugar envolvido em Madre Teresa de Calcutá.")]),
+    _glink("contemp-john-paul-ii", "João Paulo II", "João Paulo II — lugares envolvidos", ["john-paul-ii"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("krakow", "principal", _LUGAR_EVENTO, "João Paulo II", "Lugar envolvido em João Paulo II."), ("rome", "principal", _LUGAR_EVENTO, "João Paulo II", "Lugar envolvido em João Paulo II.")]),
+    _glink("contemp-edir-macedo", "Edir Macedo", "Edir Macedo — lugares envolvidos", ["edir-macedo"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Edir Macedo", "Lugar envolvido em Edir Macedo."), ("sao-paulo", "principal", _LUGAR_EVENTO, "Edir Macedo", "Lugar envolvido em Edir Macedo.")]),
+    _glink("contemp-david-yonggi-cho", "David Yonggi Cho", "David Yonggi Cho — lugares envolvidos", ["david-yonggi-cho"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("seoul", "principal", _LUGAR_EVENTO, "David Yonggi Cho", "Lugar envolvido em David Yonggi Cho.")]),
+    _glink("contemp-bill-hybels", "Bill Hybels", "Bill Hybels — lugares envolvidos", ["bill-hybels"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("south-barrington", "principal", _LUGAR_EVENTO, "Bill Hybels", "Lugar envolvido em Bill Hybels.")]),
+    _glink("contemp-rick-warren", "Rick Warren", "Rick Warren — lugares envolvidos", ["rick-warren"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("los-angeles", "principal", _LUGAR_EVENTO, "Rick Warren", "Lugar envolvido em Rick Warren.")]),
+    _glink("contemp-pope-francis", "Papa Francisco", "Papa Francisco — lugares envolvidos", ["pope-francis"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("buenos-aires", "principal", _LUGAR_EVENTO, "Papa Francisco", "Lugar envolvido em Papa Francisco."), ("rome", "principal", _LUGAR_EVENTO, "Papa Francisco", "Lugar envolvido em Papa Francisco.")]),
+    _glink("contemp-leonardo-boff", "Leonardo Boff", "Leonardo Boff — lugares envolvidos", ["leonardo-boff"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Leonardo Boff", "Lugar envolvido em Leonardo Boff.")]),
+    _glink("contemp-rubem-alves", "Rubem Alves", "Rubem Alves — lugares envolvidos", ["rubem-alves"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("sao-paulo", "principal", _LUGAR_EVENTO, "Rubem Alves", "Lugar envolvido em Rubem Alves.")]),
+    _glink("contemp-barth", "Karl Barth", "Karl Barth — lugares envolvidos", ["barth"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("basel", "principal", _LUGAR_EVENTO, "Karl Barth", "Lugar envolvido em Karl Barth.")]),
+    _glink("contemp-bonhoeffer", "Dietrich Bonhoeffer", "Dietrich Bonhoeffer — lugares envolvidos", ["bonhoeffer"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Dietrich Bonhoeffer", "Lugar envolvido em Dietrich Bonhoeffer.")]),
+    _glink("contemp-graham", "Billy Graham", "Billy Graham — lugares envolvidos", ["graham"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("los-angeles", "principal", _LUGAR_EVENTO, "Billy Graham", "Lugar envolvido em Billy Graham."), ("new-york", "principal", _LUGAR_EVENTO, "Billy Graham", "Lugar envolvido em Billy Graham."), ("london", "principal", _LUGAR_EVENTO, "Billy Graham", "Lugar envolvido em Billy Graham.")]),
+]
+_EVENT_PLACE_LINKS.extend(_CONTEMP_PLACE_LINKS)
+
+
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
 
@@ -2629,8 +2828,21 @@ _LABELS_BY_ERA = {
         _label("Império Otomano", 39.50, 31.00, "reino"),
         _label("Oceano Pacífico", 15.00, -124.00, "mar"),
     ],
+    "guerras-pentecostalismo-sul-global": [
+        _label("Oceano Atlântico", 18.00, -38.00, "mar"),
+        _label("Europa", 50.00, 14.00, "regiao"),
+        _label("Rússia", 57.00, 90.00, "reino"),
+        _label("Estados Unidos", 39.00, -98.00, "reino"),
+        _label("Brasil", -12.00, -52.00, "regiao"),
+        _label("América Latina", -8.00, -68.00, "regiao"),
+        _label("África", 2.00, 22.00, "regiao"),
+        _label("Oriente Médio", 29.00, 42.00, "regiao"),
+        _label("China", 33.00, 109.00, "reino"),
+        _label("Coreia", 37.80, 128.20, "reino"),
+        _label("Índia", 21.00, 78.00, "regiao"),
+        _label("Oceano Pacífico", 15.00, -124.00, "mar"),
+    ],
 }
-
 @lru_cache(maxsize=1)
 def _catalog_by_id() -> dict:
     """Primeira ocorrência de cada lugar do catálogo editorial, por id."""
