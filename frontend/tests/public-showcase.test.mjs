@@ -33,3 +33,11 @@ test("inicial promete vitrine sem conta e completo com conta", () => {
   assert.ok(home.includes("infográfico ilustrado e as abas"));
   assert.ok(home.includes("conta gratuita"));
 });
+
+test("ler a passagem publicado leva o login na chamada", () => {
+  // Regressão Gênesis 14: endpoint exige leitor logado, mas a tela
+  // buscava com fetch cru e recebia 401 mesmo logado.
+  const passage = read("../src/components/study/passage-text.tsx");
+  assert.ok(passage.includes("await apiFetch(path)"));
+  assert.ok(!passage.includes("fetch(resolveApiUrl"));
+});
