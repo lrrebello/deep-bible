@@ -63,6 +63,7 @@ export function AppHeader() {
         <Link className={pathname.startsWith("/atlas") ? "header-link active" : "header-link"} href="/atlas" onClick={() => setMenuOpen(false)}>Atlas</Link>
         <Link className={pathname.startsWith("/arvore-genealogica") ? "header-link active" : "header-link"} href="/arvore-genealogica" onClick={() => setMenuOpen(false)}>Árvore genealógica</Link>
         <Link className={pathname.startsWith("/calendario-judaico") ? "header-link active" : "header-link"} href="/calendario-judaico" onClick={() => setMenuOpen(false)}>Calendário judaico</Link>
+        <Link className={pathname.startsWith("/sobre") ? "header-link active" : "header-link"} href="/sobre" onClick={() => setMenuOpen(false)}>Sobre</Link>
         {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
