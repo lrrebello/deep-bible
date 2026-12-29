@@ -4980,6 +4980,10 @@ from app.services.timeline_early_modern_details import EARLY_MODERN_EVENT_DETAIL
 
 EVENT_DETAILS.update(EARLY_MODERN_EVENT_DETAILS)
 
+from app.services.timeline_modern_details import MODERN_EVENT_DETAILS
+
+EVENT_DETAILS.update(MODERN_EVENT_DETAILS)
+
 
 def attach_event_details(events: list[dict]) -> list[dict]:
     """Devolve cópias dos eventos com ``detail`` onde houver conteúdo completo.
