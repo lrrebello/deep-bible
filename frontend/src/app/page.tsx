@@ -56,7 +56,10 @@ export default function Home() {
       </section>
       <footer>
         <span>✦ Bereia · Bíblia em Profundidade</span>
-        <span>Uma ferramenta de estudo — não substitui a leitura do texto bíblico.</span>
+        <span>
+          Uma ferramenta de estudo — não substitui a leitura do texto bíblico.{" "}
+          <Link href="/sobre">Sobre, responsável e contato</Link>
+        </span>
       </footer>
     </main>
   );
