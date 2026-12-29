@@ -4976,6 +4976,10 @@ from app.services.timeline_reformation_details import REFORMATION_EVENT_DETAILS
 
 EVENT_DETAILS.update(REFORMATION_EVENT_DETAILS)
 
+from app.services.timeline_early_modern_details import EARLY_MODERN_EVENT_DETAILS
+
+EVENT_DETAILS.update(EARLY_MODERN_EVENT_DETAILS)
+
 
 def attach_event_details(events: list[dict]) -> list[dict]:
     """Devolve cópias dos eventos com ``detail`` onde houver conteúdo completo.

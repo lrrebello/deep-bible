@@ -32,6 +32,7 @@ EXPECTED_TIMELINE_ERA = {
     "igreja-patristica": "igreja_antiga",
     "cristianismo-medieval": "medieval",
     "reforma-contrarreforma": "reforma",
+    "ortodoxia-pietismo-avivamentos": "pos_reforma",
 }
 
 
@@ -360,7 +361,7 @@ def test_todas_as_rotas_ligadas_a_eventos_da_linha_do_tempo():
             assert len(stops) > 1, route["name"]
             assert [stop["order"] for stop in stops] == list(range(1, len(stops) + 1))
             assert all(stop["latitude"] and stop["longitude"] for stop in stops)
-    assert total == 60  # 56 até a Idade Média + 4 rotas da Reforma
+    assert total == 64  # 56 até a Idade Média + 4 da Reforma + 4 de 1648–1800
     # Guarda-chuvas abrem conjunto de rotas, nenhuma escondida.
     assert linked_events["conquest-canaan"] == ["josue-centro", "josue-norte", "josue-sul"]
     assert linked_events["paul"] == ["paulo-1", "paulo-2", "paulo-3", "paulo-roma"]
@@ -419,7 +420,7 @@ def test_composicao_livros_lugar_principal_e_debate_nomeado():
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["igreja-primitiva"]["place_links"]} == set(links)
     assert all(not e["place_links"] for era_id, e in summary.items()
-               if era_id not in ("igreja-primitiva", "igreja-patristica", "cristianismo-medieval", "reforma-contrarreforma"))
+               if era_id not in ("igreja-primitiva", "igreja-patristica", "cristianismo-medieval", "reforma-contrarreforma", "ortodoxia-pietismo-avivamentos"))
 
 
 def test_epoca_patristica_liga_eventos_e_autores():
@@ -500,5 +501,36 @@ def test_epoca_medieval_liga_eventos_e_pessoas():
     assert routes["medieval-quarta-cruzada"]["stops"][-1]["name"] == "Constantinopla"
     summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
     assert {link["route_id"] for link in summary["cristianismo-medieval"]["place_links"]} == set(links)
+    assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
+               for c in era["cities"])
+
+
+def test_epoca_pos_reforma_liga_eventos_e_pessoas():
+    """1648–1800: todos os eventos e pessoas da era abrem mapa filtrado só
+    com lugares envolvidos; Brasil, Congo e Ásia entram por exemplos
+    nomeados e rotas esquemáticas rotuladas."""
+    from app.services.timeline_data import EVENTS, TIMELINE_SPANS
+
+    era = get_atlas_era("ortodoxia-pietismo-avivamentos")
+    assert era["timeline_era_id"] == "pos_reforma"
+    assert "1648" in era["period_label"] and "1800" in era["period_label"]
+    covered = {}
+    for view in era["routes"] + era["place_links"]:
+        for event in view["timeline_events"]:
+            covered.setdefault(event["id"], []).append(view["id"])
+    events = {e["id"] for e in EVENTS if e["era_id"] == "pos_reforma"}
+    spans = {s["id"] for s in TIMELINE_SPANS if s["era_id"] == "pos_reforma"}
+    assert len(events) == 36 and events <= set(covered)
+    assert len(spans) == 23 and spans <= set(covered)
+    links = {link["id"]: link for link in era["place_links"]}
+    brasil = links["pos-reforma-dutch-brazil-end"]["stops"]
+    assert brasil[0]["name"] == "Recife"
+    palmares = links["pos-reforma-palmares-zumbi"]["stops"]
+    assert palmares[0]["name"] == "Palmares (região)"
+    routes = {r["id"]: r for r in era["routes"]}
+    assert routes["pos-reforma-carey-india"]["stops"][-1]["name"] == "Serampore"
+    assert routes["pos-reforma-exodo-huguenote"]["timeline_event"]["id"] == "revocation-edict-nantes"
+    summary = {e["id"]: e for e in list_atlas_eras()["eras"]}
+    assert {link["route_id"] for link in summary["ortodoxia-pietismo-avivamentos"]["place_links"]} == set(links)
     assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
                for c in era["cities"])

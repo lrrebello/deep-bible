@@ -41,7 +41,7 @@ from functools import lru_cache
 
 from app.services.geography.catalog import list_known_points
 
-ATLAS_ERAS_VERSION = "1.7"
+ATLAS_ERAS_VERSION = "1.8"
 
 # Fontes gerais de referência cartográfica. São a base de orientação dos
 # contornos esquemáticos e das identificações — não atestam cada vértice.
@@ -141,6 +141,9 @@ _POLY_EUROPA_LUTERANA_REF = [[54.80,8.00],[55.50,12.00],[54.50,18.00],[52.50,20.
 _POLY_EUROPA_REFORMADA_REF = [[47.80,5.50],[47.60,9.50],[46.20,10.50],[45.80,7.00],[46.40,5.80]]
 _POLY_INGLATERRA_REF = [[55.80,-3.50],[54.80,-1.50],[51.30,1.40],[50.70,-1.80],[50.20,-4.50],[53.30,-4.60],[55.00,-5.50]]
 _POLY_ORIENTE_ORTODOXO_REF = [[55.00,24.00],[56.00,32.00],[52.00,37.00],[48.50,35.00],[46.50,30.00],[47.50,24.00],[50.00,22.00]]
+_POLY_AMERICAS_COLONIAIS = [[48.00,-68.00],[38.00,-75.00],[25.00,-80.00],[10.00,-72.00],[-5.00,-35.00],[-20.00,-40.00],[-34.00,-54.00],[-25.00,-66.00],[-5.00,-78.00],[12.00,-86.00],[28.00,-98.00],[42.00,-92.00]]
+_POLY_AFRICA_CENTRO_OCIDENTAL = [[6.00,6.00],[2.00,12.00],[-4.00,14.00],[-12.00,14.00],[-17.00,12.00],[-10.00,8.00],[0.00,5.00]]
+_POLY_ASIA_MISSOES = [[36.00,68.00],[30.00,82.00],[22.00,92.00],[12.00,80.00],[8.00,73.00],[20.00,65.00]]
 _POLY_OTOMANO_REF = [[42.50,20.00],[42.20,28.00],[41.50,35.00],[37.00,36.50],[36.50,30.00],[38.00,26.50],[39.50,23.00],[41.00,20.50]]
 
 
@@ -1267,6 +1270,132 @@ _ERAS = [
                    stop_references=["Leiden: exílio dos separados ingleses", "Plymouth: fundação em terra wampanoag"]),
         ],
     },
+    {
+        "id": "ortodoxia-pietismo-avivamentos",
+        "timeline_era_id": "pos_reforma",
+        "title": "Ortodoxia, pietismo e avivamentos",
+        "period_label": "1648–1800 d.C. (de Vestfália ao fim do século XVIII)",
+        "summary": "Europa confessional e cristianismo atlântico e global: "
+                   "Londres e Amsterdã, Halle e Herrnhut, Recife e Palmares, "
+                   "Congo e Tranquebar, Lisboa e Paris, avivamentos, tolerância "
+                   "limitada, escravidão e abolicionismo nascente.",
+        "uncertainty_note": "Os contornos são esquemáticos e nenhuma fronteira "
+                            "confessional ficou parada entre 1648 e 1800: "
+                            "minorias viveram sob todas as bandeiras, a "
+                            "tolerância foi desigual e revogável, e missões e "
+                            "avivamentos aparecem por exemplos nomeados, sem "
+                            "afirmar cristianização dos povos alcançados. "
+                            "Nas Américas e na África, colonização e escravidão "
+                            "fazem parte do mapa, não são pano de fundo neutro.",
+        "sources": [_GETTY_TGN, _ATLAS_ACADEMICOS],
+        "territories": [
+            _territory("Europa predominantemente católica (esquemático)", "regiao", "#9d0208",
+                       _POLY_EUROPA_CATOLICA_REF, "approximate",
+                       _SCHEMATIC + " França, Ibéria, Itália e terras habsburgas; protestantes e jansenistas viveram sob essa bandeira."),
+            _territory("Europa luterana e pietista (esquemático)", "regiao", "#457b9d",
+                       _POLY_EUROPA_LUTERANA_REF, "approximate",
+                       _SCHEMATIC + " Norte e centro alemães e Escandinávia, com Halle e Herrnhut como centros pietistas e morávios."),
+            _territory("Centros reformados e de refúgio (esquemático)", "regiao", "#2a9d8f",
+                       _POLY_EUROPA_REFORMADA_REF, "approximate",
+                       _SCHEMATIC + " Suíça reformada e, além do contorno, Holanda e Genebra como refúgio de dissidentes."),
+            _territory("Ilhas Britânicas anglicanas e dissidentes (esquemático)", "reino", "#bc6c25",
+                       _POLY_INGLATERRA_REF, "approximate",
+                       _SCHEMATIC + " Igreja estabelecida disputada por puritanos, batistas, quakers e metodistas."),
+            _territory("Europa ortodoxa oriental (esquemático)", "regiao", "#6a4c93",
+                       _POLY_ORIENTE_ORTODOXO_REF, "approximate",
+                       _SCHEMATIC + " Rússia do Santo Sínodo e terras ortodoxas sob príncipes e sob o Império Otomano."),
+            _territory("Império Otomano (esquemático)", "reino", "#588157",
+                       _POLY_OTOMANO_REF, "approximate",
+                       _SCHEMATIC + " Ortodoxos, católicos e outros cristãos viveram sob governo otomano com estatutos variados."),
+            _territory("Américas coloniais e cristianismo atlântico (esquemático)", "regiao", "#e76f51",
+                       _POLY_AMERICAS_COLONIAIS, "approximate",
+                       _SCHEMATIC + " Colônias europeias, povos indígenas, africanos escravizados e igrejas crioulas; não afirma cristianização do continente."),
+            _territory("África centro-ocidental cristã e do tráfico (esquemático)", "regiao", "#606c38",
+                       _POLY_AFRICA_CENTRO_OCIDENTAL, "approximate",
+                       _SCHEMATIC + " Reino do Congo cristão desde 1491 e portos do tráfico atlântico de escravos."),
+            _territory("Ásia das missões e das igrejas locais (esquemático)", "regiao", "#264653",
+                       _POLY_ASIA_MISSOES, "approximate",
+                       _SCHEMATIC + " Exemplos nomeados na Índia; China e Coreia aparecem pelas cidades, sem contorno de cristianização."),
+        ],
+        "cities": [
+            _city("london","capital/dissidência","Commonwealth, dissidentes, Whitefield e abolicionismo."),
+            _city("oxford","universidade","Wesley e o Clube Santo."),
+            _city("bristol","pregação ao ar livre","Whitefield e Wesley entre os mineiros."),
+            _city("bedford","prisão de Bunyan","Bunyan preso e O Peregrino."),
+            _city("gloucester","escolas dominicais","Robert Raikes."),
+            _city("kettering","missões batistas","Fundação da Sociedade Missionária Batista, 1792."),
+            _city("liverpool","tráfico de escravos","Porto do tráfico britânico."),
+            _city("edinburgh","Escócia presbiteriana","Igreja da Escócia e dissidências."),
+            _city("amsterdam","refúgio/imprensa","Spinoza, batistas e refugiados."),
+            _city("leiden","universidade/refúgio","Peregrinos e universidade."),
+            _city("the-hague","Spinoza","Últimos anos de Spinoza."),
+            _city("paris","capital católica","Jansenismo, huguenotes e Revolução."),
+            _city("port-royal-des-champs","jansenismo","Port-Royal de Pascal."),
+            _city("nantes","édito revogado","Édito de Nantes e sua revogação."),
+            _city("berlin","refúgio huguenote","Huguenotes na Prússia; Schleiermacher."),
+            _city("frankfurt-main","pietismo","Conventículos de Spener."),
+            _city("halle","instituições pietistas","Francke, orfanato e Bíblia barata."),
+            _city("herrnhut","morávios","Comunidade de Zinzendorf."),
+            _city("wittenberg","ortodoxia luterana","Universidade luterana de referência."),
+            _city("geneva","cidade reformada","Refúgio reformado e ortodoxia de Turretin."),
+            _city("zurich","cidade reformada","Igreja reformada suíça."),
+            _city("rome","sede papal","Romas de Cum occasione, Unigenitus e da supressão jesuíta."),
+            _city("vienna","capital habsburga","Monarquia católica dos Habsburgos."),
+            _city("madrid","capital católica","Monarquia católica espanhola."),
+            _city("lisbon","terremoto/Pombal","Terremoto de 1755 e expulsão dos jesuítas."),
+            _city("constantinople","patriarcado","Ortodoxos sob governo otomano."),
+            _city("jerusalem","sínodo de 1672","Confissão de Dositeu."),
+            _city("moscow","patriarcado abolido","Fim do patriarcado russo."),
+            _city("st-petersburg","capital de Pedro","Santo Sínodo e Estado russo."),
+            _city("recife","Brasil holandês","Recife de Nassau e sinagoga Kahal Zur Israel."),
+            _city("palmares-region","quilombo","Região do quilombo de Palmares."),
+            _city("salvador-bahia","Brasil colonial","Capital colonial e igrejas do Brasil português."),
+            _city("rio-de-janeiro","Brasil colonial","Jesuítas e Brasil pombalino."),
+            _city("mbanza-kongo","reino do Congo","Capital do Congo cristão de Kimpa Vita."),
+            _city("luanda","tráfico atlântico","Porto do tráfico para o Brasil."),
+            _city("cape-town","refúgio huguenote","Huguenotes no Cabo a partir de 1688."),
+            _city("philadelphia","Pensilvânia","Penn, quakers e independência."),
+            _city("boston","Nova Inglaterra","Despertamento e Whitefield."),
+            _city("northampton-massachusetts","Edwards","Pastorado de Jonathan Edwards."),
+            _city("salem-massachusetts","Salém 1692","Julgamentos de bruxaria."),
+            _city("savannah","Geórgia","Wesley e Whitefield na Geórgia."),
+            _city("new-york","Nova Amsterdã","Judeus do Recife e liberdade religiosa."),
+            _city("stockbridge-massachusetts","missão indígena","Brainerd e Edwards entre indígenas."),
+            _city("tranquebar","missão na Índia","Ziegenbalg e o tâmil."),
+            _city("serampore","missão de Carey","Imprensa de Serampore."),
+            _city("copenhagen","patrocínio dinamarquês","Missão de Tranquebar."),
+            _city("beijing","China imperial","Ritos chineses e batismo de Yi Seung-hun."),
+            _city("seoul","Coreia Joseon","Igreja leiga coreana nascente."),
+            _city("pendle-hill","Fox 1652","Visão de George Fox."),
+            _city("southampton-watts","Watts","Cidade natal de Isaac Watts."),
+        ],
+        "routes": [
+            _route("Êxodo huguenote: Nantes, Amsterdã e Berlim (exemplos, esquemático)",
+                   ["nantes", "amsterdam", "berlin"],
+                   "Exemplos nomeados de refúgio após 1685; não é uma única viagem nem o mapa inteiro da diáspora.",
+                   "approximate", route_id="pos-reforma-exodo-huguenote", short_label="Êxodo huguenote",
+                   timeline_event_id="revocation-edict-nantes",
+                   stop_references=["Nantes: édito de 1598 revogado em 1685", "Amsterdã: refúgio e imprensa", "Berlim: acolhida prussiana aos huguenotes"]),
+            _route("Morávios: Herrnhut, Londres e Savannah (esquemático)",
+                   ["herrnhut", "london", "savannah"],
+                   "Marcos da rede morávia e do encontro com Wesley; não reconstrói travessias.",
+                   "approximate", route_id="pos-reforma-moravios", short_label="Morávios",
+                   timeline_event_ids=["herrnhut-moravian-renewal", "wesley"],
+                   stop_references=["Herrnhut: comunidade renovada", "Londres: sociedade morávia e Aldersgate", "Savannah: missão na Geórgia"]),
+            _route("Whitefield atlântico: Londres, Boston e Savannah (esquemático)",
+                   ["london", "boston", "savannah"],
+                   "Eixo das viagens de pregação de Whitefield; travessias simplificadas.",
+                   "approximate", route_id="pos-reforma-whitefield-atlantico", short_label="Whitefield atlântico",
+                   timeline_event_ids=["whitefield-open-air", "first-great-awakening"],
+                   stop_references=["Londres: pregação ao ar livre", "Boston: Despertamento", "Savannah: orfanato Bethesda"]),
+            _route("Carey: Kettering, Londres e Serampore (esquemático)",
+                   ["kettering", "london", "serampore"],
+                   "Fundação da sociedade, embarque e base na Índia; não é a rota marítima reconstruída.",
+                   "approximate", route_id="pos-reforma-carey-india", short_label="Carey à Índia",
+                   timeline_event_id="carey-modern-missions",
+                   stop_references=["Kettering: sociedade missionária, 1792", "Londres: embarque", "Serampore: tradução e imprensa"]),
+        ],
+    },
 ]
 
 
@@ -2070,6 +2199,74 @@ _REFORMATION_PLACE_LINKS=[
 ]
 _EVENT_PLACE_LINKS.extend(_REFORMATION_PLACE_LINKS)
 
+# Ortodoxia, pietismo e avivamentos (2026-12-29): cada evento/pessoa abre
+# só nos lugares envolvidos, na época "ortodoxia-pietismo-avivamentos".
+def _elink(link_id,label,title,event_ids,note,places):
+    return {"id":link_id,"short_label":label,"title":title,"timeline_event_ids":event_ids,"note":note,"places":places,"era_id":"ortodoxia-pietismo-avivamentos"}
+
+_EARLY_MODERN_PLACE_LINKS=[
+    _elink("pos-reforma-charles-i-execution", "Carlos I 1649", "Carlos I 1649 — lugares envolvidos", ["charles-i-execution"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Carlos I 1649", "Lugar envolvido em Carlos I 1649."), ("edinburgh", "principal", _LUGAR_EVENTO, "Carlos I 1649", "Lugar envolvido em Carlos I 1649.")]),
+    _elink("pos-reforma-quakers-fox-pendle", "Quakers 1652", "Quakers 1652 — lugares envolvidos", ["quakers-fox-pendle"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("pendle-hill", "principal", _LUGAR_EVENTO, "Quakers 1652", "Lugar envolvido em Quakers 1652."), ("london", "principal", _LUGAR_EVENTO, "Quakers 1652", "Lugar envolvido em Quakers 1652.")]),
+    _elink("pos-reforma-dutch-brazil-end", "Brasil holandês 1654", "Brasil holandês 1654 — lugares envolvidos", ["dutch-brazil-end"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("recife", "principal", _LUGAR_EVENTO, "Brasil holandês 1654", "Lugar envolvido em Brasil holandês 1654."), ("salvador-bahia", "principal", _LUGAR_EVENTO, "Brasil holandês 1654", "Lugar envolvido em Brasil holandês 1654."), ("amsterdam", "principal", _LUGAR_EVENTO, "Brasil holandês 1654", "Lugar envolvido em Brasil holandês 1654."), ("new-york", "principal", _LUGAR_EVENTO, "Brasil holandês 1654", "Lugar envolvido em Brasil holandês 1654.")]),
+    _elink("pos-reforma-pascal-provincial-letters", "Pascal 1656", "Pascal 1656 — lugares envolvidos", ["pascal-provincial-letters"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("paris", "principal", _LUGAR_EVENTO, "Pascal 1656", "Lugar envolvido em Pascal 1656."), ("port-royal-des-champs", "principal", _LUGAR_EVENTO, "Pascal 1656", "Lugar envolvido em Pascal 1656."), ("rome", "principal", _LUGAR_EVENTO, "Pascal 1656", "Lugar envolvido em Pascal 1656.")]),
+    _elink("pos-reforma-great-ejection-1662", "Grande Ejeção 1662", "Grande Ejeção 1662 — lugares envolvidos", ["great-ejection-1662"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Grande Ejeção 1662", "Lugar envolvido em Grande Ejeção 1662."), ("bedford", "principal", _LUGAR_EVENTO, "Grande Ejeção 1662", "Lugar envolvido em Grande Ejeção 1662.")]),
+    _elink("pos-reforma-spinoza-tractatus", "Spinoza 1670", "Spinoza 1670 — lugares envolvidos", ["spinoza-tractatus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("amsterdam", "principal", _LUGAR_EVENTO, "Spinoza 1670", "Lugar envolvido em Spinoza 1670."), ("the-hague", "principal", _LUGAR_EVENTO, "Spinoza 1670", "Lugar envolvido em Spinoza 1670.")]),
+    _elink("pos-reforma-jerusalem-synod-dositheus", "Dositeu 1672", "Dositeu 1672 — lugares envolvidos", ["jerusalem-synod-dositheus"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("jerusalem", "principal", _LUGAR_EVENTO, "Dositeu 1672", "Lugar envolvido em Dositeu 1672."), ("constantinople", "principal", _LUGAR_EVENTO, "Dositeu 1672", "Lugar envolvido em Dositeu 1672.")]),
+    _elink("pos-reforma-spener-pia-desideria", "Spener 1675", "Spener 1675 — lugares envolvidos", ["spener-pia-desideria"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("frankfurt-main", "principal", _LUGAR_EVENTO, "Spener 1675", "Lugar envolvido em Spener 1675."), ("halle", "principal", _LUGAR_EVENTO, "Spener 1675", "Lugar envolvido em Spener 1675.")]),
+    _elink("pos-reforma-bunyan-pilgrims-progress", "O Peregrino 1678", "O Peregrino 1678 — lugares envolvidos", ["bunyan-pilgrims-progress"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("bedford", "principal", _LUGAR_EVENTO, "O Peregrino 1678", "Lugar envolvido em O Peregrino 1678."), ("london", "principal", _LUGAR_EVENTO, "O Peregrino 1678", "Lugar envolvido em O Peregrino 1678.")]),
+    _elink("pos-reforma-pennsylvania-holy-experiment", "Pensilvânia 1681", "Pensilvânia 1681 — lugares envolvidos", ["pennsylvania-holy-experiment"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("philadelphia", "principal", _LUGAR_EVENTO, "Pensilvânia 1681", "Lugar envolvido em Pensilvânia 1681."), ("london", "principal", _LUGAR_EVENTO, "Pensilvânia 1681", "Lugar envolvido em Pensilvânia 1681.")]),
+    _elink("pos-reforma-revocation-edict-nantes", "Revogação de Nantes 1685", "Revogação de Nantes 1685 — lugares envolvidos", ["revocation-edict-nantes"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("nantes", "principal", _LUGAR_EVENTO, "Revogação de Nantes 1685", "Lugar envolvido em Revogação de Nantes 1685."), ("paris", "principal", _LUGAR_EVENTO, "Revogação de Nantes 1685", "Lugar envolvido em Revogação de Nantes 1685."), ("amsterdam", "principal", _LUGAR_EVENTO, "Revogação de Nantes 1685", "Lugar envolvido em Revogação de Nantes 1685."), ("berlin", "principal", _LUGAR_EVENTO, "Revogação de Nantes 1685", "Lugar envolvido em Revogação de Nantes 1685."), ("cape-town", "principal", _LUGAR_EVENTO, "Revogação de Nantes 1685", "Lugar envolvido em Revogação de Nantes 1685.")]),
+    _elink("pos-reforma-toleration-act-locke", "Tolerância 1689", "Tolerância 1689 — lugares envolvidos", ["toleration-act-locke"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Tolerância 1689", "Lugar envolvido em Tolerância 1689."), ("amsterdam", "principal", _LUGAR_EVENTO, "Tolerância 1689", "Lugar envolvido em Tolerância 1689.")]),
+    _elink("pos-reforma-london-baptist-confession", "Confissão Batista 1689", "Confissão Batista 1689 — lugares envolvidos", ["london-baptist-confession"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Confissão Batista 1689", "Lugar envolvido em Confissão Batista 1689."), ("bedford", "principal", _LUGAR_EVENTO, "Confissão Batista 1689", "Lugar envolvido em Confissão Batista 1689.")]),
+    _elink("pos-reforma-salem-witch-trials", "Salém 1692", "Salém 1692 — lugares envolvidos", ["salem-witch-trials"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("salem-massachusetts", "principal", _LUGAR_EVENTO, "Salém 1692", "Lugar envolvido em Salém 1692."), ("boston", "principal", _LUGAR_EVENTO, "Salém 1692", "Lugar envolvido em Salém 1692.")]),
+    _elink("pos-reforma-palmares-zumbi", "Palmares 1695", "Palmares 1695 — lugares envolvidos", ["palmares-zumbi"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("palmares-region", "principal", _LUGAR_EVENTO, "Palmares 1695", "Lugar envolvido em Palmares 1695."), ("recife", "principal", _LUGAR_EVENTO, "Palmares 1695", "Lugar envolvido em Palmares 1695."), ("luanda", "principal", _LUGAR_EVENTO, "Palmares 1695", "Lugar envolvido em Palmares 1695.")]),
+    _elink("pos-reforma-francke-halle", "Halle 1698", "Halle 1698 — lugares envolvidos", ["francke-halle"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("halle", "principal", _LUGAR_EVENTO, "Halle 1698", "Lugar envolvido em Halle 1698."), ("berlin", "principal", _LUGAR_EVENTO, "Halle 1698", "Lugar envolvido em Halle 1698.")]),
+    _elink("pos-reforma-kimpa-vita-congo", "Kimpa Vita 1704", "Kimpa Vita 1704 — lugares envolvidos", ["kimpa-vita-congo"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("mbanza-kongo", "principal", _LUGAR_EVENTO, "Kimpa Vita 1704", "Lugar envolvido em Kimpa Vita 1704."), ("luanda", "principal", _LUGAR_EVENTO, "Kimpa Vita 1704", "Lugar envolvido em Kimpa Vita 1704."), ("rome", "principal", _LUGAR_EVENTO, "Kimpa Vita 1704", "Lugar envolvido em Kimpa Vita 1704.")]),
+    _elink("pos-reforma-tranquebar-mission", "Tranquebar 1706", "Tranquebar 1706 — lugares envolvidos", ["tranquebar-mission"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("tranquebar", "principal", _LUGAR_EVENTO, "Tranquebar 1706", "Lugar envolvido em Tranquebar 1706."), ("copenhagen", "principal", _LUGAR_EVENTO, "Tranquebar 1706", "Lugar envolvido em Tranquebar 1706."), ("halle", "principal", _LUGAR_EVENTO, "Tranquebar 1706", "Lugar envolvido em Tranquebar 1706.")]),
+    _elink("pos-reforma-watts-hymns", "Watts 1707", "Watts 1707 — lugares envolvidos", ["watts-hymns"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("southampton-watts", "principal", _LUGAR_EVENTO, "Watts 1707", "Lugar envolvido em Watts 1707."), ("london", "principal", _LUGAR_EVENTO, "Watts 1707", "Lugar envolvido em Watts 1707.")]),
+    _elink("pos-reforma-peter-great-holy-synod", "Santo Sínodo 1721", "Santo Sínodo 1721 — lugares envolvidos", ["peter-great-holy-synod"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("st-petersburg", "principal", _LUGAR_EVENTO, "Santo Sínodo 1721", "Lugar envolvido em Santo Sínodo 1721."), ("moscow", "principal", _LUGAR_EVENTO, "Santo Sínodo 1721", "Lugar envolvido em Santo Sínodo 1721.")]),
+    _elink("pos-reforma-herrnhut-moravian-renewal", "Herrnhut 1727", "Herrnhut 1727 — lugares envolvidos", ["herrnhut-moravian-renewal"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("herrnhut", "principal", _LUGAR_EVENTO, "Herrnhut 1727", "Lugar envolvido em Herrnhut 1727."), ("london", "principal", _LUGAR_EVENTO, "Herrnhut 1727", "Lugar envolvido em Herrnhut 1727."), ("savannah", "principal", _LUGAR_EVENTO, "Herrnhut 1727", "Lugar envolvido em Herrnhut 1727.")]),
+    _elink("pos-reforma-first-great-awakening", "Despertamento 1734", "Despertamento 1734 — lugares envolvidos", ["first-great-awakening"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("northampton-massachusetts", "principal", _LUGAR_EVENTO, "Despertamento 1734", "Lugar envolvido em Despertamento 1734."), ("boston", "principal", _LUGAR_EVENTO, "Despertamento 1734", "Lugar envolvido em Despertamento 1734."), ("london", "principal", _LUGAR_EVENTO, "Despertamento 1734", "Lugar envolvido em Despertamento 1734.")]),
+    _elink("pos-reforma-wesley", "Wesley 1738", "Wesley 1738 — lugares envolvidos", ["wesley"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Wesley 1738", "Lugar envolvido em Wesley 1738."), ("oxford", "principal", _LUGAR_EVENTO, "Wesley 1738", "Lugar envolvido em Wesley 1738."), ("herrnhut", "principal", _LUGAR_EVENTO, "Wesley 1738", "Lugar envolvido em Wesley 1738."), ("savannah", "principal", _LUGAR_EVENTO, "Wesley 1738", "Lugar envolvido em Wesley 1738.")]),
+    _elink("pos-reforma-whitefield-open-air", "Whitefield 1739", "Whitefield 1739 — lugares envolvidos", ["whitefield-open-air"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("bristol", "principal", _LUGAR_EVENTO, "Whitefield 1739", "Lugar envolvido em Whitefield 1739."), ("london", "principal", _LUGAR_EVENTO, "Whitefield 1739", "Lugar envolvido em Whitefield 1739."), ("boston", "principal", _LUGAR_EVENTO, "Whitefield 1739", "Lugar envolvido em Whitefield 1739."), ("savannah", "principal", _LUGAR_EVENTO, "Whitefield 1739", "Lugar envolvido em Whitefield 1739.")]),
+    _elink("pos-reforma-chinese-rites-controversy", "Ritos chineses 1742", "Ritos chineses 1742 — lugares envolvidos", ["chinese-rites-controversy"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("beijing", "principal", _LUGAR_EVENTO, "Ritos chineses 1742", "Lugar envolvido em Ritos chineses 1742."), ("rome", "principal", _LUGAR_EVENTO, "Ritos chineses 1742", "Lugar envolvido em Ritos chineses 1742.")]),
+    _elink("pos-reforma-brainerd-native-mission", "Brainerd 1747", "Brainerd 1747 — lugares envolvidos", ["brainerd-native-mission"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("stockbridge-massachusetts", "principal", _LUGAR_EVENTO, "Brainerd 1747", "Lugar envolvido em Brainerd 1747."), ("northampton-massachusetts", "principal", _LUGAR_EVENTO, "Brainerd 1747", "Lugar envolvido em Brainerd 1747.")]),
+    _elink("pos-reforma-lisbon-earthquake", "Lisboa 1755", "Lisboa 1755 — lugares envolvidos", ["lisbon-earthquake"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lisbon", "principal", _LUGAR_EVENTO, "Lisboa 1755", "Lugar envolvido em Lisboa 1755."), ("paris", "principal", _LUGAR_EVENTO, "Lisboa 1755", "Lugar envolvido em Lisboa 1755.")]),
+    _elink("pos-reforma-pombal-expels-jesuits", "Pombal 1759", "Pombal 1759 — lugares envolvidos", ["pombal-expels-jesuits"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("lisbon", "principal", _LUGAR_EVENTO, "Pombal 1759", "Lugar envolvido em Pombal 1759."), ("salvador-bahia", "principal", _LUGAR_EVENTO, "Pombal 1759", "Lugar envolvido em Pombal 1759."), ("rio-de-janeiro", "principal", _LUGAR_EVENTO, "Pombal 1759", "Lugar envolvido em Pombal 1759."), ("rome", "principal", _LUGAR_EVENTO, "Pombal 1759", "Lugar envolvido em Pombal 1759.")]),
+    _elink("pos-reforma-american-independence-religious-liberty", "Liberdade religiosa 1776", "Liberdade religiosa 1776 — lugares envolvidos", ["american-independence-religious-liberty"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("philadelphia", "principal", _LUGAR_EVENTO, "Liberdade religiosa 1776", "Lugar envolvido em Liberdade religiosa 1776."), ("boston", "principal", _LUGAR_EVENTO, "Liberdade religiosa 1776", "Lugar envolvido em Liberdade religiosa 1776."), ("london", "principal", _LUGAR_EVENTO, "Liberdade religiosa 1776", "Lugar envolvido em Liberdade religiosa 1776.")]),
+    _elink("pos-reforma-raikes-sunday-schools", "Escolas dominicais 1780", "Escolas dominicais 1780 — lugares envolvidos", ["raikes-sunday-schools"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("gloucester", "principal", _LUGAR_EVENTO, "Escolas dominicais 1780", "Lugar envolvido em Escolas dominicais 1780."), ("london", "principal", _LUGAR_EVENTO, "Escolas dominicais 1780", "Lugar envolvido em Escolas dominicais 1780.")]),
+    _elink("pos-reforma-korean-catholic-beginnings", "Coreia 1784", "Coreia 1784 — lugares envolvidos", ["korean-catholic-beginnings"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("seoul", "principal", _LUGAR_EVENTO, "Coreia 1784", "Lugar envolvido em Coreia 1784."), ("beijing", "principal", _LUGAR_EVENTO, "Coreia 1784", "Lugar envolvido em Coreia 1784.")]),
+    _elink("pos-reforma-abolition-society-1787", "Abolicionismo 1787", "Abolicionismo 1787 — lugares envolvidos", ["abolition-society-1787"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Abolicionismo 1787", "Lugar envolvido em Abolicionismo 1787."), ("liverpool", "principal", _LUGAR_EVENTO, "Abolicionismo 1787", "Lugar envolvido em Abolicionismo 1787.")]),
+    _elink("pos-reforma-french-revolution-church", "Revolução Francesa 1789", "Revolução Francesa 1789 — lugares envolvidos", ["french-revolution-church"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("paris", "principal", _LUGAR_EVENTO, "Revolução Francesa 1789", "Lugar envolvido em Revolução Francesa 1789."), ("rome", "principal", _LUGAR_EVENTO, "Revolução Francesa 1789", "Lugar envolvido em Revolução Francesa 1789.")]),
+    _elink("pos-reforma-carey-modern-missions", "Carey 1792", "Carey 1792 — lugares envolvidos", ["carey-modern-missions"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("kettering", "principal", _LUGAR_EVENTO, "Carey 1792", "Lugar envolvido em Carey 1792."), ("london", "principal", _LUGAR_EVENTO, "Carey 1792", "Lugar envolvido em Carey 1792."), ("serampore", "principal", _LUGAR_EVENTO, "Carey 1792", "Lugar envolvido em Carey 1792.")]),
+    _elink("pos-reforma-paine-age-of-reason", "Paine 1794", "Paine 1794 — lugares envolvidos", ["paine-age-of-reason"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("paris", "principal", _LUGAR_EVENTO, "Paine 1794", "Lugar envolvido em Paine 1794."), ("london", "principal", _LUGAR_EVENTO, "Paine 1794", "Lugar envolvido em Paine 1794."), ("philadelphia", "principal", _LUGAR_EVENTO, "Paine 1794", "Lugar envolvido em Paine 1794.")]),
+    _elink("pos-reforma-schleiermacher-on-religion", "Schleiermacher 1799", "Schleiermacher 1799 — lugares envolvidos", ["schleiermacher-on-religion"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Schleiermacher 1799", "Lugar envolvido em Schleiermacher 1799."), ("halle", "principal", _LUGAR_EVENTO, "Schleiermacher 1799", "Lugar envolvido em Schleiermacher 1799.")]),
+    _elink("pos-reforma-pessoa-margaret-fell", "Margaret Fell", "Margaret Fell — lugares envolvidos", ["margaret-fell"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Margaret Fell", "Lugar envolvido em Margaret Fell."), ("pendle-hill", "principal", _LUGAR_EVENTO, "Margaret Fell", "Lugar envolvido em Margaret Fell.")]),
+    _elink("pos-reforma-pessoa-george-fox", "George Fox", "George Fox — lugares envolvidos", ["george-fox"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("pendle-hill", "principal", _LUGAR_EVENTO, "George Fox", "Lugar envolvido em George Fox."), ("london", "principal", _LUGAR_EVENTO, "George Fox", "Lugar envolvido em George Fox.")]),
+    _elink("pos-reforma-pessoa-blaise-pascal", "Pascal", "Pascal — lugares envolvidos", ["blaise-pascal"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("paris", "principal", _LUGAR_EVENTO, "Pascal", "Lugar envolvido em Pascal."), ("port-royal-des-champs", "principal", _LUGAR_EVENTO, "Pascal", "Lugar envolvido em Pascal.")]),
+    _elink("pos-reforma-pessoa-john-bunyan", "Bunyan", "Bunyan — lugares envolvidos", ["john-bunyan"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("bedford", "principal", _LUGAR_EVENTO, "Bunyan", "Lugar envolvido em Bunyan."), ("london", "principal", _LUGAR_EVENTO, "Bunyan", "Lugar envolvido em Bunyan.")]),
+    _elink("pos-reforma-pessoa-philip-jakob-spener", "Spener", "Spener — lugares envolvidos", ["philip-jakob-spener"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("frankfurt-main", "principal", _LUGAR_EVENTO, "Spener", "Lugar envolvido em Spener."), ("halle", "principal", _LUGAR_EVENTO, "Spener", "Lugar envolvido em Spener.")]),
+    _elink("pos-reforma-pessoa-dositheus-jerusalem", "Dositeu", "Dositeu — lugares envolvidos", ["dositheus-jerusalem"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("jerusalem", "principal", _LUGAR_EVENTO, "Dositeu", "Lugar envolvido em Dositeu."), ("constantinople", "principal", _LUGAR_EVENTO, "Dositeu", "Lugar envolvido em Dositeu.")]),
+    _elink("pos-reforma-pessoa-william-penn", "William Penn", "William Penn — lugares envolvidos", ["william-penn"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("philadelphia", "principal", _LUGAR_EVENTO, "William Penn", "Lugar envolvido em William Penn."), ("london", "principal", _LUGAR_EVENTO, "William Penn", "Lugar envolvido em William Penn.")]),
+    _elink("pos-reforma-pessoa-august-hermann-francke", "Francke", "Francke — lugares envolvidos", ["august-hermann-francke"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("halle", "principal", _LUGAR_EVENTO, "Francke", "Lugar envolvido em Francke.")]),
+    _elink("pos-reforma-pessoa-zumbi-dos-palmares", "Zumbi", "Zumbi — lugares envolvidos", ["zumbi-dos-palmares"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("palmares-region", "principal", _LUGAR_EVENTO, "Zumbi", "Lugar envolvido em Zumbi.")]),
+    _elink("pos-reforma-pessoa-kimpa-vita", "Kimpa Vita", "Kimpa Vita — lugares envolvidos", ["kimpa-vita"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("mbanza-kongo", "principal", _LUGAR_EVENTO, "Kimpa Vita", "Lugar envolvido em Kimpa Vita.")]),
+    _elink("pos-reforma-pessoa-bartholomaeus-ziegenbalg", "Ziegenbalg", "Ziegenbalg — lugares envolvidos", ["bartholomaeus-ziegenbalg"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("tranquebar", "principal", _LUGAR_EVENTO, "Ziegenbalg", "Lugar envolvido em Ziegenbalg."), ("halle", "principal", _LUGAR_EVENTO, "Ziegenbalg", "Lugar envolvido em Ziegenbalg.")]),
+    _elink("pos-reforma-pessoa-isaac-watts", "Isaac Watts", "Isaac Watts — lugares envolvidos", ["isaac-watts"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("southampton-watts", "principal", _LUGAR_EVENTO, "Isaac Watts", "Lugar envolvido em Isaac Watts."), ("london", "principal", _LUGAR_EVENTO, "Isaac Watts", "Lugar envolvido em Isaac Watts.")]),
+    _elink("pos-reforma-pessoa-nikolaus-zinzendorf", "Zinzendorf", "Zinzendorf — lugares envolvidos", ["nikolaus-zinzendorf"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("herrnhut", "principal", _LUGAR_EVENTO, "Zinzendorf", "Lugar envolvido em Zinzendorf."), ("london", "principal", _LUGAR_EVENTO, "Zinzendorf", "Lugar envolvido em Zinzendorf.")]),
+    _elink("pos-reforma-pessoa-jonathan-edwards", "Jonathan Edwards", "Jonathan Edwards — lugares envolvidos", ["jonathan-edwards"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("northampton-massachusetts", "principal", _LUGAR_EVENTO, "Jonathan Edwards", "Lugar envolvido em Jonathan Edwards."), ("stockbridge-massachusetts", "principal", _LUGAR_EVENTO, "Jonathan Edwards", "Lugar envolvido em Jonathan Edwards.")]),
+    _elink("pos-reforma-pessoa-susanna-wesley", "Susanna Wesley", "Susanna Wesley — lugares envolvidos", ["susanna-wesley"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Susanna Wesley", "Lugar envolvido em Susanna Wesley."), ("oxford", "principal", _LUGAR_EVENTO, "Susanna Wesley", "Lugar envolvido em Susanna Wesley.")]),
+    _elink("pos-reforma-pessoa-george-whitefield", "Whitefield", "Whitefield — lugares envolvidos", ["george-whitefield"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("bristol", "principal", _LUGAR_EVENTO, "Whitefield", "Lugar envolvido em Whitefield."), ("london", "principal", _LUGAR_EVENTO, "Whitefield", "Lugar envolvido em Whitefield."), ("savannah", "principal", _LUGAR_EVENTO, "Whitefield", "Lugar envolvido em Whitefield.")]),
+    _elink("pos-reforma-pessoa-david-brainerd", "Brainerd", "Brainerd — lugares envolvidos", ["david-brainerd"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("stockbridge-massachusetts", "principal", _LUGAR_EVENTO, "Brainerd", "Lugar envolvido em Brainerd.")]),
+    _elink("pos-reforma-pessoa-olaudah-equiano", "Equiano", "Equiano — lugares envolvidos", ["olaudah-equiano"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Equiano", "Lugar envolvido em Equiano."), ("luanda", "principal", _LUGAR_EVENTO, "Equiano", "Lugar envolvido em Equiano.")]),
+    _elink("pos-reforma-pessoa-william-wilberforce", "Wilberforce", "Wilberforce — lugares envolvidos", ["william-wilberforce"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "Wilberforce", "Lugar envolvido em Wilberforce.")]),
+    _elink("pos-reforma-pessoa-yi-seung-hun", "Yi Seung-hun", "Yi Seung-hun — lugares envolvidos", ["yi-seung-hun"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("seoul", "principal", _LUGAR_EVENTO, "Yi Seung-hun", "Lugar envolvido em Yi Seung-hun."), ("beijing", "principal", _LUGAR_EVENTO, "Yi Seung-hun", "Lugar envolvido em Yi Seung-hun.")]),
+    _elink("pos-reforma-pessoa-friedrich-schleiermacher", "Schleiermacher", "Schleiermacher — lugares envolvidos", ["friedrich-schleiermacher"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("berlin", "principal", _LUGAR_EVENTO, "Schleiermacher", "Lugar envolvido em Schleiermacher."), ("halle", "principal", _LUGAR_EVENTO, "Schleiermacher", "Lugar envolvido em Schleiermacher.")]),
+    _elink("pos-reforma-pessoa-wesley", "John Wesley", "John Wesley — lugares envolvidos", ["wesley"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("london", "principal", _LUGAR_EVENTO, "John Wesley", "Lugar envolvido em John Wesley."), ("oxford", "principal", _LUGAR_EVENTO, "John Wesley", "Lugar envolvido em John Wesley."), ("savannah", "principal", _LUGAR_EVENTO, "John Wesley", "Lugar envolvido em John Wesley.")]),
+    _elink("pos-reforma-pessoa-carey", "William Carey", "William Carey — lugares envolvidos", ["carey"], "Mapa filtrado do evento/pessoa; exemplos regionais são nomeados no título e na nota.", [("kettering", "principal", _LUGAR_EVENTO, "William Carey", "Lugar envolvido em William Carey."), ("serampore", "principal", _LUGAR_EVENTO, "William Carey", "Lugar envolvido em William Carey.")]),
+]
+_EVENT_PLACE_LINKS.extend(_EARLY_MODERN_PLACE_LINKS)
+
 
 def _label(name, latitude, longitude, kind):
     return {"name": name, "latitude": latitude, "longitude": longitude, "kind": kind}
@@ -2208,6 +2405,22 @@ _LABELS_BY_ERA = {
         _label("Europa ortodoxa", 52.50, 30.00, "regiao"),
         _label("Império Otomano", 40.50, 30.00, "reino"),
         _label("Atlântico", 35.00, -35.00, "mar"),
+    ],
+    "ortodoxia-pietismo-avivamentos": [
+        _label("Oceano Atlântico", 18.00, -38.00, "mar"),
+        _label("Europa", 50.00, 14.00, "regiao"),
+        _label("França", 46.80, 2.50, "reino"),
+        _label("Inglaterra", 52.60, -1.60, "reino"),
+        _label("Holanda", 52.30, 5.40, "regiao"),
+        _label("Alemanha", 51.10, 10.40, "regiao"),
+        _label("Rússia", 56.50, 36.00, "reino"),
+        _label("Império Otomano", 39.50, 31.00, "reino"),
+        _label("Brasil", -12.00, -52.00, "regiao"),
+        _label("Nova Inglaterra", 43.20, -71.50, "regiao"),
+        _label("Congo", -5.50, 16.50, "regiao"),
+        _label("Índia", 21.00, 78.00, "regiao"),
+        _label("China", 33.00, 109.00, "reino"),
+        _label("Coreia", 37.80, 128.20, "reino"),
     ],
 }
 
