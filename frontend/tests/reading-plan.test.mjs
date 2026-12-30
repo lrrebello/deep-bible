@@ -59,3 +59,11 @@ test("tela do plano: área separada, progresso e estudo profundo", () => {
   const header = read("../src/components/layout/app-header.tsx");
   assert.match(header, /href="\/plano-365".*>Plano 365 dias</);
 });
+
+test("plano filtra estudos pela faixa e introdução em parágrafos", () => {
+  const lib = read("../src/lib/reading-plan.ts");
+  assert.match(lib, /audience_age_group\?: string \| null/);
+  const page = read("../src/app/plano-365/page.tsx");
+  // Resumo maior renderiza parágrafo a parágrafo, sem bloco único.
+  assert.match(page, /split\(\/\\n\\s\*\\n\/\)/);
+});

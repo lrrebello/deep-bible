@@ -31,6 +31,7 @@ export type ReadingPlan = {
   completed_count: number;
   next_day: number | null;
   logged_in: boolean;
+  audience_age_group?: string | null;
   days: ReadingPlanDay[];
 };
 

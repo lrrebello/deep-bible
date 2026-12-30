@@ -131,7 +131,12 @@ function ReadingPlanPage() {
             <>
               <div className="plano-introducao">
                 <small>ANTES DE LER</small>
-                <p>{day.introduction ?? day.summary}</p>
+                {(day.introduction ?? day.summary ?? "")
+                  .split(/\n\s*\n/)
+                  .filter(Boolean)
+                  .map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
               </div>
               <div className="plano-verdades">
                 <small>VERDADES PRÁTICAS</small>
