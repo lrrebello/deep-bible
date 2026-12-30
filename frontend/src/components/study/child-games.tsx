@@ -214,13 +214,14 @@ function MemoryGame({ pairs, level, mode, onFinish }: {
                   <small>{card.label}</small>
                 </span>
               )}
-              {visible && !card.emoji && card.imageUrl && (
-                <>
-                  <img src={childImageThumb(card.imageUrl, 480)} alt={card.label} decoding="async" />
-                  {card.kind === "cena" && (
-                    <span className="child-memory-scene-label">{card.label}</span>
-                  )}
-                </>
+              {visible && !card.emoji && card.imageUrl && card.kind === "cena" && (
+                <span className="child-memory-scene">
+                  <img src={childImageThumb(card.imageUrl, 480)} alt="" decoding="async" />
+                  <small className="child-memory-scene-label">{card.label}</small>
+                </span>
+              )}
+              {visible && !card.emoji && card.imageUrl && card.kind !== "cena" && (
+                <img src={childImageThumb(card.imageUrl, 480)} alt={card.label} decoding="async" />
               )}
               {visible && !card.imageUrl && !card.emoji && card.initial && (
                 <span className="child-memory-initial">

@@ -7,7 +7,7 @@ import {
   HANGMAN_LEVELS, MEMORY_LEVELS, PUZZLE_LEVELS, QUIZ_LEVELS,
   WHO_AM_I_LEVELS, WORD_SEARCH_LEVELS, buildChildGameUrl, buildChildQuiz,
   buildCrossword, buildHangmanPool, buildWhoAmI, buildWordSearch,
-  childImageThumb, childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
+  childImageThumb, childSceneShortLabel, childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
   sanitizeChildResult,
 } from "../src/lib/child-games.ts";
 
@@ -250,15 +250,29 @@ test("memória prefere emoji grande; cena é opção ou complemento", () => {
   const arca = withImage.find((pair) => pair.label === "arca");
   assert.equal(arca.emoji, "🚢");
   assert.equal(arca.imageUrl, undefined);
-  // Tela: padrão emojis, opção cenas, emoji grande no CSS.
+  // Caso do print: título-frase não vira texto sobre a imagem.
+  assert.equal(
+    childSceneShortLabel("Os filhos de Jafé foram morar em terras perto do mar."),
+    "Os filhos de Jafé");
+  const longScenes = memoryPairs([
+    { url: "/api/v1/img/jafe.jpg", title: "Os filhos de Jafé foram morar em terras perto do mar." },
+    { url: "/api/v1/img/jafe-2.jpg", title: "Os filhos de Jafé espalharam-se pelas ilhas." },
+  ], [], "facil", "cenas");
+  assert.equal(longScenes.filter((pair) => pair.kind === "cena").length, 2,
+    "rótulo curto repetido não derruba cena");
+  assert.ok(longScenes.every((pair) => pair.label.length <= 28));
+  // Tela: padrão emojis, opção cenas, emoji grande no CSS; cena limpa
+  // com rótulo curto ABAIXO da imagem, nunca legenda sobreposta.
   assert.deepEqual(Object.keys(CHILD_MEMORY_MODE_LABELS), ["emojis", "cenas"]);
   const games = read("../src/components/study/child-games.tsx");
   assert.ok(games.includes('useState<ChildMemoryMode>("emojis")'));
   assert.ok(games.includes("Cartas da memória"));
-  assert.ok(games.includes("child-memory-scene-label"));
+  assert.ok(games.includes('className="child-memory-scene"'));
   const css = read("../src/app/globals.css");
   assert.ok(css.includes("clamp(48px, 11vw, 76px)"), "emoji grande");
-  assert.ok(css.includes(".child-memory-scene-label"));
+  assert.ok(css.includes(".child-memory-scene { display: grid; grid-template-rows: minmax(0, 1fr) auto;"));
+  assert.ok(!/\.child-memory-scene-label \{[^}]*position: absolute/.test(css),
+    "sem legenda sobreposta à imagem");
 });
 
 test("quiz respeita o nível", () => {

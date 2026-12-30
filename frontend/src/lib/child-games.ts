@@ -832,6 +832,27 @@ export const CHILD_MEMORY_MODE_LABELS: Record<ChildMemoryMode, string> = {
 };
 
 /**
+ * Rótulo curto da carta de cena. O título aprovado pode ser uma frase
+ * inteira ("Os filhos de Jafé foram morar em terras perto do mar.");
+ * na carta pequena isso vira texto sobre a imagem e fica impossível
+ * (print do Lucas, 2026-12-30). A imagem fica limpa e só um rótulo
+ * curto vai abaixo dela: primeira oração, até 4 palavras/28 letras.
+ */
+export function childSceneShortLabel(value: unknown, fallback = "Cena"): string {
+  const clean = text(value).replace(/\s+/g, " ").trim();
+  if (!clean) return fallback;
+  const firstClause = clean.split(/[.!?;:]/)[0].trim() || clean;
+  const words: string[] = [];
+  for (const word of firstClause.split(" ")) {
+    const next = [...words, word].join(" ");
+    if (words.length >= 4 || (words.length && next.length > 28)) break;
+    words.push(word);
+  }
+  const short = (words.join(" ") || firstClause).replace(/[,–—-]+$/, "").trim();
+  return short.length > 28 ? `${short.slice(0, 27).trimEnd()}…` : short || fallback;
+}
+
+/**
  * Pares da memória até o nível. No modo padrão, palavras da biblioteca
  * com emoji vêm primeiro (emoji grande + palavra), depois imagem
  * própria da biblioteca, inicial grande e, só como complemento quando
@@ -849,10 +870,10 @@ export function memoryPairs(
   const pairs: MemoryPair[] = [];
   const usedVisuals = new Set<string>();
   const usedLabels = new Set<string>();
-  const push = (pair: MemoryPair, visual: string) => {
+  const push = (pair: MemoryPair, visual: string, allowDuplicateLabel = false) => {
     if (pairs.length >= target || usedVisuals.has(visual)) return;
     const labelKey = childWordLetters(pair.label);
-    if (labelKey && usedLabels.has(labelKey)) return;
+    if (!allowDuplicateLabel && labelKey && usedLabels.has(labelKey)) return;
     usedVisuals.add(visual);
     if (labelKey) usedLabels.add(labelKey);
     pairs.push(pair);
@@ -861,10 +882,13 @@ export function memoryPairs(
     list(images).forEach((image, index) => {
       const url = typeof image === "string" ? image : text(image?.url ?? image?.imageUrl);
       if (!url) return;
-      const label = typeof image === "string"
+      const rawLabel = typeof image === "string"
         ? `Cena ${index + 1}`
         : text(image?.title ?? image?.label) || `Cena ${index + 1}`;
-      push({ pair: `img-${index}`, label, imageUrl: url, kind: "cena" }, `img:${url}`);
+      // Rótulo curto abaixo da imagem limpa; duas cenas podem encurtar
+      // para o mesmo começo sem uma derrubar a outra do jogo.
+      const label = childSceneShortLabel(rawLabel, `Cena ${index + 1}`);
+      push({ pair: `img-${index}`, label, imageUrl: url, kind: "cena" }, `img:${url}`, true);
     });
   };
   const pushEmojis = () => {
