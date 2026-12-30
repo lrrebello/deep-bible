@@ -8,7 +8,7 @@ import {
   WHO_AM_I_LEVELS, WORD_SEARCH_LEVELS, buildChildGameUrl, buildChildQuiz,
   buildCrossword, buildHangmanPool, buildWhoAmI, buildWordSearch,
   childImageThumb, childSceneShortLabel, childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
-  sanitizeChildResult,
+  sanitizeChildResult, wordSearchLayout,
 } from "../src/lib/child-games.ts";
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
@@ -161,7 +161,8 @@ test("caça-palavras: posições garantidas e direções por nível", () => {
   const reversed = dificil.placements.filter((p) => p.dr === -1 || p.dc === -1);
   assert.equal(reversed.length, 4, "um terço invertidas no difícil");
   for (const puzzle of [facil, medio, dificil]) {
-    assert.equal(puzzle.grid.length, puzzle.size);
+    assert.equal(puzzle.grid.length, puzzle.rows);
+    assert.ok(puzzle.grid.every((row) => row.length === puzzle.size));
     for (const placement of puzzle.placements) {
       const spelled = placement.cells
         .map((cell) => puzzle.grid[cell.row][cell.col]).join("");
@@ -417,4 +418,65 @@ test("carta da memória usa miniatura e pré-carrega antes do toque", () => {
   assert.match(component, /childImageThumb\(card\.imageUrl, 480\)/);
   assert.match(component, /childImageThumb\(image\.url, 768\)/);
   assert.doesNotMatch(component, /<img src=\{card\.imageUrl\}/);
+});
+
+test("beta: quebra sem espaço entre quadrinhos, igual Ecclesia", () => {
+  const css = read("../src/app/globals.css");
+  assert.ok(css.includes(".child-puzzle-grid { display: grid;"), "grade");
+  assert.match(css, /\.child-puzzle-grid \{[^}]*gap: 0;/, "peças encostadas");
+  assert.match(css, /\.child-puzzle-tile \{[^}]*border: 1px solid rgba\(255,255,255,\.45\); border-radius: 0;/,
+    "só borda fina, sem raio");
+  assert.ok(!/\.child-puzzle-grid \{[^}]*gap: 4px/.test(css), "sem gap antigo");
+});
+
+test("beta iPhone: caça cabe na tela e difícil tem zoom no quadro", () => {
+  assert.deepEqual(wordSearchLayout("facil", true),
+    { size: 8, rows: 6, maxWordLength: 7, zoom: false });
+  assert.deepEqual(wordSearchLayout("medio", true),
+    { size: 8, rows: 9, maxWordLength: 7, zoom: false });
+  assert.deepEqual(wordSearchLayout("dificil", true),
+    { size: 13, rows: 13, maxWordLength: 12, zoom: true });
+  assert.equal(wordSearchLayout("dificil", false).zoom, false, "desktop sem zoom");
+  const words = childWords(study, library);
+  for (const [level, cols] of [["facil", 8], ["medio", 8]]) {
+    const puzzle = buildWordSearch(words, level, seeded(), true);
+    assert.equal(puzzle.size, cols, `${level} 8 colunas no celular`);
+    assert.ok(puzzle.placements.length >= 4, level);
+    assert.ok(puzzle.placements.every((pl) => pl.letters.length <= 7), level);
+    for (const pl of puzzle.placements) {
+      assert.equal(pl.cells.map((c) => puzzle.grid[c.row][c.col]).join(""),
+        pl.letters, pl.word);
+    }
+  }
+  const many = [...words,
+    ...["sol", "lua", "rio", "flor", "pedra", "casa", "livro", "peixe"]
+      .map((word) => ({ word, hint: "Aparece nesta história.", kind: "palavra",
+        letters: word.toUpperCase(), letterEligible: true }))];
+  const dificil = buildWordSearch(many, "dificil", seeded(7), true);
+  assert.equal(dificil.size, 13);
+  assert.equal(dificil.rows, 13);
+  assert.equal(dificil.placements.length, 12);
+  const games = read("../src/components/study/child-games.tsx");
+  assert.ok(games.includes('matchMedia("(max-width: 640px)")'), "compacto no celular");
+  assert.ok(games.includes("child-wordsearch-viewport"), "quadro de zoom");
+  assert.ok(games.includes("Mover quadro") && games.includes("Aproximar"),
+    "controles de zoom/mover");
+  assert.ok(games.includes('"pinch"'), "pinça dentro do quadro");
+  const css = read("../src/app/globals.css");
+  assert.match(css, /\.child-wordsearch-viewport \{[^}]*overflow: hidden;[^}]*touch-action: none;/);
+  assert.ok(!css.includes(".child-wordsearch-scroll"), "sem rolagem lateral do caça");
+  assert.ok(!/\.child-wordsearch-grid \{[^}]*min-width: 320px/.test(css));
+});
+
+test("beta iPhone: cruzadas sem zoom automático do Safari", () => {
+  const css = read("../src/app/globals.css");
+  // Campo com fonte < 16px faz o iOS ampliar a página ao focar.
+  assert.match(css, /\.child-crossword-cell input \{[^}]*font-size: clamp\(16px,/,
+    "letra nunca abaixo de 16px");
+  assert.ok(!/\.child-crossword-grid \{[^}]*min-width: 320px/.test(css),
+    "grade cabe na tela");
+  const games = read("../src/components/study/child-games.tsx");
+  assert.ok(games.includes("repeat(${puzzle.cols}, minmax(0, 1fr))"),
+    "colunas encolhem para caber");
+  assert.ok(!games.includes("minmax(34px"), "sem largura mínima empurrando");
 });
