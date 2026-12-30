@@ -252,12 +252,16 @@ function MemoryGame({ pairs, level, mode, onFinish }: {
 
 // Quebra-cabeça: arrastar com o dedo/mouse (Pointer Events, fantasma
 // seguindo o dedo e casa alvo destacada) e toque curto tocar-trocar.
-// A peça usa só a parte interna da imagem (margem de 7% de cada lado):
-// a moldura da ilustração não entrega as peças de borda/canto. Borda
-// verde na peça certa só no fácil, e peça certa nunca fica bloqueada.
-function PuzzleGame({ images, level, title, onFinish }: {
+// Igual ao Ecclesia, o tabuleiro nasce na proporção natural da imagem
+// escolhida: forçar quadrado deformava retrato/paisagem ao trocar de
+// imagem, inclusive a peça fantasma durante o arrasto. A peça usa só
+// a parte interna da imagem (margem de 7% de cada lado): a moldura da
+// ilustração não entrega as peças de borda/canto. Borda verde na peça
+// certa só no fácil, e peça certa nunca fica bloqueada.
+function PuzzleGame({ images, level, title, onFinish, onReset }: {
   images: { url: string; title: string }[];
   level: ChildLevel; title: string; onFinish: (result: string) => void;
+  onReset: () => void;
 }) {
   const size = PUZZLE_LEVELS[level].size;
   const solved = useMemo(
@@ -268,12 +272,36 @@ function PuzzleGame({ images, level, title, onFinish }: {
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
   const [drag, setDrag] = useState<{
-    from: number; x: number; y: number; over: number | null; tileSize: number;
+    from: number; x: number; y: number; over: number | null;
+    tileWidth: number; tileHeight: number;
   } | null>(null);
-  const pressRef = useRef<{ position: number; x: number; y: number; dragging: boolean } | null>(null);
+  const [naturalRatios, setNaturalRatios] = useState<Record<string, number>>({});
+  const pressRef = useRef<{
+    pointerId: number; position: number; x: number; y: number;
+    dragging: boolean; tileWidth: number; tileHeight: number;
+  } | null>(null);
   const suppressClickRef = useRef(false);
   const image = images[Math.min(imageIndex, images.length - 1)];
+  const imageUrl = childImageThumb(image.url, 768) ?? image.url;
+  const imageRatio = Math.min(10, Math.max(0.1, naturalRatios[imageUrl] || 1));
+  const imageUrlsKey = images.map((item) => childImageThumb(item.url, 768)).join("|");
   usePreloadImages(images.map((item) => childImageThumb(item.url, 768)));
+  // Mede todas as imagens do seletor antes da troca: ao escolher outra
+  // proporção, tabuleiro/peças/fantasma já nascem certos, sem pulo nem
+  // deformação no meio do arrasto.
+  useEffect(() => {
+    let alive = true;
+    for (const url of imageUrlsKey.split("|").filter(Boolean)) {
+      const probe = new Image();
+      probe.onload = () => {
+        if (!alive || probe.naturalWidth <= 0 || probe.naturalHeight <= 0) return;
+        const ratio = probe.naturalWidth / probe.naturalHeight;
+        setNaturalRatios((old) => old[url] === ratio ? old : { ...old, [url]: ratio });
+      };
+      probe.src = url;
+    }
+    return () => { alive = false; };
+  }, [imageUrlsKey]);
   const finished = tiles.every((tile, index) => tile === index) && moves > 0;
   useEffect(() => {
     if (finished) onFinish(`Montou o quebra-cabeça em ${moves} movimentos.`);
@@ -281,12 +309,18 @@ function PuzzleGame({ images, level, title, onFinish }: {
   }, [finished]);
 
   function reset(nextImageIndex = imageIndex) {
+    // Trocar de imagem (ou embaralhar) recomeça a partida inteira:
+    // sem seleção/arrasto/prévia da imagem anterior e sem o cartão de
+    // resultado da partida já concluída vazando para a nova.
     setImageIndex(nextImageIndex);
     setTiles(shuffled(solved));
     setSelected(null);
     setMoves(0);
+    setShowPreview(false);
     setDrag(null);
     pressRef.current = null;
+    suppressClickRef.current = false;
+    onReset();
   }
 
   function swap(a: number, b: number) {
@@ -314,21 +348,28 @@ function PuzzleGame({ images, level, title, onFinish }: {
       return `${(fraction * scale / (scale - 1)) * 100}%`;
     };
     return {
-      backgroundImage: `url("${childImageThumb(image.url, 768)}")`,
-      backgroundSize: `${scale * 100}% ${scale * 100}%`,
+      backgroundImage: `url("${imageUrl}")`,
+      // Largura em % e altura automática: o recorte mantém a proporção
+      // natural; largura+altura em % esticava retrato/paisagem.
+      backgroundSize: `${scale * 100}% auto`,
       backgroundPosition: `${position(tile % size)} ${position(Math.floor(tile / size))}`,
     };
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLButtonElement>, position: number) {
-    if (finished) return;
-    pressRef.current = { position, x: event.clientX, y: event.clientY, dragging: false };
+    if (finished || pressRef.current) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    pressRef.current = {
+      pointerId: event.pointerId, position,
+      x: event.clientX, y: event.clientY, dragging: false,
+      tileWidth: rect.width, tileHeight: rect.height,
+    };
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* sem captura, toque continua */ }
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
     const press = pressRef.current;
-    if (!press || finished) return;
+    if (!press || press.pointerId !== event.pointerId || finished) return;
     const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     if (!press.dragging && distance < 10) return;
     press.dragging = true;
@@ -338,12 +379,13 @@ function PuzzleGame({ images, level, title, onFinish }: {
     setDrag({
       from: press.position, x: event.clientX, y: event.clientY,
       over: Number.isFinite(over) ? over : null,
-      tileSize: event.currentTarget.getBoundingClientRect().width,
+      tileWidth: press.tileWidth, tileHeight: press.tileHeight,
     });
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLButtonElement>, position: number) {
     const press = pressRef.current;
+    if (press && press.pointerId !== event.pointerId) return;
     pressRef.current = null;
     suppressClickRef.current = true;
     window.setTimeout(() => { suppressClickRef.current = false; }, 0);
@@ -378,8 +420,14 @@ function PuzzleGame({ images, level, title, onFinish }: {
           ))}
         </div>
       )}
-      <div className="child-puzzle-grid" role="group" aria-label={`Quebra-cabeça: ${title}`}
-        style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
+      <div key={image.url} className="child-puzzle-grid" role="group"
+        aria-label={`Quebra-cabeça: ${title}`}
+        style={{
+          "--child-puzzle-ratio": imageRatio,
+          aspectRatio: `${imageRatio} / 1`,
+          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
+        } as React.CSSProperties}>
         {tiles.map((tile, position) => (
           <button key={position} type="button" data-puzzle-position={position}
             className={[
@@ -395,7 +443,11 @@ function PuzzleGame({ images, level, title, onFinish }: {
             onPointerDown={(event) => onPointerDown(event, position)}
             onPointerMove={onPointerMove}
             onPointerUp={(event) => onPointerUp(event, position)}
-            onPointerCancel={() => { pressRef.current = null; setDrag(null); }}
+            onPointerCancel={(event) => {
+              if (pressRef.current?.pointerId === event.pointerId) {
+                pressRef.current = null; setDrag(null);
+              }
+            }}
             onClick={(event) => {
               // Teclado (Enter/Espaço) chega sem pointer: tocar-trocar.
               if (event.detail === 0 && !suppressClickRef.current) tap(position);
@@ -406,7 +458,7 @@ function PuzzleGame({ images, level, title, onFinish }: {
         <div className="child-puzzle-ghost" aria-hidden="true"
           style={{
             ...tileStyle(tiles[drag.from]),
-            width: drag.tileSize, height: drag.tileSize,
+            width: drag.tileWidth, height: drag.tileHeight,
             left: drag.x, top: drag.y,
           }} />
       )}
@@ -1286,7 +1338,8 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
       )}
       {activeGame === "quebra" && uniqueImages.length > 0 && (
         <PuzzleGame key={gameKey} images={uniqueImages} level={activeLevel}
-          title={study?.title ?? "História"} onFinish={setResult} />
+          title={study?.title ?? "História"} onFinish={setResult}
+          onReset={() => setResult("")} />
       )}
       {activeGame === "caca" && (
         <WordSearchGame key={gameKey} words={words} level={activeLevel} onFinish={setResult} />
