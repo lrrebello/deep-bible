@@ -814,18 +814,36 @@ export type MemoryPair = {
   emoji?: string;
   /** Inicial grande (palavra nova sem visual), com a palavra embaixo. */
   initial?: string;
+  /** Origem do visual, para a tela e os testes distinguirem o modo. */
+  kind: "emoji" | "biblioteca" | "inicial" | "cena";
 };
 
 /**
- * Pares da memória até o nível: imagens aprovadas da história primeiro,
- * completa com imagem/emoji da biblioteca e, por último, inicial grande
- * com a palavra embaixo (como no Ecclesia). Visual único por par: o
- * mesmo emoji/imagem nunca aparece em dois pares.
+ * Como a memória monta as cartas. O padrão é "emojis": emoji grande
+ * com a palavra embaixo é mais visual e fácil de distinguir numa
+ * carta pequena do que a cena inteira encolhida (observação do Lucas,
+ * 2026-12-30). "cenas" é a opção para quem quer jogar com as
+ * ilustrações da história.
+ */
+export type ChildMemoryMode = "emojis" | "cenas";
+export const CHILD_MEMORY_MODE_LABELS: Record<ChildMemoryMode, string> = {
+  emojis: "😊 Emojis grandes",
+  cenas: "🖼️ Cenas da história",
+};
+
+/**
+ * Pares da memória até o nível. No modo padrão, palavras da biblioteca
+ * com emoji vêm primeiro (emoji grande + palavra), depois imagem
+ * própria da biblioteca, inicial grande e, só como complemento quando
+ * falta material, as cenas aprovadas. No modo "cenas", as cenas vêm
+ * primeiro e os emojis completam. Visual único por par: o mesmo
+ * emoji/imagem nunca aparece em dois pares.
  */
 export function memoryPairs(
   images: ({ url?: string; imageUrl?: string; title?: string; label?: string } | string)[],
   words: ChildWord[],
   level: ChildLevel = "medio",
+  mode: ChildMemoryMode = "emojis",
 ): MemoryPair[] {
   const target = MEMORY_LEVELS[level].pairs;
   const pairs: MemoryPair[] = [];
@@ -839,30 +857,43 @@ export function memoryPairs(
     if (labelKey) usedLabels.add(labelKey);
     pairs.push(pair);
   };
-
-  list(images).forEach((image, index) => {
-    const url = typeof image === "string" ? image : text(image?.url ?? image?.imageUrl);
-    if (!url) return;
-    const label = typeof image === "string"
-      ? `Cena ${index + 1}`
-      : text(image?.title ?? image?.label) || `Cena ${index + 1}`;
-    push({ pair: `img-${index}`, label, imageUrl: url }, `img:${url}`);
-  });
-  // Biblioteca: imagem própria ou emoji (imagem ganha do emoji).
-  for (const item of words) {
-    if (item.imageUrl) {
-      push({ pair: `word-${item.letters}`, label: item.word, imageUrl: item.imageUrl },
-        `img:${item.imageUrl}`);
-    } else if (item.emoji) {
-      push({ pair: `word-${item.letters}`, label: item.word, emoji: item.emoji },
+  const pushScenes = () => {
+    list(images).forEach((image, index) => {
+      const url = typeof image === "string" ? image : text(image?.url ?? image?.imageUrl);
+      if (!url) return;
+      const label = typeof image === "string"
+        ? `Cena ${index + 1}`
+        : text(image?.title ?? image?.label) || `Cena ${index + 1}`;
+      push({ pair: `img-${index}`, label, imageUrl: url, kind: "cena" }, `img:${url}`);
+    });
+  };
+  const pushEmojis = () => {
+    for (const item of words) {
+      if (!item.emoji) continue;
+      // Emoji ganha da imagem da mesma palavra: grande e distinguível.
+      push({ pair: `word-${item.letters}`, label: item.word, emoji: item.emoji, kind: "emoji" },
         `emoji:${item.emoji}`);
     }
-  }
-  // Sem visual ainda: inicial grande com a palavra embaixo.
-  for (const item of words) {
-    const initial = (normalizeChildWord(item.word)[0] || "?").toUpperCase();
-    push({ pair: `word-${item.letters}`, label: item.word, initial },
-      `initial:${item.letters}`);
+  };
+  const pushLibraryImages = () => {
+    for (const item of words) {
+      if (!item.imageUrl) continue;
+      push({ pair: `word-${item.letters}`, label: item.word, imageUrl: item.imageUrl, kind: "biblioteca" },
+        `img:${item.imageUrl}`);
+    }
+  };
+  const pushInitials = () => {
+    for (const item of words) {
+      const initial = (normalizeChildWord(item.word)[0] || "?").toUpperCase();
+      push({ pair: `word-${item.letters}`, label: item.word, initial, kind: "inicial" },
+        `initial:${item.letters}`);
+    }
+  };
+
+  if (mode === "cenas") {
+    pushScenes(); pushEmojis(); pushLibraryImages(); pushInitials();
+  } else {
+    pushEmojis(); pushLibraryImages(); pushInitials(); pushScenes();
   }
   return pairs;
 }
