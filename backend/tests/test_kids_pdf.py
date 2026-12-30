@@ -245,3 +245,25 @@ def test_kids_story_endpoint_published_public_and_wrong_audience(client, make_us
                         headers=owner["headers"])
     assert denied.status_code == 422
     assert "crianças" in denied.json()["detail"]
+
+
+@needs_db
+def test_child_story_reader_pdf_published_child_only(client, make_user):
+    # PDF da família no Bereia: leitor logado baixa o infantil publicado;
+    # visitante não baixa (vitrine), e adulto não tem história ilustrada.
+    owner = make_user(["editor_admin"])
+    sid = _make_child_study(owner["id"], status="published", visibility="shared")
+    assert client.get(
+        f"/api/v1/library/studies/{sid}/historia-infantil.pdf").status_code == 401
+    reader = make_user(["reader"])
+    r = client.get(f"/api/v1/library/studies/{sid}/historia-infantil.pdf",
+                   headers=reader["headers"])
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("application/pdf")
+    assert r.content.startswith(b"%PDF")
+
+    adult = _make_child_study(owner["id"], audience="adult",
+                              status="published", visibility="shared")
+    denied = client.get(f"/api/v1/library/studies/{adult}/historia-infantil.pdf",
+                        headers=reader["headers"])
+    assert denied.status_code == 422
