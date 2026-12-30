@@ -4384,3 +4384,51 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .child-admin-actions > button, .child-admin-upload { flex: 1 1 calc(50% - 8px); justify-content: center; text-align: center; }
 }
 @media print { .child-games, .child-puzzle-ghost { display: none !important; } }
+
+/* ===== Plano de leitura 365 dias (área separada dos estudos) ===== */
+.plano-hero { position: relative; z-index: 1; padding: 44px 0 26px; max-width: 760px; }
+.plano-hero h1 { font-family: "Playfair Display", Georgia, serif; font-weight: 500; font-size: clamp(36px, 4.6vw, 58px); line-height: 1.1; margin: 18px 0 14px; }
+.plano-hero h1 em { color: var(--gold); font-weight: 500; }
+.plano-hero > p { color: var(--muted); line-height: 1.75; font-size: 15px; margin: 0; }
+.plano-progresso { margin-top: 24px; }
+.plano-progresso-barra { height: 10px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: rgba(127,127,127,.12); }
+.plano-progresso-barra span { display: block; height: 100%; background: var(--gold); border-radius: inherit; transition: width .4s ease; }
+.plano-progresso small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.plano-dia { position: relative; z-index: 1; border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px, 3.4vw, 36px); background: rgba(255,255,255,.45); }
+:root[data-theme="dark"] .plano-dia { background: rgba(255,255,255,.05); }
+.plano-dia-cabecalho { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.plano-dia-cabecalho small { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.plano-dia-cabecalho h2 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(26px, 3.4vw, 38px); font-weight: 600; margin: 8px 0 6px; }
+.plano-referencia { color: var(--muted); margin: 0; font-size: 14px; }
+.plano-lido-selo { border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.plano-resumo { line-height: 1.8; font-size: 16px; margin: 22px 0 0; max-width: 720px; }
+.plano-reflexao { margin-top: 20px; border-left: 3px solid var(--gold); padding: 4px 0 4px 18px; max-width: 720px; }
+.plano-reflexao small, .plano-estudos small { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.plano-reflexao p { margin: 6px 0 0; line-height: 1.7; font-size: 15px; }
+.plano-estudos { margin-top: 26px; }
+.plano-estudos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.plano-estudo-link { display: block; border: 1px solid var(--line); border-radius: 14px; padding: 16px; color: inherit; text-decoration: none; background: rgba(127,127,127,.06); }
+.plano-estudo-link:hover { border-color: var(--gold); }
+.plano-estudo-link strong { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 17px; margin-bottom: 5px; }
+.plano-estudo-link span { color: var(--muted); font-size: 12px; }
+.plano-dia-acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 30px; }
+.plano-nav-botao { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 999px; padding: 11px 18px; cursor: pointer; font-size: 13px; }
+.plano-nav-botao:disabled { opacity: .4; cursor: default; }
+.plano-marcar-botao { border: 0; background: var(--deep); color: #f5f1e8; border-radius: 999px; padding: 12px 22px; cursor: pointer; font-size: 14px; font-weight: 700; text-decoration: none; }
+.plano-marcar-botao:disabled { opacity: .6; cursor: default; }
+.plano-calendario { position: relative; z-index: 1; padding: 40px 0 10px; }
+.plano-calendario h2 { font-family: "Playfair Display", Georgia, serif; font-size: 28px; font-weight: 600; margin: 0 0 8px; }
+.plano-calendario > p { color: var(--muted); line-height: 1.7; font-size: 14px; max-width: 720px; margin: 0 0 26px; }
+.plano-livro { margin-bottom: 22px; }
+.plano-livro-cabecalho { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-bottom: 10px; }
+.plano-livro-cabecalho strong { font-family: "Playfair Display", Georgia, serif; font-size: 18px; }
+.plano-livro-cabecalho small { color: var(--muted); font-size: 12px; }
+.plano-dias { display: flex; flex-wrap: wrap; gap: 7px; }
+.plano-dia-chip { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: rgba(127,127,127,.06); color: inherit; cursor: pointer; font-size: 13px; }
+.plano-dia-chip.sem-resumo { opacity: .55; }
+.plano-dia-chip.lido { background: var(--deep); color: #f5f1e8; border-color: var(--deep); opacity: 1; }
+.plano-dia-chip.ativo { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; opacity: 1; }
+@media (max-width: 640px) {
+  .plano-dia-acoes { flex-direction: column; align-items: stretch; }
+  .plano-marcar-botao, .plano-nav-botao { text-align: center; }
+}
