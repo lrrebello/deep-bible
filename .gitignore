@@ -17,3 +17,7 @@ frontend/public/maps/atlas-*.jpg
 
 # PNGs do ícone do Bereia gerados no build (scripts/gerar-icones.mjs).
 frontend/public/icons/*.png
+# Miniaturas geradas sob demanda (cache regenerável dos jogos infantis).
+backend/storage/thumbs/
+# Imagens próprias da biblioteca de palavras Kids (upload editorial).
+backend/storage/word-images/
