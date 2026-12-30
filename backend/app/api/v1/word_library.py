@@ -12,7 +12,7 @@ import json
 import secrets
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.security import require_permission
 from app.db.session import get_db
 from app.services.bible.passage import normalize_text
+from app.services.studies.thumbnails import CACHE_HEADERS, thumbnail_path
 
 public_router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
 editorial_router = APIRouter(prefix="/editorial", tags=["Central editorial"])
@@ -119,8 +120,12 @@ def list_public_word_images(db: Session = Depends(get_db)):
 
 
 @public_router.get("/word-images/files/{filename}")
-def get_word_image_file(filename: str, db: Session = Depends(get_db)):
-    """Entrega somente arquivo de palavra ativa da biblioteca."""
+def get_word_image_file(filename: str, w: int | None = Query(default=None),
+                        db: Session = Depends(get_db)):
+    """Entrega somente arquivo de palavra ativa da biblioteca.
+
+    ``?w=480`` entrega a miniatura WebP em cache (carta da memória).
+    """
     if Path(filename).name != filename:
         raise HTTPException(status_code=404, detail="Imagem não encontrada.")
     row = db.execute(text("""
@@ -133,8 +138,13 @@ def get_word_image_file(filename: str, db: Session = Depends(get_db)):
     if not image_path.is_file():
         raise HTTPException(status_code=404,
                             detail="Arquivo de imagem não encontrado no armazenamento.")
+    thumb = thumbnail_path(image_path, w) if w else None
+    if thumb is not None:
+        return FileResponse(thumb, media_type="image/webp",
+                            content_disposition_type="inline",
+                            headers=CACHE_HEADERS)
     return FileResponse(image_path, filename=row["storage_filename"],
-                        content_disposition_type="inline")
+                        content_disposition_type="inline", headers=CACHE_HEADERS)
 
 
 # --------------------------------------------------------------- editorial

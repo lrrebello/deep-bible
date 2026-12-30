@@ -17,6 +17,7 @@ from app.services.studies.kids_pdf import (
     build_kids_story_pdf, kids_story_filename, normalize_audience, plan_kids_story,
 )
 from app.services.studies.share_image import build_share_image, share_image_filename
+from app.services.studies.thumbnails import CACHE_HEADERS, thumbnail_path
 from app.services.studies.ecclesia_package import build_ecclesia_package
 from app.api.v1.bible import (
     _api_bible_configured, _default_version_code, _version_is_available,
@@ -996,8 +997,14 @@ def get_approved_study_map(filename: str, db: Session = Depends(get_db)):
 
 
 @router.get("/images/{filename}")
-def get_approved_study_image(filename: str, db: Session = Depends(get_db)):
-    """Entrega somente arquivos de imagens aprovadas vinculadas a estudos publicados."""
+def get_approved_study_image(filename: str, w: int | None = Query(default=None),
+                             db: Session = Depends(get_db)):
+    """Entrega somente arquivos de imagens aprovadas vinculadas a estudos publicados.
+
+    Com ``?w=480`` (320/480/768/1024) entrega miniatura WebP em cache:
+    carta de memória e quebra-cabeça não precisam baixar a cena de
+    ~1 MB para mostrar ~150 px. Sem ``w``, o original intacto.
+    """
     if Path(filename).name != filename:
         raise HTTPException(status_code=404, detail="Imagem não encontrada.")
     row = db.execute(text("""
@@ -1015,7 +1022,13 @@ def get_approved_study_image(filename: str, db: Session = Depends(get_db)):
     image_path = Path(__file__).resolve().parents[3] / "storage" / "study-images" / row["storage_filename"]
     if not image_path.is_file():
         raise HTTPException(status_code=404, detail="Arquivo de imagem não encontrado no armazenamento.")
-    return FileResponse(image_path, filename=row["storage_filename"], content_disposition_type="inline")
+    thumb = thumbnail_path(image_path, w) if w else None
+    if thumb is not None:
+        return FileResponse(thumb, media_type="image/webp",
+                            content_disposition_type="inline",
+                            headers=CACHE_HEADERS)
+    return FileResponse(image_path, filename=row["storage_filename"],
+                        content_disposition_type="inline", headers=CACHE_HEADERS)
 
 
 @router.post("/studies/lookup")

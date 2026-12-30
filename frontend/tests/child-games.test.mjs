@@ -6,7 +6,7 @@ import {
   HANGMAN_LEVELS, MEMORY_LEVELS, PUZZLE_LEVELS, QUIZ_LEVELS,
   WHO_AM_I_LEVELS, WORD_SEARCH_LEVELS, buildChildGameUrl, buildChildQuiz,
   buildCrossword, buildHangmanPool, buildWhoAmI, buildWordSearch,
-  childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
+  childImageThumb, childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
   sanitizeChildResult,
 } from "../src/lib/child-games.ts";
 
@@ -364,4 +364,21 @@ test("PDF do leitor é endpoint próprio, exportação segue administrativa", ()
   assert.ok(games.includes("/historia-infantil.pdf"));
   assert.ok(games.includes("Baixar o PDF é para quem tem conta"));
   assert.ok(!games.includes("kids-story.pdf"));
+});
+
+test("carta da memória usa miniatura e pré-carrega antes do toque", () => {
+  assert.equal(childImageThumb("/api/v1/library/images/cena.jpg", 480),
+    "/api/v1/library/images/cena.jpg?w=480");
+  assert.equal(
+    childImageThumb("https://bereia.hopto.org/api/v1/library/word-images/files/word-1.png", 480),
+    "https://bereia.hopto.org/api/v1/library/word-images/files/word-1.png?w=480");
+  assert.equal(childImageThumb("https://exemplo.com/foto.jpg", 480),
+    "https://exemplo.com/foto.jpg");
+  assert.equal(childImageThumb("/api/v1/library/images/cena.jpg?w=768", 480),
+    "/api/v1/library/images/cena.jpg?w=768");
+  const component = read("../src/components/study/child-games.tsx");
+  assert.match(component, /usePreloadImages\(pairs\.map/);
+  assert.match(component, /childImageThumb\(card\.imageUrl, 480\)/);
+  assert.match(component, /childImageThumb\(image\.url, 768\)/);
+  assert.doesNotMatch(component, /<img src=\{card\.imageUrl\}/);
 });
