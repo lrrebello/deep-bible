@@ -6,7 +6,8 @@ import {
   HANGMAN_LEVELS, MEMORY_LEVELS, PUZZLE_LEVELS, QUIZ_LEVELS,
   WHO_AM_I_LEVELS, WORD_SEARCH_LEVELS, buildChildGameUrl, buildChildQuiz,
   buildCrossword, buildHangmanPool, buildWhoAmI, buildWordSearch,
-  childWords, isChildGameKey, memoryPairs, sanitizeChildResult,
+  childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
+  sanitizeChildResult,
 } from "../src/lib/child-games.ts";
 
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
@@ -256,6 +257,33 @@ test("compartilhar no fim: cartão assinado e link no jogo certo", () => {
   // Com arquivo, link dentro do texto e SEM title (Facebook descarta).
   assert.ok(games.includes("text: `${shareText}\\n${url}`, files: [card]"));
   assert.ok(!games.includes("share({ title"), "payload de arquivo sem title");
+});
+
+test("cartão dinâmico: rodapé nunca sobrepõe resultado longo", () => {
+  // Caso do print: cena + título 1 linha + resultado em 2 linhas.
+  for (const input of [
+    { hasScene: true, titleLines: 1, resultLines: 2, hasPassage: true },
+    { hasScene: true, titleLines: 2, resultLines: 3, hasPassage: true },
+    { hasScene: true, titleLines: 2, resultLines: 1, hasPassage: false },
+    { hasScene: false, titleLines: 3, resultLines: 3, hasPassage: true },
+    { hasScene: false, titleLines: 1, resultLines: 1, hasPassage: false },
+  ]) {
+    const layout = planChildGameCardLayout(input);
+    const resultBottom = layout.resultY
+      + (input.resultLines - 1) * layout.resultLineHeight;
+    assert.ok(layout.footerY > resultBottom + 40,
+      `rodapé depois do resultado: ${JSON.stringify(input)}`);
+    assert.ok(layout.signatureY > layout.footerY + 40);
+    assert.ok(layout.signatureY <= layout.cardBottom - 30,
+      `assinatura dentro do cartão: ${JSON.stringify(input)}`);
+    if (input.hasScene) {
+      assert.ok(layout.sceneHeight >= 240 && layout.sceneHeight <= 470);
+      assert.ok(layout.headingY > layout.sceneY + layout.sceneHeight);
+    }
+  }
+  const lib = read("../src/lib/child-games.ts");
+  assert.ok(!lib.includes("540, 1135") && !lib.includes("540, 1205"),
+    "sem rodapé em posição fixa");
 });
 
 test("link do jogo leva resultado sanitizado e truncado", () => {

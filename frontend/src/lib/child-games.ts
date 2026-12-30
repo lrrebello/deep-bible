@@ -910,6 +910,65 @@ function drawCoverImage(
 }
 
 /**
+ * Layout dinâmico do cartão: cada bloco empilha depois do anterior e
+ * o rodapé (“Ler a história…” + assinatura) nasce DEPOIS do resultado,
+ * nunca em posição fixa — era o rodapé fixo que o resultado em duas
+ * linhas atravessava (“movimentos.” sobreposto, print do Lucas em
+ * 2026-12-30). Se o conteúdo cresce (título/resultados longos), a cena
+ * encolhe primeiro; sem cena, o bloco centraliza no cartão.
+ */
+export function planChildGameCardLayout(input: {
+  hasScene: boolean;
+  titleLines: number;
+  resultLines: number;
+  hasPassage: boolean;
+}) {
+  const cardTop = 90;
+  const cardBottom = 1260;
+  const titleLineHeight = input.hasScene ? 72 : 90;
+  const resultLineHeight = 70;
+  // Altura do título “Jogo terminado!” (linha de base) até a assinatura.
+  const afterHeading =
+    (input.hasScene ? 78 : 130)
+    + Math.max(1, input.titleLines) * titleLineHeight
+    + (input.hasPassage ? 76 : 0)
+    + 148 // nome do jogo
+    + Math.max(1, input.resultLines) * resultLineHeight
+    + 10 // respiro antes do rodapé
+    + 70; // assinatura
+  let sceneHeight = 0;
+  let sceneY = 0;
+  let startY: number;
+  if (input.hasScene) {
+    sceneY = 140;
+    const available = cardBottom - 45 - sceneY - 72 - afterHeading;
+    sceneHeight = Math.max(240, Math.min(470, available));
+    startY = sceneY + sceneHeight + 72;
+  } else {
+    const total = 52 + afterHeading;
+    startY = Math.max(cardTop + 115, cardTop + (cardBottom - cardTop - total) / 2 + 52);
+  }
+  let y = startY;
+  const headingY = y;
+  y += input.hasScene ? 78 : 130;
+  const titleY = y;
+  y += Math.max(1, input.titleLines) * titleLineHeight;
+  const passageY = input.hasPassage ? y + 4 : null;
+  if (input.hasPassage) y += 76;
+  const gameY = y + 52;
+  y += 148;
+  const resultY = y;
+  y += Math.max(1, input.resultLines) * resultLineHeight;
+  const footerY = y + 10;
+  const signatureY = footerY + 70;
+  return {
+    sceneY, sceneHeight, headingY, titleY, titleLineHeight,
+    passageY, gameY, resultY, resultLineHeight, footerY, signatureY,
+    cardBottom,
+  };
+}
+
+/**
  * Cartão de resultado (PNG 1080×1350), sem nome da criança, assinado e
  * com a cena da história quando a imagem carrega (é a imagem que faz a
  * família postar; sem ela o Facebook mostrava só texto).
@@ -940,43 +999,46 @@ export async function createChildGameCard(input: {
   ctx.fill();
   ctx.textAlign = "center";
 
-  let y = 205;
+  ctx.font = `900 ${scene ? 60 : 74}px Georgia, serif`;
+  const titleLines = wrapText(ctx, input.title, 820).slice(0, scene ? 2 : 3);
+  ctx.font = "700 52px system-ui, sans-serif";
+  const resultLines = wrapText(ctx, input.result, 800).slice(0, 3);
+  const layout = planChildGameCardLayout({
+    hasScene: Boolean(scene),
+    titleLines: titleLines.length,
+    resultLines: resultLines.length,
+    hasPassage: Boolean(input.passageLabel),
+  });
   if (scene) {
-    drawCoverImage(ctx, scene, 120, 140, 840, 470, 36);
-    y = 700;
+    drawCoverImage(ctx, scene, 120, layout.sceneY, 840, layout.sceneHeight, 36);
   }
   ctx.fillStyle = "#315c46";
   ctx.font = "900 52px system-ui, sans-serif";
-  ctx.fillText("🎉 Jogo terminado!", 540, y);
-  y += scene ? 78 : 130;
+  ctx.fillText("🎉 Jogo terminado!", 540, layout.headingY);
   ctx.fillStyle = "#2b2118";
   ctx.font = `900 ${scene ? 60 : 74}px Georgia, serif`;
-  for (const line of wrapText(ctx, input.title, 820).slice(0, scene ? 2 : 3)) {
-    ctx.fillText(line, 540, y);
-    y += scene ? 72 : 90;
-  }
-  if (input.passageLabel) {
+  titleLines.forEach((line, index) => {
+    ctx.fillText(line, 540, layout.titleY + index * layout.titleLineHeight);
+  });
+  if (input.passageLabel && layout.passageY !== null) {
     ctx.fillStyle = "#5d4f42";
     ctx.font = "600 44px system-ui, sans-serif";
-    ctx.fillText(input.passageLabel, 540, y + 4);
-    y += 76;
+    ctx.fillText(input.passageLabel, 540, layout.passageY);
   }
   ctx.fillStyle = "#98733b";
   ctx.font = "800 56px system-ui, sans-serif";
-  ctx.fillText(CHILD_GAME_LABELS[input.game], 540, y + 52);
-  y += 148;
+  ctx.fillText(CHILD_GAME_LABELS[input.game], 540, layout.gameY);
   ctx.fillStyle = "#2b2118";
   ctx.font = "700 52px system-ui, sans-serif";
-  for (const line of wrapText(ctx, input.result, 800).slice(0, 2)) {
-    ctx.fillText(line, 540, y);
-    y += 70;
-  }
+  resultLines.forEach((line, index) => {
+    ctx.fillText(line, 540, layout.resultY + index * layout.resultLineHeight);
+  });
   ctx.fillStyle = "#315c46";
   ctx.font = "800 46px system-ui, sans-serif";
-  ctx.fillText("📖 Ler a história e jogar também", 540, 1135);
+  ctx.fillText("📖 Ler a história e jogar também", 540, layout.footerY);
   ctx.fillStyle = "#5d4f42";
   ctx.font = "600 40px system-ui, sans-serif";
-  ctx.fillText(BEREIA_SIGNATURE, 540, 1205);
+  ctx.fillText(BEREIA_SIGNATURE, 540, layout.signatureY);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   return blob ? new File([blob], "resultado-bereia-infantil.png", { type: "image/png" }) : null;
 }
