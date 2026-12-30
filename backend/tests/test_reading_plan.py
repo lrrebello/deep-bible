@@ -45,7 +45,8 @@ def test_publico_sem_login_ve_plano_e_lote_inicial(client):
     assert data["next_day"] == 1
     assert len(data["days"]) == 365
     genesis = data["days"][:14]
-    assert all(day["has_content"] and day["summary"] and day["reflection"]
+    assert all(day["has_content"] and day["introduction"]
+               and len(day["practical_truths"]) == 2
                for day in genesis)
     assert data["days_with_content"] >= 14
     # Dia sem lote ainda mostra a passagem, sem resumo inventado.
@@ -82,7 +83,8 @@ def test_progresso_por_usuario(client, make_user):
 
 
 def test_conteudo_so_manutencao_editorial(client, make_user):
-    payload = {"title": "Teste", "summary": "Resumo.", "reflection": "E agora?"}
+    payload = {"title": "Teste", "introduction": "Você vai ler a saída do Egito.",
+               "practical_truths": ["Deus liberta para adorar."]}
     assert client.put("/api/v1/reading-plan/days/15/content",
                       json=payload).status_code == 401
     reader = make_user()
@@ -95,3 +97,5 @@ def test_conteudo_so_manutencao_editorial(client, make_user):
     assert r.json()["reference"].startswith("Êxodo")
     day = client.get("/api/v1/reading-plan").json()["days"][14]
     assert day["has_content"] is True and day["title"] == "Teste"
+    assert day["introduction"].startswith("Você vai ler")
+    assert day["practical_truths"] == ["Deus liberta para adorar."]

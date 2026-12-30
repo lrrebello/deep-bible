@@ -12,9 +12,9 @@ import { AppHeader } from "@/components/layout/app-header";
 
 /**
  * Plano de leitura em 365 dias: área separada da biblioteca de estudos.
- * Cada dia traz a passagem sequencial (sem misturar livros), o resumo
- * curto e a reflexão quando o lote daquele trecho já entrou, e o link
- * para o estudo profundo publicado que cruza aqueles capítulos.
+ * Cada dia traz a passagem sequencial (sem misturar livros), uma breve
+ * introdução do que será lido e as verdades práticas, só isso, e o link
+ * para o estudo aprofundado gerado por IA que cruza aqueles capítulos.
  * Marcar o dia como lido guarda o progresso na conta de quem lê.
  */
 function ReadingPlanPage() {
@@ -92,9 +92,9 @@ function ReadingPlanPage() {
         <h1>A Bíblia toda em <em>365 dias</em></h1>
         <p>
           Um dia de cada vez, na ordem dos livros, sem misturar um livro com
-          outro: de 1 a 4 capítulos por dia, com um resumo curto e uma
-          reflexão para guardar. Quando a passagem do dia já tiver estudo
-          profundo publicado, ele aparece aqui para você aprofundar.
+          outro: de 1 a 4 capítulos por dia, com uma breve introdução do que
+          será lido e as verdades práticas. Quer ir além? O estudo
+          aprofundado gerado por IA aparece aqui quando já existir.
         </p>
         {plan && (
           <div className="plano-progresso" aria-label="Seu progresso no plano">
@@ -129,15 +129,25 @@ function ReadingPlanPage() {
 
           {day.has_content ? (
             <>
-              <p className="plano-resumo">{day.summary}</p>
-              <div className="plano-reflexao">
-                <small>PARA GUARDAR</small>
-                <p>{day.reflection}</p>
+              <div className="plano-introducao">
+                <small>ANTES DE LER</small>
+                <p>{day.introduction ?? day.summary}</p>
+              </div>
+              <div className="plano-verdades">
+                <small>VERDADES PRÁTICAS</small>
+                <ul>
+                  {(day.practical_truths?.length
+                    ? day.practical_truths
+                    : [day.reflection].filter(Boolean)
+                  ).map((truth) => (
+                    <li key={truth}>{truth}</li>
+                  ))}
+                </ul>
               </div>
             </>
           ) : (
             <p className="plano-resumo">
-              O resumo deste dia ainda está em preparação — os resumos entram
+              A introdução deste dia ainda está em preparação — ela entra
               em lotes, à frente da leitura. A passagem de hoje é{" "}
               <strong>{day.reference}</strong>: leia na sua Bíblia e marque o
               dia como lido quando terminar.
@@ -146,7 +156,7 @@ function ReadingPlanPage() {
 
           {day.studies.length > 0 && (
             <div className="plano-estudos">
-              <small>APROFUNDAR NESTA PASSAGEM</small>
+              <small>ESTUDO APROFUNDADO GERADO POR IA</small>
               <div className="plano-estudos-lista">
                 {day.studies.map((study) => (
                   <Link key={study.id} className="plano-estudo-link"
@@ -192,8 +202,8 @@ function ReadingPlanPage() {
           <h2>O ano inteiro, livro a livro</h2>
           <p>
             Toque num dia para abrir a leitura dele.{" "}
-            {plan.days_with_content} dias já têm resumo e reflexão; os
-            próximos lotes entram à frente da sua leitura.
+            {plan.days_with_content} dias já têm introdução e verdades
+            práticas; os próximos lotes entram à frente da sua leitura.
           </p>
           {groups.map((group) => (
             <div key={group.book_order} className="plano-livro">
@@ -214,7 +224,7 @@ function ReadingPlanPage() {
                             entry.day === selected ? "ativo" : "",
                             entry.has_content ? "" : "sem-resumo",
                           ].join(" ").trim()}
-                          title={`Dia ${entry.day}: ${entry.reference}${entry.has_content ? "" : " (resumo em preparação)"}`}
+                          title={`Dia ${entry.day}: ${entry.reference}${entry.has_content ? "" : " (introdução em preparação)"}`}
                           aria-label={`Dia ${entry.day}: ${entry.reference}`}
                           onClick={() => {
                             setSelected(entry.day);
