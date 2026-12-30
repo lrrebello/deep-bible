@@ -54,7 +54,7 @@ CONTEXTO PRÓXIMO E RELAÇÕES LITERÁRIAS (ADAPTAR AO GÊNERO)
 - Acompanhe promessas, conflitos, relações e consequências de personagens somente quando forem relevantes à narrativa. Nos demais gêneros, aprofunde os elementos estruturais próprios, sem forçar personagens ou sequência narrativa.
 - Identifique ecos narrativos concretos: palavras, objetos, lugares, gestos, cenários, números ou ações que reaparecem. Explique a conexão e diferencie repetição observável de interpretação literária.
 - Em character_trajectories, diferencie o que o texto relata, a evidência emocional explícita e a inferência psicológica cautelosa. Nunca apresente vergonha, culpa, medo, intenção ou pensamento como fato se o narrador não o declarar.
-- Preencha near_context com conexões relevantes, não com resumo de capítulos. Se o gênero não for narrativo, ou não houver conexão narrativa pertinente, use arrays vazios e desenvolva a contextualização adequada em interpretive_context, structure e exegetical_analysis.
+- Preencha near_context com conexões relevantes, não com resumo de capítulos. preceding_events alimenta a caixa "Onde estamos na história?": 1 a 3 acontecimentos/argumentos anteriores pertinentes, em ordem até o imediato anterior, cada event resumido em frase completa na linguagem da faixa (nunca trecho bíblico bruto, geografia vazia ou resumo da passagem atual) e a connection do último dizendo a tensão/promessa ainda não cumprida/conflito/situação que a passagem encontra. Vazio só no começo real ou sem contexto anterior pertinente, com book_context dizendo esse começo. Nos demais gêneros, use argumento/situação anterior pertinente sem forçar narrativa; arrays vazios só quando não houver conexão anterior pertinente.
 - Não confunda contexto próximo com contexto histórico amplo: ambos importam, mas respondem a perguntas diferentes.
 
 EXEGESE: NÚCLEO DO ESTUDO
@@ -64,6 +64,9 @@ EXEGESE: NÚCLEO DO ESTUDO
 - Relacione as partes entre si: mostre como o início prepara o desenvolvimento, como respostas se conectam às perguntas e como o desfecho resolve, tensiona ou deixa aberta a questão.
 - Quando houver leituras concorrentes relevantes, apresente argumentos e avaliação proporcional às evidências. Se não houver alternativa significativa, use [].
 - Não invente controvérsias. Não trate hipótese como conclusão. Se a passagem não permitir resposta segura, diga exatamente o que não pode ser concluído.
+
+TÍTULO
+- Título claro e fiel: nunca desloque o objeto da fé nem troque o verbo do texto por esperteza confusa (se Deus manda contar as estrelas e confiar nele, não escreva "crê nas estrelas"); lido sozinho, sujeito, objeto da confiança e promessa precisam estar certos.
 
 OUTRAS SEÇÕES
 - historical_context: inclua apenas cenário político, social, econômico, cultural, religioso e geográfico que ajude a interpretar a passagem; explique a ligação com o texto e o grau de certeza.

@@ -23,6 +23,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 
 from app.services.ai.block_pipeline import BLOCK_LABELS, BLOCK_ORDER
+from app.services.studies.previous_context import derive_previous_story_context
 
 # Campos do conteúdo que cada bloco alimenta (mapeamento de _map_blocks).
 # Regenerar um bloco atualiza somente estes campos.
@@ -448,7 +449,8 @@ def resolve_policy(study, extracted):
     return {"nivel": nivel, "descricao": descricao}
 
 
-def build_checklist(study, extracted, blocos, complementos, approved_current=False):
+def build_checklist(study, extracted, blocos, complementos, approved_current=False,
+                    content=None):
     status = _clean(_as_dict(study).get("status")) or "draft"
     latest_revision_id = _as_dict(study).get("revision_id")
     published_revision_id = _as_dict(study).get("published_revision_id")
@@ -523,6 +525,16 @@ def build_checklist(study, extracted, blocos, complementos, approved_current=Fal
                 else "Nada aguardando republicação."
             ),
         })
+    previous_context = derive_previous_story_context(content)
+    checklist.append({
+        "item": "Onde estamos na história (contexto anterior)",
+        "ok": previous_context["status"] != "pendente",
+        "detalhe": (
+            previous_context["detail"] + " Caixa: “"
+            + previous_context["text"] + "”"
+            if previous_context["text"] else previous_context["detail"]
+        ),
+    })
     pending_complements = [c for c in complementos if c["estado"] == "em_revisao"]
     checklist.append({
         "item": "Complementos sem aprovação pendente",
@@ -600,9 +612,10 @@ def build_maintenance_summary(study, content, revision_metadata, images=None,
         "nucleo": nucleo,
         "blocos": blocos,
         "complementos": complementos,
+        "previous_context": derive_previous_story_context(content),
         "checklist": build_checklist(
             study, extracted, blocos, complementos,
-            approved_current=approved_current,
+            approved_current=approved_current, content=content,
         ),
         "historico": format_historico(historico_rows),
         "politica": resolve_policy(study, extracted),
@@ -655,6 +668,8 @@ def queue_parts(study, content, revision_metadata, images=None, maps=None):
         count = sum(1 for b in blocos if b["estado"] == estado)
         if count:
             reasons.append(f"{count} {singular if count == 1 else plural}")
+    if derive_previous_story_context(content)["status"] == "pendente":
+        reasons.append("contexto anterior (“Onde estamos na história?”) pendente")
     pending_complements = sum(1 for c in complementos if c["estado"] == "em_revisao")
     if pending_complements:
         reasons.append(

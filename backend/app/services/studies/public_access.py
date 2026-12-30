@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import copy
 
+from app.services.studies.previous_context import derive_previous_story_context
+
 
 def can_read_full_study(user: dict | None) -> bool:
     """Logado (pendente ou aprovado) lê tudo; recusado, não."""
@@ -60,6 +62,13 @@ def public_study_content(content: dict | None) -> dict:
         key: copy.deepcopy(content[key])
         for key in _PUBLIC_SCALARS if key in content
     }
+
+    # Caixa "Onde estamos na história?": só o texto derivado da fonte
+    # revisada atravessa; o near_context inteiro é estudo completo.
+    derived = derive_previous_story_context(content)
+    public["previous_story_context"] = derived["text"]
+    public["previous_story_context_source"] = derived["source"]
+    public["previous_story_context_status"] = derived["status"]
 
     infographics = content.get("editorial_infographics")
     if isinstance(infographics, dict) and isinstance(

@@ -32,6 +32,9 @@ type StudyRow = {
   partes_aprovadas?: number | null;
   partes_total?: number | null;
   esperando_voce?: string | null;
+  previous_context_status?: string | null;
+  previous_context_source?: string | null;
+  previous_context_detail?: string | null;
 };
 
 type StudyDetail = {
@@ -626,7 +629,7 @@ export default function EditorialPage() {
   const filteredRows = rows.filter((row) => {
     const audience = normalizeAudience(row.audience_age_group);
     if (audienceFilter && audience !== audienceFilter) return false;
-    return `${row.title} ${row.passage_label} ${row.author || ""} ${row.id} ${row.esperando_voce || ""} ${AUDIENCE_LABELS[audience]}`
+    return `${row.title} ${row.passage_label} ${row.author || ""} ${row.id} ${row.esperando_voce || ""} ${row.previous_context_status || ""} ${row.previous_context_detail || ""} contexto anterior onde estamos ${AUDIENCE_LABELS[audience]}`
       .toLowerCase().includes(search.trim().toLowerCase());
   });
   const isTestAdmin = currentUser?.email?.toLowerCase() === "lrrebello@gmail.com";
@@ -1432,6 +1435,7 @@ export default function EditorialPage() {
   // Âncora da seção de cada item do checklist (links na lista de verificação).
   function checklistAnchor(item: ChecklistItem): string {
     const text = `${item.item} ${item.detalhe || ""}`.toLowerCase();
+    if (/onde estamos|contexto anterior/.test(text)) return "#maint-contexto-anterior";
     if (/imagem|cena/.test(text)) return "#maint-imagens";
     if (/mapa/.test(text)) return "#maint-mapa";
     if (/n[úu]cleo|pergunta central|tese/.test(text)) return "#maint-nucleo";
@@ -1613,6 +1617,14 @@ export default function EditorialPage() {
                 </button>
               ))}
             </div>
+            {rows.length > 0 && (
+              <p className="admin-maint-meta" role="status">
+                Onde estamos na história nesta lista:{" "}
+                {rows.filter((row) => row.previous_context_status === "pronto").length} pronto(s) da fonte direta,{" "}
+                {rows.filter((row) => row.previous_context_status === "derivado").length} derivado(s) de campo revisado,{" "}
+                {rows.filter((row) => row.previous_context_status === "pendente").length} pendente(s) sem fonte adequada.
+              </p>
+            )}
             <div className="admin-maint-queue-grid">
               {filteredRows.map((row) => {
                 const total = row.partes_total ?? null;
@@ -1644,6 +1656,9 @@ export default function EditorialPage() {
                     </p>
                     {row.esperando_voce && (
                       <p className="admin-maint-waiting">Esperando você: {row.esperando_voce}</p>
+                    )}
+                    {row.previous_context_status === "pendente" && (
+                      <p className="admin-maint-waiting">📖 Onde estamos na história? Pendente — sem fonte anterior adequada; a geografia não foi reetiquetada.</p>
                     )}
                     {total !== null && total > 0 && aprovadas !== null ? (
                       <div className="admin-maint-progress">

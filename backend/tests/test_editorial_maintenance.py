@@ -65,7 +65,12 @@ def make_content(**overrides):
                        "note": "n", "confidence": "high",
                        "identification_basis": "biblical_text",
                        "geographic_role": "narrative_setting"}],
-        "near_context": {"preceding_events": [], "later_developments": [],
+        "near_context": {"preceding_events": [
+            {"reference": "Jo 18,17-27",
+             "event": "Pedro negou Jesus três vezes na noite da prisão.",
+             "connection": "A restauração encontra Pedro depois da queda.",
+             "evidence_level": "explicit"},
+        ], "later_developments": [],
                          "character_trajectories": [], "narrative_echoes": []},
         "limitations": ["Limite editorial manual."],
         "sources_to_verify": [],

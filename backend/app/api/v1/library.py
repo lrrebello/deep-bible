@@ -30,6 +30,7 @@ from app.services.bible.passage import (
 from app.services.bible.passage_backfill import derive_study_passage
 from app.services.studies.visualizations import build_visualizations
 from app.services.studies.public_access import can_read_full_study, public_study_content
+from app.services.studies.previous_context import with_previous_story_context
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
 
@@ -367,7 +368,7 @@ def get_my_study(study_id: int, user=Depends(get_approved_user), db: Session = D
     current_geography = current_visuals.get("geography") or {}
     if not current_geography.get("map_plan"):
         content["visualizations"] = build_visualizations(content)
-        result["content"] = content
+    result["content"] = with_previous_story_context(content)
     return result
 
 
@@ -436,7 +437,7 @@ def get_published_study(
     response.headers["Vary"] = "Authorization"
     if _optional_reader_user(credentials, db) is not None:
         response.headers["Cache-Control"] = "private, no-store"
-        result["content"] = content
+        result["content"] = with_previous_story_context(content)
         result["access_level"] = "full"
         result["full_study_locked"] = False
     else:

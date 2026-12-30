@@ -44,6 +44,11 @@ ANCHORS = {
     ],
     "decisoes_interpretativas": ["Ler Jo 21 como restauração, não como punição."],
     "pontos_discutidos": ["Sentido da alternância de verbos de amor em Jo 21."],
+    "contexto_anterior": [
+        {"referencia": "Jo 18,1-40",
+         "acontecimento": "Pedro negou Jesus três vezes na noite da prisão.",
+         "conexao": "A restauração encontra Pedro depois da queda, não antes dela."},
+    ],
 }
 
 BLOCK_RESPONSES = {
@@ -864,7 +869,9 @@ def test_campos_estruturais_preenchidos_dos_blocos(monkeypatch):
     )
     near = study["near_context"]
     assert near["preceding_events"][0]["reference"] == "Jo 18,1-40"
-    assert near["later_developments"][0]["reference"] == "At 1,8"
+    assert "negou Jesus três vezes" in near["preceding_events"][0]["event"]
+    # Texto bruto de contexto não vira acontecimento/desdobramento do leitor.
+    assert near["later_developments"] == []
     assert near["narrative_echoes"]
     assert study["geography"][0]["place_name"] == "Gólgota"
     note = study["original_language_notes"][0]

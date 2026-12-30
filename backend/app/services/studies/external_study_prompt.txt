@@ -45,8 +45,11 @@ quando uma lista puder ficar vazia por falta de conteúdo responsável.
 
 Preencha os campos assim:
 
-- `title`: título devocional e fiel à passagem. Exemplo de formato:
-  `"Quando Deus chama pelo nome"`.
+- `title`: título devocional, claro e fiel à passagem. Exemplo de formato:
+  `"Quando Deus chama pelo nome"`. Nunca desloque o objeto da fé nem
+  troque o verbo do texto por esperteza confusa: se Deus manda contar as
+  estrelas e confiar nele, é "Conta as estrelas e confia em Deus", nunca
+  "Crê nas estrelas". Lido sozinho, o título precisa estar certo.
 - `subtitle`: subtítulo curto, indicando a passagem e o caminho do estudo.
   Exemplo: `"Um caminho devocional por Mateus 3,1-17"`.
 - `summary`: o que a passagem mostra, em linguagem simples e acolhedora —
@@ -64,7 +67,8 @@ Preencha os campos assim:
   - `speaker_and_audience`: quem fala, quem ouve e quem é confrontado ou
     consolado;
   - `historical_cultural_context`: costumes, instituições e tensões da época;
-  - `geographical_context`: lugares e deslocamentos relevantes;
+  - `geographical_context`: lugares e deslocamentos (mapa/estudo
+    completo; nunca a caixa "Onde estamos na história?");
   - `biblical_canonical_context`: relação com outras partes da Bíblia,
     incluindo ligações temáticas com textos distantes quando forem reais,
     marcadas como leitura temática e não como prova;
@@ -147,7 +151,13 @@ Preencha os campos assim:
   geográfica discutida. Não transforme esta lista em bibliografia inventada.
 - `near_context`: objeto com o contexto próximo da passagem:
   - `preceding_events`: lista de acontecimentos anteriores. Cada item tem
-    `reference`, `event`, `connection` e `evidence_level`;
+    `reference`, `event`, `connection` e `evidence_level`. É a fonte da
+    caixa "Onde estamos na história?" (o sistema deriva daqui, sem campo
+    duplicado): 1 a 3 itens em ordem até o imediato anterior, `event` em
+    frase completa da faixa e `connection` do último dizendo a
+    tensão/promessa ainda não cumprida/situação que a passagem encontra.
+    Nunca geografia vazia ("não nomeia o lugar") nem resumo da passagem.
+    Vazio só no começo real (ex.: Gênesis 1), dito em `book_context`.
   - `later_developments`: lista de desdobramentos posteriores. Cada item tem
     `reference`, `development`, `connection` e `evidence_level`;
   - `character_trajectories`: lista de trajetórias de personagens. Cada item
