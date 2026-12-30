@@ -16,8 +16,9 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
-# Imagens e cache de geocodificação são dados locais; não exigem commit.
-DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? frontend/public/maps/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
+# Imagens, miniaturas (cache regenerável) e cache de geocodificação são
+# dados locais; não exigem commit nem bloqueiam a atualização.
+DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? backend/storage/thumbs/' -e '^?? backend/storage/word-images/' -e '^?? frontend/public/maps/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
 # Mudança só de permissão (bit executável) dos próprios atualizadores não é
 # alteração de conteúdo e não deve bloquear a atualização: o `chmod +x`
 # acima (ou um checkout que perdeu o bit) aparece como ` M atualizar.sh`
@@ -43,6 +44,7 @@ fi
 
 BACKUP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/biblia-dados-locais.XXXXXX")"
 IMAGE_DIR="$ROOT_DIR/backend/storage/study-images"
+WORD_IMAGE_DIR="$ROOT_DIR/backend/storage/word-images"
 ATLAS_MAPS_DIR="$ROOT_DIR/frontend/public/maps"
 GEOCODE_CACHE="$ROOT_DIR/backend/storage/geography_geocode_cache.json"
 RESTORED=0
@@ -51,6 +53,10 @@ restore_local_data() {
   if [[ -d "$BACKUP_DIR/study-images" ]]; then
     mkdir -p "$IMAGE_DIR"
     cp -a "$BACKUP_DIR/study-images/." "$IMAGE_DIR/"
+  fi
+  if [[ -d "$BACKUP_DIR/word-images" ]]; then
+    mkdir -p "$WORD_IMAGE_DIR"
+    cp -a "$BACKUP_DIR/word-images/." "$WORD_IMAGE_DIR/"
   fi
   if [[ -d "$BACKUP_DIR/atlas-maps" ]]; then
     mkdir -p "$ATLAS_MAPS_DIR"
@@ -74,6 +80,11 @@ trap cleanup EXIT
 if [[ -d "$IMAGE_DIR" ]]; then
   mkdir -p "$BACKUP_DIR/study-images"
   cp -a "$IMAGE_DIR/." "$BACKUP_DIR/study-images/"
+fi
+
+if [[ -d "$WORD_IMAGE_DIR" ]]; then
+  mkdir -p "$BACKUP_DIR/word-images"
+  cp -a "$WORD_IMAGE_DIR/." "$BACKUP_DIR/word-images/"
 fi
 
 # As imagens da base do atlas são geradas localmente (scripts/fetch_atlas_base.py);
