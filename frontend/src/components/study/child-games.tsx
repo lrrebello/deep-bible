@@ -10,7 +10,7 @@ import {
   buildChildGameUrl, buildChildQuiz, buildCrossword, buildHangmanPool,
   buildWhoAmI, buildWordSearch, childStages, childWords, childWordLetters,
   childImageThumb, createChildGameCard, isChildGameKey, letterWords, memoryPairs,
-  sanitizeChildResult, shuffled,
+  sanitizeChildResult, shuffled, wordSearchLayout,
   type ChildGameKey, type ChildLevel, type ChildMemoryMode, type ChildWord,
   type ChildWordLibraryItem, type MemoryPair,
 } from "@/lib/child-games";
@@ -429,25 +429,51 @@ function PuzzleGame({ images, level, title, onFinish }: {
 
 // Caça-palavras: tocar na primeira e na última letra, ou arrastar a
 // seleção. A lista mostra só a palavra escrita — sem emoji, que
-// entregaria o que procurar.
+// entregaria o que procurar. No celular (mesma correção do Ecclesia):
+// fácil/médio em grade de 8 colunas cabendo inteira na tela, letras
+// grandes; difícil com zoom e mover dentro do próprio quadro (pinça,
+// botões e modo mover), sem rolar nem ampliar a página.
 function WordSearchGame({ words, level, onFinish }: {
   words: ChildWord[]; level: ChildLevel; onFinish: (result: string) => void;
 }) {
   const config = WORD_SEARCH_LEVELS[level];
   const [round, setRound] = useState(0);
-  const puzzle = useMemo(() => buildWordSearch(words, level), [words, level, round]);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const apply = () => setCompact(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  const layout = wordSearchLayout(level, compact);
+  const zoomMode = compact && layout.zoom;
+  const puzzle = useMemo(
+    () => buildWordSearch(words, level, Math.random, compact),
+    [words, level, round, compact]);
   const [found, setFound] = useState<Set<string>>(new Set());
   const [start, setStart] = useState<{ row: number; col: number } | null>(null);
   const [current, setCurrent] = useState<{ row: number; col: number } | null>(null);
   const [hintsLeft, setHintsLeft] = useState<number | null>(config.hints);
   const [hintLetters, setHintLetters] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const pressRef = useRef<{ row: number; col: number; dragging: boolean } | null>(null);
+  const [moveMode, setMoveMode] = useState(false);
+  const [view, setView] = useState({ scale: 0.85, x: 0, y: 0 });
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const gestureRef = useRef<any>(null);
+  const suppressClickRef = useRef(false);
   const finished = puzzle.placements.length > 0 && found.size === puzzle.placements.length;
   useEffect(() => {
     if (finished) onFinish(`Achou ${puzzle.placements.length} palavras no caça-palavras.`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
+  useEffect(() => {
+    setFound(new Set()); setStart(null); setCurrent(null);
+    setHintsLeft(config.hints); setHintLetters(null); setMessage("");
+    setMoveMode(false); setView({ scale: 0.85, x: 0, y: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact]);
 
   const cellKey = (row: number, col: number) => `${row},${col}`;
   const foundCells = new Set<string>();
@@ -507,41 +533,116 @@ function WordSearchGame({ words, level, onFinish }: {
     return Number.isFinite(row) && Number.isFinite(col) ? { row, col } : null;
   }
 
-  function onPointerDown(event: React.PointerEvent<HTMLButtonElement>, row: number, col: number) {
+  // Toque curto marca a primeira letra e espera a última; arrastar
+  // seleciona direto. No zoom, dois dedos são pinça e o modo mover
+  // arrasta o quadro — nada disso mexe na página.
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (finished) return;
-    // Segundo toque (primeira e última letra) fecha a seleção.
-    if (start && !pressRef.current && (start.row !== row || start.col !== col)) {
-      completeSelection(start, { row, col });
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      gestureRef.current = {
+        type: "pinch",
+        dist: Math.hypot(a.x - b.x, a.y - b.y),
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        view,
+      };
+      setCurrent(null);
       return;
     }
-    if (start && start.row === row && start.col === col) {
+    if (zoomMode && moveMode) {
+      gestureRef.current = { type: "pan", x: event.clientX, y: event.clientY, view };
+      return;
+    }
+    const cell = cellFromPoint(event.clientX, event.clientY);
+    if (!cell) return;
+    if (start && (start.row !== cell.row || start.col !== cell.col)) {
+      suppressClickRef.current = true;
+      completeSelection(start, cell);
+      return;
+    }
+    if (start && start.row === cell.row && start.col === cell.col) {
+      suppressClickRef.current = true;
       setStart(null); setCurrent(null);
       return;
     }
-    pressRef.current = { row, col, dragging: false };
-    setStart({ row, col });
-    setCurrent({ row, col });
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* toque continua */ }
-  }
-
-  function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
-    const press = pressRef.current;
-    if (!press) return;
-    const cell = cellFromPoint(event.clientX, event.clientY);
-    if (!cell) return;
-    if (cell.row !== press.row || cell.col !== press.col) press.dragging = true;
+    gestureRef.current = { type: "select", ...cell, dragging: false };
+    setStart(cell);
     setCurrent(cell);
   }
 
-  function onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
-    const press = pressRef.current;
-    pressRef.current = null;
-    if (!press) return;
-    const cell = cellFromPoint(event.clientX, event.clientY) ?? current;
-    if (press.dragging && cell && (cell.row !== press.row || cell.col !== press.col)) {
-      completeSelection({ row: press.row, col: press.col }, cell);
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const gesture = gestureRef.current;
+    if (!gesture) return;
+    if (gesture.type === "pinch" && pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      setView(clampView({
+        scale: gesture.view.scale * (dist / gesture.dist),
+        x: gesture.view.x + (mid.x - gesture.mid.x),
+        y: gesture.view.y + (mid.y - gesture.mid.y),
+      }));
+    } else if (gesture.type === "pan") {
+      setView(clampView({
+        ...gesture.view,
+        x: gesture.view.x + event.clientX - gesture.x,
+        y: gesture.view.y + event.clientY - gesture.y,
+      }));
+    } else if (gesture.type === "select") {
+      const cell = cellFromPoint(event.clientX, event.clientY);
+      if (!cell) return;
+      if (cell.row !== gesture.row || cell.col !== gesture.col) gesture.dragging = true;
+      setCurrent(cell);
     }
-    // Toque curto: fica a primeira letra marcada, esperando a última.
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size > 0) return;
+    const gesture = gestureRef.current;
+    gestureRef.current = null;
+    if (!gesture) return;
+    if (gesture.type === "select") {
+      const cell = cellFromPoint(event.clientX, event.clientY) ?? current;
+      if (gesture.dragging && cell
+        && (cell.row !== gesture.row || cell.col !== gesture.col)) {
+        suppressClickRef.current = true;
+        completeSelection({ row: gesture.row, col: gesture.col }, cell);
+      }
+    } else {
+      suppressClickRef.current = true;
+    }
+  }
+
+  function clickCell(row: number, col: number) {
+    // Teclado (Enter/Espaço) chega sem pointer; toque já foi tratado.
+    if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+    if (finished) return;
+    if (!start) { setStart({ row, col }); setCurrent({ row, col }); return; }
+    if (start.row === row && start.col === col) {
+      setStart(null); setCurrent(null); return;
+    }
+    completeSelection(start, { row, col });
+  }
+
+  function clampView(next: { scale: number; x: number; y: number }) {
+    const scale = Math.min(1.6, Math.max(0.6, next.scale));
+    const vp = viewportRef.current;
+    const gridW = puzzle.size * 45 - 3;
+    const gridH = puzzle.rows * 45 - 3;
+    const vw = vp ? vp.clientWidth : 320;
+    const vh = vp ? vp.clientHeight : 440;
+    return {
+      scale,
+      x: Math.min(0, Math.max(Math.min(0, vw - gridW * scale), next.x)),
+      y: Math.min(0, Math.max(Math.min(0, vh - gridH * scale), next.y)),
+    };
+  }
+  function zoomBy(factor: number) {
+    setView((value) => clampView({ ...value, scale: value.scale * factor }));
   }
 
   function useHint() {
@@ -556,6 +657,43 @@ function WordSearchGame({ words, level, onFinish }: {
   if (!puzzle.placements.length) {
     return <p className="notice">Esta história ainda não tem palavras suficientes para o caça-palavras.</p>;
   }
+  const grid = (
+    <div className={[
+        "child-wordsearch-grid",
+        compact && !zoomMode ? "is-fit" : "",
+        zoomMode ? "is-zoom" : "",
+      ].filter(Boolean).join(" ")}
+      role="group" aria-label="Grade do caça-palavras"
+      style={{
+        gridTemplateColumns: zoomMode
+          ? `repeat(${puzzle.size}, 42px)`
+          : `repeat(${puzzle.size}, minmax(0, 1fr))`,
+        ...(zoomMode
+          ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }
+          : {}),
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}>
+      {puzzle.grid.map((row, rowIndex) => row.map((letter, colIndex) => {
+        const key = cellKey(rowIndex, colIndex);
+        return (
+          <button key={key} type="button" data-wordsearch-cell={key}
+            className={[
+              "child-wordsearch-cell",
+              foundCells.has(key) ? "is-found" : "",
+              hintCells.has(key) ? "is-hint" : "",
+              selectionCells.has(key) ? "is-selected" : "",
+            ].filter(Boolean).join(" ")}
+            aria-label={`Letra ${letter}, linha ${rowIndex + 1}, coluna ${colIndex + 1}`}
+            onClick={() => clickCell(rowIndex, colIndex)}>
+            {letter}
+          </button>
+        );
+      }))}
+    </div>
+  );
   return (
     <div>
       <p className="child-game-hint">
@@ -570,30 +708,27 @@ function WordSearchGame({ words, level, onFinish }: {
           </li>
         ))}
       </ul>
-      <div className="child-wordsearch-scroll">
-        <div className="child-wordsearch-grid" role="group" aria-label="Grade do caça-palavras"
-          style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(28px, 1fr))` }}>
-          {puzzle.grid.map((row, rowIndex) => row.map((letter, colIndex) => {
-            const key = cellKey(rowIndex, colIndex);
-            return (
-              <button key={key} type="button" data-wordsearch-cell={key}
-                className={[
-                  "child-wordsearch-cell",
-                  foundCells.has(key) ? "is-found" : "",
-                  hintCells.has(key) ? "is-hint" : "",
-                  selectionCells.has(key) ? "is-selected" : "",
-                ].filter(Boolean).join(" ")}
-                aria-label={`Letra ${letter}, linha ${rowIndex + 1}, coluna ${colIndex + 1}`}
-                onPointerDown={(event) => onPointerDown(event, rowIndex, colIndex)}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => { pressRef.current = null; }}>
-                {letter}
-              </button>
-            );
-          }))}
+      {zoomMode && (
+        <div className="child-zoom-controls" role="group" aria-label="Zoom do quadro">
+          <button type="button" className="secondary-action" onClick={() => zoomBy(1.25)}>
+            🔍 Aproximar
+          </button>
+          <button type="button" className="secondary-action" onClick={() => zoomBy(0.8)}>
+            🔎 Afastar
+          </button>
+          <button type="button" className="secondary-action" aria-pressed={moveMode}
+            onClick={() => setMoveMode((value) => !value)}>
+            {moveMode ? "👆 Escolher letras" : "✋ Mover quadro"}
+          </button>
+          <span className="child-game-hint">
+            {moveMode ? "Arraste para mover o quadro."
+              : "Arraste sobre a palavra; dois dedos aproximam e movem."}
+          </span>
         </div>
-      </div>
+      )}
+      {zoomMode
+        ? <div className="child-wordsearch-viewport" ref={viewportRef}>{grid}</div>
+        : grid}
       {message && <p role="status">{message}</p>}
       <div className="child-game-actions">
         <button type="button" className="secondary-action" onClick={useHint}
@@ -603,6 +738,7 @@ function WordSearchGame({ words, level, onFinish }: {
         <button type="button" className="secondary-action" onClick={() => {
           setRound((value) => value + 1); setFound(new Set()); setStart(null);
           setCurrent(null); setHintsLeft(config.hints); setHintLetters(null); setMessage("");
+          setMoveMode(false); setView({ scale: 0.85, x: 0, y: 0 });
         }}>Jogar de novo</button>
       </div>
     </div>
@@ -684,7 +820,7 @@ function CrosswordGame({ words, level, onFinish }: {
       </p>
       <div className="child-crossword-scroll">
         <div className="child-crossword-grid" role="group" aria-label="Grade das palavras cruzadas"
-          style={{ gridTemplateColumns: `repeat(${puzzle.cols}, minmax(34px, 1fr))` }}>
+          style={{ gridTemplateColumns: `repeat(${puzzle.cols}, minmax(0, 1fr))` }}>
           {puzzle.grid.map((row, rowIndex) => row.map((letter, colIndex) => {
             const key = cellKey(rowIndex, colIndex);
             if (!letter) return <span key={key} className="child-crossword-block" aria-hidden="true" />;
@@ -701,7 +837,8 @@ function CrosswordGame({ words, level, onFinish }: {
                   else inputsRef.current.delete(key);
                 }}
                   className={wrong ? "is-wrong" : ""}
-                  value={value} maxLength={1} autoComplete="off"
+                  value={value} maxLength={1} autoComplete="off" autoCorrect="off"
+                  spellCheck={false} inputMode="text" enterKeyHint="next"
                   autoCapitalize="characters" aria-label={`Letra da linha ${rowIndex + 1}, coluna ${colIndex + 1}`}
                   onChange={(event) => {
                     const next = event.target.value.slice(-1).toUpperCase();

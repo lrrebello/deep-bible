@@ -522,9 +522,26 @@ export type WordSearchPlacement = {
 
 export type WordSearch = {
   size: number;
+  rows: number;
   grid: string[][];
   placements: WordSearchPlacement[];
 };
+
+/**
+ * Caça-palavras no celular (mesma correção do Ecclesia Kids): fácil e
+ * médio em grade estreita de 8 colunas que cabe inteira na tela, com
+ * letras grandes e palavras curtas; difícil em grade maior com zoom e
+ * mover dentro do próprio quadro, sem rolar nem ampliar a página.
+ * No desktop, grade como antes.
+ */
+export function wordSearchLayout(level: ChildLevel, compact: boolean) {
+  if (!compact) return { size: 0, rows: 0, maxWordLength: 14, zoom: false };
+  return {
+    facil: { size: 8, rows: 6, maxWordLength: 7, zoom: false },
+    medio: { size: 8, rows: 9, maxWordLength: 7, zoom: false },
+    dificil: { size: 13, rows: 13, maxWordLength: 12, zoom: true },
+  }[level];
+}
 
 /**
  * Grade do caça-palavras com posições garantidas: fácil só horizontal,
@@ -536,14 +553,24 @@ export function buildWordSearch(
   words: (ChildWord | string)[],
   level: ChildLevel = "facil",
   random: () => number = Math.random,
+  compact = false,
 ): WordSearch {
   const config = WORD_SEARCH_LEVELS[level];
-  const pool = letterWords(asChildWords(words))
+  const layout = wordSearchLayout(level, compact);
+  const all = letterWords(asChildWords(words))
     .filter((item) => item.letters.length <= 14);
-  const selected = shuffled(pool, random)
+  const pool = all.filter((item) => item.letters.length <= layout.maxWordLength);
+  let selected = shuffled(pool, random)
     .sort((a, b) => b.letters.length - a.letters.length)
     .slice(0, config.words);
-  if (!selected.length) return { size: 0, grid: [], placements: [] };
+  // História só com palavras longas no celular: usa as mais curtas e
+  // alarga a grade o mínimo necessário, em vez de o jogo sumir.
+  if (compact && selected.length < 2 && all.length > selected.length) {
+    selected = [...all]
+      .sort((a, b) => a.letters.length - b.letters.length)
+      .slice(0, config.words);
+  }
+  if (!selected.length) return { size: 0, rows: 0, grid: [], placements: [] };
 
   const directionFor = (index: number): [number, number] => {
     if (!config.vertical) return [0, 1];
@@ -557,16 +584,21 @@ export function buildWordSearch(
   const totalLetters = selected.reduce((sum, item) => sum + item.letters.length, 0);
   let size = Math.max(longest + 1, Math.ceil(Math.sqrt(totalLetters * 1.9)), 7);
   if (level === "facil") size = Math.max(longest + 1, 8);
+  let rows = size;
+  if (compact) {
+    size = Math.max(layout.size, longest + 1);
+    rows = Math.max(layout.rows, config.vertical ? longest : 0);
+  }
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const grid: (string | null)[][] = Array.from(
-      { length: size }, () => Array<string | null>(size).fill(null));
+      { length: rows }, () => Array<string | null>(size).fill(null));
     const placements: WordSearchPlacement[] = [];
     let allPlaced = true;
     selected.forEach((item, index) => {
       const [dr, dc] = directionFor(index);
       const len = item.letters.length;
-      const rowRange = dr === 1 ? size - len : dr === -1 ? size - len : size - 1;
+      const rowRange = dr === 1 ? rows - len : dr === -1 ? rows - len : rows - 1;
       const colRange = dc === 1 ? size - len : dc === -1 ? size - len : size - 1;
       let placed = false;
       for (let tries = 0; tries < 300 && !placed; tries += 1) {
@@ -596,11 +628,15 @@ export function buildWordSearch(
         ?? alphabet[Math.floor(random() * alphabet.length)]));
       // Só devolve as colocadas; se alguma ficou fora na grade maior,
       // ela simplesmente não entra na lista da criança.
-      return { size, grid: filled, placements };
+      return { size, rows, grid: filled, placements };
     }
-    size += 1; // fallback: alarga a grade e tenta de novo
+    // Fallback: alarga e tenta de novo. No celular fácil/médio cresce
+    // para baixo (a largura continua cabendo na tela); no difícil e no
+    // desktop a grade é quadrada e cresce dos dois lados.
+    if (compact && !layout.zoom) rows += 1;
+    else { size += 1; rows += 1; }
   }
-  return { size: 0, grid: [], placements: [] };
+  return { size: 0, rows: 0, grid: [], placements: [] };
 }
 
 // --- Palavras cruzadas ---------------------------------------------------
