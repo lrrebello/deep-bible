@@ -160,7 +160,16 @@ ANCHORS_INSTRUCTION = (
     '"decisoes_interpretativas" (lista de strings: escolhas de leitura que o '
     "estudo assume e por quê), "
     '"pontos_discutidos" (lista de strings: pontos em que estudiosos ou '
-    "tradições divergem sobre esta passagem; lista vazia se não houver)."
+    "tradições divergem sobre esta passagem; lista vazia se não houver), "
+    '"contexto_anterior" (lista de 1 a 3 itens {"referencia", '
+    '"acontecimento", "conexao"} com o que ocorreu antes e situa o leitor '
+    "em onde estamos na história: acontecimento resumido em frase completa "
+    "e curta, na linguagem da faixa, a partir do contexto próximo fornecido "
+    "e do livro — nunca trecho bíblico bruto colado, nunca geografia vazia "
+    "e nunca resumo da passagem atual. Ordene até o acontecimento imediato "
+    "anterior por último; a conexao dele diz a tensão, promessa ainda não "
+    "cumprida, conflito ou situação que a passagem encontra. Lista vazia "
+    "só se for mesmo o começo ou não houver contexto anterior pertinente)."
 )
 
 _BLOCK_COMMON = (
@@ -334,6 +343,7 @@ SYNTHESIS_INSTRUCTION = (
     "blocos. Se um bloco falhou ou um ponto ficou em aberto, declare isso em "
     "interpretive_context.interpretive_limits, em linguagem editorial para o "
     "leitor (nunca mencione etapas, blocos ou bastidores de geração), em vez de preencher a lacuna. "
+    "Título claro e fiel: nunca desloque o objeto da fé nem troque o verbo do texto por esperteza confusa (se Deus manda contar as estrelas e confiar nele, não escreva “crê nas estrelas”); lido sozinho, sujeito, objeto da confiança e promessa precisam estar certos. "
     'JSON: {"title": str, "subtitle": str, "visual_purpose": str (campo '
     "interno, nunca exibido ao leitor: o que uma eventual ilustração deve "
     "representar visualmente, sem linguagem meta sobre infográfico e sem "
@@ -382,6 +392,9 @@ ANCHORS_SCHEMA = _obj({
     "entidades": _arr({"nome": _STR, "papel_no_texto": _STR, "nota": _STR}),
     "decisoes_interpretativas": _STR_LIST,
     "pontos_discutidos": _STR_LIST,
+    "contexto_anterior": _arr({
+        "referencia": _STR, "acontecimento": _STR, "conexao": _STR,
+    }),
 })
 
 _BLOCK_ITEM_SCHEMAS = {
@@ -1253,6 +1266,14 @@ def _anchors_verification_items(anchors):
     for index, text in enumerate(anchors.get("pontos_discutidos") or []):
         entries.append({"tipo": "ponto_discutido", "posicao": index,
                         "texto": _clean(text)})
+    for index, item in enumerate(anchors.get("contexto_anterior") or []):
+        if isinstance(item, dict):
+            entries.append({
+                "tipo": "contexto_anterior", "posicao": index,
+                "texto": (f"{_clean(item.get('referencia'))} — "
+                          f"{_clean(item.get('acontecimento'))} "
+                          f"{_clean(item.get('conexao'))}"),
+            })
     return entries
 
 
@@ -1274,7 +1295,8 @@ def _apply_anchors_verification(anchors, verdicts, provenance, sources, limitati
     stats = {"avaliados": len(entries), "mantidos": 0, "qualificados": 0,
              "removidos": 0, "sem_veredito": 0, "vereditos_invalidos": invalid}
     removed = {"entidade": set(), "estrutura": set(),
-               "decisao_interpretativa": set(), "ponto_discutido": set()}
+               "decisao_interpretativa": set(), "ponto_discutido": set(),
+               "contexto_anterior": set()}
     for index, entry in enumerate(entries):
         verdict = by_index.get(index)
         if verdict is None:
@@ -1314,6 +1336,8 @@ def _apply_anchors_verification(anchors, verdicts, provenance, sources, limitati
                     anchors["estrutura"][pos]["funcao_no_argumento"] = qualified_text
                 elif entry["tipo"] == "decisao_interpretativa":
                     anchors["decisoes_interpretativas"][pos] = qualified_text
+                elif entry["tipo"] == "contexto_anterior":
+                    anchors["contexto_anterior"][pos]["conexao"] = qualified_text
                 else:
                     anchors["pontos_discutidos"][pos] = qualified_text
             provenance.append({
@@ -1345,6 +1369,10 @@ def _apply_anchors_verification(anchors, verdicts, provenance, sources, limitati
     anchors["pontos_discutidos"] = [
         text for i, text in enumerate(anchors.get("pontos_discutidos") or [])
         if i not in removed["ponto_discutido"]
+    ]
+    anchors["contexto_anterior"] = [
+        item for i, item in enumerate(anchors.get("contexto_anterior") or [])
+        if i not in removed["contexto_anterior"]
     ]
     return stats
 
@@ -2210,9 +2238,21 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
     # Entrada compacta e limitada: âncoras resumidas + itens verificados em
     # linhas curtas, SEM o texto integral da passagem e sem JSON integral
     # dos blocos (payload grande já rendeu HTTP 400 HTML do provedor).
-    # near_context a partir do contexto próximo fornecido + ecos/trajetórias.
+    # near_context: contexto anterior resumido e verificado nas âncoras
+    # (alimenta "Onde estamos na história?") + ecos/trajetórias. O texto
+    # bíblico bruto do contexto próximo é entrada da geração, nunca
+    # acontecimento gravado para o leitor.
     near_context = {
-        "preceding_events": [],
+        "preceding_events": [
+            {
+                "reference": _clean(item.get("referencia")),
+                "event": _clean(item.get("acontecimento")),
+                "connection": _clean(item.get("conexao")),
+                "evidence_level": "explicit",
+            }
+            for item in anchors.get("contexto_anterior") or []
+            if isinstance(item, dict) and _clean(item.get("acontecimento"))
+        ],
         "later_developments": [],
         "character_trajectories": [
             {
@@ -2227,25 +2267,6 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
         ],
         "narrative_echoes": mapped.get("narrative_echoes") or [],
     }
-    for context in context_passages or []:
-        if not _clean(context.get("text")):
-            continue
-        position = _clean(context.get("position")).casefold()
-        entry = {
-            "reference": _clean(context.get("reference")),
-            "connection": "Contexto imediato da passagem estudada.",
-            "evidence_level": "explicit",
-        }
-        if position in ("depois", "after", "posterior", "seguinte"):
-            near_context["later_developments"].append({
-                **entry,
-                "development": _clean(context.get("text"))[:400],
-            })
-        else:
-            near_context["preceding_events"].append({
-                **entry,
-                "event": _clean(context.get("text"))[:400],
-            })
     synthesis_user = _compact_synthesis_prompt(
         anchors, kept_blocks, block_state, incomplete_blocks, header,
     )

@@ -653,6 +653,41 @@ def build_imported_map_plan(proposal: dict) -> dict:
     }
 
 
+def _validate_previous_context(data: dict, problems: list[str]) -> None:
+    """Tipos de near_context.preceding_events, sem bloquear pacote antigo.
+
+    Ausência/vazio importa como rascunho e a manutenção marca a pendência
+    de "Onde estamos na história?"; tipo malformado é erro humano.
+    """
+    near = data.get("near_context")
+    if near is None:
+        return
+    if not isinstance(near, dict):
+        problems.append('o campo "near_context" deveria ser objeto')
+        return
+    preceding = near.get("preceding_events")
+    if preceding is None:
+        return
+    if not isinstance(preceding, list):
+        problems.append(
+            'o campo "near_context.preceding_events" deveria ser lista de '
+            "acontecimentos anteriores"
+        )
+        return
+    for index, item in enumerate(preceding, start=1):
+        if not isinstance(item, dict):
+            problems.append(
+                f"near_context.preceding_events[{index}] deveria ser objeto "
+                "com reference, event, connection e evidence_level"
+            )
+            continue
+        for field in ("reference", "event", "connection", "evidence_level"):
+            if field in item and item[field] is not None and not isinstance(item[field], str):
+                problems.append(
+                    f"near_context.preceding_events[{index}].{field} "
+                    "deveria ser texto"
+                )
+
 def parse_study_json(raw: str) -> dict:
     if not raw or not raw.strip():
         raise StudyImportError("Nenhum JSON foi enviado. Escolha um arquivo .json ou cole o conteúdo do estudo.")
@@ -734,6 +769,7 @@ def validate_study_content(data) -> dict:
     if isinstance(data.get("summary"), str) and not data["summary"].strip():
         problems.append("o campo \"summary\" está vazio — o estudo precisa de um resumo")
 
+    _validate_previous_context(data, problems)
     _validate_map_proposal(data, problems)
     _validate_image_proposals(data, problems)
 

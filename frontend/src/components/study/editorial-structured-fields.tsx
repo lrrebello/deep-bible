@@ -1,5 +1,7 @@
 "use client";
 
+import { derivePreviousStoryContext } from "@/lib/previous-context";
+
 type AnyRecord = Record<string, any>;
 type Field = { key: string; label: string; rows?: number; list?: boolean };
 
@@ -97,14 +99,15 @@ export function EditorialStructuredFields({content:rawContent,onChange,disabled=
  ];
  const exe=asRecord(content.exegetical_analysis);
  const near=asRecord(content.near_context);
+ const previousContext=derivePreviousStoryContext(content);
  const plan=asRecord(content.study_plan);
  const nearGroups=[
-  ["preceding_events","Acontecimentos anteriores",[["reference","Referência"],["event","Acontecimento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
+  ["preceding_events","Acontecimentos anteriores — alimenta “Onde estamos na história?”",[["reference","Referência"],["event","Acontecimento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
   ["later_developments","Desdobramentos posteriores",[["reference","Referência"],["development","Desdobramento"],["connection","Relação com o trecho"],["evidence_level","Nível de evidência"]]],
   ["character_trajectories","Trajetórias dos personagens",[["character","Personagem"],["prior_history","Histórico anterior"],["relation_to_passage","Relação com a passagem"],["textual_emotional_evidence","Evidências textuais e emocionais"],["cautious_inference","Inferência cautelosa"]]],
   ["narrative_echoes","Ecos narrativos",[["earlier_reference","Referência anterior"],["current_reference","Referência atual"],["shared_detail","Detalhe compartilhado"],["interpretive_significance","Relevância interpretativa"],["evidence_level","Nível de evidência"]]]
  ] as [string,string,string[][]][];
- return <section className="editorial-production-section editorial-structured-editor"><fieldset disabled={disabled} className="editorial-fieldset-lock">
+ return <section className="editorial-production-section editorial-structured-editor" id="maint-contexto-anterior"><fieldset disabled={disabled} className="editorial-fieldset-lock">
   <div className="admin-panel-head"><div><h3>Edição estruturada do conteúdo</h3><p>Edite os campos diretamente. As alterações ficam no rascunho até salvar a versão.</p></div></div>
   <details className="editorial-section-editor" open><summary>Contextualização interpretativa</summary><div className="editorial-form-list">
    {contexts.map(([key,label])=><div className="bible-field" key={key}><label>{label}</label><textarea rows={3} value={asText(asRecord(content.interpretive_context)[key])} onChange={e=>setNested("interpretive_context",key,e.target.value)}/></div>)}
@@ -115,7 +118,12 @@ export function EditorialStructuredFields({content:rawContent,onChange,disabled=
    <ObjectList title="Desenvolvimento exegético" items={exe.development||[]} fields={[{key:"reference",label:"Referência"},{key:"observation",label:"Observação textual",rows:3},{key:"reasoning",label:"Raciocínio",rows:3},{key:"interpretation",label:"Interpretação",rows:3},{key:"limits",label:"Limites",rows:2}]} disabled={disabled} onChange={items=>set("exegetical_analysis",{...exe,development:items})}/>
    <ObjectList title="Leituras alternativas" items={exe.alternative_readings||[]} fields={[{key:"reading",label:"Leitura"},{key:"arguments",label:"Argumentos",rows:3},{key:"assessment",label:"Avaliação",rows:3}]} disabled={disabled} onChange={items=>set("exegetical_analysis",{...exe,alternative_readings:items})}/>
   </details>
-  <details className="editorial-section-editor"><summary>Contexto próximo e trajetórias</summary>
+  <details className="editorial-section-editor" open><summary>Contexto próximo e trajetórias</summary>
+   <div className={previousContext.status==="pendente"?"notice":"context-card"}>
+    <h4>📖 Onde estamos na história?</h4>
+    {previousContext.text ? <p>{previousContext.text}</p> : <p><strong>Pendente.</strong> A caixa não aparece no pôster até haver fonte adequada.</p>}
+    <small>{previousContext.detail} Fonte: {previousContext.source}. Edite “Acontecimentos anteriores” abaixo; não crie um texto duplicado para a caixa.</small>
+   </div>
    {nearGroups.map(([key,label,rawFields])=><ObjectList key={key} title={label} items={near[key]||[]} fields={rawFields.map(([field,fieldLabel])=>({key:field,label:fieldLabel,rows:field.includes("connection")||field.includes("history")||field.includes("significance")||field.includes("evidence")?3:1}))} disabled={disabled} onChange={items=>set("near_context",{...near,[key]:items})}/>)}
   </details>
   <ObjectList title="Notas de idiomas originais" items={content.original_language_notes||[]} disabled={disabled} fields={[

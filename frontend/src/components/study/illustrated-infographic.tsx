@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ImageLightbox, type LightboxImage } from "./image-lightbox";
 import { fitPosterText } from "@/lib/poster-text";
+import { derivePreviousStoryContext } from "@/lib/previous-context";
 
 // Infográfico ilustrado em prancha única (layout pôster aprovado):
 // a IA ilustra SEM texto (centro de imagens, aprovação separada);
@@ -195,14 +196,17 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton, c
   const ribbon = fit(first(study?.title, study?.subtitle, "Leitura bíblica contextualizada"), 90);
   const authorText = firstSentence(first(infographic.author, study?.author, study?.author_name, context.author, context.speaker_and_audience), 105);
   const periodText = fit(first(infographic.period, study?.period, study?.historical_period, history.map((item: any) => first(item.period, item.date_label)).filter(Boolean).slice(0, 2).join(" · ")), 88);
-  const contextText = fit(first(infographic.context, context.historical_cultural_context, context.geographical_context, context.book_context, context.literary_context, study?.summary), 115);
+  const contextText = fit(first(infographic.context, context.historical_cultural_context, context.book_context, context.literary_context, study?.summary), 115);
   const mainTopic = topics[0];
   const topicText = fit(first(infographic.main_topic, mainTopic?.topic), 88);
   const keyVerse = study?.key_verse ?? arr(study?.key_verses)[0];
   const keyVerseReference = first(infographic.key_verse_reference, typeof keyVerse === "string" ? keyVerse : "", keyVerse?.reference, keyVerse?.verse, study?.key_verse_reference, structure[0]?.reference, passageLabel);
   const keyVerseText = fit(first(infographic.key_verse_text, keyVerse?.text, keyVerse?.content, keyVerse?.excerpt, study?.key_verse_text, study?.verse_key_text), 240);
-  const whereRaw = first(infographic.where, context.geographical_context);
-  const whereText = whereRaw && whereRaw !== passageLabel ? fit(whereRaw, 170) : "";
+  // "Onde estamos" é contexto anterior (o que aconteceu antes), derivado
+  // do campo já revisado "O que veio antes" — nunca o lugar geográfico,
+  // que continua no mapa. Sem fonte adequada, a caixa some do pôster e a
+  // pendência fica na manutenção; geografia não é reetiquetada.
+  const whereText = fit(derivePreviousStoryContext(study).text, 320);
   // visual_purpose é bastidor de produção: nunca vai para a tela do leitor.
   // A caixa verde diz o que o TEXTO quer dizer (sentido para os primeiros
   // ouvintes), uma vez só — não se repete na caixa de resumo.
@@ -269,7 +273,7 @@ export function IllustratedInfographic({ study, sceneImages, hideExportButton, c
           <div className="poster-col">
             {whereText && (
               <section className="poster-box poster-blue">
-                <h3>📖 Onde estamos?</h3>
+                <h3>📖 Onde estamos na história?</h3>
                 <ul><li>{whereText}</li></ul>
               </section>
             )}

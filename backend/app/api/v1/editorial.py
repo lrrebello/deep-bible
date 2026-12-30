@@ -27,6 +27,7 @@ from app.services.ai.progress import (
     GenerationBusyError, acquire_generation_slot, get_progress,
     progress_callback, record_progress, release_generation_slot, start_job,
 )
+from app.services.studies.previous_context import derive_previous_story_context
 from app.services.studies.maintenance import (
     CHILD_OPTIONAL_FIELDS,
     apply_block_to_content,
@@ -98,7 +99,7 @@ Use no máximo 3 ideias centrais e no máximo 3 etapas estruturais. Cada etapa d
 ILLUSTRATED_INFOGRAPHIC_SCHEMA = {
     "type": "object",
     "properties": {
-        "where": {"type": "string"}, "purpose": {"type": "string"},
+        "purpose": {"type": "string"},
         "author": {"type": "string"}, "period": {"type": "string"},
         "context": {"type": "string"}, "main_topic": {"type": "string"},
         "key_verse_reference": {"type": "string"}, "key_verse_text": {"type": "string"},
@@ -111,10 +112,10 @@ ILLUSTRATED_INFOGRAPHIC_SCHEMA = {
         "observations": {"type": "array", "items": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}}, "required": ["title", "body"], "additionalProperties": False}},
         "limits": {"type": "string"},
     },
-    "required": ["where", "purpose", "author", "period", "context", "main_topic", "key_verse_reference", "key_verse_text", "summary", "original_meaning", "people", "steps", "topics", "lessons", "verses", "observations", "limits"],
+    "required": ["purpose", "author", "period", "context", "main_topic", "key_verse_reference", "key_verse_text", "summary", "original_meaning", "people", "steps", "topics", "lessons", "verses", "observations", "limits"],
     "additionalProperties": False,
 }
-ILLUSTRATED_INFOGRAPHIC_SYSTEM = """Prepare the text for the one-page illustrated infographic. Each field has one role only; never repeat the same sentence across fields, and never write meta language about the infographic itself ("the infographic shows/wants...") and never describe image composition in step descriptions ("in the background", "side by side", "without showing..."): step text states what the stage means in the passage. The purpose field states what the TEXT means for its first hearers, in the study's own voice. Respect the fixed layout: where 125 characters; purpose 150; author 105; period 88; context 115; main_topic 88; key_verse_reference 42; key_verse_text 90; summary 560; original_meaning 260; up to 5 people (name 40, role 95); up to 9 steps (period 24, reference 30, title 52, description 145); up to 5 topics (title 34, body 60); up to 4 lessons of 145 characters; up to 4 verses (reference 42, body 105); up to 3 observations (title 42, body 125); limits 150.
+ILLUSTRATED_INFOGRAPHIC_SYSTEM = """Prepare the text for the one-page illustrated infographic. Each field has one role only; never repeat the same sentence across fields, and never write meta language about the infographic itself ("the infographic shows/wants...") and never describe image composition in step descriptions ("in the background", "side by side", "without showing..."): step text states what the stage means in the passage. The purpose field states what the TEXT means for its first hearers, in the study's own voice. The "Onde estamos na história?" box is NOT generated here: the system derives it from the study's reviewed previous context (near_context.preceding_events), never from geography, so do not repeat that previous context in other fields. Respect the fixed layout: purpose 150; author 105; period 88; context 115; main_topic 88; key_verse_reference 42; key_verse_text 90; summary 560; original_meaning 260; up to 5 people (name 40, role 95); up to 9 steps (period 24, reference 30, title 52, description 145); up to 5 topics (title 34, body 60); up to 4 lessons of 145 characters; up to 4 verses (reference 42, body 105); up to 3 observations (title 42, body 125); limits 150.
 Summarize intelligently to fit each field without cutting a sentence mid-thought. Choose the most important information; do not fill every slot if there is not enough evidence. Preserve the passage's meaning and distinguish explicit text from inference. Do not invent author, date, key verse wording or details. For author/period, lead with the traditional attribution (e.g. Moses for the Pentateuch, as in Jewish and Christian tradition and New Testament references to the Law of Moses) rather than 'unknown author'; if space allows, note briefly that academic research debates it. When there is no traditional attribution, say so briefly or leave the text blank. This is a graphic summary, not the complete study. Return only JSON."""
 VISUAL_SCENES_SCHEMA = {
     "type": "object",
@@ -282,12 +283,8 @@ def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), 
                          (SELECT status,COUNT(*) AS cnt FROM study_maps
                           WHERE study_id=s.id AND revision_id=r.id GROUP BY status) grouped) mp ON TRUE
       WHERE ((:status='deleted' AND s.deleted_at IS NOT NULL)
-             OR (:status='waiting' AND s.deleted_at IS NULL AND (
-                   s.status IN ('in_review','changes_requested')
-                   OR (s.status='published' AND s.published_revision_id IS NOT NULL
-                       AND r.id IS NOT NULL AND r.id<>s.published_revision_id)
-                   OR r.generation_metadata @? '$.maintenance.blocks.*.estado ? (@ == "falhou" || @ == "desatualizado" || @ == "nao_verificado")'
-                   OR r.generation_metadata @? '$.generation.blocks.*.estado ? (@ == "falhou" || @ == "desatualizado" || @ == "nao_verificado")'))
+             OR (:status='waiting' AND s.deleted_at IS NULL
+                   AND s.status <> 'archived')
              OR (:status NOT IN ('deleted','waiting') AND s.deleted_at IS NULL AND (:status='all' OR s.status=:status)))
       ORDER BY CASE s.status WHEN 'in_review' THEN 0 WHEN 'changes_requested' THEN 1 ELSE 2 END,
                s.updated_at DESC LIMIT 200
@@ -308,12 +305,20 @@ def editorial_queue(status: str = "in_review", user=Depends(get_approved_user), 
         item["partes_aprovadas"]=aprovadas
         item["partes_total"]=total
         item["esperando_voce"]=esperando
+        previous_context=derive_previous_story_context(content)
+        item["previous_context_status"]=previous_context["status"]
+        item["previous_context_source"]=previous_context["source"]
+        item["previous_context_detail"]=previous_context["detail"]
         # Faixa etária para o selo/filtro da fila: mesma passagem pode
         # existir em adulto, jovem e criança. Antigo sem o campo = adulto,
         # como na biblioteca.
         item["audience_age_group"]=normalize_import_audience(
             {**content, "generation_metadata": metadata})
         result.append(item)
+    if status == "waiting":
+        # A pendência de contexto anterior é derivada do conteúdo em
+        # Python (mesma regra do pôster), não aproximada em SQL.
+        result = [item for item in result if item.get("esperando_voce")]
     return result
 
 @router.post("/studies/external-prompt")
@@ -917,6 +922,10 @@ def _editorial_ai_input(content: dict, passage_label: str) -> dict:
         "limitations":[str(item)[:250] for item in (content.get("limitations") or [])[:5]],
         "text_observations":[item for item in (content.get("text_observations") or [])[:8] if isinstance(item,dict)],
         "near_context":content.get("near_context") if isinstance(content.get("near_context"),dict) else {},
+        "previous_story_context":derive_previous_story_context(content)["text"],
+        "preceding_events":(
+            (content.get("near_context") or {}).get("preceding_events") or []
+            if isinstance(content.get("near_context"),dict) else []),
         "geography":[item for item in (content.get("geography") or [])[:12] if isinstance(item,dict)],
         "sources_to_verify":[str(item)[:250] for item in (content.get("sources_to_verify") or [])[:8]],
         "visual_scenes":[item for item in (content.get("visual_scenes") or [])[:12] if isinstance(item,dict)],
@@ -969,6 +978,11 @@ def _compact_editorial_input(ai_input: dict, stage: str) -> dict:
             "interpretive_context": {k: str(v)[:220] for k, v in (ai_input.get("interpretive_context") or {}).items()},
             "characters": ai_input.get("characters", [])[:6],
             "historical_context": ai_input.get("historical_context", [])[:4],
+            # Contexto anterior já revisado, só para coerência: a caixa
+            # "Onde estamos na história?" é derivada dele pelo sistema e
+            # não deve ser repetida nos campos gerados.
+            "previous_story_context": ai_input.get("previous_story_context", ""),
+            "preceding_events": ai_input.get("preceding_events", [])[:4],
         })
     return base
 
