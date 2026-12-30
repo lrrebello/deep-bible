@@ -660,6 +660,60 @@ def get_study_share_image(study_id: int, formato: str = Query(default="poster",
     )
 
 
+@router.get("/studies/{study_id}/historia-infantil.pdf")
+def download_child_story_pdf(
+        study_id: int,
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+        db: Session = Depends(get_db)):
+    """História ilustrada em PDF para o leitor do estudo infantil.
+
+    Diferente da exportação Kids administrativa (`kids-story.pdf`, que
+    alimenta o Ecclesia), esta é a leitura da família no próprio
+    Bereia: estudo infantil publicado, conteúdo da vitrine e imagens
+    aprovadas. Download segue a vitrine — só para quem tem conta
+    (pendente ou aprovada); visitante joga sem login, mas não baixa.
+    """
+    _require_reader_user(credentials, db)
+    row = db.execute(text("""
+        SELECT s.id, s.title, s.passage_label, sr.content
+        FROM shared_studies s
+        JOIN LATERAL (
+            SELECT content FROM study_revisions WHERE study_id=s.id
+              AND id=COALESCE(s.published_revision_id,
+                              (SELECT id FROM study_revisions WHERE study_id=s.id
+                               ORDER BY version_number DESC LIMIT 1))
+        ) sr ON TRUE
+        WHERE s.id=:id AND s.status='published' AND s.visibility='shared'
+    """), {"id": study_id}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Estudo publicado não encontrado.")
+    content = dict(row["content"] or {})
+    content.setdefault("title", row["title"])
+    content.setdefault("passage_label", row["passage_label"])
+    if normalize_audience(content) != "child":
+        raise HTTPException(
+            status_code=422,
+            detail="A história ilustrada em PDF é do estudo para crianças.")
+    # Só o conteúdo da vitrine entra no PDF do leitor.
+    public = public_study_content(content)
+    public.setdefault("title", row["title"])
+    public.setdefault("passage_label", row["passage_label"])
+    try:
+        pdf_bytes, story = build_kids_story_pdf(
+            public, row["passage_label"], _approved_image_paths(db, study_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    filename = kids_story_filename(story.title, story.passage_label)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 @router.get("/studies/{study_id}/images")
 def get_published_study_images(study_id: int, db: Session = Depends(get_db)):
     """Imagens APROVADAS de um estudo publicado (público). Imagens pendentes ou rejeitadas nunca aparecem aqui."""

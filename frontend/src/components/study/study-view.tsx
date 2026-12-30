@@ -3,6 +3,7 @@ import { apiFetch, downloadApiFile, kidsStoryMissingWarning, kidsStoryReadiness,
 import { IllustratedInfographic } from "@/components/study/illustrated-infographic";
 import { ShareStudy } from "@/components/study/share-study";
 import { PassageText } from "@/components/study/passage-text";
+import { ChildGames } from "@/components/study/child-games";
 import { HistoricalAtlas } from "@/components/maps/historical-atlas";
 import { HistoricalJourneyMap } from "@/components/maps/historical-journey-map";
 import { DynamicStudyMap } from "@/components/maps/dynamic-study-map";
@@ -727,6 +728,14 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
           )}
 
           {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} hideExportButton canDownload={!fullStudyLocked} loginHref={loginHref} /></div>}
+
+          {/* Jogos infantis: destino público é o Bereia (2026-12-30).
+              Jogar não pede login e usa só a vitrine; o PDF da história
+              é download e segue atrás de conta, como os demais. */}
+          {isChildStudy && result.status === "published" && !result.editorialPreview && !exportingStudyPdf && (
+            <ChildGames studyId={String(result.study_id)} study={study} sceneImages={sceneImages}
+              canDownloadPdf={!fullStudyLocked} registerHref={registerHref} loginHref={loginHref} />
+          )}
 
           {(activeTab === "timeline" || exportingStudyPdf) && <section id="study-panel-timeline" role="tabpanel" aria-labelledby="study-tab-timeline" className="panel global-history-timeline">
             <div className="panel-heading"><div><h3>Linha do tempo do período do estudo</h3><p>Só o período da passagem, com os marcos relacionados destacados. A cronologia completa fica na página própria.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">PERÍODO DO ESTUDO</span></div>
