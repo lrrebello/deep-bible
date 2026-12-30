@@ -12,6 +12,7 @@ from app.api.v1.bible import router as bible_router
 from app.api.v1.ai_admin import router as ai_admin_router
 from app.api.v1.editorial import router as editorial_router, image_router
 from app.api.v1.timeline import router as timeline_router
+from app.api.v1.reading_plan import router as reading_plan_router
 from app.api.v1.word_library import (
     editorial_router as word_library_editorial_router,
     public_router as word_library_public_router,
@@ -46,6 +47,7 @@ app.include_router(image_router, prefix=settings.api_v1_prefix)
 app.include_router(timeline_router, prefix=settings.api_v1_prefix)
 app.include_router(word_library_public_router, prefix=settings.api_v1_prefix)
 app.include_router(word_library_editorial_router, prefix=settings.api_v1_prefix)
+app.include_router(reading_plan_router, prefix=settings.api_v1_prefix)
 
 @app.get("/")
 def root():
