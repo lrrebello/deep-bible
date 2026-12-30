@@ -67,6 +67,7 @@ export function AppHeader() {
         {canUseEditorial && <Link className={pathname.startsWith("/admin/editorial") ? "header-link active" : "header-link"} href="/admin/editorial" onClick={() => setMenuOpen(false)}>Central Editorial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/ia") ? "header-link active" : "header-link"} href="/admin/ia" onClick={() => setMenuOpen(false)}>Inteligência artificial</Link>}
         {canUseEditorial && <Link className={pathname.startsWith("/admin/imagens") ? "header-link active" : "header-link"} href="/admin/imagens" onClick={() => setMenuOpen(false)}>Imagens</Link>}
+        {canUseEditorial && <Link className={pathname.startsWith("/admin/palavras-kids") ? "header-link active" : "header-link"} href="/admin/palavras-kids" onClick={() => setMenuOpen(false)}>Palavras Kids</Link>}
         {canAdmin && <Link className={pathname === "/admin" ? "header-link active" : "header-link"} href="/admin" onClick={() => setMenuOpen(false)}>Administração</Link>}
         {checked && (user
           ? <span className="header-account"><Link className="header-user" href="/perfil" title={`${user.email} — meu perfil`} onClick={() => setMenuOpen(false)}>{user.display_name} · Meu perfil</Link><button type="button" className="header-link header-logout" onClick={logout}>Sair</button></span>

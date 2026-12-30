@@ -1,20 +1,30 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadApiFile } from "@/lib/api";
+import { downloadApiFile, resolveApiUrl } from "@/lib/api";
 import {
-  BEREIA_SIGNATURE, CHILD_GAME_LABELS, buildChildGameShareText,
-  buildChildGameUrl, buildChildQuiz, childCharacters, childStages,
-  createChildGameCard, isChildGameKey, shuffled,
-  type ChildGameKey,
+  BEREIA_SIGNATURE, CHILD_DEFAULT_LEVEL, CHILD_GAME_LABELS, CHILD_LEVELS,
+  CHILD_LEVEL_LABELS, CHILD_LEVELED_GAMES, CROSSWORD_LEVELS, HANGMAN_LEVELS,
+  MEMORY_LEVELS, PUZZLE_LEVELS, WORD_SEARCH_LEVELS, buildChildGameShareText,
+  buildChildGameUrl, buildChildQuiz, buildCrossword, buildHangmanPool,
+  buildWhoAmI, buildWordSearch, childStages, childWords, childWordLetters,
+  createChildGameCard, isChildGameKey, letterWords, memoryPairs,
+  sanitizeChildResult, shuffled,
+  type ChildGameKey, type ChildLevel, type ChildWord,
+  type ChildWordLibraryItem, type MemoryPair,
 } from "@/lib/child-games";
 
-// Jogos da faixa infantil dentro do estudo publicado do Bereia.
-// Jogar é público, sem login: só usa etapas, personagens e imagens
-// aprovadas que a vitrine já mostra. Nada é guardado no servidor —
-// sem nome da criança, sem nota, sem ranking. Compartilhar aparece
-// no fim do jogo, com cartão assinado e link para este estudo já no
-// jogo certo. O PDF da história é download: com conta (vitrine).
+// Jogos da faixa infantil dentro do estudo publicado do Bereia, em
+// paridade com o Ecclesia Kids: memória (com biblioteca de emojis),
+// quebra-cabeça arrastável, caça-palavras, cruzadas, forca, quiz, quem
+// sou eu e ordenar, todos com níveis. Jogar é público, sem login: só
+// usa etapas, personagens, lugares e imagens aprovadas que a vitrine
+// já mostra, mais a biblioteca pública de palavras. Nada é guardado no
+// servidor — sem nome da criança, sem nota, sem ranking. Emoji/imagem
+// nunca aparece onde a criança precisa descobrir a palavra (entrega).
+// Compartilhar aparece no fim do jogo, com cartão assinado (com a cena
+// da história) e link para este estudo já no jogo certo, com o
+// resultado. O PDF da história é download: com conta (vitrine).
 
 type Props = {
   studyId: string;
@@ -25,30 +35,32 @@ type Props = {
   loginHref: string;
 };
 
-function ShareResult({ studyId, title, passageLabel, game, result }: {
+function ShareResult({ studyId, title, passageLabel, game, result, imageUrl }: {
   studyId: string; title: string; passageLabel?: string;
-  game: ChildGameKey; result: string;
+  game: ChildGameKey; result: string; imageUrl?: string;
 }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const url = buildChildGameUrl(
-    typeof window === "undefined" ? "" : window.location.origin, studyId, game);
+    typeof window === "undefined" ? "" : window.location.origin, studyId, game, result);
   const shareText = buildChildGameShareText(title, game, result);
 
   async function share() {
     setBusy(true);
     setMessage("");
     try {
-      const card = await createChildGameCard({ title, passageLabel, game, result });
+      const card = await createChildGameCard({ title, passageLabel, game, result, imageUrl });
       const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-      // Com arquivo, o link vai dentro do texto: destinos que descartam
-      // um dos campos (Facebook) não ficam só com a imagem ou só o link.
+      // Com arquivo, SEM campo title e com o link dentro do texto: o
+      // Facebook descarta o compartilhamento com title+arquivo e, sem
+      // o link no texto, a postagem ficava só com a imagem (reclamação
+      // do Lucas, 2026-12-30). O cartão já traz a cena da história.
       if (card && nav.share && nav.canShare?.({ files: [card] })) {
-        await nav.share({ title, text: `${shareText}\n${url}`, files: [card] });
+        await nav.share({ text: `${shareText}\n${url}`, files: [card] });
         return;
       }
       if (nav.share) {
-        await nav.share({ title, text: shareText, url });
+        await nav.share({ text: shareText, url });
         return;
       }
       await navigator.clipboard.writeText(`${shareText}\n${url}`);
@@ -65,7 +77,7 @@ function ShareResult({ studyId, title, passageLabel, game, result }: {
   async function downloadCard() {
     setBusy(true);
     try {
-      const card = await createChildGameCard({ title, passageLabel, game, result });
+      const card = await createChildGameCard({ title, passageLabel, game, result, imageUrl });
       if (!card) throw new Error("cartão indisponível");
       const objectUrl = URL.createObjectURL(card);
       const link = document.createElement("a");
@@ -97,12 +109,29 @@ function ShareResult({ studyId, title, passageLabel, game, result }: {
   );
 }
 
-type MemoryCard = { id: number; pair: string; label: string; imageUrl?: string };
-
-function MemoryGame({ pairs, onFinish }: {
-  pairs: { pair: string; label: string; imageUrl?: string }[];
-  onFinish: (result: string) => void;
+function LevelSelector({ level, onChange }: {
+  level: ChildLevel; onChange: (level: ChildLevel) => void;
 }) {
+  return (
+    <div className="child-level-selector" role="group" aria-label="Nível do jogo">
+      <span className="child-level-label">Nível:</span>
+      {CHILD_LEVELS.map((item) => (
+        <button key={item} type="button" aria-pressed={level === item}
+          className={level === item ? "child-level-button active" : "child-level-button"}
+          onClick={() => onChange(item)}>
+          {CHILD_LEVEL_LABELS[item]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type MemoryCard = MemoryPair & { id: number };
+
+function MemoryGame({ pairs, level, onFinish }: {
+  pairs: MemoryPair[]; level: ChildLevel; onFinish: (result: string) => void;
+}) {
+  const config = MEMORY_LEVELS[level];
   const [round, setRound] = useState(0);
   const cards = useMemo<MemoryCard[]>(() => shuffled(
     pairs.flatMap((item) => [item, item]).map((item, index) => ({ ...item, id: index })),
@@ -110,6 +139,8 @@ function MemoryGame({ pairs, onFinish }: {
   const [open, setOpen] = useState<number[]>([]);
   const [matched, setMatched] = useState<Set<string>>(new Set());
   const [attempts, setAttempts] = useState(0);
+  const [peeking, setPeeking] = useState(false);
+  const [peeksLeft, setPeeksLeft] = useState<number | null>(config.peeks);
   const finished = matched.size === pairs.length && pairs.length > 0;
   useEffect(() => {
     if (finished) onFinish(`Achou ${pairs.length} pares em ${attempts} tentativas.`);
@@ -117,7 +148,7 @@ function MemoryGame({ pairs, onFinish }: {
   }, [finished]);
 
   function flip(card: MemoryCard) {
-    if (open.includes(card.id) || matched.has(card.pair) || open.length >= 2) return;
+    if (peeking || open.includes(card.id) || matched.has(card.pair) || open.length >= 2) return;
     const next = [...open, card.id];
     setOpen(next);
     if (next.length === 2) {
@@ -132,83 +163,724 @@ function MemoryGame({ pairs, onFinish }: {
     }
   }
 
+  function peek() {
+    if (peeking || finished || (peeksLeft !== null && peeksLeft <= 0)) return;
+    if (peeksLeft !== null) setPeeksLeft(peeksLeft - 1);
+    setPeeking(true);
+    window.setTimeout(() => setPeeking(false), config.peekMs);
+  }
+
+  const peekLabel = peeksLeft === null
+    ? `👀 Espiar (${(config.peekMs / 1000).toLocaleString("pt-BR")}s)`
+    : `👀 Espiar (${(config.peekMs / 1000).toLocaleString("pt-BR")}s · restam ${peeksLeft})`;
+
   return (
     <div>
-      <p className="child-game-hint">Toque em duas cartas e ache os pares da história. Tentativas: {attempts}</p>
+      <p className="child-game-hint">
+        Toque em duas cartas e ache os {pairs.length} pares da história. Tentativas: {attempts}
+      </p>
       <div className="child-memory-grid">
         {cards.map((card) => {
-          const visible = open.includes(card.id) || matched.has(card.pair);
+          const visible = peeking || open.includes(card.id) || matched.has(card.pair);
           return (
-            <button key={card.id} type="button" className={`child-memory-card${visible ? " is-open" : ""}${matched.has(card.pair) ? " is-matched" : ""}`}
+            <button key={card.id} type="button"
+              className={`child-memory-card${visible ? " is-open" : ""}${matched.has(card.pair) ? " is-matched" : ""}`}
               aria-label={visible ? card.label : "Carta virada"} onClick={() => flip(card)}>
-              {visible
-                ? (card.imageUrl
-                  ? <img src={card.imageUrl} alt={card.label} />
-                  : <span>{card.label}</span>)
-                : <span aria-hidden="true">✦</span>}
+              {!visible && <span aria-hidden="true">✦</span>}
+              {visible && card.imageUrl && <img src={card.imageUrl} alt={card.label} />}
+              {visible && !card.imageUrl && card.emoji && (
+                <span className="child-memory-emoji">
+                  <span aria-hidden="true">{card.emoji}</span>
+                  <small>{card.label}</small>
+                </span>
+              )}
+              {visible && !card.imageUrl && !card.emoji && card.initial && (
+                <span className="child-memory-initial">
+                  <strong aria-hidden="true">{card.initial}</strong>
+                  <small>{card.label}</small>
+                </span>
+              )}
+              {visible && !card.imageUrl && !card.emoji && !card.initial && (
+                <span>{card.label}</span>
+              )}
             </button>
           );
         })}
       </div>
-      <button type="button" className="secondary-action" onClick={() => {
-        setRound((value) => value + 1); setOpen([]); setMatched(new Set()); setAttempts(0);
-      }}>Jogar de novo</button>
+      <div className="child-game-actions">
+        <button type="button" className="secondary-action" onClick={peek}
+          disabled={peeking || finished || (peeksLeft !== null && peeksLeft <= 0)}>
+          {peekLabel}
+        </button>
+        <button type="button" className="secondary-action" onClick={() => {
+          setRound((value) => value + 1); setOpen([]); setMatched(new Set());
+          setAttempts(0); setPeeking(false); setPeeksLeft(config.peeks);
+        }}>Jogar de novo</button>
+      </div>
     </div>
   );
 }
 
-function PuzzleGame({ imageUrl, title, onFinish }: {
-  imageUrl: string; title: string; onFinish: (result: string) => void;
+// Quebra-cabeça: arrastar com o dedo/mouse (Pointer Events, fantasma
+// seguindo o dedo e casa alvo destacada) e toque curto tocar-trocar.
+// A peça usa só a parte interna da imagem (margem de 7% de cada lado):
+// a moldura da ilustração não entrega as peças de borda/canto. Borda
+// verde na peça certa só no fácil, e peça certa nunca fica bloqueada.
+function PuzzleGame({ images, level, title, onFinish }: {
+  images: { url: string; title: string }[];
+  level: ChildLevel; title: string; onFinish: (result: string) => void;
 }) {
-  const SIZE = 3;
-  const solved = Array.from({ length: SIZE * SIZE }, (_, index) => index);
-  const [round, setRound] = useState(0);
+  const size = PUZZLE_LEVELS[level].size;
+  const solved = useMemo(
+    () => Array.from({ length: size * size }, (_, index) => index), [size]);
+  const [imageIndex, setImageIndex] = useState(0);
+  const [showPreview, setShowPreview] = useState(false);
   const [tiles, setTiles] = useState<number[]>(() => shuffled(solved));
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
+  const [drag, setDrag] = useState<{
+    from: number; x: number; y: number; over: number | null; tileSize: number;
+  } | null>(null);
+  const pressRef = useRef<{ position: number; x: number; y: number; dragging: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+  const image = images[Math.min(imageIndex, images.length - 1)];
   const finished = tiles.every((tile, index) => tile === index) && moves > 0;
   useEffect(() => {
     if (finished) onFinish(`Montou o quebra-cabeça em ${moves} movimentos.`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
 
-  function tap(position: number) {
-    if (finished) return;
-    if (selected === null) { setSelected(position); return; }
-    if (selected === position) { setSelected(null); return; }
+  function reset(nextImageIndex = imageIndex) {
+    setImageIndex(nextImageIndex);
+    setTiles(shuffled(solved));
+    setSelected(null);
+    setMoves(0);
+    setDrag(null);
+    pressRef.current = null;
+  }
+
+  function swap(a: number, b: number) {
+    if (a === b || finished) return;
     const next = [...tiles];
-    [next[selected], next[position]] = [next[position], next[selected]];
+    [next[a], next[b]] = [next[b], next[a]];
     setTiles(next);
     setSelected(null);
     setMoves((value) => value + 1);
   }
 
+  function tap(position: number) {
+    if (finished) return;
+    if (selected === null) { setSelected(position); return; }
+    if (selected === position) { setSelected(null); return; }
+    swap(selected, position);
+  }
+
+  function tileStyle(tile: number): React.CSSProperties {
+    // Margem interna de 7% de cada lado: a grade recorta os 86% do meio.
+    const inner = 0.86;
+    const scale = size / inner;
+    const position = (index: number) => {
+      const fraction = 0.07 + index * (inner / size);
+      return `${(fraction * scale / (scale - 1)) * 100}%`;
+    };
+    return {
+      backgroundImage: `url("${image.url}")`,
+      backgroundSize: `${scale * 100}% ${scale * 100}%`,
+      backgroundPosition: `${position(tile % size)} ${position(Math.floor(tile / size))}`,
+    };
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLButtonElement>, position: number) {
+    if (finished) return;
+    pressRef.current = { position, x: event.clientX, y: event.clientY, dragging: false };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* sem captura, toque continua */ }
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    const press = pressRef.current;
+    if (!press || finished) return;
+    const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    if (!press.dragging && distance < 10) return;
+    press.dragging = true;
+    const target = document.elementFromPoint(event.clientX, event.clientY)
+      ?.closest("[data-puzzle-position]") as HTMLElement | null;
+    const over = target ? Number(target.dataset.puzzlePosition) : null;
+    setDrag({
+      from: press.position, x: event.clientX, y: event.clientY,
+      over: Number.isFinite(over) ? over : null,
+      tileSize: event.currentTarget.getBoundingClientRect().width,
+    });
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLButtonElement>, position: number) {
+    const press = pressRef.current;
+    pressRef.current = null;
+    suppressClickRef.current = true;
+    window.setTimeout(() => { suppressClickRef.current = false; }, 0);
+    if (!press || finished) { setDrag(null); return; }
+    if (press.dragging) {
+      const target = document.elementFromPoint(event.clientX, event.clientY)
+        ?.closest("[data-puzzle-position]") as HTMLElement | null;
+      const over = target ? Number(target.dataset.puzzlePosition) : null;
+      setDrag(null);
+      if (over !== null && Number.isFinite(over) && over !== press.position) {
+        swap(press.position, over);
+      }
+      return;
+    }
+    tap(position);
+  }
+
   return (
     <div>
-      <p className="child-game-hint">Toque em duas peças para trocar de lugar e montar a cena. Movimentos: {moves}</p>
-      <div className="child-puzzle-grid" role="group" aria-label={`Quebra-cabeça: ${title}`}>
+      <p className="child-game-hint">
+        Arraste uma peça para trocar de lugar, ou toque em duas peças. Movimentos: {moves}
+      </p>
+      {images.length > 1 && (
+        <div className="child-puzzle-picker" role="group" aria-label="Escolher imagem do quebra-cabeça">
+          {images.map((item, index) => (
+            <button key={item.url} type="button" aria-pressed={index === imageIndex}
+              className={index === imageIndex ? "child-puzzle-thumb active" : "child-puzzle-thumb"}
+              aria-label={`Imagem ${index + 1}${item.title ? `: ${item.title}` : ""}`}
+              onClick={() => reset(index)}>
+              <img src={item.url} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="child-puzzle-grid" role="group" aria-label={`Quebra-cabeça: ${title}`}
+        style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
         {tiles.map((tile, position) => (
-          <button key={`${round}-${position}`} type="button"
-            className={`child-puzzle-tile${selected === position ? " is-selected" : ""}${tile === position ? " is-right" : ""}`}
+          <button key={position} type="button" data-puzzle-position={position}
+            className={[
+              "child-puzzle-tile",
+              selected === position ? "is-selected" : "",
+              // Borda verde só no fácil: nos outros níveis entrega demais.
+              level === "facil" && tile === position ? "is-right" : "",
+              drag?.from === position ? "is-drag-source" : "",
+              drag && drag.over === position && drag.from !== position ? "is-drop-target" : "",
+            ].filter(Boolean).join(" ")}
             aria-label={`Peça na posição ${position + 1}${selected === position ? ", selecionada" : ""}`}
-            style={{
-              backgroundImage: `url("${imageUrl}")`,
-              backgroundSize: `${SIZE * 100}% ${SIZE * 100}%`,
-              backgroundPosition: `${(tile % SIZE) * 50}% ${Math.floor(tile / SIZE) * 50}%`,
-            }}
-            onClick={() => tap(position)} />
+            style={tileStyle(tile)}
+            onPointerDown={(event) => onPointerDown(event, position)}
+            onPointerMove={onPointerMove}
+            onPointerUp={(event) => onPointerUp(event, position)}
+            onPointerCancel={() => { pressRef.current = null; setDrag(null); }}
+            onClick={(event) => {
+              // Teclado (Enter/Espaço) chega sem pointer: tocar-trocar.
+              if (event.detail === 0 && !suppressClickRef.current) tap(position);
+            }} />
         ))}
       </div>
-      <button type="button" className="secondary-action" onClick={() => {
-        setRound((value) => value + 1); setTiles(shuffled(solved)); setSelected(null); setMoves(0);
-      }}>Embaralhar de novo</button>
+      {drag && (
+        <div className="child-puzzle-ghost" aria-hidden="true"
+          style={{
+            ...tileStyle(tiles[drag.from]),
+            width: drag.tileSize, height: drag.tileSize,
+            left: drag.x, top: drag.y,
+          }} />
+      )}
+      {showPreview && (
+        <img className="child-puzzle-preview" src={image.url}
+          alt={image.title || `Imagem inteira: ${title}`} />
+      )}
+      <div className="child-game-actions">
+        <button type="button" className="secondary-action"
+          onClick={() => setShowPreview((value) => !value)}>
+          {showPreview ? "Esconder imagem inteira" : "👁️ Ver imagem inteira"}
+        </button>
+        <button type="button" className="secondary-action" onClick={() => reset()}>
+          Embaralhar de novo
+        </button>
+      </div>
     </div>
   );
 }
 
-function QuizGame({ study, onFinish }: { study: any; onFinish: (result: string) => void }) {
+// Caça-palavras: tocar na primeira e na última letra, ou arrastar a
+// seleção. A lista mostra só a palavra escrita — sem emoji, que
+// entregaria o que procurar.
+function WordSearchGame({ words, level, onFinish }: {
+  words: ChildWord[]; level: ChildLevel; onFinish: (result: string) => void;
+}) {
+  const config = WORD_SEARCH_LEVELS[level];
   const [round, setRound] = useState(0);
-  const questions = useMemo(() => buildChildQuiz(study), [study, round]);
+  const puzzle = useMemo(() => buildWordSearch(words, level), [words, level, round]);
+  const [found, setFound] = useState<Set<string>>(new Set());
+  const [start, setStart] = useState<{ row: number; col: number } | null>(null);
+  const [current, setCurrent] = useState<{ row: number; col: number } | null>(null);
+  const [hintsLeft, setHintsLeft] = useState<number | null>(config.hints);
+  const [hintLetters, setHintLetters] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const pressRef = useRef<{ row: number; col: number; dragging: boolean } | null>(null);
+  const finished = puzzle.placements.length > 0 && found.size === puzzle.placements.length;
+  useEffect(() => {
+    if (finished) onFinish(`Achou ${puzzle.placements.length} palavras no caça-palavras.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
+
+  const cellKey = (row: number, col: number) => `${row},${col}`;
+  const foundCells = new Set<string>();
+  const hintCells = new Set<string>();
+  for (const placement of puzzle.placements) {
+    if (found.has(placement.letters)) {
+      placement.cells.forEach((cell) => foundCells.add(cellKey(cell.row, cell.col)));
+    }
+    if (hintLetters === placement.letters && !found.has(placement.letters)) {
+      placement.cells.forEach((cell) => hintCells.add(cellKey(cell.row, cell.col)));
+    }
+  }
+  const selectionCells = new Set<string>();
+  if (start && current && (start.row === current.row || start.col === current.col)) {
+    const dr = Math.sign(current.row - start.row);
+    const dc = Math.sign(current.col - start.col);
+    const length = Math.max(Math.abs(current.row - start.row), Math.abs(current.col - start.col));
+    for (let i = 0; i <= length; i += 1) {
+      selectionCells.add(cellKey(start.row + dr * i, start.col + dc * i));
+    }
+  } else if (start) {
+    selectionCells.add(cellKey(start.row, start.col));
+  }
+
+  function completeSelection(
+    from: { row: number; col: number }, to: { row: number; col: number },
+  ) {
+    setStart(null);
+    setCurrent(null);
+    if (from.row !== to.row && from.col !== to.col) {
+      setMessage("As palavras estão na horizontal ou na vertical. Tente de novo!");
+      return;
+    }
+    const dr = Math.sign(to.row - from.row);
+    const dc = Math.sign(to.col - from.col);
+    const length = Math.max(Math.abs(to.row - from.row), Math.abs(to.col - from.col)) + 1;
+    const selected = new Set(Array.from({ length }, (_, i) =>
+      cellKey(from.row + dr * i, from.col + dc * i)));
+    const hit = puzzle.placements.find((placement) =>
+      !found.has(placement.letters)
+      && placement.cells.length === selected.size
+      && placement.cells.every((cell) => selected.has(cellKey(cell.row, cell.col))));
+    if (hit) {
+      setFound((value) => new Set(value).add(hit.letters));
+      if (hintLetters === hit.letters) setHintLetters(null);
+      setMessage(`Achou “${hit.word}”! 🎉`);
+    } else if (length > 1) {
+      setMessage("Não foi dessa vez. Olhe a lista e tente outra vez! 🙂");
+    }
+  }
+
+  function cellFromPoint(x: number, y: number) {
+    const target = document.elementFromPoint(x, y)
+      ?.closest("[data-wordsearch-cell]") as HTMLElement | null;
+    if (!target) return null;
+    const [row, col] = String(target.dataset.wordsearchCell).split(",").map(Number);
+    return Number.isFinite(row) && Number.isFinite(col) ? { row, col } : null;
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLButtonElement>, row: number, col: number) {
+    if (finished) return;
+    // Segundo toque (primeira e última letra) fecha a seleção.
+    if (start && !pressRef.current && (start.row !== row || start.col !== col)) {
+      completeSelection(start, { row, col });
+      return;
+    }
+    if (start && start.row === row && start.col === col) {
+      setStart(null); setCurrent(null);
+      return;
+    }
+    pressRef.current = { row, col, dragging: false };
+    setStart({ row, col });
+    setCurrent({ row, col });
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* toque continua */ }
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    const press = pressRef.current;
+    if (!press) return;
+    const cell = cellFromPoint(event.clientX, event.clientY);
+    if (!cell) return;
+    if (cell.row !== press.row || cell.col !== press.col) press.dragging = true;
+    setCurrent(cell);
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+    const press = pressRef.current;
+    pressRef.current = null;
+    if (!press) return;
+    const cell = cellFromPoint(event.clientX, event.clientY) ?? current;
+    if (press.dragging && cell && (cell.row !== press.row || cell.col !== press.col)) {
+      completeSelection({ row: press.row, col: press.col }, cell);
+    }
+    // Toque curto: fica a primeira letra marcada, esperando a última.
+  }
+
+  function useHint() {
+    if (hintsLeft !== null && hintsLeft <= 0) return;
+    const next = puzzle.placements.find((placement) => !found.has(placement.letters));
+    if (!next) return;
+    if (hintsLeft !== null) setHintsLeft(hintsLeft - 1);
+    setHintLetters(next.letters);
+    setMessage(`Dica: procure “${next.word}” onde está destacado.`);
+  }
+
+  if (!puzzle.placements.length) {
+    return <p className="notice">Esta história ainda não tem palavras suficientes para o caça-palavras.</p>;
+  }
+  return (
+    <div>
+      <p className="child-game-hint">
+        Ache as palavras da história: toque na primeira e na última letra, ou arraste.
+        Achou {found.size} de {puzzle.placements.length}.
+      </p>
+      <ul className="child-wordsearch-words">
+        {puzzle.placements.map((placement) => (
+          <li key={placement.letters}
+            className={found.has(placement.letters) ? "is-found" : ""}>
+            {placement.word}
+          </li>
+        ))}
+      </ul>
+      <div className="child-wordsearch-scroll">
+        <div className="child-wordsearch-grid" role="group" aria-label="Grade do caça-palavras"
+          style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(28px, 1fr))` }}>
+          {puzzle.grid.map((row, rowIndex) => row.map((letter, colIndex) => {
+            const key = cellKey(rowIndex, colIndex);
+            return (
+              <button key={key} type="button" data-wordsearch-cell={key}
+                className={[
+                  "child-wordsearch-cell",
+                  foundCells.has(key) ? "is-found" : "",
+                  hintCells.has(key) ? "is-hint" : "",
+                  selectionCells.has(key) ? "is-selected" : "",
+                ].filter(Boolean).join(" ")}
+                aria-label={`Letra ${letter}, linha ${rowIndex + 1}, coluna ${colIndex + 1}`}
+                onPointerDown={(event) => onPointerDown(event, rowIndex, colIndex)}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => { pressRef.current = null; }}>
+                {letter}
+              </button>
+            );
+          }))}
+        </div>
+      </div>
+      {message && <p role="status">{message}</p>}
+      <div className="child-game-actions">
+        <button type="button" className="secondary-action" onClick={useHint}
+          disabled={finished || (hintsLeft !== null && hintsLeft <= 0)}>
+          💡 Dica{hintsLeft === null ? "" : ` (restam ${hintsLeft})`}
+        </button>
+        <button type="button" className="secondary-action" onClick={() => {
+          setRound((value) => value + 1); setFound(new Set()); setStart(null);
+          setCurrent(null); setHintsLeft(config.hints); setHintLetters(null); setMessage("");
+        }}>Jogar de novo</button>
+      </div>
+    </div>
+  );
+}
+
+// Palavras cruzadas: uma caixinha por letra, dicas numeradas só em
+// texto (sem emoji). Mostrar as respostas encerra a partida sem
+// compartilhar — vale jogar de novo para valer.
+function CrosswordGame({ words, level, onFinish }: {
+  words: ChildWord[]; level: ChildLevel; onFinish: (result: string) => void;
+}) {
+  const [round, setRound] = useState(0);
+  const puzzle = useMemo(() => buildCrossword(words, level), [words, level, round]);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [message, setMessage] = useState("");
+  const inputsRef = useRef(new Map<string, HTMLInputElement>());
+  const cellKey = (row: number, col: number) => `${row},${col}`;
+  const numbers = new Map<string, number>();
+  for (const entry of puzzle.entries) {
+    numbers.set(cellKey(entry.row, entry.col), entry.number);
+  }
+  const allCorrect = puzzle.entries.length > 0 && puzzle.grid.every((row, rowIndex) =>
+    row.every((letter, colIndex) => letter === null
+      || childWordLetters(values[cellKey(rowIndex, colIndex)] ?? "") === letter));
+  useEffect(() => {
+    if (allCorrect && !revealed) {
+      onFinish(`Completou as palavras cruzadas com ${puzzle.entries.length} palavras da história.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allCorrect, revealed]);
+
+  function advance(row: number, col: number) {
+    const candidates = [
+      [row, col + 1], [row + 1, col],
+    ].filter(([r, c]) => puzzle.grid[r]?.[c]);
+    const next = candidates[0];
+    if (next) inputsRef.current.get(cellKey(next[0], next[1]))?.focus();
+  }
+
+  function check() {
+    setChecked(true);
+    let wrong = 0;
+    let empty = 0;
+    puzzle.grid.forEach((row, rowIndex) => row.forEach((letter, colIndex) => {
+      if (!letter) return;
+      const value = childWordLetters(values[cellKey(rowIndex, colIndex)] ?? "");
+      if (!value) empty += 1;
+      else if (value !== letter) wrong += 1;
+    }));
+    if (allCorrect) setMessage("Tudo certo! 🎉");
+    else if (wrong) setMessage(`${wrong} ${wrong === 1 ? "letra está" : "letras estão"} erradas — marcadas em vermelho.`);
+    else setMessage(`Faltam ${empty} ${empty === 1 ? "letra" : "letras"}. Você consegue!`);
+  }
+
+  function reveal() {
+    const filled: Record<string, string> = {};
+    puzzle.grid.forEach((row, rowIndex) => row.forEach((letter, colIndex) => {
+      if (letter) filled[cellKey(rowIndex, colIndex)] = letter;
+    }));
+    setValues(filled);
+    setRevealed(true);
+    setChecked(false);
+    setMessage("Respostas mostradas. Jogue de novo para completar sozinho e compartilhar!");
+  }
+
+  if (!puzzle.entries.length) {
+    return <p className="notice">Esta história ainda não tem palavras suficientes para as cruzadas.</p>;
+  }
+  const across = puzzle.entries.filter((entry) => entry.direction === "across");
+  const down = puzzle.entries.filter((entry) => entry.direction === "down");
+  return (
+    <div>
+      <p className="child-game-hint">
+        Complete as {puzzle.entries.length} palavras da história usando as dicas.
+        {" "}Nível {CHILD_LEVEL_LABELS[level].toLowerCase()}, até {CROSSWORD_LEVELS[level].maxWords} palavras.
+      </p>
+      <div className="child-crossword-scroll">
+        <div className="child-crossword-grid" role="group" aria-label="Grade das palavras cruzadas"
+          style={{ gridTemplateColumns: `repeat(${puzzle.cols}, minmax(34px, 1fr))` }}>
+          {puzzle.grid.map((row, rowIndex) => row.map((letter, colIndex) => {
+            const key = cellKey(rowIndex, colIndex);
+            if (!letter) return <span key={key} className="child-crossword-block" aria-hidden="true" />;
+            const value = values[key] ?? "";
+            const wrong = checked && value
+              && childWordLetters(value) !== letter;
+            return (
+              <span key={key} className="child-crossword-cell">
+                {numbers.has(key) && (
+                  <small className="child-crossword-number">{numbers.get(key)}</small>
+                )}
+                <input ref={(node) => {
+                  if (node) inputsRef.current.set(key, node);
+                  else inputsRef.current.delete(key);
+                }}
+                  className={wrong ? "is-wrong" : ""}
+                  value={value} maxLength={1} autoComplete="off"
+                  autoCapitalize="characters" aria-label={`Letra da linha ${rowIndex + 1}, coluna ${colIndex + 1}`}
+                  onChange={(event) => {
+                    const next = event.target.value.slice(-1).toUpperCase();
+                    setValues((old) => ({ ...old, [key]: next }));
+                    setChecked(false);
+                    if (next) advance(rowIndex, colIndex);
+                  }} />
+              </span>
+            );
+          }))}
+        </div>
+      </div>
+      <div className="child-crossword-hints">
+        {across.length > 0 && (
+          <div>
+            <h4>Horizontais</h4>
+            <ol>
+              {across.map((entry) => (
+                <li key={`a-${entry.number}-${entry.letters}`} value={entry.number}>
+                  {entry.hint} ({entry.letters.length} letras)
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {down.length > 0 && (
+          <div>
+            <h4>Verticais</h4>
+            <ol>
+              {down.map((entry) => (
+                <li key={`d-${entry.number}-${entry.letters}`} value={entry.number}>
+                  {entry.hint} ({entry.letters.length} letras)
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+      {message && <p role="status">{message}</p>}
+      <div className="child-game-actions">
+        <button type="button" className="primary-action" onClick={check} disabled={revealed}>
+          Conferir
+        </button>
+        <button type="button" className="secondary-action" onClick={reveal} disabled={revealed}>
+          Mostrar respostas
+        </button>
+        <button type="button" className="secondary-action" onClick={() => {
+          setRound((value) => value + 1); setValues({}); setChecked(false);
+          setRevealed(false); setMessage("");
+        }}>Jogar de novo</button>
+      </div>
+    </div>
+  );
+}
+
+// Jogo da forca clássico: o desenho progride a cada erro, dica só em
+// texto (sem emoji) e compartilhar só na vitória.
+function HangmanGame({ words, level, onFinish }: {
+  words: ChildWord[]; level: ChildLevel; onFinish: (result: string) => void;
+}) {
+  const config = HANGMAN_LEVELS[level];
+  const pool = useMemo(() => buildHangmanPool(words, level), [words, level]);
+  const [round, setRound] = useState(0);
+  const target = useMemo(
+    () => (pool.length ? pool[Math.floor(Math.random() * pool.length)] : null),
+    [pool, round]);
+  const [guessed, setGuessed] = useState<Set<string>>(new Set());
+  const errors = target
+    ? [...guessed].filter((letter) => !target.letters.includes(letter)).length
+    : 0;
+  const won = Boolean(target) && [...target!.letters].every((letter) => guessed.has(letter));
+  const lost = Boolean(target) && !won && errors >= config.maxErrors;
+  useEffect(() => {
+    if (won && target) {
+      onFinish(`Descobriu a palavra “${target.word}” no jogo da forca com ${errors} ${errors === 1 ? "erro" : "erros"}.`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [won]);
+
+  if (!target) {
+    return <p className="notice">Esta história ainda não tem palavras suficientes para a forca.</p>;
+  }
+  const bodyParts = Math.round((errors / config.maxErrors) * 6);
+  const parts = [
+    <circle key="head" cx="140" cy="62" r="16" fill="none" />,
+    <line key="body" x1="140" y1="78" x2="140" y2="122" />,
+    <line key="arm-l" x1="140" y1="92" x2="116" y2="110" />,
+    <line key="arm-r" x1="140" y1="92" x2="164" y2="110" />,
+    <line key="leg-l" x1="140" y1="122" x2="120" y2="150" />,
+    <line key="leg-r" x1="140" y1="122" x2="160" y2="150" />,
+  ];
+  return (
+    <div>
+      <p className="child-game-hint">
+        Descubra a palavra da história letra por letra.
+        Erros: {errors} de {config.maxErrors}.
+      </p>
+      <p className="child-hangman-hint">💡 Dica: {target.hint}</p>
+      <div className="child-hangman-stage">
+        <svg className="child-hangman-svg" viewBox="0 0 200 180" role="img"
+          aria-label={`Desenho da forca com ${errors} de ${config.maxErrors} erros`}>
+          <line x1="20" y1="168" x2="110" y2="168" />
+          <line x1="45" y1="168" x2="45" y2="18" />
+          <line x1="45" y1="18" x2="140" y2="18" />
+          <line x1="45" y1="42" x2="72" y2="18" />
+          <line x1="140" y1="18" x2="140" y2="46" />
+          {parts.slice(0, bodyParts)}
+          {lost && (
+            <>
+              <line x1="133" y1="56" x2="139" y2="62" />
+              <line x1="139" y1="56" x2="133" y2="62" />
+              <line x1="141" y1="56" x2="147" y2="62" />
+              <line x1="147" y1="56" x2="141" y2="62" />
+            </>
+          )}
+        </svg>
+        <div className="child-hangman-word" aria-label={
+          won || lost ? `Palavra: ${target.word}` : "Palavra escondida"}>
+          {[...target.letters].map((letter, index) => (
+            <span key={index} className="child-hangman-slot">
+              {guessed.has(letter) || lost ? letter : ""}
+            </span>
+          ))}
+        </div>
+      </div>
+      {won && <p role="status">Você descobriu: {target.word}! 🎉</p>}
+      {lost && <p role="status">A palavra era “{target.word}”. Tente outra! 🙂</p>}
+      <div className="child-hangman-keyboard" role="group" aria-label="Letras">
+        {"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((letter) => {
+          const used = guessed.has(letter);
+          const right = used && target.letters.includes(letter);
+          return (
+            <button key={letter} type="button" disabled={used || won || lost}
+              className={`child-hangman-key${used ? (right ? " is-right" : " is-wrong") : ""}`}
+              aria-label={`Letra ${letter}`}
+              onClick={() => setGuessed((value) => new Set(value).add(letter))}>
+              {letter}
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" className="secondary-action" onClick={() => {
+        setRound((value) => value + 1); setGuessed(new Set());
+      }}>{won || lost ? "Nova palavra" : "Trocar de palavra"}</button>
+    </div>
+  );
+}
+
+// Quem sou eu?: dica só em texto, opções só com a palavra — emoji aqui
+// entregaria a resposta (beta do Ecclesia Kids).
+function WhoAmIGame({ words, level, onFinish }: {
+  words: ChildWord[]; level: ChildLevel; onFinish: (result: string) => void;
+}) {
+  const [round, setRound] = useState(0);
+  const rounds = useMemo(() => buildWhoAmI(words, level), [words, level, round]);
+  const [index, setIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const finished = index >= rounds.length && rounds.length > 0;
+  useEffect(() => {
+    if (finished) onFinish(`Acertou ${score} de ${rounds.length} no Quem sou eu?.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
+
+  if (!rounds.length) return <p className="notice">Esta história ainda não tem palavras suficientes para o Quem sou eu?.</p>;
+  if (finished) {
+    return (
+      <button type="button" className="secondary-action" onClick={() => {
+        setRound((value) => value + 1); setIndex(0); setScore(0); setPicked(null);
+      }}>Jogar de novo</button>
+    );
+  }
+  const current = rounds[index];
+  return (
+    <div>
+      <p className="child-game-hint">Rodada {index + 1} de {rounds.length} · Acertos: {score}</p>
+      <h4 className="child-quiz-question">Quem sou eu? {current.hint}</h4>
+      <div className="child-quiz-options">
+        {current.options.map((option) => {
+          const state = picked === null ? "" : option === current.word ? " is-right" : option === picked ? " is-wrong" : "";
+          return (
+            <button key={option} type="button" className={`child-quiz-option${state}`}
+              disabled={picked !== null}
+              onClick={() => {
+                setPicked(option);
+                if (option === current.word) setScore((value) => value + 1);
+              }}>
+              {option}
+            </button>
+          );
+        })}
+      </div>
+      {picked !== null && (
+        <>
+          <p role="status">{picked === current.word ? "Isso mesmo! 🎉" : `Quase! Era: ${current.word}`}</p>
+          <button type="button" className="primary-action" onClick={() => { setIndex((value) => value + 1); setPicked(null); }}>
+            {index + 1 >= rounds.length ? "Ver resultado" : "Próxima rodada"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function QuizGame({ study, level, onFinish }: {
+  study: any; level: ChildLevel; onFinish: (result: string) => void;
+}) {
+  const [round, setRound] = useState(0);
+  const questions = useMemo(() => buildChildQuiz(study, level), [study, level, round]);
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -303,44 +975,82 @@ function OrderGame({ study, onFinish }: { study: any; onFinish: (result: string)
 
 export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, registerHref, loginHref }: Props) {
   const [game, setGame] = useState<ChildGameKey>("memoria");
+  const [levels, setLevels] = useState<Record<ChildGameKey, ChildLevel>>(CHILD_DEFAULT_LEVEL);
   const [result, setResult] = useState("");
+  const [library, setLibrary] = useState<ChildWordLibraryItem[]>([]);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfMessage, setPdfMessage] = useState("");
+  const [invitedResult, setInvitedResult] = useState("");
   const sectionRef = useRef<HTMLElement>(null);
   const invited = useRef(false);
 
-  // Link compartilhado (?jogo=quebra#jogos) abre direto no jogo certo,
-  // com convite — quem recebe joga sem login, como no Ecclesia Kids.
+  // Biblioteca pública palavra→emoji/imagem, uma vez só. Falha
+  // silenciosa: sem biblioteca os jogos nascem do estudo mesmo assim
+  // (memória completa com inicial grande).
   useEffect(() => {
-    const param = new URLSearchParams(window.location.search).get("jogo");
+    let cancelled = false;
+    fetch(resolveApiUrl("/api/v1/library/word-images"))
+      .then((response) => (response.ok ? response.json() : []))
+      .then((rows) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        setLibrary(rows.map((row: any) => ({
+          word: String(row?.word ?? ""),
+          emoji: row?.emoji ?? null,
+          image_url: row?.image_url ? resolveApiUrl(String(row.image_url)) : null,
+        })).filter((row: ChildWordLibraryItem) => row.word));
+      })
+      .catch(() => { if (!cancelled) setLibrary([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Link compartilhado (?jogo=caca&resultado=...#jogos) abre direto no
+  // jogo certo, com convite — quem recebe joga sem login, como no
+  // Ecclesia Kids.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get("jogo");
     if (isChildGameKey(param)) {
       setGame(param);
       invited.current = true;
+      setInvitedResult(sanitizeChildResult(params.get("resultado")));
       window.setTimeout(() => sectionRef.current?.scrollIntoView({ behavior: "smooth" }), 350);
     }
   }, []);
 
-  const stages = childStages(study);
-  const characters = childCharacters(study);
-  const images = Object.entries(sceneImages)
-    .filter(([, image]) => image?.url)
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([, image]) => image);
-  const uniqueImages = [...new Map(images.map((image) => [image.url, image])).values()];
-  const memoryPairs = uniqueImages.length >= 3
-    ? uniqueImages.slice(0, 6).map((image, index) => ({
-        pair: `img-${index}`, label: image.title || stages[index]?.title || `Cena ${index + 1}`,
-        imageUrl: image.url,
-      }))
-    : [...characters.map((c) => ({ pair: `char-${c.name}`, label: c.name })),
-       ...stages.map((s) => ({ pair: `stage-${s.title}`, label: s.title }))].slice(0, 6);
+  const stages = useMemo(() => childStages(study), [study]);
+  const uniqueImages = useMemo(() => {
+    const images = Object.entries(sceneImages)
+      .filter(([, image]) => image?.url)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([, image]) => image);
+    return [...new Map(images.map((image) => [image.url, image])).values()];
+  }, [sceneImages]);
+  const words = useMemo(() => childWords(study, library), [study, library]);
+  const pairs = useMemo(
+    () => memoryPairs(uniqueImages, words, levels.memoria),
+    [uniqueImages, words, levels.memoria]);
+  const maxPairs = useMemo(
+    () => memoryPairs(uniqueImages, words, "dificil").length,
+    [uniqueImages, words]);
+  const letters = useMemo(() => letterWords(words), [words]);
+  const hangmanPool = useMemo(() => buildHangmanPool(words, "facil"), [words]);
+  const quizCount = useMemo(() => buildChildQuiz(study, "facil").length, [study]);
+
+  // Jogo sem material não aparece: nada de aba que abre vazia.
   const available: ChildGameKey[] = [
-    ...(memoryPairs.length >= 3 ? ["memoria" as const] : []),
+    ...(maxPairs >= 3 ? ["memoria" as const] : []),
     ...(uniqueImages.length ? ["quebra" as const] : []),
-    ...(buildChildQuiz(study).length ? ["quiz" as const] : []),
+    ...(letters.length >= 4 ? ["caca" as const] : []),
+    ...(letters.length >= 3 ? ["cruzadas" as const] : []),
+    ...(hangmanPool.length >= 2 ? ["forca" as const] : []),
+    ...(quizCount ? ["quiz" as const] : []),
+    ...(words.length >= 3 ? ["quem" as const] : []),
     ...(stages.length >= 3 ? ["ordem" as const] : []),
   ];
   const activeGame = available.includes(game) ? game : available[0];
+  const activeLevel = activeGame ? levels[activeGame] : "facil";
+  // Trocar de nível (ou a biblioteca chegar) reinicia a partida.
+  const gameKey = `${activeGame}-${activeLevel}-${studyId}-${words.length}`;
 
   async function downloadPdf() {
     setPdfBusy(true);
@@ -369,7 +1079,8 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
       </div>
       {invited.current && (
         <p className="child-games-invite" role="status">
-          🎉 Alguém terminou um jogo desta história! Leia, jogue também e compartilhe o seu resultado.
+          🎉 Alguém terminou um jogo desta história!
+          {invitedResult ? ` ${invitedResult}` : ""} Leia, jogue também e compartilhe o seu resultado.
         </p>
       )}
       <div className="child-games-tabs" role="tablist" aria-label="Escolher jogo">
@@ -381,22 +1092,41 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
           </button>
         ))}
       </div>
-      {activeGame === "memoria" && (
-        <MemoryGame key={`memoria-${studyId}`} pairs={memoryPairs} onFinish={setResult} />
+      {activeGame && CHILD_LEVELED_GAMES.includes(activeGame) && (
+        <LevelSelector level={activeLevel} onChange={(next) => {
+          setLevels((old) => ({ ...old, [activeGame]: next }));
+          setResult("");
+        }} />
       )}
-      {activeGame === "quebra" && uniqueImages[0] && (
-        <PuzzleGame key={`quebra-${studyId}`} imageUrl={uniqueImages[0].url}
+      {activeGame === "memoria" && (
+        <MemoryGame key={gameKey} pairs={pairs} level={activeLevel} onFinish={setResult} />
+      )}
+      {activeGame === "quebra" && uniqueImages.length > 0 && (
+        <PuzzleGame key={gameKey} images={uniqueImages} level={activeLevel}
           title={study?.title ?? "História"} onFinish={setResult} />
       )}
+      {activeGame === "caca" && (
+        <WordSearchGame key={gameKey} words={words} level={activeLevel} onFinish={setResult} />
+      )}
+      {activeGame === "cruzadas" && (
+        <CrosswordGame key={gameKey} words={words} level={activeLevel} onFinish={setResult} />
+      )}
+      {activeGame === "forca" && (
+        <HangmanGame key={gameKey} words={words} level={activeLevel} onFinish={setResult} />
+      )}
       {activeGame === "quiz" && (
-        <QuizGame key={`quiz-${studyId}`} study={study} onFinish={setResult} />
+        <QuizGame key={gameKey} study={study} level={activeLevel} onFinish={setResult} />
+      )}
+      {activeGame === "quem" && (
+        <WhoAmIGame key={gameKey} words={words} level={activeLevel} onFinish={setResult} />
       )}
       {activeGame === "ordem" && (
-        <OrderGame key={`ordem-${studyId}`} study={study} onFinish={setResult} />
+        <OrderGame key={gameKey} study={study} onFinish={setResult} />
       )}
       {result && activeGame && (
         <ShareResult studyId={studyId} title={study?.title ?? "História bíblica"}
-          passageLabel={study?.passage_label} game={activeGame} result={result} />
+          passageLabel={study?.passage_label} game={activeGame} result={result}
+          imageUrl={uniqueImages[0]?.url} />
       )}
       <div className="child-games-pdf">
         <div>
