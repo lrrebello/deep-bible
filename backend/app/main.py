@@ -12,6 +12,10 @@ from app.api.v1.bible import router as bible_router
 from app.api.v1.ai_admin import router as ai_admin_router
 from app.api.v1.editorial import router as editorial_router, image_router
 from app.api.v1.timeline import router as timeline_router
+from app.api.v1.word_library import (
+    editorial_router as word_library_editorial_router,
+    public_router as word_library_public_router,
+)
 
 app = FastAPI(title=settings.app_name, description="Estudos bíblicos, biblioteca e central editorial.", version="0.5.0")
 # CORS fechado por padrão (P0): só FRONTEND_ORIGIN + localhost, mais as
@@ -40,6 +44,8 @@ app.include_router(ai_admin_router, prefix=settings.api_v1_prefix)
 app.include_router(editorial_router, prefix=settings.api_v1_prefix)
 app.include_router(image_router, prefix=settings.api_v1_prefix)
 app.include_router(timeline_router, prefix=settings.api_v1_prefix)
+app.include_router(word_library_public_router, prefix=settings.api_v1_prefix)
+app.include_router(word_library_editorial_router, prefix=settings.api_v1_prefix)
 
 @app.get("/")
 def root():
