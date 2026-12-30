@@ -64,8 +64,9 @@ if ! bash "$ROOT_DIR/atualizar.sh"; then
   erro "a atualização de código/dependências/migrações falhou (veja a mensagem acima)."
 fi
 
-# A versão vinda do pull pode não trazer o bit executável dos atualizadores.
-chmod +x "$ROOT_DIR/atualizar.sh" "$ROOT_DIR/atualizar-producao.sh" 2>/dev/null || true
+# Sem chmod nos atualizadores: +x em script versionado vira alteração
+# local e trava o próximo pull que tocar nesses arquivos. O comando
+# documentado é `bash atualizar-producao.sh`, que não precisa do bit.
 
 # --- 2. Recompilar o frontend ----------------------------------------------
 echo
