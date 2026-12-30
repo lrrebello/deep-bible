@@ -4402,9 +4402,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .plano-referencia { color: var(--muted); margin: 0; font-size: 14px; }
 .plano-lido-selo { border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .plano-resumo { line-height: 1.8; font-size: 16px; margin: 22px 0 0; max-width: 720px; }
-.plano-reflexao { margin-top: 20px; border-left: 3px solid var(--gold); padding: 4px 0 4px 18px; max-width: 720px; }
-.plano-reflexao small, .plano-estudos small { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
-.plano-reflexao p { margin: 6px 0 0; line-height: 1.7; font-size: 15px; }
+.plano-introducao { margin-top: 22px; max-width: 720px; }
+.plano-introducao small, .plano-verdades small { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.plano-introducao p { margin: 6px 0 0; line-height: 1.8; font-size: 16px; }
+.plano-verdades { margin-top: 20px; border-left: 3px solid var(--gold); padding: 4px 0 4px 18px; max-width: 720px; }
+.plano-verdades ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; font-size: 15px; }
+.plano-estudos small { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
 .plano-estudos { margin-top: 26px; }
 .plano-estudos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
 .plano-estudo-link { display: block; border: 1px solid var(--line); border-radius: 14px; padding: 16px; color: inherit; text-decoration: none; background: rgba(127,127,127,.06); }

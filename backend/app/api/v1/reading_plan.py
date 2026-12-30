@@ -2,7 +2,7 @@
 
 A divisão dos dias nasce do código (services/bible/reading_plan.py):
 sequencial, respeitando os livros, sem geração nenhuma. O conteúdo de
-cada dia (resumo curto e reflexão) mora em ``reading_plan_day_content``
+cada dia (breve introdução e verdades práticas) mora em ``reading_plan_day_content``
 e entra em lotes à frente do uso; dia sem conteúdo ainda mostra a
 passagem e o estudo profundo publicado que cruza aqueles capítulos,
 quando houver. Ler o plano é público; marcar o dia como lido é do
@@ -97,11 +97,18 @@ def _studies_by_day(db: Session) -> dict[int, list[dict]]:
 
 def _day_payload(entry: dict, content, studies: list[dict],
                  completed: bool) -> dict:
+    truths = list(content["practical_truths"] or []) if content else []
+    if content and not truths and content["reflection"]:
+        truths = [content["reflection"]]
     return {
         **entry,
         "title": content["title"] if content else None,
+        # summary/reflection ficam como compatibilidade; a tela usa
+        # introduction + practical_truths.
         "summary": content["summary"] if content else None,
+        "introduction": content["summary"] if content else None,
         "reflection": content["reflection"] if content else None,
+        "practical_truths": truths,
         "has_content": content is not None,
         "studies": studies,
         "completed": completed,
@@ -117,7 +124,7 @@ def get_reading_plan(
     user = _optional_user(credentials, db)
     contents = {
         row["day"]: row for row in db.execute(text(
-            "SELECT day, title, summary, reflection "
+            "SELECT day, title, summary, reflection, practical_truths "
             "FROM reading_plan_day_content")).mappings().all()
     }
     completed_days: set[int] = set()
@@ -175,28 +182,40 @@ def set_day_progress(day: int, payload: ProgressPayload,
 
 class DayContentPayload(BaseModel):
     title: str = Field(min_length=1, max_length=160)
-    summary: str = Field(min_length=1, max_length=4000)
-    reflection: str = Field(min_length=1, max_length=2000)
+    # Formato atual: breve introdução + verdades práticas. summary e
+    # reflection seguem aceitos para lotes antigos.
+    introduction: str | None = Field(default=None, max_length=2000)
+    practical_truths: list[str] = Field(default_factory=list, max_length=5)
+    summary: str | None = Field(default=None, max_length=4000)
+    reflection: str | None = Field(default=None, max_length=2000)
 
 
 @router.put("/days/{day}/content")
 def set_day_content(day: int, payload: DayContentPayload,
                     user=Depends(require_permission("studies.manage")),
                     db: Session = Depends(get_db)):
-    """Alimenta o resumo/reflexão de um dia (lotes à frente do uso)."""
+    """Alimenta introdução e verdades práticas de um dia (lotes à frente)."""
     if day not in PLAN_BY_DAY:
         raise HTTPException(404, "Dia fora do plano de 365 dias.")
+    introduction = (payload.introduction or payload.summary or "").strip()
+    truths = [t.strip() for t in payload.practical_truths if t.strip()]
+    if not truths and payload.reflection:
+        truths = [payload.reflection.strip()]
+    if not introduction or not truths:
+        raise HTTPException(
+            422, "Informe a breve introdução e ao menos uma verdade prática.")
     db.execute(text("""
         INSERT INTO reading_plan_day_content
-            (day, title, summary, reflection, updated_by)
-        VALUES (:day, :title, :summary, :reflection, :user)
+            (day, title, summary, reflection, practical_truths, updated_by)
+        VALUES (:day, :title, :summary, :reflection, :truths, :user)
         ON CONFLICT (day) DO UPDATE SET
             title = EXCLUDED.title, summary = EXCLUDED.summary,
             reflection = EXCLUDED.reflection,
+            practical_truths = EXCLUDED.practical_truths,
             updated_by = EXCLUDED.updated_by, updated_at = NOW()
     """), {"day": day, "title": payload.title.strip(),
-           "summary": payload.summary.strip(),
-           "reflection": payload.reflection.strip(), "user": user["id"]})
+           "summary": introduction, "reflection": truths[0],
+           "truths": truths, "user": user["id"]})
     db.commit()
     return {"day": day, "reference": PLAN_BY_DAY[day]["reference"],
             "has_content": True}

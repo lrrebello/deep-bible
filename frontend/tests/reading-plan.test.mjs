@@ -12,7 +12,8 @@ function day(number, bookOrder, bookName, completed = false) {
     day: number, book_order: bookOrder, book_name: bookName,
     book_abbreviation: "Gn", testament: "AT", chapter_start: 1,
     chapter_end: 4, chapter_count: 4, reference: `${bookName} 1–4`,
-    title: null, summary: null, reflection: null, has_content: false,
+    title: null, summary: null, introduction: null, reflection: null,
+    practical_truths: [], has_content: false,
     studies: [], completed,
   };
 }
@@ -50,9 +51,11 @@ test("tela do plano: área separada, progresso e estudo profundo", () => {
   assert.match(page, /A Bíblia toda em/);
   assert.match(page, /\/api\/v1\/reading-plan/);
   assert.match(page, /Marcar como lido/);
-  assert.match(page, /APROFUNDAR NESTA PASSAGEM/);
+  assert.match(page, /ANTES DE LER/);
+  assert.match(page, /VERDADES PRÁTICAS/);
+  assert.match(page, /ESTUDO APROFUNDADO GERADO POR IA/);
   assert.match(page, /href=\{`\/estudo\/\$\{study\.id\}`\}/);
-  assert.match(page, /resumo deste dia ainda está em preparação/);
+  assert.match(page, /introdução deste dia ainda está em preparação/);
   const header = read("../src/components/layout/app-header.tsx");
   assert.match(header, /href="\/plano-365".*>Plano 365 dias</);
 });

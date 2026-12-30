@@ -17,7 +17,9 @@ export type ReadingPlanDay = {
   reference: string;
   title: string | null;
   summary: string | null;
+  introduction: string | null;
   reflection: string | null;
+  practical_truths: string[];
   has_content: boolean;
   studies: ReadingPlanStudy[];
   completed: boolean;
