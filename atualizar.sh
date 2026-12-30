@@ -5,11 +5,9 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# Auto-correção: se o script perdeu a permissão de execução (ex.: veio de um
-# push sem o bit executável), devolve o +x a si mesmo. Rodar com
-# `bash atualizar.sh` funciona mesmo sem permissão e já deixa o arquivo pronto
-# para a próxima vez com `./atualizar.sh`.
-chmod +x "$ROOT_DIR/atualizar.sh" 2>/dev/null || true
+# Rodar sempre com `bash atualizar.sh`: o push pode não trazer o bit
+# executável, e dar +x num script versionado vira alteração local que
+# trava o próximo pull que tocar neste arquivo. Nunca chmod aqui.
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "ERRO: este diretório não é um repositório Git."
@@ -20,13 +18,16 @@ fi
 # dados locais; não exigem commit nem bloqueiam a atualização.
 DIRTY="$(git status --porcelain --untracked-files=all | grep -v -e '^?? backend/storage/study-images/' -e '^?? backend/storage/thumbs/' -e '^?? backend/storage/word-images/' -e '^?? frontend/public/maps/' -e '^?? backend/storage/geography_geocode_cache.json$' || true)"
 # Mudança só de permissão (bit executável) dos próprios atualizadores não é
-# alteração de conteúdo e não deve bloquear a atualização: o `chmod +x`
-# acima (ou um checkout que perdeu o bit) aparece como ` M atualizar.sh`
-# mesmo com o texto idêntico. Se o diff de conteúdo estiver vazio, ignora.
-# Vale também para o atualizar-producao.sh, que devolve o +x a si mesmo.
+# alteração de conteúdo: aparece como ` M atualizar.sh` mesmo com o texto
+# idêntico. Ignorar na checagem não basta — o `git pull` recusa sobrescrever
+# o arquivo quando a versão nova também mexe nele (foi o que travou a
+# atualização de 2026-12-30). Se o diff de conteúdo contra o HEAD estiver
+# vazio, desfaz só o modo e segue no mesmo run. Conteúdo local de verdade
+# continua bloqueando, sem perder nada.
 for script in atualizar.sh atualizar-producao.sh; do
-  if [[ -n "$DIRTY" ]] && ! git diff -- "$script" 2>/dev/null | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---) '; then
-    DIRTY="$(printf '%s\n' "$DIRTY" | grep -v -e "^ M ${script//./\\.}$" -e "^M  ${script//./\\.}$" || true)"
+  if [[ -n "$DIRTY" ]] && ! git diff HEAD -- "$script" 2>/dev/null | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---) '; then
+    git restore --staged --worktree -- "$script" 2>/dev/null || true
+    DIRTY="$(printf '%s\n' "$DIRTY" | grep -v -e "^ M ${script//./\\.}$" -e "^M  ${script//./\\.}$" -e "^MM ${script//./\\.}$" || true)"
   fi
 done
 if [[ -n "$DIRTY" ]]; then
@@ -106,9 +107,7 @@ echo "Atualizando branch: $BRANCH"
 git fetch origin
 git pull --ff-only origin "$BRANCH"
 
-# A versão que veio do pull pode não trazer o bit executável; garante o +x
-# para a próxima atualização poder ser `./atualizar.sh` direto.
-chmod +x "$ROOT_DIR/atualizar.sh" 2>/dev/null || true
+# Sem chmod pós-pull: a próxima atualização roda com `bash atualizar.sh`.
 
 restore_local_data
 trap - EXIT
