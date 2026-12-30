@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  CHILD_DEFAULT_LEVEL, CHILD_GAME_KEYS, CHILD_GAME_LABELS, CROSSWORD_LEVELS,
+  CHILD_DEFAULT_LEVEL, CHILD_GAME_KEYS, CHILD_GAME_LABELS, CHILD_MEMORY_MODE_LABELS,
+  CROSSWORD_LEVELS,
   HANGMAN_LEVELS, MEMORY_LEVELS, PUZZLE_LEVELS, QUIZ_LEVELS,
   WHO_AM_I_LEVELS, WORD_SEARCH_LEVELS, buildChildGameUrl, buildChildQuiz,
   buildCrossword, buildHangmanPool, buildWhoAmI, buildWordSearch,
@@ -212,31 +213,52 @@ test("quem sou eu: rodadas, opções e dica sem emoji", () => {
   assert.ok(dificil.every((round) => round.options.length === 5));
 });
 
-test("memória completa com biblioteca e inicial, visual único", () => {
+test("memória prefere emoji grande; cena é opção ou complemento", () => {
   const words = childWords(study, library);
   const images = [
     { url: "/api/v1/img/cena-1.jpg", title: "Cena um" },
     { url: "/api/v1/img/cena-2.jpg", title: "Cena dois" },
     { url: "/api/v1/img/cena-3.jpg", title: "Cena três" },
   ];
+  // Padrão: emoji grande + palavra; nenhuma cena encolhida confundindo.
   const dificil = memoryPairs(images, words, "dificil");
-  assert.equal(dificil.length, 8, "3 imagens completam até 8 pares");
-  assert.deepEqual(dificil.slice(0, 3).map((pair) => pair.imageUrl),
+  assert.equal(dificil.length, 8);
+  assert.ok(dificil.every((pair) => pair.kind === "emoji" && pair.emoji && pair.label));
+  assert.ok(dificil.every((pair) => !pair.imageUrl));
+  assert.equal(new Set(dificil.map((pair) => pair.emoji)).size, 8, "emoji não repete");
+  // Opção explícita: cenas primeiro, emojis completam.
+  const cenas = memoryPairs(images, words, "dificil", "cenas");
+  assert.deepEqual(cenas.slice(0, 3).map((pair) => pair.imageUrl),
     images.map((image) => image.url));
-  const visuals = dificil.map((pair) => pair.imageUrl ?? pair.emoji ?? pair.initial);
-  assert.equal(new Set(visuals.filter((v, i) => dificil[i].emoji)).size,
-    dificil.filter((pair) => pair.emoji).length, "emoji não repete");
+  assert.ok(cenas.slice(0, 3).every((pair) => pair.kind === "cena"));
+  assert.ok(cenas.slice(3).every((pair) => pair.kind === "emoji"));
+  // Poucas palavras: cena só entra como complemento, depois do emoji/inicial.
+  const few = memoryPairs(images, [
+    { word: "arca", hint: "", kind: "palavra", letters: "ARCA", emoji: "🚢" },
+  ], "facil");
+  assert.equal(few[0].kind, "emoji");
+  assert.ok(few.findIndex((pair) => pair.kind === "cena")
+    > few.findLastIndex((pair) => pair.kind !== "cena"));
   // Sem biblioteca e sem imagem: inicial grande com a palavra embaixo.
   const bare = memoryPairs([], childWords(study, []), "facil");
   assert.ok(bare.length >= 3);
-  assert.ok(bare.every((pair) => pair.initial && pair.label));
-  // Imagem da biblioteca ganha do emoji da mesma palavra.
+  assert.ok(bare.every((pair) => pair.kind === "inicial" && pair.initial && pair.label));
+  // Emoji ganha da imagem da mesma palavra (mais visual na carta pequena).
   const withImage = memoryPairs([], childWords(study, [
     { word: "arca", emoji: "🚢", image_url: "/api/v1/word-images/1.png" },
   ]), "facil");
   const arca = withImage.find((pair) => pair.label === "arca");
-  assert.equal(arca.imageUrl, "/api/v1/word-images/1.png");
-  assert.equal(arca.emoji, undefined);
+  assert.equal(arca.emoji, "🚢");
+  assert.equal(arca.imageUrl, undefined);
+  // Tela: padrão emojis, opção cenas, emoji grande no CSS.
+  assert.deepEqual(Object.keys(CHILD_MEMORY_MODE_LABELS), ["emojis", "cenas"]);
+  const games = read("../src/components/study/child-games.tsx");
+  assert.ok(games.includes('useState<ChildMemoryMode>("emojis")'));
+  assert.ok(games.includes("Cartas da memória"));
+  assert.ok(games.includes("child-memory-scene-label"));
+  const css = read("../src/app/globals.css");
+  assert.ok(css.includes("clamp(48px, 11vw, 76px)"), "emoji grande");
+  assert.ok(css.includes(".child-memory-scene-label"));
 });
 
 test("quiz respeita o nível", () => {

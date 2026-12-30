@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadApiFile, resolveApiUrl } from "@/lib/api";
 import {
   BEREIA_SIGNATURE, CHILD_DEFAULT_LEVEL, CHILD_GAME_LABELS, CHILD_LEVELS,
-  CHILD_LEVEL_LABELS, CHILD_LEVELED_GAMES, CROSSWORD_LEVELS, HANGMAN_LEVELS,
+  CHILD_LEVEL_LABELS, CHILD_LEVELED_GAMES, CHILD_MEMORY_MODE_LABELS,
+  CROSSWORD_LEVELS, HANGMAN_LEVELS,
   MEMORY_LEVELS, PUZZLE_LEVELS, WORD_SEARCH_LEVELS, buildChildGameShareText,
   buildChildGameUrl, buildChildQuiz, buildCrossword, buildHangmanPool,
   buildWhoAmI, buildWordSearch, childStages, childWords, childWordLetters,
   childImageThumb, createChildGameCard, isChildGameKey, letterWords, memoryPairs,
   sanitizeChildResult, shuffled,
-  type ChildGameKey, type ChildLevel, type ChildWord,
+  type ChildGameKey, type ChildLevel, type ChildMemoryMode, type ChildWord,
   type ChildWordLibraryItem, type MemoryPair,
 } from "@/lib/child-games";
 
@@ -144,8 +145,9 @@ function LevelSelector({ level, onChange }: {
 
 type MemoryCard = MemoryPair & { id: number };
 
-function MemoryGame({ pairs, level, onFinish }: {
-  pairs: MemoryPair[]; level: ChildLevel; onFinish: (result: string) => void;
+function MemoryGame({ pairs, level, mode, onFinish }: {
+  pairs: MemoryPair[]; level: ChildLevel; mode: ChildMemoryMode;
+  onFinish: (result: string) => void;
 }) {
   const config = MEMORY_LEVELS[level];
   const [round, setRound] = useState(0);
@@ -194,7 +196,9 @@ function MemoryGame({ pairs, level, onFinish }: {
   return (
     <div>
       <p className="child-game-hint">
-        Toque em duas cartas e ache os {pairs.length} pares da história. Tentativas: {attempts}
+        Toque em duas cartas e ache os {pairs.length} pares
+        {mode === "emojis" ? " — emoji grande e palavra embaixo" : " das cenas da história"}.
+        Tentativas: {attempts}
       </p>
       <div className="child-memory-grid">
         {cards.map((card) => {
@@ -204,12 +208,19 @@ function MemoryGame({ pairs, level, onFinish }: {
               className={`child-memory-card${visible ? " is-open" : ""}${matched.has(card.pair) ? " is-matched" : ""}`}
               aria-label={visible ? card.label : "Carta virada"} onClick={() => flip(card)}>
               {!visible && <span aria-hidden="true">✦</span>}
-              {visible && card.imageUrl && <img src={childImageThumb(card.imageUrl, 480)} alt={card.label} decoding="async" />}
-              {visible && !card.imageUrl && card.emoji && (
+              {visible && card.emoji && (
                 <span className="child-memory-emoji">
                   <span aria-hidden="true">{card.emoji}</span>
                   <small>{card.label}</small>
                 </span>
+              )}
+              {visible && !card.emoji && card.imageUrl && (
+                <>
+                  <img src={childImageThumb(card.imageUrl, 480)} alt={card.label} decoding="async" />
+                  {card.kind === "cena" && (
+                    <span className="child-memory-scene-label">{card.label}</span>
+                  )}
+                </>
               )}
               {visible && !card.imageUrl && !card.emoji && card.initial && (
                 <span className="child-memory-initial">
@@ -994,6 +1005,7 @@ function OrderGame({ study, onFinish }: { study: any; onFinish: (result: string)
 export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, registerHref, loginHref }: Props) {
   const [game, setGame] = useState<ChildGameKey>("memoria");
   const [levels, setLevels] = useState<Record<ChildGameKey, ChildLevel>>(CHILD_DEFAULT_LEVEL);
+  const [memoryMode, setMemoryMode] = useState<ChildMemoryMode>("emojis");
   const [result, setResult] = useState("");
   const [library, setLibrary] = useState<ChildWordLibraryItem[]>([]);
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -1045,10 +1057,12 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
   }, [sceneImages]);
   const words = useMemo(() => childWords(study, library), [study, library]);
   const pairs = useMemo(
-    () => memoryPairs(uniqueImages, words, levels.memoria),
-    [uniqueImages, words, levels.memoria]);
+    () => memoryPairs(uniqueImages, words, levels.memoria, memoryMode),
+    [uniqueImages, words, levels.memoria, memoryMode]);
   const maxPairs = useMemo(
-    () => memoryPairs(uniqueImages, words, "dificil").length,
+    () => Math.max(
+      memoryPairs(uniqueImages, words, "dificil", "emojis").length,
+      memoryPairs(uniqueImages, words, "dificil", "cenas").length),
     [uniqueImages, words]);
   const letters = useMemo(() => letterWords(words), [words]);
   const hangmanPool = useMemo(() => buildHangmanPool(words, "facil"), [words]);
@@ -1068,7 +1082,7 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
   const activeGame = available.includes(game) ? game : available[0];
   const activeLevel = activeGame ? levels[activeGame] : "facil";
   // Trocar de nível (ou a biblioteca chegar) reinicia a partida.
-  const gameKey = `${activeGame}-${activeLevel}-${studyId}-${words.length}`;
+  const gameKey = `${activeGame}-${activeLevel}-${studyId}-${words.length}-${memoryMode}`;
 
   async function downloadPdf() {
     setPdfBusy(true);
@@ -1116,8 +1130,21 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
           setResult("");
         }} />
       )}
+      {activeGame === "memoria" && uniqueImages.length > 0 && (
+        <div className="child-level-selector" role="group" aria-label="Cartas da memória">
+          <span className="child-level-label">Cartas:</span>
+          {(Object.keys(CHILD_MEMORY_MODE_LABELS) as ChildMemoryMode[]).map((mode) => (
+            <button key={mode} type="button" aria-pressed={memoryMode === mode}
+              className={memoryMode === mode ? "child-level-button active" : "child-level-button"}
+              onClick={() => { setMemoryMode(mode); setResult(""); }}>
+              {CHILD_MEMORY_MODE_LABELS[mode]}
+            </button>
+          ))}
+        </div>
+      )}
       {activeGame === "memoria" && (
-        <MemoryGame key={gameKey} pairs={pairs} level={activeLevel} onFinish={setResult} />
+        <MemoryGame key={gameKey} pairs={pairs} level={activeLevel}
+          mode={memoryMode} onFinish={setResult} />
       )}
       {activeGame === "quebra" && uniqueImages.length > 0 && (
         <PuzzleGame key={gameKey} images={uniqueImages} level={activeLevel}
