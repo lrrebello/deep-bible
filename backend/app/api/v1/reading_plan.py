@@ -20,6 +20,7 @@ from app.core.security import (
     bearer_scheme, get_current_user, get_reader_user, require_permission,
 )
 from app.db.session import get_db
+from app.services.accounts import audience_for_date_of_birth
 from app.services.bible.reading_plan import PLAN, PLAN_BY_DAY, TOTAL_DAYS
 
 router = APIRouter(prefix="/reading-plan", tags=["Plano de leitura 365 dias"])
@@ -50,8 +51,14 @@ def _optional_user(credentials, db):
     return user if user.get("approval_status") != "rejected" else None
 
 
-def _studies_by_day(db: Session) -> dict[int, list[dict]]:
-    """Estudos publicados cuja passagem cruza os capítulos de cada dia."""
+def _studies_by_day(db: Session, audience: str | None = None) -> dict[int, list[dict]]:
+    """Estudos publicados cuja passagem cruza os capítulos de cada dia.
+
+    Quem está logado e informou a data de nascimento vê só os estudos
+    da própria faixa etária (criança/jovem/adulto): sem isso, um dia de
+    quatro capítulos mostrava os três estudos de cada capítulo e a tela
+    enchia. Visitante, e conta sem data de nascimento, vê todos.
+    """
     rows = db.execute(text(f"""
         SELECT s.id, s.title, s.passage_label,
                ({_AUDIENCE_SQL}) AS audience_age_group,
@@ -84,6 +91,8 @@ def _studies_by_day(db: Session) -> dict[int, list[dict]]:
                 continue
             key = (entry["day"], row["id"])
             if key in seen:
+                continue
+            if audience and row["audience_age_group"] != audience:
                 continue
             seen.add(key)
             by_day.setdefault(entry["day"], []).append({
@@ -132,7 +141,9 @@ def get_reading_plan(
         completed_days = set(db.execute(text(
             "SELECT day FROM reading_plan_progress WHERE user_id = :user"),
             {"user": user["id"]}).scalars().all())
-    studies = _studies_by_day(db)
+    audience = (audience_for_date_of_birth(user.get("date_of_birth"))
+                if user is not None else None)
+    studies = _studies_by_day(db, audience)
     days = [
         _day_payload(entry, contents.get(entry["day"]),
                      studies.get(entry["day"], []),
@@ -146,6 +157,7 @@ def get_reading_plan(
         "completed_count": len(completed_days),
         "next_day": next_day,
         "logged_in": user is not None,
+        "audience_age_group": audience,
         "days": days,
     }
 
@@ -184,7 +196,7 @@ class DayContentPayload(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     # Formato atual: breve introdução + verdades práticas. summary e
     # reflection seguem aceitos para lotes antigos.
-    introduction: str | None = Field(default=None, max_length=2000)
+    introduction: str | None = Field(default=None, max_length=4000)
     practical_truths: list[str] = Field(default_factory=list, max_length=5)
     summary: str | None = Field(default=None, max_length=4000)
     reflection: str | None = Field(default=None, max_length=2000)

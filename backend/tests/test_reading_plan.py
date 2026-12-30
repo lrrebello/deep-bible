@@ -99,3 +99,79 @@ def test_conteudo_so_manutencao_editorial(client, make_user):
     assert day["has_content"] is True and day["title"] == "Teste"
     assert day["introduction"].startswith("Você vai ler")
     assert day["practical_truths"] == ["Deus liberta para adorar."]
+
+
+def test_estudos_filtrados_pela_faixa_de_quem_esta_logado(client, make_user):
+    """Logado com data de nascimento vê só a própria faixa; visitante, todos."""
+    import json
+    import uuid
+    from datetime import date, timedelta
+
+    from sqlalchemy import text
+
+    from app.db.session import SessionLocal
+
+    owner = make_user()
+    ids = {}
+    with SessionLocal() as db:
+        for audience in ("adult", "youth", "child"):
+            sid = db.execute(text(
+                "INSERT INTO shared_studies(cache_key,title,passage_label,"
+                "status,visibility,created_by,published_at) VALUES "
+                "(:k,:t,'Gênesis 1','published','shared',:u,NOW()) RETURNING id"),
+                {"k": uuid.uuid4().hex + uuid.uuid4().hex,
+                 "t": f"Plano faixa {audience}", "u": owner["id"]}).scalar_one()
+            db.execute(text(
+                "INSERT INTO study_revisions(study_id,version_number,content) "
+                "VALUES (:i,1,CAST(:c AS jsonb))"),
+                {"i": sid, "c": json.dumps(
+                    {"title": audience, "audience_age_group": audience})})
+            db.execute(text(
+                "INSERT INTO study_passages(study_id,book_id,chapter_start,"
+                "verse_start,chapter_end,verse_end,position) "
+                "SELECT :i,id,1,1,1,31,1 FROM bible_books "
+                "WHERE abbreviation='Gn'"), {"i": sid})
+            ids[audience] = sid
+        db.commit()
+
+    def day1_audiences(headers=None):
+        data = client.get("/api/v1/reading-plan", headers=headers).json()
+        mine = [s for s in data["days"][0]["studies"]
+                if s["id"] in ids.values()]
+        return data, {s["audience_age_group"] for s in mine}
+
+    # Visitante vê as três faixas.
+    data, audiences = day1_audiences()
+    assert data["audience_age_group"] is None
+    assert audiences == {"adult", "youth", "child"}
+
+    # Logado sem data de nascimento continua vendo todas.
+    data, audiences = day1_audiences(owner["headers"])
+    assert data["audience_age_group"] is None
+    assert audiences == {"adult", "youth", "child"}
+
+    # Adulto logado (41 anos) vê só adulto; criança (9) só criança.
+    for years, expected in ((41, "adult"), (15, "youth"), (9, "child")):
+        user = make_user()
+        born = date.today() - timedelta(days=365 * years + 30)
+        with SessionLocal() as db:
+            db.execute(text(
+                "UPDATE app_users SET date_of_birth=:d WHERE id=:i"),
+                {"d": born, "i": user["id"]})
+            db.commit()
+        data, audiences = day1_audiences(user["headers"])
+        assert data["audience_age_group"] == expected
+        assert audiences == {expected}
+
+
+def test_resumo_maior_de_genesis_explica_capitulos(client):
+    """Introdução de Gênesis é resumo maior, capítulo a capítulo."""
+    days = client.get("/api/v1/reading-plan").json()["days"][:14]
+    for day in days:
+        intro = day["introduction"]
+        assert len(intro) >= 700, day["day"]
+        assert "capítulo" in intro.lower()
+    # Personagens e contexto nomeados, não só tema genérico.
+    assert "Melquisedeque" in days[3]["introduction"]
+    assert "Judá" in days[11]["introduction"]
+    assert "Macpela" in days[13]["introduction"]
