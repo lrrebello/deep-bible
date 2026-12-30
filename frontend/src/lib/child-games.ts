@@ -34,6 +34,19 @@ export const CHILD_GAME_LABELS: Record<ChildGameKey, string> = {
 
 export const BEREIA_SIGNATURE = "Bereia · © 2026 Lucas Rebello";
 
+/**
+ * Miniatura da imagem pública do Bereia (``?w=`` no servidor, WebP em
+ * cache). A cena aprovada tem ~1 MB e até 2048 px; a carta da memória
+ * mostra ~150 px, então baixar o original no primeiro toque enrosca.
+ * URL de fora do Bereia (ou já com ``w``) volta intacta.
+ */
+export function childImageThumb(url: string | undefined, width: 320 | 480 | 768 | 1024): string | undefined {
+  if (!url) return url;
+  if (!/\/api\/v1\/library\/(images|word-images\/files)\/[^/?#]+/.test(url)) return url;
+  if (/[?&]w=/.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}w=${width}`;
+}
+
 export function isChildGameKey(value: unknown): value is ChildGameKey {
   return typeof value === "string"
     && (CHILD_GAME_KEYS as readonly string[]).includes(value);

@@ -8,7 +8,7 @@ import {
   MEMORY_LEVELS, PUZZLE_LEVELS, WORD_SEARCH_LEVELS, buildChildGameShareText,
   buildChildGameUrl, buildChildQuiz, buildCrossword, buildHangmanPool,
   buildWhoAmI, buildWordSearch, childStages, childWords, childWordLetters,
-  createChildGameCard, isChildGameKey, letterWords, memoryPairs,
+  childImageThumb, createChildGameCard, isChildGameKey, letterWords, memoryPairs,
   sanitizeChildResult, shuffled,
   type ChildGameKey, type ChildLevel, type ChildWord,
   type ChildWordLibraryItem, type MemoryPair,
@@ -34,6 +34,22 @@ type Props = {
   registerHref: string;
   loginHref: string;
 };
+
+/** Pré-carrega e decodifica as imagens do jogo antes do primeiro toque:
+ * a carta só monta o <img> ao abrir, então sem isto o toque pagava o
+ * download + decode da cena inteira. */
+function usePreloadImages(urls: (string | undefined)[]) {
+  const key = urls.filter(Boolean).join("|");
+  useEffect(() => {
+    if (!key) return;
+    for (const url of key.split("|")) {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = url;
+      image.decode?.().catch(() => undefined);
+    }
+  }, [key]);
+}
 
 function ShareResult({ studyId, title, passageLabel, game, result, imageUrl }: {
   studyId: string; title: string; passageLabel?: string;
@@ -142,6 +158,7 @@ function MemoryGame({ pairs, level, onFinish }: {
   const [peeking, setPeeking] = useState(false);
   const [peeksLeft, setPeeksLeft] = useState<number | null>(config.peeks);
   const finished = matched.size === pairs.length && pairs.length > 0;
+  usePreloadImages(pairs.map((pair) => childImageThumb(pair.imageUrl, 480)));
   useEffect(() => {
     if (finished) onFinish(`Achou ${pairs.length} pares em ${attempts} tentativas.`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,7 +204,7 @@ function MemoryGame({ pairs, level, onFinish }: {
               className={`child-memory-card${visible ? " is-open" : ""}${matched.has(card.pair) ? " is-matched" : ""}`}
               aria-label={visible ? card.label : "Carta virada"} onClick={() => flip(card)}>
               {!visible && <span aria-hidden="true">✦</span>}
-              {visible && card.imageUrl && <img src={card.imageUrl} alt={card.label} />}
+              {visible && card.imageUrl && <img src={childImageThumb(card.imageUrl, 480)} alt={card.label} decoding="async" />}
               {visible && !card.imageUrl && card.emoji && (
                 <span className="child-memory-emoji">
                   <span aria-hidden="true">{card.emoji}</span>
@@ -244,6 +261,7 @@ function PuzzleGame({ images, level, title, onFinish }: {
   const pressRef = useRef<{ position: number; x: number; y: number; dragging: boolean } | null>(null);
   const suppressClickRef = useRef(false);
   const image = images[Math.min(imageIndex, images.length - 1)];
+  usePreloadImages(images.map((item) => childImageThumb(item.url, 768)));
   const finished = tiles.every((tile, index) => tile === index) && moves > 0;
   useEffect(() => {
     if (finished) onFinish(`Montou o quebra-cabeça em ${moves} movimentos.`);
@@ -284,7 +302,7 @@ function PuzzleGame({ images, level, title, onFinish }: {
       return `${(fraction * scale / (scale - 1)) * 100}%`;
     };
     return {
-      backgroundImage: `url("${image.url}")`,
+      backgroundImage: `url("${childImageThumb(image.url, 768)}")`,
       backgroundSize: `${scale * 100}% ${scale * 100}%`,
       backgroundPosition: `${position(tile % size)} ${position(Math.floor(tile / size))}`,
     };
@@ -343,7 +361,7 @@ function PuzzleGame({ images, level, title, onFinish }: {
               className={index === imageIndex ? "child-puzzle-thumb active" : "child-puzzle-thumb"}
               aria-label={`Imagem ${index + 1}${item.title ? `: ${item.title}` : ""}`}
               onClick={() => reset(index)}>
-              <img src={item.url} alt="" />
+              <img src={childImageThumb(item.url, 320)} alt="" decoding="async" />
             </button>
           ))}
         </div>
@@ -381,7 +399,7 @@ function PuzzleGame({ images, level, title, onFinish }: {
           }} />
       )}
       {showPreview && (
-        <img className="child-puzzle-preview" src={image.url}
+        <img className="child-puzzle-preview" src={childImageThumb(image.url, 768)}
           alt={image.title || `Imagem inteira: ${title}`} />
       )}
       <div className="child-game-actions">
@@ -1126,7 +1144,7 @@ export function ChildGames({ studyId, study, sceneImages, canDownloadPdf, regist
       {result && activeGame && (
         <ShareResult studyId={studyId} title={study?.title ?? "História bíblica"}
           passageLabel={study?.passage_label} game={activeGame} result={result}
-          imageUrl={uniqueImages[0]?.url} />
+          imageUrl={childImageThumb(uniqueImages[0]?.url, 768)} />
       )}
       <div className="child-games-pdf">
         <div>
