@@ -480,3 +480,35 @@ test("beta iPhone: cruzadas sem zoom automático do Safari", () => {
     "colunas encolhem para caber");
   assert.ok(!games.includes("minmax(34px"), "sem largura mínima empurrando");
 });
+
+test("beta: trocar imagem do quebra mantém proporção natural no arrasto", () => {
+  const games = read("../src/components/study/child-games.tsx");
+  const css = read("../src/app/globals.css");
+  // Mede a proporção natural de todas as imagens do seletor.
+  assert.match(games, /naturalWidth/);
+  assert.match(games, /naturalHeight/);
+  assert.match(games, /"--child-puzzle-ratio": imageRatio/);
+  assert.match(games, /aspectRatio: `\$\{imageRatio\} \/ 1`/);
+  assert.match(games, /gridTemplateRows: `repeat\(\$\{size\}, minmax\(0, 1fr\)\)`/);
+  // Fundo sem esticar: largura em %, altura automática (Ecclesia).
+  assert.match(games, /backgroundSize: `\$\{scale \* 100\}% auto`/);
+  assert.doesNotMatch(games, /backgroundSize: `\$\{scale \* 100\}% \$\{scale \* 100\}%`/);
+  // Fantasma guarda largura E altura da peça (retrato/paisagem).
+  assert.match(games, /tileWidth: rect\.width, tileHeight: rect\.height/);
+  assert.match(games, /width: drag\.tileWidth, height: drag\.tileHeight/);
+  assert.doesNotMatch(games, /tileSize/);
+  // Troca recomeça partida e limpa resultado/prévia/arrasto anteriores.
+  assert.match(games, /setShowPreview\(false\);[\s\S]{0,160}onReset\(\);/);
+  assert.match(games, /onReset=\{\(\) => setResult\(""\)\}/);
+  assert.match(games, /key=\{image\.url\} className="child-puzzle-grid"/);
+  // Um dedo por vez: segundo toque não rouba o arrasto em curso.
+  assert.match(games, /press\.pointerId !== event\.pointerId/);
+  // CSS: tabuleiro pela proporção com limite de altura, peça sem
+  // quadrado forçado, peças encostadas e borda fina preservados.
+  assert.match(css, /\.child-puzzle-grid \{[^}]*gap: 0;[^}]*72dvh \* var\(--child-puzzle-ratio, 1\)/);
+  assert.match(css, /\.child-puzzle-grid \{[^}]*62dvh \* var\(--child-puzzle-ratio, 1\)/);
+  assert.doesNotMatch(css, /\.child-puzzle-tile \{ aspect-ratio: 1;/);
+  assert.match(css, /\.child-puzzle-tile \{ width: 100%; height: 100%; border: 1px solid/);
+  assert.match(css, /\.child-puzzle-thumb img \{[^}]*object-fit: contain;/);
+  assert.match(css, /\.child-puzzle-preview \{[^}]*object-fit: contain;/);
+});
