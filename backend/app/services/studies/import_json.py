@@ -617,6 +617,7 @@ def build_imported_map_plan(proposal: dict) -> dict:
                     "latitude": point.latitude,
                     "longitude": point.longitude,
                     "confidence": str(getattr(point, "location_confidence", "") or "approximate")[:30],
+                    "uncertainty_radius_m": getattr(point, "uncertainty_radius_m", None),
                     "identification_basis": str(getattr(point, "identification_basis", "") or "not_assessed")[:40],
                     "passage": str(place.get("reference") or "")[:100],
                     "visit_order": place.get("visit_order"),

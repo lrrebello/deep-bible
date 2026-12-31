@@ -51,8 +51,16 @@ def _enrich_map_points(map_points: list) -> None:
         if isinstance(order, int) and order > 0 and order not in by_order:
             by_order[order] = point
     for point in map_points:
-        point["uncertainty_radius_m"] = UNCERTAINTY_RADIUS_M.get(
-            point.get("location_confidence"), UNCERTAINTY_RADIUS_M["approximate"])
+        custom_radius = point.get("uncertainty_radius_m")
+        if point.get("location_confidence") == "high":
+            point["uncertainty_radius_m"] = 0
+        elif isinstance(custom_radius, (int, float)) and not isinstance(custom_radius, bool) and custom_radius > 0:
+            # Área possível curada maior que o padrão (ex.: Beer-Laai-Roi):
+            # preserva o raio do catálogo em vez de estreitar a incerteza.
+            point["uncertainty_radius_m"] = int(custom_radius)
+        else:
+            point["uncertainty_radius_m"] = UNCERTAINTY_RADIUS_M.get(
+                point.get("location_confidence"), UNCERTAINTY_RADIUS_M["approximate"])
         point["distance_from_previous_km"] = None
         point["walking_hours_from_previous"] = None
         order = point.get("visit_order")
@@ -192,7 +200,10 @@ def build_visualizations(study: dict) -> dict:
         "cana": "Caná da Galileia", "caná da galileia": "Caná da Galileia",
         "tell el muqayyar": "Ur dos caldeus", "harran": "Harã", "nablus": "Siquém",
         "ramesses": "Ramessés / Pi-Ramessés", "rameses": "Ramessés / Pi-Ramessés", "pi ramesses": "Ramessés / Pi-Ramessés", "qantir": "Ramessés / Pi-Ramessés",
+        "cades": "Cades-Barneia", "kadesh": "Cades-Barneia",
         "cades barneia": "Cades-Barneia", "kadesh barnea": "Cades-Barneia", "tell el qudeirat": "Cades-Barneia",
+        "beer laai roi": "Beer-Laai-Roi (área possível)", "beer lahai roi": "Beer-Laai-Roi (área possível)",
+        "beer la hai roi": "Beer-Laai-Roi (área possível)", "lahai roi": "Beer-Laai-Roi (área possível)",
         "damasco": "Damasco", "damascus": "Damasco", "hamate": "Hamate",
         "berseba": "Berseba", "beersheba": "Berseba", "tel beer sheva": "Berseba",
         "gerar": "Gerar", "tell haror": "Gerar", "tel haror": "Gerar",
@@ -290,6 +301,7 @@ def build_visualizations(study: dict) -> dict:
                                    "note": _clean(item.get("note"), 300) or point.note,
                                    "location_confidence": point.location_confidence,
                                    "identification_basis": point.identification_basis,
+                                   "uncertainty_radius_m": getattr(point, "uncertainty_radius_m", None),
                                    "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None),
                                    "sources": [source.model_dump() for source in point.sources]})
         else:

@@ -27,6 +27,10 @@ class MapPoint(BaseModel):
     passage: str | None = None
     note: str | None = None
     visit_order: int | None = Field(default=None, ge=1)
+    # Raio editorial da área possível já desenhada pelo mapa. Só preencher
+    # quando a incerteza real é maior que o padrão da confiança; o centro
+    # continua sendo referência visual, não ponto exato.
+    uncertainty_radius_m: int | None = Field(default=None, ge=0)
     location_confidence: Literal["high", "approximate", "disputed", "symbolic"] = "approximate"
     identification_basis: Literal[
         "biblical_text", "ancient_historical_source", "archaeological_identification",

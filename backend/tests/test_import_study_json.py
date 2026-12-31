@@ -248,6 +248,29 @@ def test_import_map_without_coordinates_is_accepted():
     assert len(plan["context_places"]) == 2
 
 
+def test_import_beer_lahai_roi_resolves_as_possible_area():
+    plan = build_imported_map_plan({
+        "title": "Agar no caminho de Sur",
+        "map_type": "regional",
+        "places": [{
+            "name": "Beer-Laai-Roi",
+            "reference": "Gn 16,14",
+            "confidence": "disputed",
+            "identification_basis": "scholarly_hypothesis",
+            "geographic_role": "narrative_setting",
+            "note": "Poço entre Cades e Berede; local exato discutido.",
+        }],
+        "references": ["Gn 16,7", "Gn 16,14"],
+        "uncertainty_note": "Área possível, sem ponto exato.",
+    })
+    assert plan["unresolved_places"] == []
+    location = plan["verified_locations"][0]
+    assert location["catalog_place_id"] == "beer-lahai-roi-area"
+    assert location["confidence"] == "disputed"
+    assert location["uncertainty_radius_m"] == 35000
+    assert location["coordinate_origin"] == "editorial_catalog"
+
+
 def test_import_map_coordinate_without_consensus_is_rejected():
     content = package_content()
     content["map_proposal"]["places"][1].update(
