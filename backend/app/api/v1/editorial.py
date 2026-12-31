@@ -29,6 +29,7 @@ from app.services.ai.progress import (
 )
 from app.services.studies.previous_context import derive_previous_story_context
 from app.services.studies.maintenance import (
+    CHILD_OPTIONAL_BLOCKS,
     CHILD_OPTIONAL_FIELDS,
     apply_block_to_content,
     build_maintenance_summary,
@@ -1351,6 +1352,9 @@ def generate_study_block(study_id:int,block:str,progress_token:str|None=None,use
     study,content=_get_editorial_study(study_id,user,db)
     if study["status"]=="archived":
         raise HTTPException(409,"Este estudo está arquivado; restaure-o antes de gerar seções.")
+    if block in CHILD_OPTIONAL_BLOCKS and normalize_import_audience(
+            {**content,"generation_metadata":study.get("generation_metadata") or {}})=="child":
+        raise HTTPException(409,"No infantil enxuto essa seção acadêmica não se aplica: história, etapas, personagens e verdade prática são o estudo da criança.")
     label=BLOCK_LABELS[block]
     extracted=extract_generation_metadata(study["generation_metadata"],content)
     anchors=extracted["anchors"] or {}
@@ -1517,8 +1521,15 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
     checked_empty=set(generation_meta.get("editorial_empty_fields_checked") or [])
     # Infantil não tem línguas/tradições: completar campos não tenta
     # gerá-las (nem gasta cota) — ausência é o padrão da faixa.
-    child_optional=CHILD_OPTIONAL_FIELDS if normalize_import_audience(
-        {**content,"generation_metadata":study.get("generation_metadata") or {}})=="child" else frozenset()
+    is_child=normalize_import_audience(
+        {**content,"generation_metadata":study.get("generation_metadata") or {}})=="child"
+    child_optional=CHILD_OPTIONAL_FIELDS if is_child else frozenset()
+    # Infantil enxuto: completar só o que a criança/história usa.
+    child_nested_allowed={
+        "interpretive_context":{"book_context","geographical_context","original_meaning","contemporary_application"},
+        "exegetical_analysis":{"central_question","main_thesis"},
+        "near_context":{"preceding_events"},
+    } if is_child else {}
     missing=[]
     for key,schema in properties.items():
         if key=="visualizations" or key in child_optional:
@@ -1527,15 +1538,15 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
         if key in checked_empty:
             continue
         if key=="interpretive_context" and isinstance(current,dict):
-            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and (not is_child or name in child_nested_allowed.get(key,set())) and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="exegetical_analysis" and isinstance(current,dict):
-            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and (not is_child or name in child_nested_allowed.get(key,set())) and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="near_context" and isinstance(current,dict):
-            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and _editorial_schema_value_missing(current.get(name),child_schema)]
+            absent=[name for name,child_schema in schema.get("properties",{}).items() if f"{key}.{name}" not in checked_empty and (not is_child or name in child_nested_allowed.get(key,set())) and _editorial_schema_value_missing(current.get(name),child_schema)]
             if absent:
                 missing.append((key,absent))
         elif key=="study_plan" and isinstance(current,dict):
@@ -1655,6 +1666,8 @@ def complete_missing_study_fields(study_id:int,progress_token:str|None=None,user
 @router.post("/studies/{study_id}/theology/generate")
 def generate_study_theology(study_id: int, user=Depends(_heavy_generation), db: Session=Depends(get_db)):
     study,content=_get_editorial_study(study_id,user,db)
+    if normalize_import_audience({**content,"generation_metadata":study.get("generation_metadata") or {}})=="child":
+        raise HTTPException(409,"No infantil enxuto não há camada de teologia/autores para gerar; a história e a verdade prática são o estudo da criança.")
     ai_input=_editorial_ai_input(content,study["passage_label"])
     selected_text=_load_editorial_bible_text(db,study_id)
     if selected_text:

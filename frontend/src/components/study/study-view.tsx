@@ -633,16 +633,18 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
   const studyReturn = `/estudo/${result.study_id}`;
   const loginHref = `/login?voltar=${encodeURIComponent(studyReturn)}`;
   const registerHref = `/login?modo=cadastro&voltar=${encodeURIComponent(studyReturn)}`;
+  const childStoryScenes = (study?.visual_scenes ?? []).filter((scene: any) => hasText(scene?.description));
+  const childStorySteps = (study?.structure ?? []).filter((step: any) => hasText(step?.title) || hasText(step?.explanation));
+  const childCharacters = (study?.characters ?? []).filter((item: any) => hasText(item?.name));
   const lockedInvite = (
-    <section id="estudo-completo" className="full-study-locked" aria-label="Estudo completo para quem tem conta">
+    <section id="estudo-completo" className="full-study-locked" aria-label={isChildStudy ? "Passagem e PDF da história para quem tem conta" : "Estudo completo para quem tem conta"}>
       <div className="full-study-locked-copy">
-        <span className="full-study-locked-kicker">ESTUDO COMPLETO</span>
-        <h3>Continue além do infográfico</h3>
+        <span className="full-study-locked-kicker">{isChildStudy ? "PARA LER JUNTO" : "ESTUDO COMPLETO"}</span>
+        <h3>{isChildStudy ? "Leia a passagem e baixe a história" : "Continue além do infográfico"}</h3>
         <p>
-          Você já viu o panorama e as abas. Com uma conta gratuita você lê o
-          estudo completo — contexto, análise do texto, línguas originais,
-          referências e reflexões —, lê a passagem dentro do estudo e baixa
-          as imagens e os PDFs.
+          {isChildStudy
+            ? "A história e os jogos já estão aqui. Com uma conta gratuita você lê a passagem da Bíblia dentro do estudo e baixa a história ilustrada em PDF para ler junto."
+            : "Você já viu o panorama e as abas. Com uma conta gratuita você lê o estudo completo — contexto, análise do texto, línguas originais, referências e reflexões —, lê a passagem dentro do estudo e baixa as imagens e os PDFs."}
         </p>
       </div>
       <div className="full-study-locked-actions">
@@ -673,8 +675,8 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             {study.audience_label && <span className="audience-tag">{study.audience_label}</span>}
             {genealogyPerson && <a className="genealogy-study-link" href={`/arvore-genealogica?pessoa=${genealogyPerson}`}>Ver família na árvore genealógica →</a>}
           </section>
-          {!fullStudyLocked && <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />}
-          <div className="tabbar" role="tablist" aria-label="Seções do estudo" onKeyDown={(event) => {
+          {!isChildStudy && !fullStudyLocked && <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />}
+          {!isChildStudy && <div className="tabbar" role="tablist" aria-label="Seções do estudo" onKeyDown={(event) => {
             const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
             if (!keys.includes(event.key)) return;
             event.preventDefault();
@@ -684,7 +686,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
               : (index + (event.key === "ArrowRight" ? 1 : -1) + TAB_LABELS.length) % TAB_LABELS.length;
             selectTab(TAB_LABELS[next][0]);
             document.getElementById(`study-tab-${TAB_LABELS[next][0]}`)?.focus();
-          }}>{TAB_LABELS.map(([id, label, number]) => <button key={id} id={`study-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`study-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} className={activeTab === id ? "tab active" : "tab"} onClick={() => selectTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</div>
+          }}>{TAB_LABELS.map(([id, label, number]) => <button key={id} id={`study-tab-${id}`} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`study-panel-${id}`} tabIndex={activeTab === id ? 0 : -1} className={activeTab === id ? "tab active" : "tab"} onClick={() => selectTab(id)}><span className="tab-number">{number}</span><span className="tab-icon">{TAB_ICONS[id]}</span>{label}</button>)}</div>}
 
 
           {!exportingStudyPdf && (
@@ -708,16 +710,16 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
                     </button>
                     <small>Só a prancha ilustrada, em uma página — para imprimir ou mandar como resumo visual.</small>
                   </div>
-                  <div className="study-actions-pdf">
+                  {!isChildStudy && <div className="study-actions-pdf">
                     <button type="button" className="secondary-action study-export-button" disabled={exportingStudyPdf}
                       onClick={() => { setTimelineView("graphical"); selectTab("timeline"); setExportingStudyPdf(true); }}>
                       Estudo completo (PDF)
                     </button>
                     <small>O estudo inteiro: infográfico, linha do tempo, mapa, teologia e o texto completo.</small>
-                  </div>
+                  </div>}
                   {isChildStudy && (
                     <div className="study-actions-pdf">
-                      <span className="study-actions-pdf-note">A exportação para o Ecclesia fica no fim do estudo, depois da leitura completa.</span>
+                      <span className="study-actions-pdf-note">A história ilustrada em PDF fica junto dos jogos, logo abaixo do infográfico.</span>
                     </div>
                   )}
                 </div>
@@ -727,7 +729,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             </details>
           )}
 
-          {(activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} hideExportButton canDownload={!fullStudyLocked} loginHref={loginHref} /></div>}
+          {(isChildStudy || activeTab === "infographic" || exportingStudyPdf) && <div id="study-panel-infographic" role="tabpanel" aria-labelledby="study-tab-infographic"><IllustratedInfographic study={study} sceneImages={sceneImages} hideExportButton canDownload={!fullStudyLocked} loginHref={loginHref} /></div>}
 
           {/* Jogos infantis: destino público é o Bereia (2026-12-30).
               Jogar não pede login e usa só a vitrine; o PDF da história
@@ -737,7 +739,31 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
               canDownloadPdf={!fullStudyLocked} registerHref={registerHref} loginHref={loginHref} />
           )}
 
-          {(activeTab === "timeline" || exportingStudyPdf) && <section id="study-panel-timeline" role="tabpanel" aria-labelledby="study-tab-timeline" className="panel global-history-timeline">
+          {isChildStudy && (
+            <section className="panel child-story" aria-label="História curta">
+              <div className="panel-heading"><div><h3>📖 A história</h3><p>Contada em poucas palavras, do começo ao fim.</p></div><span className="panel-hint">PARA CRIANÇAS</span></div>
+              {childCharacters.length > 0 && <p className="child-story-characters"><strong>Quem aparece:</strong> {childCharacters.map((item: any) => hasText(item.role) ? `${item.name} (${item.role})` : item.name).join(" · ")}</p>}
+              {childStoryScenes.length > 0 ? <ol className="child-story-steps">
+                {childStoryScenes.map((scene: any, index: number) => <li key={index}>
+                  {hasText(scene.title) && <h4>{scene.title}</h4>}
+                  <p>{scene.description}</p>
+                  {hasText(scene.reference) && <small>{scene.reference}</small>}
+                </li>)}
+              </ol> : childStorySteps.length > 0 ? <ol className="child-story-steps">
+                {childStorySteps.map((step: any, index: number) => <li key={index}>
+                  {hasText(step.title) && <h4>{step.title}</h4>}
+                  {hasText(step.explanation) && <p>{step.explanation}</p>}
+                  {hasText(step.reference) && <small>{step.reference}</small>}
+                </li>)}
+              </ol> : hasText(study.summary) && <p>{study.summary}</p>}
+              {historicalContextItems.slice(0, 2).map((item: any, index: number) => <article className="context-card" key={index}><h4>{item.title}</h4><p>{item.content}</p></article>)}
+              {allPastoralReflections.length > 1 && <div className="child-story-think"><h4>💭 Para pensar</h4><ul>{allPastoralReflections.slice(1).map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
+            </section>
+          )}
+          {isChildStudy && !fullStudyLocked && !exportingStudyPdf && <PassageText studyId={result.study_id} status={result.status} editorialPreview={result.editorialPreview} passageLabel={study.passage_label} translationLabel={typeof study.translation === "string" ? study.translation : undefined} />}
+          {isChildStudy && fullStudyLocked && lockedInvite}
+
+          {!isChildStudy && (activeTab === "timeline" || exportingStudyPdf) && <section id="study-panel-timeline" role="tabpanel" aria-labelledby="study-tab-timeline" className="panel global-history-timeline">
             <div className="panel-heading"><div><h3>Linha do tempo do período do estudo</h3><p>Só o período da passagem, com os marcos relacionados destacados. A cronologia completa fica na página própria.</p></div><a className="timeline-open-full" href={`/linha-do-tempo?periodo=${encodeURIComponent(activeTimelineEraId || highlightedEraId || "")}`}>Abrir cronologia completa ↗</a><span className="panel-hint">PERÍODO DO ESTUDO</span></div>
             {timelineLoading && <p className="notice">Carregando cronologia histórica…</p>}
             {timelineError && <p className="notice">{timelineError}</p>}
@@ -948,12 +974,12 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             </>}
           </section>}
 
-          {(activeTab === "geography" || exportingStudyPdf) && <section id="study-panel-geography" role="tabpanel" aria-labelledby="study-tab-geography" className="panel">
+          {((isChildStudy && hasUsableMap) || (!isChildStudy && (activeTab === "geography" || exportingStudyPdf))) && <section id="study-panel-geography" role="tabpanel" aria-labelledby="study-tab-geography" className="panel">
             <div className="panel-heading"><div>
-              <h3>{publishedMaps.length > 0 ? publishedMaps[0].title : "Mapa geográfico"}</h3>
+              <h3>{isChildStudy ? "🗺️ Mapa da história" : publishedMaps.length > 0 ? publishedMaps[0].title : "Mapa geográfico"}</h3>
               {publishedMaps.length > 0 && hasText(publishedMaps[0].event_description)
                 ? <p>{publishedMaps[0].event_description}</p>
-                : <p>Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos.</p>}
+                : <p>{isChildStudy ? "Onde a história aconteceu, de um jeito simples." : "Jornadas sobre a geografia atual e mapas históricos esquemáticos para reinos e territórios antigos."}</p>}
             </div></div>
             {publishedMaps.length > 0 ? <div className="published-historical-map"><article className="published-map-card">{publishedMaps[0].map_plan?.verified_locations?.length ? <><DynamicStudyMap title={publishedMaps[0].title} eventDescription={publishedMaps[0].event_description} mapPlan={publishedMaps[0].map_plan} selectedPointId={selectedNarrativeStageId} onStageSelect={(point) => setSelectedNarrativeStageId(point.id)} /><p className="narrative-map-reference-hint">Mapa e texto caminham juntos: percorra as etapas na ordem da narrativa e a referência correspondente é destacada no estudo; as referências sublinhadas no texto do estudo levam direto à etapa correspondente aqui.</p></> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) === "abraham-journey" ? <HistoricalJourneyMap atlasKey="abraham-journey" eventContext={publishedMaps[0].map_plan} /> : (publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) ? <HistoricalAtlas atlasKey={(publishedMaps[0].map_plan?.atlas_key || geography?.historical_atlas?.key) as any} eventContext={publishedMaps[0].map_plan} /> : <p className="notice">O mapa deste estudo não está disponível nesta versão.</p>}</article></div>
             : isPublicView ? <p className="notice">Este estudo ainda não tem um mapa histórico disponível.</p>
@@ -964,7 +990,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             </div>}
           </section>}
 
-          {(activeTab === "commentary" || exportingStudyPdf) && <section id="study-panel-commentary" role="tabpanel" aria-labelledby="study-tab-commentary" className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>Esta aba reúne a análise teológica completa do estudo. A leitura contextual que fundamenta estas posições vem logo abaixo das abas, sem repetir esta lista.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div>
+          {!isChildStudy && (activeTab === "commentary" || exportingStudyPdf) && <section id="study-panel-commentary" role="tabpanel" aria-labelledby="study-tab-commentary" className="panel"><div className="panel-heading"><div><h3>Temas e perspectivas teológicas</h3><p>Esta aba reúne a análise teológica completa do estudo. A leitura contextual que fundamenta estas posições vem logo abaixo das abas, sem repetir esta lista.</p></div><span className="panel-hint">ANÁLISE TEOLÓGICA</span></div>
             {theologicalTopics.length > 0 ? <div className="commentary-grid">{theologicalTopics.map((item: any, index: number) => <article className="commentary-card" key={`${item.topic}-${index}`}><span className="commentary-tradition">TEMA TEOLÓGICO</span><h4>{item.topic}</h4>{(item.interpretations ?? []).filter((position: any) => hasText(position?.explanation)).map((position: any, i: number) => <p key={i}><strong>{hasText(position.position) ? position.position : "Perspectiva"}:</strong>{" "}{position.explanation}</p>)}</article>)}</div>
             : isPublicView ? <p className="notice">Este estudo não traz uma seção teológica separada; a leitura contextual abaixo apresenta o sentido da passagem.</p>
             : <p className="notice">Ainda não há análises teológicas desenvolvidas para este estudo. Gere novamente a área teológica na Central Editorial.</p>}
@@ -975,7 +1001,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
             {traditionsAndEvidence.length > 0 && <section className="historical-commentary"><div className="panel-heading"><div><h3>Tradições e evidências históricas</h3><p>Registro de como cada tradição é transmitida e do que as fontes permitem afirmar. A documentação de uma tradição não comprova automaticamente o acontecimento narrado por ela.</p></div><span className="panel-hint">FONTES E EVIDÊNCIAS</span></div>{traditionsAndEvidence.map((item: any, i: number) => { const meta = [SOURCE_TYPE_LABELS[item.source_type], confidenceLabel(item.confidence)].filter(Boolean).join(" · "); return <article className="historical-commentary-card" key={i}><div>{meta && <span>{meta}</span>}<h4>{item.tradition_or_claim}</h4></div><p>{item.description}</p>{hasText(item.earliest_attestation) && <p><strong>Primeiro testemunho conhecido:</strong>{" "}{item.earliest_attestation}</p>}<p><strong>Evidências:</strong>{" "}{item.evidence}</p>{hasText(item.assessment) && <p><strong>Avaliação e limites:</strong>{" "}{item.assessment}</p>}{(item.references ?? []).some((ref: any) => hasText(ref?.source)) && <ul>{item.references.filter((ref: any) => hasText(ref?.source)).map((ref: any, j: number) => <li key={j}><strong>{ref.source}</strong>{hasText(ref.locator) ? ` · ${ref.locator}` : ""}{hasText(ref.url) ? <> · <a href={ref.url} target="_blank" rel="noreferrer">Consultar fonte</a></> : ""}</li>)}</ul>}</article>; })}</section>}
             <div className="source-note">As interpretações devem ser conferidas com as fontes indicadas. Não atribuímos opiniões a autores sem referência verificável.</div></section>}
 
-          {fullStudyLocked ? lockedInvite : <>
+          {isChildStudy ? null : fullStudyLocked ? lockedInvite : <>
           <details id="estudo-completo" className="full-study-details" open={exportingStudyPdf || fullStudyOpen} onToggle={(event) => setFullStudyOpen((event.target as HTMLDetailsElement).open)}>
             <summary><strong>Estudo completo</strong><span>Contexto, análise, línguas originais, referências e reflexões — o aprofundamento além do infográfico.</span></summary>
           {fullStudySections.length > 1 && <nav className="full-study-index" aria-label="Índice do estudo completo">{fullStudySections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>}
@@ -1020,7 +1046,7 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
               {actionsMessage && <p role="status" className="notice">{actionsMessage}</p>}
             </section>
           )}
-          <p className="disclaimer">{result.status === "draft" ? "Este estudo está salvo como rascunho privado e ainda precisa passar pela revisão editorial antes de ser publicado na biblioteca compartilhada." : "Conteúdo de apoio ao estudo bíblico. Confira as referências e fontes indicadas."}</p>
+          <p className="disclaimer">{result.status === "draft" ? "Este estudo está salvo como rascunho privado e ainda precisa passar pela revisão editorial antes de ser publicado na biblioteca compartilhada." : isChildStudy ? "História contada a partir da passagem indicada, para ler junto e conferir na Bíblia." : "Conteúdo de apoio ao estudo bíblico. Confira as referências e fontes indicadas."}</p>
         </section>
   );
 }

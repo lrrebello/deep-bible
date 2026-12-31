@@ -1,8 +1,12 @@
 """Vitrine pública do estudo publicado.
 
 Visitante sem conta vê o infográfico e as quatro abas (infográfico, mapa,
-linha do tempo e teologia). O estudo completo abaixo das abas, o texto da
-passagem e os downloads são de quem está logado. A regra mora no servidor:
+linha do tempo e teologia) no jovem/adulto. No infantil enxuto, visitante
+e logado recebem só infográfico, história curta, personagens, etapas,
+verdade prática e mapa simples quando houver: línguas, tradições, debates
+e autores de estudos antigos continuam guardados para editorial/exportação,
+mas não atravessam para o leitor criança. O estudo completo abaixo das
+abas, o texto da passagem e os downloads são de quem está logado. A regra mora no servidor:
 a resposta pública é montada por allowlist, então campo novo do conteúdo
 não vaza para visitante só porque o frontend não o desenha.
 
@@ -16,6 +20,15 @@ from __future__ import annotations
 import copy
 
 from app.services.studies.previous_context import derive_previous_story_context
+
+
+def is_child_content(content: dict | None) -> bool:
+    content = content or {}
+    metadata = content.get("generation_metadata")
+    raw = content.get("audience_age_group") or (
+        metadata.get("audience_age_group") if isinstance(metadata, dict) else None)
+    return str(raw or "").strip().casefold() in {
+        "child", "crianca", "criança", "criancas", "crianças", "infantil"}
 
 
 def can_read_full_study(user: dict | None) -> bool:
@@ -86,16 +99,24 @@ def public_study_content(content: dict | None) -> dict:
         if isinstance(scene, dict)
     ]
 
+    child = is_child_content(content)
     context = content.get("interpretive_context")
     if isinstance(context, dict):
-        public["interpretive_context"] = _pick(context, _PUBLIC_CONTEXT)
+        public["interpretive_context"] = _pick(
+            context,
+            ("book_context", "geographical_context", "original_meaning",
+             "contemporary_application") if child else _PUBLIC_CONTEXT)
 
     # Personagens do pôster: nome e papel, sem as notas longas.
     public["characters"] = _pick_list(
         content.get("characters"), ("name", "role"))
     # Período do pôster sai do contexto histórico, sem o texto completo.
+    # No infantil, um costume/lugar simples pode ajudar a história; o
+    # título e a explicação curta atravessam, sem virar aula de história.
     public["historical_context"] = _pick_list(
-        content.get("historical_context"), ("period", "date_label"))
+        content.get("historical_context"),
+        ("period", "date_label", "title", "content") if child
+        else ("period", "date_label"))
     # Versículos-chave do pôster, sem a relação explicada no estudo completo.
     public["cross_references"] = _pick_list(
         content.get("cross_references"),
@@ -106,19 +127,33 @@ def public_study_content(content: dict | None) -> dict:
         copy.deepcopy(reflections[:1]) if isinstance(reflections, list)
         else [])
 
-    # Aba Teologia inteira, menos a nota de conferência editorial.
-    if isinstance(content.get("theological_topics"), list):
+    # Aba Teologia inteira (jovem/adulto), menos a nota editorial. No
+    # infantil enxuto não há aba de teologia/autores/tradições para o
+    # leitor; o dado antigo segue guardado fora desta projeção.
+    if child:
+        public["theological_topics"] = []
+        public["historical_interpretations"] = []
+        public["traditions_and_evidence"] = []
+        public["original_language_notes"] = []
+        public["audience_format"] = "child_slim"
+        # História curta nasce das cenas já revisadas; reflexões são a
+        # verdade prática da faixa, não estudo completo escondido.
+        reflections = content.get("pastoral_reflections")
+        public["pastoral_reflections"] = (
+            copy.deepcopy(reflections) if isinstance(reflections, list) else [])
+    elif isinstance(content.get("theological_topics"), list):
         public["theological_topics"] = copy.deepcopy(
             content["theological_topics"])
-    public["historical_interpretations"] = [
-        {key: copy.deepcopy(value) for key, value in item.items()
-         if key != "research_note"}
-        for item in content.get("historical_interpretations") or []
-        if isinstance(item, dict)
-    ]
-    if isinstance(content.get("traditions_and_evidence"), list):
-        public["traditions_and_evidence"] = copy.deepcopy(
-            content["traditions_and_evidence"])
+    if not child:
+        public["historical_interpretations"] = [
+            {key: copy.deepcopy(value) for key, value in item.items()
+             if key != "research_note"}
+            for item in content.get("historical_interpretations") or []
+            if isinstance(item, dict)
+        ]
+        if isinstance(content.get("traditions_and_evidence"), list):
+            public["traditions_and_evidence"] = copy.deepcopy(
+                content["traditions_and_evidence"])
 
     # Aba do mapa: lugares do relato e a geografia derivada.
     if isinstance(content.get("geography"), list):
@@ -136,3 +171,13 @@ def public_study_content(content: dict | None) -> dict:
         public["generation_metadata"] = {
             "audience_age_group": metadata["audience_age_group"]}
     return public
+
+
+def child_reader_content(content: dict | None) -> dict:
+    """Leitor infantil logado: mesma história enxuta, sem camada acadêmica.
+
+    Logar libera passagem, PDF da história e downloads da faixa; não
+    transforma o infantil em estudo completo. Editorial e exportação
+    continuam lendo o conteúdo guardado por suas rotas próprias.
+    """
+    return public_study_content(content)

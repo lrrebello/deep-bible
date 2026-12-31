@@ -166,9 +166,12 @@ const blockDefinitions: { block: string; label: string; hint: string; fields: st
   { block: "aplicacao", label: "Aplicação", hint: "Reflexão pastoral a partir do texto, separada da interpretação.", fields: ["pastoral_reflections"] },
 ];
 
-// Infantil não tem camada acadêmica: línguas e tradições ausentes são o
-// padrão da faixa, não pendência de checklist nem aviso ao publicar.
-const childOptionalBlocks = new Set(["linguas_originais", "tradicoes"]);
+// Infantil enxuto não tem camada acadêmica: análise, teologia/autores,
+// línguas e tradições/debates não são cobrados, gerados nem mostrados
+// como pendência (conteúdo antigo segue guardado fora da tela da criança).
+const childOptionalBlocks = new Set([
+  "analise_literaria", "teologia", "linguas_originais", "tradicoes",
+]);
 
 /* --------------------------------------------------------------- helpers */
 
@@ -302,7 +305,7 @@ function deriveMaintenance(detail: StudyDetail, images: ImageRow[], maps: MapRow
     || detail.generation_metadata?.audience_age_group);
   const blocos = blockDefinitions.map((def) => {
     const itens = def.fields.reduce((sum, field) => sum + countItems(content[field]), 0);
-    const naoAplicavel = audience === "child" && childOptionalBlocks.has(def.block) && itens === 0;
+    const naoAplicavel = audience === "child" && childOptionalBlocks.has(def.block);
     return {
       block: def.block, label: def.label,
       estado: naoAplicavel ? "nao_aplicavel" : parteEstado(itens), itens,
@@ -1336,21 +1339,24 @@ export default function EditorialPage() {
         : scenes.length ? `${scenes.length} cena(s) com briefing, nenhuma imagem gerada ainda.` : "Prepare as cenas para gerar as imagens.",
     },
     {
-      canonical: "mapa", tipo: "mapa", label: "Mapa geográfico",
+      canonical: "mapa", tipo: "mapa", label: isChildStudy ? "Mapa simples (opcional)" : "Mapa geográfico",
       estado: pendingMaps ? "aguardando_aprovacao" : approvedMaps ? "aprovado" : maps.length ? "rascunho" : "nao_gerado",
       detalhe: maps.length
         ? `${approvedMaps} aprovado(s), ${pendingMaps} aguardando avaliação. Identificações incertas e rotas esquemáticas são sinalizadas.`
+        : isChildStudy ? "Sem mapa: no infantil ele só aparece quando ajuda a história; não é pendência."
         : "Nenhum mapa gerado para esta versão.",
     },
     {
       canonical: "infograficos", tipo: "infograficos", label: "Infográficos",
       estado: hasSummaryInfographic || hasIllustratedInfographic ? parteEstadoAtual : "nao_gerado",
-      detalhe: `Visão geral: ${hasSummaryInfographic ? "gerado" : "não gerado"} · Prancha ilustrada (PDF): ${hasIllustratedInfographic ? "gerada" : "não gerada"}.`,
+      detalhe: isChildStudy
+        ? `Pôster infantil é a visão completa · Prancha ilustrada (PDF): ${hasIllustratedInfographic ? "gerada" : "não gerada"}.`
+        : `Visão geral: ${hasSummaryInfographic ? "gerado" : "não gerado"} · Prancha ilustrada (PDF): ${hasIllustratedInfographic ? "gerada" : "não gerada"}.`,
     },
     {
-      canonical: "linha_do_tempo", tipo: "linha_do_tempo", label: "Linha do tempo",
+      canonical: "linha_do_tempo", tipo: "linha_do_tempo", label: isChildStudy ? "Etapas da história" : "Linha do tempo",
       estado: (content.structure || []).length ? "pronto" : "nao_gerado",
-      detalhe: "Montada a partir do catálogo de eventos e da estrutura do estudo. Datas são aproximadas e controvérsias, preservadas.",
+      detalhe: isChildStudy ? "Etapas da história na ordem do texto, sem linha do tempo acadêmica." : "Montada a partir do catálogo de eventos e da estrutura do estudo. Datas são aproximadas e controvérsias, preservadas.",
     },
   ] : [];
 
@@ -1913,7 +1919,7 @@ export default function EditorialPage() {
           <div className="editorial-completion-action">
             <div>
               <strong>Completar campos ausentes</strong>
-              <p>Verifica o estudo inteiro e solicita à IA apenas os campos que ainda estão vazios.</p>
+              <p>{isChildStudy ? "No infantil enxuto, completa só história, etapas, personagens e verdade prática — sem camada acadêmica." : "Verifica o estudo inteiro e solicita à IA apenas os campos que ainda estão vazios."}</p>
             </div>
             <button type="button" className="secondary-action" disabled={busy || studyStatus === "deleted"} onClick={completeMissingFields}>
               {generatingKey === "completar-campos" ? "Gerando…" : "Completar campos ausentes"}
@@ -1921,7 +1927,7 @@ export default function EditorialPage() {
           </div>
           {progressPanel("completar-campos")}
           <div className="admin-maint-grid">
-            {blocos.map((bloco) => {
+            {blocos.filter((bloco) => bloco.estado !== "nao_aplicavel").map((bloco) => {
               const def = blockDefinitions.find((d) => d.block === bloco.block);
               const generating = generatingKey === `bloco:${bloco.block}`;
               const prov = bloco.proveniencia;
@@ -2364,19 +2370,19 @@ export default function EditorialPage() {
                       Cada formato tem seu próprio resumo, ajustado ao espaço disponível no layout.
                     </p>
                     <div className="admin-maint-actions">
-                      <button type="button" className="secondary-action" disabled={busy} onClick={generateSummaryInfographic}>
+                      {!isChildStudy && <button type="button" className="secondary-action" disabled={busy} onClick={generateSummaryInfographic}>
                         {generatingKey === "infografico-resumo" ? "Gerando…" : "Gerar infográfico de visão geral"}
-                      </button>
+                      </button>}
                       <button type="button" className="secondary-action" disabled={busy} onClick={generateIllustratedInfographic}>
                         {generatingKey === "infografico-ilustrado" ? "Gerando…" : "Gerar infográfico ilustrado (PDF)"}
                       </button>
                     </div>
                     {progressPanel("infografico-resumo")}
                     {progressPanel("infografico-ilustrado")}
-                    <div className="editorial-infographic-preview">
+                    {!isChildStudy && <div className="editorial-infographic-preview">
                       <h4>Visão geral</h4>
                       <InfographicSummary study={content} visualizations={content.visualizations || {}} sceneImages={sceneImages} />
-                    </div>
+                    </div>}
                     <div className="editorial-infographic-preview">
                       <h4>Prancha ilustrada · PDF</h4>
                       <IllustratedInfographic study={content} sceneImages={sceneImages} />

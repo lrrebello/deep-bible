@@ -29,7 +29,10 @@ from app.services.bible.passage import (
 )
 from app.services.bible.passage_backfill import derive_study_passage
 from app.services.studies.visualizations import build_visualizations
-from app.services.studies.public_access import can_read_full_study, public_study_content
+from app.services.studies.public_access import (
+    can_read_full_study, child_reader_content, is_child_content,
+    public_study_content,
+)
 from app.services.studies.previous_context import with_previous_story_context
 
 router = APIRouter(prefix="/library", tags=["Biblioteca compartilhada"])
@@ -437,7 +440,11 @@ def get_published_study(
     response.headers["Vary"] = "Authorization"
     if _optional_reader_user(credentials, db) is not None:
         response.headers["Cache-Control"] = "private, no-store"
-        result["content"] = with_previous_story_context(content)
+        # Infantil enxuto: logar libera passagem/PDF/jogos, não entrega
+        # línguas/tradições/autores guardados de estudos antigos.
+        result["content"] = (
+            child_reader_content(content) if is_child_content(content)
+            else with_previous_story_context(content))
         result["access_level"] = "full"
         result["full_study_locked"] = False
     else:

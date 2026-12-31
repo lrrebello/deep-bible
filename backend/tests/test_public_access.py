@@ -102,3 +102,24 @@ def test_pending_account_reads_full_rejected_does_not():
     assert can_read_full_study({"approval_status": "approved"}) is True
     assert can_read_full_study({"approval_status": "rejected"}) is False
     assert can_read_full_study(None) is False
+
+
+def test_child_reader_is_slim_even_with_old_academic_content():
+    """Infantil enxuto: história/jogos atravessam; academia antiga, não."""
+    from app.services.studies.public_access import child_reader_content
+
+    content = _content()
+    content["audience_age_group"] = "child"
+    content["visual_scenes"][0]["description"] = "Abrão reparte a terra com Ló."
+    for public in (public_study_content(content), child_reader_content(content)):
+        assert public["audience_format"] == "child_slim"
+        assert public["theological_topics"] == []
+        assert public["historical_interpretations"] == []
+        assert public["traditions_and_evidence"] == []
+        assert public["original_language_notes"] == []
+        assert public["visual_scenes"][0]["description"]
+        assert public["characters"][0]["name"] == "Abrão"
+        assert len(public["pastoral_reflections"]) == 2
+        assert "literary_context" not in public["interpretive_context"]
+    # O conteúdo guardado não foi apagado pela projeção.
+    assert content["theological_topics"]

@@ -18,7 +18,7 @@ UNIT_SCHEMA["properties"]["unit_summary"] = {"type": "string"}
 UNIT_SCHEMA["required"] = ["unit_title", "unit_summary"] + UNIT_KEYS
 
 AUDIENCE_GUIDANCE = {
-    "child": "Público infantil: linguagem simples, frases curtas, tom acolhedor e explicações concretas; preserve o sentido e trate temas difíceis com delicadeza.",
+    "child": "Público infantil ENXUTO (vence regras de aprofundamento): história curta e fiel com começo, tensão, desfecho e centro da passagem; linguagem simples, frases curtas, sem violência gráfica nem moralismo de troca. Não gere autores, debates, tradições, línguas originais, temas teológicos, observações acadêmicas nem referências cruzadas: essas listas ficam vazias. Capriche em summary fechando o arco, structure nas etapas reais, personagens nomeados, verdade prática e preceding_events para 'Onde estamos na história?'. Contexto histórico só costume/lugar simples que ajude a história.",
     "youth": "Público jovem: linguagem contemporânea e direta, sem infantilizar; mantenha profundidade e estimule reflexão.",
     "adult": "Público adulto: estudo aprofundado, com exegese, contexto histórico e teológico, divergências interpretativas e reflexão crítica."
 }
@@ -191,6 +191,36 @@ def _merge_near(analyses):
     return result
 
 
+def slim_child_study(study: dict) -> dict:
+    """Infantil enxuto na saída interna: história, sem camada acadêmica.
+
+    Mantém chaves/compatibilidade e o necessário a jogos/PDF/Ecclesia;
+    campos acadêmicos nascem vazios em vez de fingir estudo em miniatura.
+    """
+    study = dict(study or {})
+    for key in ("historical_interpretations", "traditions_and_evidence",
+                "original_language_notes", "theological_topics",
+                "text_observations", "cross_references"):
+        study[key] = []
+    exe = dict(study.get("exegetical_analysis") or {})
+    exe["development"] = []
+    exe["alternative_readings"] = []
+    study["exegetical_analysis"] = exe
+    context = dict(study.get("interpretive_context") or {})
+    study["interpretive_context"] = {
+        key: context.get(key, "") if key in {
+            "book_context", "geographical_context", "original_meaning",
+            "contemporary_application"} else ""
+        for key in context
+    } or context
+    near = dict(study.get("near_context") or {})
+    for key in ("later_developments", "character_trajectories", "narrative_echoes"):
+        near[key] = []
+    study["near_context"] = near
+    study["historical_context"] = list(study.get("historical_context") or [])[:2]
+    return study
+
+
 def generate_segmented_study(base_url, api_key, model, passage_label, version_name,
                              passages, context_passages, audience_age_group):
     units = split_text_into_units(passages)
@@ -238,7 +268,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
             try:
                 candidate = _parse(raw, ", ".join(item["reference"] for item in group), UNIT_SCHEMA)
                 exegetical = candidate.get("exegetical_analysis") or {}
-                if not exegetical.get("central_question") or not exegetical.get("main_thesis") or not exegetical.get("development"):
+                if not exegetical.get("central_question") or not exegetical.get("main_thesis") or (audience_age_group != "child" and not exegetical.get("development")):
                     raise RuntimeError("faltou pergunta central, tese ou desenvolvimento exegético.")
                 analysis = candidate
                 break
@@ -357,4 +387,4 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         "study_plan": plan,
         "generation_metadata": {"strategy": "global_plan_chapter_exegesis_then_global_synthesis" if len(units) > 1 else "global_plan_single_unit_exegesis", "unit_count": len(units), "synthesis_generated": synthesis is not None, "synthesis_fallback_used": len(units) > 1 and synthesis is None, "visual_generation_deferred": True, "synthesis_error": synthesis_error if len(units) > 1 and synthesis is None else None}
     }
-    return study
+    return slim_child_study(study) if audience_age_group == "child" else study
