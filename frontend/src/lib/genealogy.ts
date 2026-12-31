@@ -273,14 +273,96 @@ export function genealogyPersonLinks(person: GenealogyPerson): GenealogyPersonLi
     query: genealogyPersonName(person),
   };
 }
-export function genealogyPersonForStudy(text: string) {
-  const normalized = text.toLocaleLowerCase("pt-BR");
-  const aliases: [string, string[]][] = [
-    ["jesus", ["jesus", "mateus 1", "lucas 3"]], ["maria", ["maria"]], ["davi", ["davi"]], ["salomao", ["salomão", "salomao"]],
-    ["moises", ["moisés", "moises"]], ["noe", ["noé", "noe", "gênesis 6", "gênesis 7", "gênesis 8", "gênesis 9"]],
-    ["adao", ["adão", "adao", "gênesis 1", "gênesis 2", "gênesis 3", "gênesis 4", "gênesis 5"]],
-    ["abraao", ["abrão", "abraão", "genesis 12", "gênesis 12"]], ["isaque", ["isaque"]], ["jaco", ["jacó", "jaco"]],
-    ["esau", ["esaú", "esau"]], ["jose", ["josé", "jose"]], ["juda", ["judá", "juda"]],
+/* Foco da árvore a partir de um estudo ou de ?pessoa=. O link do estudo
+   precisa dizer a pessoa: sem parâmetro a árvore abre em Jesus, que é o
+   fim dela, e um estudo de Abraão parecia não fixar em ninguém. Personagens
+   e título mandam mais que o resumo, onde um antepassado citado de passagem
+   (Abraão num estudo de Isaque, Davi num estudo de Jesus) roubava o foco. */
+const GENEALOGY_ALIASES: Record<string, string[]> = {
+  abraao: ["abraao", "abraão", "abraham"],
+  sara: ["sara", "sarai"],
+  hagar: ["hagar", "agar"],
+  jaco: ["jaco", "jacó", "israel"],
+  esau: ["esau", "esaú", "edom"],
+  jose: ["jose", "josé"],
+  "jose-nt": ["jose", "josé"],
+  juda: ["juda", "judá"],
+  moises: ["moises", "moisés"],
+  arao: ["arao", "arão"],
+  miria: ["miria", "miriã"],
+  davi: ["davi"],
+  salomao: ["salomao", "salomão"],
+  "bate-seba": ["bate-seba", "bateseba"],
+  noe: ["noe", "noé"],
+  adao: ["adao", "adão"],
+  eva: ["eva"],
+  maria: ["maria"],
+  jesus: ["jesus"],
+};
+function genealogyTerms(person: GenealogyPerson): string[] {
+  const terms = new Set<string>([person.id, genealogyPersonName(person), ...(GENEALOGY_ALIASES[person.id] ?? [])]);
+  const alternate = person.name.match(/\(([^)]+)\)/)?.[1];
+  if (alternate) terms.add(alternate);
+  return [...terms].map(normalizeText).filter(Boolean);
+}
+export function resolveGenealogyPerson(value: string | null | undefined): GenealogyPerson | null {
+  if (!value) return null;
+  const wanted = normalizeText(value.trim()).replace(/_/g, "-");
+  return GENEALOGY_PEOPLE.find((person) => genealogyTerms(person).includes(wanted)) ?? null;
+}
+export function genealogySearchMatches(query: string): GenealogyPerson[] {
+  const wanted = normalizeText(query.trim());
+  if (!wanted) return [];
+  return GENEALOGY_PEOPLE
+    .filter((person) => genealogyTerms(person).some((term) => term.includes(wanted)))
+    .slice(0, 24);
+}
+export type GenealogyStudyFocusInput = {
+  passageLabel?: string | null; title?: string | null; summary?: string | null;
+  characters?: (string | { name?: string | null })[] | null;
+};
+function hasGenealogyTerm(text: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(text);
+}
+export function genealogyPersonForStudy(input: string | GenealogyStudyFocusInput): string | null {
+  const study: GenealogyStudyFocusInput = typeof input === "string" ? { summary: input } : input;
+  const passage = normalizeText(study.passageLabel ?? "");
+  const title = normalizeText(study.title ?? "");
+  const summary = normalizeText(study.summary ?? "");
+  const characters = (study.characters ?? [])
+    .map((character) => normalizeText(typeof character === "string" ? character : character?.name ?? ""))
+    .filter(Boolean);
+
+  // Passagens em que a família em foco é conhecida, mesmo quando o título
+  // nomeia outra pessoa da casa (Gênesis 16 é de Agar, na casa de Abraão).
+  const passageFocus: [RegExp, string][] = [
+    [/^genesis (12|13|14|15|16|17|18|19|20)\b/, "abraao"],
+    [/^genesis 21\b/, "ismael"], [/^genesis 22\b/, "isaque"],
+    [/^genesis 23\b/, "sara"], [/^genesis 24\b/, "rebeca"],
+    [/^genesis (26|27|28|29|30|31|32|33|35)\b/, "jaco"],
+    [/^genesis 34\b/, "dina"], [/^genesis 36\b/, "esau"],
+    [/^genesis 38\b/, "juda"], [/^genesis (37|39|40|41|42|43|44|45|46|47|48|49|50)\b/, "jose"],
+    [/^genesis (6|7|8|9)\b/, "noe"], [/^genesis (1|2|3|4|5)\b/, "adao"],
+    [/^(exodo|levitico|numeros|deuteronomio)\b/, "moises"],
+    [/^rute\b/, "rute"], [/^mateus 1\b/, "jesus"], [/^lucas 3\b/, "jesus"],
+    [/^lucas 1\b/, "maria"], [/^(mateus|marcos|lucas|joao)\b/, "jesus"],
   ];
-  return aliases.find(([, terms]) => terms.some((term) => normalized.includes(term)))?.[0] ?? null;
+  for (const [pattern, id] of passageFocus) if (pattern.test(passage)) return id;
+
+  const scores = new Map<string, number>();
+  const add = (id: string, points: number) => scores.set(id, (scores.get(id) ?? 0) + points);
+  for (const person of GENEALOGY_PEOPLE) {
+    const terms = genealogyTerms(person).filter((term) => term.length > 2);
+    characters.forEach((character, index) => {
+      if (terms.includes(character)) add(person.id, Math.max(30, 70 - index * 8));
+    });
+    if (terms.some((term) => hasGenealogyTerm(title, term))) add(person.id, 45);
+    if (terms.some((term) => hasGenealogyTerm(summary, term))) add(person.id, 8);
+  }
+  // José/Judá/Levi existem dos dois lados da árvore: o livro decide.
+  const newTestament = /^(mateus|marcos|lucas|joao|atos)\b/.test(passage);
+  if (!newTestament) { scores.delete("jose-nt"); scores.delete("juda-lc"); scores.delete("levi-lc1"); scores.delete("levi-lc2"); }
+  if (newTestament) { scores.delete("jose"); scores.delete("juda"); scores.delete("levi"); }
+  return [...scores.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }

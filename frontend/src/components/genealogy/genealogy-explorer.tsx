@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GENEALOGY_ERAS, GENEALOGY_PEOPLE, genealogyPersonLinks, genealogySubtitle, peopleUntilEra, studiesForGenealogyPerson, type GenealogyPerson, type GenealogyStudy } from "@/lib/genealogy";
+import { GENEALOGY_ERAS, GENEALOGY_PEOPLE, genealogyPersonLinks, genealogySearchMatches, genealogySubtitle, peopleUntilEra, resolveGenealogyPerson, studiesForGenealogyPerson, type GenealogyPerson, type GenealogyStudy } from "@/lib/genealogy";
 import { apiFetch } from "@/lib/api";
 
 const AUDIENCE_LABELS: Record<string, string> = { adult: "Adultos", youth: "Jovens", child: "Crianças" };
@@ -155,10 +155,7 @@ export function GenealogyExplorer() {
   const visible = useMemo(() => peopleUntilEra(era), [era]);
   const visibleIds = useMemo(() => new Set(visible.map((p) => p.id)), [visible]);
   const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
-  const matches = useMemo(
-    () => (normalizedQuery ? GENEALOGY_PEOPLE.filter((p) => p.name.toLocaleLowerCase("pt-BR").includes(normalizedQuery)).slice(0, 24) : []),
-    [normalizedQuery],
-  );
+  const matches = useMemo(() => genealogySearchMatches(query), [query]);
   const matchIds = useMemo(() => new Set(matches.map((p) => p.id)), [matches]);
   const selected = GENEALOGY_PEOPLE.find((p) => p.id === selectedId) ?? visible[0];
   const canvasH = CANVAS_H[era];
@@ -207,13 +204,17 @@ export function GenealogyExplorer() {
 
   useEffect(() => {
     const person = new URLSearchParams(window.location.search).get("pessoa");
-    const found = GENEALOGY_PEOPLE.find((item) => item.id === person);
+    const found = resolveGenealogyPerson(person);
     const initialZoom = window.innerWidth < 700 ? 0.66 : window.innerWidth < 1200 ? 0.72 : 0.8;
     setZoom(initialZoom);
     if (found) { setSelectedId(found.id); setEra(found.era); }
     const target = found ? center(found.id) : center("jesus");
-    const t = setTimeout(() => scrollToPoint(target.x, target.y, initialZoom, "auto"), 60);
-    return () => clearTimeout(t);
+    // A época da pessoa encolhe o quadro (Abraão fica perto do fim da dele):
+    // recentrar depois que época/zoom assentam, senão a rolagem é cortada
+    // pelo tamanho antigo e a pessoa nasce fora do centro.
+    const timers = [60, 250, 600].map((delay) =>
+      setTimeout(() => scrollToPoint(target.x, target.y, initialZoom, "auto"), delay));
+    return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -356,7 +357,7 @@ export function GenealogyExplorer() {
       <div ref={viewportRef} className="genealogy-viewport" role="region" aria-label="Quadro da árvore genealógica de Adão a Jesus, deslize para explorar"
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endPointer} onPointerCancel={endPointer}
         onClickCapture={onClickCapture} onWheel={onWheel}>
-        <div className="genealogy-canvas-sizer" style={{ width: CANVAS_W * zoom, height: canvasH * zoom }}>
+        <div className="genealogy-canvas-sizer" style={{ width: CANVAS_W * zoom, height: (canvasH + 480) * zoom }}>
           <div className={smooth ? "genealogy-canvas smooth" : "genealogy-canvas"} style={{ width: CANVAS_W, height: canvasH, transform: `scale(${zoom})` }}>
             <svg className="genealogy-connectors" width={CANVAS_W} height={canvasH} aria-hidden="true">
               {connectors.map((c, i) => <path key={i} d={c.d} fill="none" strokeWidth={2.5} strokeDasharray={c.dashed ? "7 6" : undefined} />)}
