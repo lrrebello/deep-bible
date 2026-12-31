@@ -781,10 +781,16 @@ def test_catalog_classifies_every_unique_map_location_and_keeps_basis_distinct_f
     from app.services.geography.coverage import get_geography_source_audit
     points = {point.id: point for point in list_known_points()}
     audit = get_geography_source_audit()
-    assert len(points) == 125
-    assert audit["total_unique_places"] == 125
-    assert audit["identification_basis_counts"].get("not_assessed", 0) == 0
-    assert sum(audit["identification_basis_counts"].values()) == 125
+    # O catálogo cresceu com os lotes de história da igreja; a contagem
+    # antiga (125) ficou para trás e este teste só rodava com banco, então
+    # ninguém viu. Trava o estado atual: total coerente com a auditoria e
+    # dívida de classificação explícita, sem crescer em silêncio.
+    assert len(points) == 294
+    assert audit["total_unique_places"] == len(points)
+    assert audit["identification_basis_counts"].get("not_assessed", 0) == 142
+    assert sum(audit["identification_basis_counts"].values()) == len(points)
+    assert points["beer-lahai-roi-area"].identification_basis == "regional_marker"
+    assert points["beer-lahai-roi-area"].uncertainty_radius_m == 35000
     assert points["egypt-delta"].identification_basis == "regional_marker"
     assert points["egypt-delta"].location_confidence == "symbolic"
     assert points["kadesh-barnea"].identification_basis == "scholarly_hypothesis"

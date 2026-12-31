@@ -270,17 +270,28 @@ function FlyToCityPlan({ plan, nonce }: { plan: CityPlan | null; nonce: number }
   return null;
 }
 
+/** Limites que incluem a área tracejada inteira, não só o centro visual. */
+function boundsForPoints(points: MapPoint[]): [number, number][] {
+  return points.flatMap((point) => {
+    const radiusM = uncertaintyRadiusM(point);
+    if (!radiusM) return [[point.latitude, point.longitude] as [number, number]];
+    const latDelta = radiusM / 111_320;
+    const lngDelta = radiusM / (111_320 * Math.max(0.2, Math.cos((point.latitude * Math.PI) / 180)));
+    return [
+      [point.latitude - latDelta, point.longitude - lngDelta] as [number, number],
+      [point.latitude + latDelta, point.longitude + lngDelta] as [number, number],
+    ];
+  });
+}
+
 function FitStages({ points }: { points: MapPoint[] }) {
   const map = useMap();
   const fittedFor = useRef<string>("");
   useEffect(() => {
-    const key = points.map((point) => point.id).join("|");
+    const key = points.map((point) => `${point.id}:${uncertaintyRadiusM(point)}`).join("|");
     if (!points.length || fittedFor.current === key) return;
     fittedFor.current = key;
-    map.fitBounds(
-      points.map((point) => [point.latitude, point.longitude] as [number, number]),
-      { padding: [36, 36], maxZoom: 10 },
-    );
+    map.fitBounds(boundsForPoints(points), { padding: [36, 36], maxZoom: 10 });
   }, [map, points]);
   return null;
 }
@@ -311,6 +322,16 @@ function FocusStage({
       );
       return;
     }
+    if (uncertaintyRadiusM(point) >= 10_000) {
+      // Área possível ampla (ex.: Beer-Laai-Roi, 35 km): enquadra o círculo
+      // inteiro em vez de voar para o centro como se fosse ponto exato.
+      map.flyToBounds(boundsForPoints([point]), {
+        padding: [42, 42],
+        maxZoom: 10,
+        duration: 0.6,
+      });
+      return;
+    }
     const targetZoom =
       point.location_confidence === "symbolic"
         ? 9
@@ -337,9 +358,16 @@ export type BibleMapLeafletProps = {
 };
 
 export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: BibleMapLeafletProps) {
+  const hasVisitOrder = (routeData.points ?? []).some(
+    (point) => Number.isInteger(point.visit_order) && Number(point.visit_order) > 0,
+  );
   const stages = useMemo(() => {
     const points = routeData.points ?? [];
-    // Ordem do texto: visit_order quando existe; sem ele, a ordem recebida.
+    // Com visit_order, é itinerário e a ordem é a do texto. Sem visit_order,
+    // é mapa de contexto: o lugar da narrativa abre selecionado e âncoras de
+    // orientação vêm depois, sem virar paradas de uma rota que o texto não diz.
+    const contextRank = (point: MapPoint) =>
+      point.geographic_role === "narrative_setting" ? 0 : 1;
     return points
       .map((point, index) => ({ point, index }))
       .sort((a, b) => {
@@ -348,17 +376,22 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
         if (orderA !== null && orderB !== null) return orderA - orderB || a.index - b.index;
         if (orderA !== null) return -1;
         if (orderB !== null) return 1;
+        if (!hasVisitOrder) {
+          return contextRank(a.point) - contextRank(b.point) || a.index - b.index;
+        }
         return a.index - b.index;
       })
       .map(({ point }) => point);
-  }, [routeData.points]);
+  }, [routeData.points, hasVisitOrder]);
 
-  const hasVisitOrder = stages.some(
-    (point) => Number.isInteger(point.visit_order) && Number(point.visit_order) > 0,
-  );
   const legs = useMemo(
-    () => stages.map((point, index) => (index === 0 ? null : legFromPrevious(stages[index - 1], point))),
-    [stages],
+    () =>
+      hasVisitOrder
+        ? stages.map((point, index) =>
+            index === 0 ? null : legFromPrevious(stages[index - 1], point),
+          )
+        : stages.map(() => null),
+    [stages, hasVisitOrder],
   );
 
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -378,7 +411,10 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
     ? Math.min(selectedIndex, stages.length - 1)
     : 0;
   const selectedStageCity = stageCities[safeSelectedIndex] ?? null;
-  const activePlanCity = selectedStageCity ?? planCities[0] ?? null;
+  // Em mapa de contexto, âncora com planta (ex.: Berseba) não desenha a
+  // planta por cima do mapa regional; ela só aparece ao selecionar a âncora.
+  const activePlanCity =
+    selectedStageCity ?? (hasVisitOrder ? (planCities[0] ?? null) : null);
   const cityPlans = useMemo(
     () => (activePlanCity ? cityPlansForCity(activePlanCity) : []),
     [activePlanCity],
@@ -441,11 +477,19 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
   const safeIndex = Math.min(selectedIndex, stages.length - 1);
   const selected = stages[safeIndex];
   const selectedLeg = legs[safeIndex];
-  const previous = safeIndex > 0 ? stages[safeIndex - 1] : null;
+  const previous = hasVisitOrder && safeIndex > 0 ? stages[safeIndex - 1] : null;
   const displayNumber = (point: MapPoint, index: number) =>
     Number.isInteger(point.visit_order) && Number(point.visit_order) > 0
       ? Number(point.visit_order)
-      : index + 1;
+      : hasVisitOrder
+        ? index + 1
+        : "•";
+  const contextRoleLabel = (point: MapPoint) =>
+    point.geographic_role === "narrative_setting"
+      ? "lugar da narrativa"
+      : point.geographic_role === "historical_reference"
+        ? "âncora de orientação"
+        : "referência no mapa";
 
   const selectStage = (index: number) => {
     const clamped = Math.max(0, Math.min(stages.length - 1, index));
@@ -470,8 +514,13 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
       </div>
 
       <div className="narrative-map-layout">
-        <aside className="narrative-map-stages" aria-label="Etapas na ordem do texto">
-          <h4 className="narrative-map-heading">Etapas na ordem do texto</h4>
+        <aside
+          className="narrative-map-stages"
+          aria-label={hasVisitOrder ? "Etapas na ordem do texto" : "Lugares e âncoras no mapa"}
+        >
+          <h4 className="narrative-map-heading">
+            {hasVisitOrder ? "Etapas na ordem do texto" : "Lugares e âncoras no mapa"}
+          </h4>
           <ol className="narrative-map-stage-list">
             {stages.map((point, index) => {
               const leg = legs[index];
@@ -480,7 +529,9 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                   <button
                     type="button"
                     className={`narrative-map-stage${index === safeIndex ? " is-active" : ""}`}
-                    aria-current={index === safeIndex ? "step" : undefined}
+                    aria-current={
+                      index === safeIndex ? (hasVisitOrder ? "step" : true) : undefined
+                    }
                     onClick={() => selectStage(index)}
                   >
                     <span
@@ -492,12 +543,18 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                     <span className="narrative-map-stage-text">
                       <strong>{point.name}</strong>
                       <small>
-                        {point.passage ? `${point.passage} · ` : ""}
-                        {index === 0
-                          ? "primeira etapa"
-                          : leg
-                            ? `${formatKm(leg.km)} · ${formatWalkingTime(leg.hours)}`
-                            : ""}
+                        {point.passage &&
+                        point.passage.toLocaleLowerCase("pt-BR") !==
+                          contextRoleLabel(point).toLocaleLowerCase("pt-BR")
+                          ? `${point.passage} · `
+                          : ""}
+                        {!hasVisitOrder
+                          ? contextRoleLabel(point)
+                          : index === 0
+                            ? "primeira etapa"
+                            : leg
+                              ? `${formatKm(leg.km)} · ${formatWalkingTime(leg.hours)}`
+                              : ""}
                       </small>
                       {leg?.regionJump && (
                         <small className="narrative-map-jump-badge">
@@ -816,9 +873,11 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
               ? ", e a linha liga as etapas na ordem do texto, sem ser estrada"
               : ""}
             .{" "}
-            {legs.some((leg) => leg && !leg.fromData)
-              ? "Distâncias são em linha reta entre as etapas e tempos a pé são estimativas — toque numa etapa para ver versículo, nota e fontes."
-              : "Toque numa etapa para ver versículo, nota, distância e fontes."}
+            {!hasVisitOrder
+              ? "Toque num lugar para ver referência, nota e fontes. Âncoras servem para orientação; não são paradas nem rota."
+              : legs.some((leg) => leg && !leg.fromData)
+                ? "Distâncias são em linha reta entre as etapas e tempos a pé são estimativas — toque numa etapa para ver versículo, nota e fontes."
+                : "Toque numa etapa para ver versículo, nota, distância e fontes."}
           </p>
           {cityPlanOn && cityPlan && (
             <details className="map-warning narrative-map-legend">
@@ -838,7 +897,9 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
 
         <aside className="narrative-map-panel" aria-label="Detalhes do lugar selecionado" aria-live="polite">
           <h4 className="narrative-map-heading">
-            Etapa {displayNumber(selected, safeIndex)} de {stages.length}
+            {hasVisitOrder
+              ? `Etapa ${displayNumber(selected, safeIndex)} de ${stages.length}`
+              : `Lugar ${safeIndex + 1} de ${stages.length} · ${contextRoleLabel(selected)}`}
           </h4>
           <h5 className="narrative-map-panel-title">{selected.name}</h5>
           {(selected.modern_name || selected.modern_region) && (
@@ -860,7 +921,7 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
             </blockquote>
           ) : selected.passage ? (
             <p className="narrative-map-verse narrative-map-verse-reference">
-              Referência da etapa: <strong>{selected.passage}</strong>
+              {hasVisitOrder ? "Referência da etapa" : "Referência do lugar"}: <strong>{selected.passage}</strong>
             </p>
           ) : null}
 
@@ -884,8 +945,13 @@ export function BibleMapLeaflet({ routeData, selectedPointId, onSelectPoint }: B
                 <small> Distância em linha reta; tempo estimado a pé.</small>
               )}
             </p>
-          ) : (
+          ) : hasVisitOrder ? (
             <p className="narrative-map-panel-distance">Primeira etapa da narrativa.</p>
+          ) : (
+            <p className="narrative-map-panel-distance">
+              Mapa de contexto: este lugar situa a narrativa; âncoras ao redor
+              ajudam a se orientar e não afirmam uma rota.
+            </p>
           )}
 
           {selected.location_confidence !== "high" && (
