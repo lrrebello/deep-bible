@@ -624,7 +624,10 @@ export function StudyView({ result, onStatusChange, initialTab, onTabChange }: {
     || study?.generation_metadata?.audience_age_group || "adult").toLowerCase();
   // História Kids só faz sentido no estudo infantil (até 11 anos).
   const isChildStudy = normalizeAudienceAgeGroup(audienceRaw) === "child";
-  const genealogyPerson = genealogyPersonForStudy(`${study?.passage_label ?? ""} ${study?.title ?? ""} ${study?.summary ?? ""}`);
+  const genealogyPerson = genealogyPersonForStudy({
+    passageLabel: study?.passage_label, title: study?.title, summary: study?.summary,
+    characters: study?.characters,
+  });
   // Vitrine pública: visitante vê infográfico e abas; estudo completo,
   // passagem e downloads são de quem está logado (o servidor nem manda
   // o conteúdo completo para visitante — aqui é só a tela do convite).
