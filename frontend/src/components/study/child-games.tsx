@@ -6,11 +6,12 @@ import {
   BEREIA_SIGNATURE, CHILD_DEFAULT_LEVEL, CHILD_GAME_LABELS, CHILD_LEVELS,
   CHILD_LEVEL_LABELS, CHILD_LEVELED_GAMES, CHILD_MEMORY_MODE_LABELS,
   CROSSWORD_LEVELS, HANGMAN_LEVELS,
-  MEMORY_LEVELS, PUZZLE_LEVELS, WORD_SEARCH_LEVELS, buildChildGameShareText,
+  MEMORY_LEVELS, PUZZLE_EDGE_CROP, PUZZLE_LEVELS, WORD_SEARCH_LEVELS,
+  buildChildGameShareText,
   buildChildGameUrl, buildChildQuiz, buildCrossword, buildHangmanPool,
   buildWhoAmI, buildWordSearch, childStages, childWords, childWordLetters,
   childImageThumb, createChildGameCard, isChildGameKey, letterWords, memoryPairs,
-  sanitizeChildResult, shuffled, wordSearchLayout,
+  puzzleGridDimensions, sanitizeChildResult, shuffled, wordSearchLayout,
   type ChildGameKey, type ChildLevel, type ChildMemoryMode, type ChildWord,
   type ChildWordLibraryItem, type MemoryPair,
 } from "@/lib/child-games";
@@ -254,21 +255,26 @@ function MemoryGame({ pairs, level, mode, onFinish }: {
 // seguindo o dedo e casa alvo destacada) e toque curto tocar-trocar.
 // Igual ao Ecclesia, o tabuleiro nasce na proporção natural da imagem
 // escolhida: forçar quadrado deformava retrato/paisagem ao trocar de
-// imagem, inclusive a peça fantasma durante o arrasto. A peça usa só
-// a parte interna da imagem (margem de 7% de cada lado): a moldura da
-// ilustração não entrega as peças de borda/canto. Borda verde na peça
-// certa só no fácil, e peça certa nunca fica bloqueada.
+// imagem, inclusive a peça fantasma durante o arrasto. A grade também
+// acompanha a proporção (puzzleGridDimensions): 5×5 numa panorâmica
+// virava tiras achatadas e o beta leu "imagem achatada, cortando os
+// cantos" no iPad. A peça usa só a parte interna da imagem (margem
+// de 7% de cada lado): a moldura da ilustração não entrega as peças
+// de borda/canto — e a prévia mostra esse mesmo enquadramento, para
+// comparar sem o canto sumir entre tabuleiro e imagem. Miniatura do
+// seletor nasce na proporção natural, sem faixa preta achatando a
+// panorâmica num quadrado. Borda verde na peça certa só no fácil, e
+// peça certa nunca fica bloqueada.
 function PuzzleGame({ images, level, title, onFinish, onReset }: {
   images: { url: string; title: string }[];
   level: ChildLevel; title: string; onFinish: (result: string) => void;
   onReset: () => void;
 }) {
   const size = PUZZLE_LEVELS[level].size;
-  const solved = useMemo(
-    () => Array.from({ length: size * size }, (_, index) => index), [size]);
   const [imageIndex, setImageIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
-  const [tiles, setTiles] = useState<number[]>(() => shuffled(solved));
+  const [tiles, setTiles] = useState<number[]>(
+    () => shuffled(Array.from({ length: size * size }, (_, index) => index)));
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
   const [drag, setDrag] = useState<{
@@ -284,6 +290,9 @@ function PuzzleGame({ images, level, title, onFinish, onReset }: {
   const image = images[Math.min(imageIndex, images.length - 1)];
   const imageUrl = childImageThumb(image.url, 768) ?? image.url;
   const imageRatio = Math.min(10, Math.max(0.1, naturalRatios[imageUrl] || 1));
+  const { cols, rows } = puzzleGridDimensions(size, imageRatio);
+  const solved = useMemo(
+    () => Array.from({ length: cols * rows }, (_, index) => index), [cols, rows]);
   const imageUrlsKey = images.map((item) => childImageThumb(item.url, 768)).join("|");
   usePreloadImages(images.map((item) => childImageThumb(item.url, 768)));
   // Mede todas as imagens do seletor antes da troca: ao escolher outra
@@ -298,11 +307,25 @@ function PuzzleGame({ images, level, title, onFinish, onReset }: {
         const ratio = probe.naturalWidth / probe.naturalHeight;
         setNaturalRatios((old) => old[url] === ratio ? old : { ...old, [url]: ratio });
       };
+      probe.onerror = () => {
+        if (!alive) return;
+        setNaturalRatios((old) => old[url] ? old : { ...old, [url]: 1 });
+      };
       probe.src = url;
     }
     return () => { alive = false; };
   }, [imageUrlsKey]);
-  const finished = tiles.every((tile, index) => tile === index) && moves > 0;
+  // A proporção medida pode mudar a grade (ex.: 5×5 provisório vira
+  // 7×3 na panorâmica): reembaralha no total certo, sem peça faltando
+  // nem sobrando, e zera seleção/arrasto da grade anterior.
+  useEffect(() => {
+    setTiles((old) => old.length === solved.length ? old : shuffled(solved));
+    setSelected(null);
+    setDrag(null);
+    pressRef.current = null;
+  }, [solved]);
+  const finished = tiles.length === solved.length
+    && tiles.every((tile, index) => tile === index) && moves > 0;
   useEffect(() => {
     if (finished) onFinish(`Montou o quebra-cabeça em ${moves} movimentos.`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -340,19 +363,23 @@ function PuzzleGame({ images, level, title, onFinish, onReset }: {
   }
 
   function tileStyle(tile: number): React.CSSProperties {
-    // Margem interna de 7% de cada lado: a grade recorta os 86% do meio.
-    const inner = 0.86;
-    const scale = size / inner;
-    const position = (index: number) => {
-      const fraction = 0.07 + index * (inner / size);
+    // Margem interna de 7% de cada lado: a grade recorta os 86% do
+    // meio, igual nos dois eixos — ampliação uniforme, sem deformar.
+    // Cada eixo tem sua escala (colunas ≠ linhas na panorâmica).
+    const inner = 1 - 2 * PUZZLE_EDGE_CROP;
+    const scaleX = cols / inner;
+    const scaleY = rows / inner;
+    const position = (index: number, count: number, scale: number) => {
+      const fraction = PUZZLE_EDGE_CROP + index * (inner / count);
       return `${(fraction * scale / (scale - 1)) * 100}%`;
     };
     return {
       backgroundImage: `url("${imageUrl}")`,
       // Largura em % e altura automática: o recorte mantém a proporção
       // natural; largura+altura em % esticava retrato/paisagem.
-      backgroundSize: `${scale * 100}% auto`,
-      backgroundPosition: `${position(tile % size)} ${position(Math.floor(tile / size))}`,
+      backgroundSize: `${scaleX * 100}% auto`,
+      backgroundPosition:
+        `${position(tile % cols, cols, scaleX)} ${position(Math.floor(tile / cols), rows, scaleY)}`,
     };
   }
 
@@ -410,14 +437,21 @@ function PuzzleGame({ images, level, title, onFinish, onReset }: {
       </p>
       {images.length > 1 && (
         <div className="child-puzzle-picker" role="group" aria-label="Escolher imagem do quebra-cabeça">
-          {images.map((item, index) => (
+          {images.map((item, index) => {
+            // Miniatura na proporção natural da imagem: quadrado fixo
+            // com faixa preta achatava a panorâmica no seletor.
+            const thumbRatio = Math.min(3, Math.max(0.4,
+              naturalRatios[childImageThumb(item.url, 768) ?? item.url] || 1.5));
+            return (
             <button key={item.url} type="button" aria-pressed={index === imageIndex}
               className={index === imageIndex ? "child-puzzle-thumb active" : "child-puzzle-thumb"}
+              style={{ aspectRatio: `${thumbRatio} / 1` }}
               aria-label={`Imagem ${index + 1}${item.title ? `: ${item.title}` : ""}`}
               onClick={() => reset(index)}>
               <img src={childImageThumb(item.url, 320)} alt="" decoding="async" />
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
       <div key={image.url} className="child-puzzle-grid" role="group"
@@ -425,8 +459,8 @@ function PuzzleGame({ images, level, title, onFinish, onReset }: {
         style={{
           "--child-puzzle-ratio": imageRatio,
           aspectRatio: `${imageRatio} / 1`,
-          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
         } as React.CSSProperties}>
         {tiles.map((tile, position) => (
           <button key={position} type="button" data-puzzle-position={position}
@@ -463,13 +497,23 @@ function PuzzleGame({ images, level, title, onFinish, onReset }: {
           }} />
       )}
       {showPreview && (
-        <img className="child-puzzle-preview" src={childImageThumb(image.url, 768)}
-          alt={image.title || `Imagem inteira: ${title}`} />
+        // Mesmo enquadramento do tabuleiro (recorte interno de 7%):
+        // comparar peça com a imagem inteira fazia o canto parecer
+        // cortado e a imagem, achatada. Aqui é a imagem como ela
+        // está no quebra-cabeça, na mesma largura e proporção.
+        <div className="child-puzzle-preview"
+          style={{
+            "--child-puzzle-ratio": imageRatio,
+            aspectRatio: `${imageRatio} / 1`,
+          } as React.CSSProperties}>
+          <img src={childImageThumb(image.url, 768)}
+            alt={image.title || `Imagem do quebra-cabeça: ${title}`} />
+        </div>
       )}
       <div className="child-game-actions">
         <button type="button" className="secondary-action"
           onClick={() => setShowPreview((value) => !value)}>
-          {showPreview ? "Esconder imagem inteira" : "👁️ Ver imagem inteira"}
+          {showPreview ? "Esconder a imagem" : "👁️ Ver a imagem"}
         </button>
         <button type="button" className="secondary-action" onClick={() => reset()}>
           Embaralhar de novo

@@ -4280,7 +4280,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
    imagem escolhida (retrato/paisagem sem deformar), peças encostadas
    formando a imagem contínua, sem espaço nem raio entre elas — só a
    borda fina separa os quadros. Verde na peça certa só no fácil. */
-.child-puzzle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; width: min(100%, 520px, calc(72vh * var(--child-puzzle-ratio, 1))); width: min(100%, 520px, calc(72dvh * var(--child-puzzle-ratio, 1))); max-width: 100%; margin: 0 auto 14px; box-sizing: border-box; }
+.child-puzzle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; width: min(100%, 720px, calc(72vh * var(--child-puzzle-ratio, 1))); width: min(100%, 720px, calc(72dvh * var(--child-puzzle-ratio, 1))); max-width: 100%; margin: 0 auto 14px; box-sizing: border-box; }
 .child-puzzle-tile { width: 100%; height: 100%; border: 1px solid rgba(255,255,255,.45); border-radius: 0; background-repeat: no-repeat; cursor: pointer; padding: 0; box-sizing: border-box; min-width: 0; min-height: 0; overflow: hidden; }
 .child-puzzle-tile.is-selected { box-shadow: inset 0 0 0 3px #98733b; }
 .child-puzzle-tile.is-right { border-color: #22c55e; box-shadow: inset 0 0 0 2px #22c55e; }
@@ -4328,14 +4328,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 :root[data-theme="dark"] .child-memory-scene-label { color: #a8c8b2; }
 :root[data-theme="dark"] .child-memory-initial > strong { color: #a8c8b2; }
 .child-puzzle-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.child-puzzle-thumb { width: 64px; height: 64px; padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 10px; background: transparent; cursor: pointer; }
-.child-puzzle-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.child-puzzle-thumb { height: 56px; width: auto; padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 10px; background: transparent; cursor: pointer; }
+.child-puzzle-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .child-puzzle-thumb.active { border-color: #98733b; outline: 2px solid #d4a65c; }
 .child-puzzle-tile { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .child-puzzle-tile.is-drag-source { opacity: .35; }
 .child-puzzle-tile.is-drop-target { box-shadow: inset 0 0 0 3px #98733b; }
 .child-puzzle-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); border: 2px solid #98733b; border-radius: 6px; background-repeat: no-repeat; box-shadow: 0 14px 34px rgba(0,0,0,.35); opacity: .95; box-sizing: border-box; }
-.child-puzzle-preview { display: block; max-width: min(520px, 100%); max-height: 55vh; max-height: 55dvh; width: auto; height: auto; object-fit: contain; border-radius: 12px; margin: 0 auto 14px; }
+.child-puzzle-preview { display: block; width: min(100%, 720px, calc(72vh * var(--child-puzzle-ratio, 1))); width: min(100%, 720px, calc(72dvh * var(--child-puzzle-ratio, 1))); overflow: hidden; border-radius: 12px; margin: 0 auto 14px; }
+.child-puzzle-preview img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.1628); }
 .child-wordsearch-words { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
 .child-wordsearch-words li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 700; }
 .child-wordsearch-words li.is-found { text-decoration: line-through; opacity: .55; border-color: #315c46; }
@@ -4396,7 +4397,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
   .child-admin-actions > button, .child-admin-upload { flex: 1 1 calc(50% - 8px); justify-content: center; text-align: center; }
 }
 @media (max-width: 640px) {
-  .child-puzzle-grid { width: min(100%, calc(62vh * var(--child-puzzle-ratio, 1))); width: min(100%, calc(62dvh * var(--child-puzzle-ratio, 1))); }
+  .child-puzzle-grid, .child-puzzle-preview { width: min(100%, calc(62vh * var(--child-puzzle-ratio, 1))); width: min(100%, calc(62dvh * var(--child-puzzle-ratio, 1))); }
 }
 @media print { .child-games, .child-puzzle-ghost { display: none !important; } }
 
