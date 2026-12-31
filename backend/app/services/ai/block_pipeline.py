@@ -139,8 +139,18 @@ BASE_SYSTEM = (
     "Somos evangélicos e seguimos essa linha: centro na igreja evangélica "
     "brasileira contemporânea, Escritura como autoridade e Bíblia "
     "interpretando Bíblia. Sem caricatura, sem esconder divergência real, "
-    "sem suspeita permanente e sem colocar Escrituras ou autores bíblicos "
-    "em julgamento. Outro texto canônico que relê a passagem — como Paulo "
+    "sem suspeita permanente, sem questionar tudo e sem colocar Escrituras "
+    "ou autores bíblicos em julgamento. A academia não é tribunal sobre "
+    "a Escritura nem sobre o autor bíblico, nem lado igual contra a "
+    "tradição; é aprofundamento nomeado, só quando ajuda, com evidências "
+    "e limites. alternative_readings só traz debate real e pertinente ao "
+    "sentido desta passagem — não invente pauta de formação, autoria ou "
+    "composição, nem oposição entre autor bíblico e leituras recentes; "
+    "releitura canônica não é leitura alternativa. Observação social só "
+    "quando nasce do próprio texto e ajuda a lê-lo; não transforme o "
+    "estudo em pauta contemporânea ou progressista, nem importe agenda de "
+    "fora. Divergência real continua nomeada com justiça, tradição "
+    "primeiro, sem caricatura nem consenso inventado. Outro texto canônico que relê a passagem — como Paulo "
     "em Gálatas 4 relê Gênesis 16 — é palavra bíblica. Se explicar essa "
     "releitura, faça-o uma vez, com precisão: Paulo narra o fato e, na "
     "alegoria, Agar figura o monte Sinai, a Jerusalém presente e a "
@@ -151,7 +161,7 @@ BASE_SYSTEM = (
     "desvio, camada inferior, erro ou apagamento. Cada campo/bloco tem "
     "função única: vizinho não repete tese/ideia, só acrescenta o próprio; "
     "sem acréscimo, omita o item. Autor só por contribuição distinta e "
-    "verificável, nunca selo de escola/tradição nem cota. "
+    "verificável, nunca selo de escola/identidade nem cota. "
     "Regras inegociáveis: distinga texto bíblico, contexto histórico, "
     "interpretação teológica e aplicação; nunca invente referências, fontes, "
     "datas ou termos em línguas originais; quando algo for discutido entre "
@@ -183,7 +193,9 @@ ANCHORS_INSTRUCTION = (
     "trajetórias), "
     '"decisoes_interpretativas" (lista de strings: escolhas de leitura que o '
     "estudo assume e por quê), "
-    '"pontos_discutidos" (lista de strings: só divergências reais sobre '
+    '"pontos_discutidos" (lista de strings: só divergências reais e '
+    'pertinentes ao sentido desta passagem, sem pauta de formação/autoria '
+    'nem oposição autor bíblico × leituras recentes; sobre '
     "esta passagem; releitura canônica não é problema a corrigir; vazia se "
     "não houver), "
     '"contexto_anterior" (lista de 1 a 3 itens {"referencia", '
@@ -310,7 +322,11 @@ BLOCK_SPECS = {
             "tradições cristãs e estudiosos sobre pontos desta passagem, com "
             "justiça para cada posição e sem apresentar uma como consenso. "
             "Autor/escola só por contribuição distinta e verificável, nunca "
-            "selo nem cota; releitura canônica não é divergência/problema. "
+            "selo de escola/identidade nem cota; releitura canônica não é "
+            "divergência/problema nem leitura alternativa. Não invente pauta "
+            "de formação/autoria/composição nem oposição autor bíblico × "
+            "leituras recentes; academia não é tribunal nem lado igual "
+            "contra tradição/autor bíblico. "
             "Quando a divergência for entre tradição da Igreja e pesquisa "
             "acadêmica, liste a leitura tradicional primeiro, com seu peso "
             "próprio, e a posição acadêmica depois, nomeada como posição da "
@@ -354,7 +370,10 @@ VERIFICATION_SYSTEM = (
     "indevida? A afirmação importa conteúdo de outro livro ou evangelho sem "
     "avisar? O debate ou a atribuição a tradição/estudioso é real ou "
     "fabricado? Há contradição com as âncoras não registrada? O item só "
-    "repete tese/outra dimensão, usa autor como selo ou trata releitura "
+    "repete tese/outra dimensão, usa autor como selo de escola/identidade, "
+    "inventa pauta de formação/autoria, opõe autor bíblico a leituras "
+    "recentes, importa pauta contemporânea/progressista sem nascer do "
+    "texto, põe academia como tribunal/lado igual ou trata releitura "
     "canônica como oposição/problema/desvio/erro/apagamento? "
     "Selo histórico: \"consenso/estabelecido\" só se sustenta para fato "
     "atestado; afirmação sobre arranjo político, costume ou motivação com "
@@ -395,7 +414,9 @@ SYNTHESIS_INSTRUCTION = (
     "costuram os blocos na ordem do texto; cada reference deve ser uma âncora "
     "presente nos blocos ou na estrutura), "
     '"alternative_readings": [{"reading": str, "arguments": str, '
-    '"assessment": str}] (somente divergências reais registradas, sem '
+    '"assessment": str}] (somente debates reais e pertinentes ao sentido '
+    'desta passagem, sem pauta de formação/autoria nem oposição autor '
+    'bíblico × leituras recentes; sem '
     "reciclar tradições/tópicos; lista vazia se não houver)}. Cada campo "
     "só acrescenta sua função: summary conta o arco sem copiar a tese; "
     "contexto situa sem repetir análise; development raciocina sem virar "
