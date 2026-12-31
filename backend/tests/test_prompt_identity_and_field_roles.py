@@ -114,3 +114,38 @@ def test_each_field_has_one_role_and_neighbor_does_not_recycle_thesis():
     assert "structure conta etapas sem repetir development" in _flat(
         study_pipeline.SYNTHESIS_SYSTEM
     )
+
+
+def test_academia_is_not_tribunal_and_alternatives_are_not_agenda():
+    """Lucas 2026-12-31: estudos ficando 'muito progressista'.
+
+    Academia não julga Escritura/autor bíblico nem entra como lado igual;
+    alternative_readings não é pauta de formação/autoria nem oposição
+    autor bíblico x leituras recentes; observação social só do texto.
+    """
+    for name, text in _prompts().items():
+        flat = _flat(text)
+        assert "não questionamos tudo" in flat.lower() or "sem questionar tudo" in flat.lower(), name
+        assert "academia não é tribunal" in flat, name
+        assert "lado igual contra" in flat, name
+        assert "debate real e pertinente" in flat, name
+        assert "pauta de formação" in flat, name
+        assert "autor bíblico" in flat and "leituras recentes" in flat, name
+        assert "releitura canônica não é leitura alternativa" in flat or "releitura canônica não entra" in flat, name
+        assert "selo de escola" in flat and "identidade" in flat, name
+        assert "Observação social só" in flat, name
+        assert "pauta contemporânea" in flat, name
+        assert "tradição primeiro" in flat.lower(), name
+        assert "sem caricatura" in flat.lower(), name
+
+
+def test_youth_leaner_than_adult_and_adult_complete_without_volume():
+    youth_external = _flat(build_external_study_prompt("Gênesis 16", "youth", "ARA", "ARA")["prompt"])
+    adult_external = _flat(build_external_study_prompt("Gênesis 16", "adult", "ARA", "ARA")["prompt"])
+    assert "ainda mais enxuta" in youth_external or "ainda mais enxuto" in youth_external
+    assert "sem debate de formação/autoria" in youth_external
+    assert "completo não é encher campo" in adult_external
+    assert "ainda mais enxuto que o adulto" in _flat(AGE_GUIDANCE["youth"])
+    assert "sem volume" in _flat(AGE_GUIDANCE["adult"])
+    assert "ainda mais enxuto que o adulto" in _flat(study_pipeline.AUDIENCE_GUIDANCE["youth"])
+    assert "sem volume" in _flat(study_pipeline.AUDIENCE_GUIDANCE["adult"])
