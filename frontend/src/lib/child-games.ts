@@ -100,6 +100,28 @@ export const PUZZLE_LEVELS: Record<ChildLevel, { size: number }> = {
   dificil: { size: 5 },
 };
 
+// Margem interna do quebra-cabeça: as peças usam os 86% do meio da
+// imagem (7% de cada lado), para a moldura da ilustração não entregar
+// as peças de borda/canto. É regra do jogo, igual ao Ecclesia — a
+// prévia mostra o mesmo enquadramento do tabuleiro, para a criança
+// comparar peça e imagem sem o canto "sumir" entre uma e outra.
+export const PUZZLE_EDGE_CROP = 0.07;
+
+// Grade proporcional à imagem: nível 3/4/5 é a base (3×3, 4×4, 5×5
+// numa imagem quadrada), mas numa panorâmica 5×5 vira tiras achatadas
+// de 2:1 e numa retrato vira tiras em pé — o beta leu isso como
+// "imagem achatada" (iPad, Gênesis 1). Colunas/linhas acompanham a
+// proporção natural mantendo o total de peças perto do nível, então
+// cada peça fica perto do quadrado em retrato, paisagem e quadrada.
+export function puzzleGridDimensions(
+  size: number, imageRatio: number,
+): { cols: number; rows: number } {
+  const ratio = Math.min(10, Math.max(0.1, imageRatio || 1));
+  const cols = Math.max(2, Math.round(size * Math.sqrt(ratio)));
+  const rows = Math.max(2, Math.round(size / Math.sqrt(ratio)));
+  return { cols, rows };
+}
+
 export const WORD_SEARCH_LEVELS: Record<ChildLevel, {
   words: number; vertical: boolean; reversed: boolean; hints: number | null;
 }> = {

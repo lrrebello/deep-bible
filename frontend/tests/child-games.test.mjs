@@ -4,10 +4,10 @@ import fs from "node:fs";
 import {
   CHILD_DEFAULT_LEVEL, CHILD_GAME_KEYS, CHILD_GAME_LABELS, CHILD_MEMORY_MODE_LABELS,
   CROSSWORD_LEVELS,
-  HANGMAN_LEVELS, MEMORY_LEVELS, PUZZLE_LEVELS, QUIZ_LEVELS,
+  HANGMAN_LEVELS, MEMORY_LEVELS, PUZZLE_EDGE_CROP, PUZZLE_LEVELS, QUIZ_LEVELS,
   WHO_AM_I_LEVELS, WORD_SEARCH_LEVELS, buildChildGameUrl, buildChildQuiz,
   buildCrossword, buildHangmanPool, buildWhoAmI, buildWordSearch,
-  childImageThumb, childSceneShortLabel, childWords, isChildGameKey, memoryPairs, planChildGameCardLayout,
+  childImageThumb, childSceneShortLabel, childWords, isChildGameKey, memoryPairs, planChildGameCardLayout, puzzleGridDimensions,
   sanitizeChildResult, wordSearchLayout,
 } from "../src/lib/child-games.ts";
 
@@ -342,10 +342,10 @@ test("quebra-cabeça arrasta, escolhe imagem e só entrega no fácil", () => {
   assert.ok(games.includes("is-drop-target"), "casa alvo destacada");
   assert.ok(games.includes("data-puzzle-position"));
   assert.ok(games.includes("child-puzzle-thumb"), "escolher imagem");
-  assert.ok(games.includes("Ver imagem inteira"));
+  assert.ok(games.includes("Ver a imagem"));
   // Borda verde na peça certa só no fácil; margem interna de 7%.
   assert.ok(games.includes('level === "facil" && tile === position'));
-  assert.ok(games.includes("0.07") && games.includes("0.86"));
+  assert.ok(games.includes("PUZZLE_EDGE_CROP"));
 });
 
 test("componente busca a biblioteca pública e esconde jogo sem material", () => {
@@ -489,10 +489,11 @@ test("beta: trocar imagem do quebra mantém proporção natural no arrasto", () 
   assert.match(games, /naturalHeight/);
   assert.match(games, /"--child-puzzle-ratio": imageRatio/);
   assert.match(games, /aspectRatio: `\$\{imageRatio\} \/ 1`/);
-  assert.match(games, /gridTemplateRows: `repeat\(\$\{size\}, minmax\(0, 1fr\)\)`/);
+  assert.match(games, /gridTemplateColumns: `repeat\(\$\{cols\}, minmax\(0, 1fr\)\)`/);
+  assert.match(games, /gridTemplateRows: `repeat\(\$\{rows\}, minmax\(0, 1fr\)\)`/);
   // Fundo sem esticar: largura em %, altura automática (Ecclesia).
-  assert.match(games, /backgroundSize: `\$\{scale \* 100\}% auto`/);
-  assert.doesNotMatch(games, /backgroundSize: `\$\{scale \* 100\}% \$\{scale \* 100\}%`/);
+  assert.match(games, /backgroundSize: `\$\{scaleX \* 100\}% auto`/);
+  assert.doesNotMatch(games, /backgroundSize: `\$\{scaleX \* 100\}% \$\{scaleY \* 100\}%`/);
   // Fantasma guarda largura E altura da peça (retrato/paisagem).
   assert.match(games, /tileWidth: rect\.width, tileHeight: rect\.height/);
   assert.match(games, /width: drag\.tileWidth, height: drag\.tileHeight/);
@@ -506,9 +507,43 @@ test("beta: trocar imagem do quebra mantém proporção natural no arrasto", () 
   // CSS: tabuleiro pela proporção com limite de altura, peça sem
   // quadrado forçado, peças encostadas e borda fina preservados.
   assert.match(css, /\.child-puzzle-grid \{[^}]*gap: 0;[^}]*72dvh \* var\(--child-puzzle-ratio, 1\)/);
-  assert.match(css, /\.child-puzzle-grid \{[^}]*62dvh \* var\(--child-puzzle-ratio, 1\)/);
+  assert.match(css, /\.child-puzzle-grid, \.child-puzzle-preview \{[^}]*62dvh \* var\(--child-puzzle-ratio, 1\)/);
   assert.doesNotMatch(css, /\.child-puzzle-tile \{ aspect-ratio: 1;/);
   assert.match(css, /\.child-puzzle-tile \{ width: 100%; height: 100%; border: 1px solid/);
-  assert.match(css, /\.child-puzzle-thumb img \{[^}]*object-fit: contain;/);
-  assert.match(css, /\.child-puzzle-preview \{[^}]*object-fit: contain;/);
+  assert.match(css, /\.child-puzzle-thumb img \{[^}]*object-fit: cover;/);
+  assert.match(css, /\.child-puzzle-preview img \{[^}]*object-fit: cover;[^}]*transform: scale\(1\.1628\);/);
+});
+
+test("beta iPad: grade do quebra acompanha a proporção, sem tira achatada", () => {
+  // Quadrada mantém o nível clássico 3/4/5.
+  assert.deepEqual(puzzleGridDimensions(3, 1), { cols: 3, rows: 3 });
+  assert.deepEqual(puzzleGridDimensions(4, 1), { cols: 4, rows: 4 });
+  assert.deepEqual(puzzleGridDimensions(5, 1), { cols: 5, rows: 5 });
+  // Panorâmica do print (Gênesis 1, ~2,09): peças perto do quadrado,
+  // não tiras 2:1; total perto do nível.
+  assert.deepEqual(puzzleGridDimensions(5, 2.09), { cols: 7, rows: 3 });
+  assert.deepEqual(puzzleGridDimensions(4, 2.09), { cols: 6, rows: 3 });
+  assert.deepEqual(puzzleGridDimensions(3, 2.09), { cols: 4, rows: 2 });
+  // Retrato espelha a panorâmica.
+  assert.deepEqual(puzzleGridDimensions(5, 0.48), { cols: 3, rows: 7 });
+  assert.deepEqual(puzzleGridDimensions(3, 0.5), { cols: 2, rows: 4 });
+  // Peça perto do quadrado em qualquer proporção/nível razoável.
+  for (const size of [3, 4, 5]) {
+    for (const ratio of [0.4, 0.67, 1, 1.5, 2.09, 2.5]) {
+      const { cols, rows } = puzzleGridDimensions(size, ratio);
+      const tileRatio = ratio * rows / cols;
+      assert.ok(tileRatio > 0.55 && tileRatio < 1.8,
+        `peça ${tileRatio} em nível ${size} proporção ${ratio}`);
+    }
+  }
+  assert.equal(PUZZLE_EDGE_CROP, 0.07);
+  const games = read("../src/components/study/child-games.tsx");
+  const css = read("../src/app/globals.css");
+  // Miniatura na proporção natural, sem quadrado com faixa preta.
+  assert.match(games, /aspectRatio: `\$\{thumbRatio\} \/ 1`/);
+  assert.doesNotMatch(css, /\.child-puzzle-thumb \{ width: 64px; height: 64px;/);
+  // Prévia no mesmo enquadramento/largura do tabuleiro.
+  assert.match(games, /className="child-puzzle-preview"/);
+  assert.match(css, /\.child-puzzle-preview \{[^}]*720px[^}]*72dvh \* var\(--child-puzzle-ratio, 1\)/);
+  assert.match(css, /\.child-puzzle-grid \{[^}]*720px[^}]*72dvh \* var\(--child-puzzle-ratio, 1\)/);
 });
