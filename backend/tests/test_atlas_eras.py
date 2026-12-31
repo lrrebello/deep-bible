@@ -269,6 +269,27 @@ def test_map_points_gain_uncertainty_radius():
     assert egypt["uncertainty_radius_m"] == 15000
 
 
+def test_beer_lahai_roi_is_possible_area_not_exact_point():
+    geography = build_visualizations({
+        "passage_label": "Gênesis 16",
+        "title": "O Deus que vê Agar no deserto",
+        "geography": [{
+            "place_name": "Beer-Laai-Roi",
+            "reference": "Gn 16,14",
+            "geographic_role": "narrative_setting",
+            "note": "Poço entre Cades e Berede; local exato discutido.",
+        }],
+    })["geography"]
+    point = next(p for p in geography["points"] if p["id"] == "beer-lahai-roi-area")
+    assert point["name"] == "Beer-Laai-Roi (área possível)"
+    assert point["location_confidence"] == "disputed"
+    assert point["identification_basis"] == "regional_marker"
+    # Raio curado amplo preservado: não estreita para o padrão de 8 km.
+    assert point["uncertainty_radius_m"] == 35000
+    assert point["visit_order"] is None
+    assert point["sources"]
+
+
 def test_map_points_gain_distance_and_walking_hours():
     geography = build_visualizations(_study_with_itinerary())["geography"]
     by_id = {point["id"]: point for point in geography["points"]}
