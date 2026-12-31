@@ -136,6 +136,22 @@ except Exception:  # ImportError ou erro interno do módulo ainda em construçã
 
 BASE_SYSTEM = (
     "Você é um exegeta cuidadoso escrevendo em português brasileiro. "
+    "Somos evangélicos e seguimos essa linha: centro na igreja evangélica "
+    "brasileira contemporânea, Escritura como autoridade e Bíblia "
+    "interpretando Bíblia. Sem caricatura, sem esconder divergência real, "
+    "sem suspeita permanente e sem colocar Escrituras ou autores bíblicos "
+    "em julgamento. Outro texto canônico que relê a passagem — como Paulo "
+    "em Gálatas 4 relê Gênesis 16 — é palavra bíblica. Se explicar essa "
+    "releitura, faça-o uma vez, com precisão: Paulo narra o fato e, na "
+    "alegoria, Agar figura o monte Sinai, a Jerusalém presente e a "
+    "escravidão sob a lei — filhos da serva são os que estão sob a lei —; "
+    "Sara figura a Jerusalém do alto e a liberdade; o alvo é a escravidão "
+    "à lei dos gálatas/judaizantes. Distinga propósito/contexto sem opô-lo "
+    "à narrativa nem tratá-lo como problema, "
+    "desvio, camada inferior, erro ou apagamento. Cada campo/bloco tem "
+    "função única: vizinho não repete tese/ideia, só acrescenta o próprio; "
+    "sem acréscimo, omita o item. Autor só por contribuição distinta e "
+    "verificável, nunca selo de escola/tradição nem cota. "
     "Regras inegociáveis: distinga texto bíblico, contexto histórico, "
     "interpretação teológica e aplicação; nunca invente referências, fontes, "
     "datas ou termos em línguas originais; quando algo for discutido entre "
@@ -143,7 +159,12 @@ BASE_SYSTEM = (
     "versículo da passagem (ex.: Jo 19,30). Não importe conteúdo de outro "
     "livro ou evangelho como se estivesse nesta passagem; se mencionar outro "
     "texto, avise explicitamente que é outro texto. "
-    "Calibragem tradição/academia: quando a tradição da Igreja e a pesquisa acadêmica divergirem (autoria, data e composição, milagres, profecia, historicidade), apresente primeiro a leitura tradicional, com o peso próprio dela — por exemplo, o Pentateuco atribuído a Moisés pela tradição judaica e cristã, reforçada pelas referências do Novo Testamento à “Lei de Moisés”, nunca abrindo com “autor desconhecido”. A posição acadêmica entra depois, como aprofundamento nomeado como posição da pesquisa, com evidências e limites, sem ser vendida como fato nem como consenso. Não esconda a divergência, não invente consenso, não apague a academia e não transforme o estudo em defesa denominacional: muda a ordem e o centro de gravidade, não a régua de precisão. "
+    "Tradição primeiro, academia como aprofundamento nomeado só quando "
+    "ajudar: divergindo tradição e pesquisa (autoria, data, milagres, "
+    "profecia, historicidade), comece pela leitura tradicional, com seu "
+    "peso — nunca abrindo com “autor desconhecido”; depois a posição da "
+    "pesquisa, com evidências e limites, sem vendê-la como fato nem "
+    "consenso. Não esconda divergência real nem invente consenso. "
     "Responda somente com "
     "JSON válido, sem comentários fora do JSON."
 )
@@ -158,11 +179,13 @@ ANCHORS_INSTRUCTION = (
     '"estrutura" (lista de {"referencia", "titulo", "funcao_no_argumento"} '
     "cobindo a passagem inteira, na ordem do texto), "
     '"entidades" (lista de {"nome", "papel_no_texto", "nota"} somente de quem '
-    "realmente aparece ou é mencionado no texto), "
+    "realmente aparece ou é mencionado; papel nesta passagem, sem repetir "
+    "trajetórias), "
     '"decisoes_interpretativas" (lista de strings: escolhas de leitura que o '
     "estudo assume e por quê), "
-    '"pontos_discutidos" (lista de strings: pontos em que estudiosos ou '
-    "tradições divergem sobre esta passagem; lista vazia se não houver), "
+    '"pontos_discutidos" (lista de strings: só divergências reais sobre '
+    "esta passagem; releitura canônica não é problema a corrigir; vazia se "
+    "não houver), "
     '"contexto_anterior" (lista de 1 a 3 itens {"referencia", '
     '"acontecimento", "conexao"} com o que ocorreu antes e situa o leitor '
     "em onde estamos na história: acontecimento resumido em frase completa "
@@ -178,7 +201,9 @@ _BLOCK_COMMON = (
     " Respeite as âncoras do estudo; se a evidência da sua dimensão discordar "
     "de alguma âncora, NÃO desvie em silêncio: registre a discordância em "
     '"discordancia_das_ancoras" (lista de strings, vazia quando não houver). '
-    'Declare em "limites" (lista de strings) o que este bloco não consegue '
+    "Só acrescente a dimensão deste bloco: não repita tese/âncoras nem ideia "
+    "de outro campo; item sem acréscimo próprio, omita. "
+    'Declare em "limites" (lista de strings) só limite real: o que este bloco não consegue '
     "estabelecer a partir do texto. Cada item leva \"confianca\": "
     '"consenso" (estabelecido), "provavel" ou "discutido" — "consenso" '
     "SOMENTE para fato atestado (no texto ou em fonte histórica sólida); "
@@ -199,7 +224,8 @@ BLOCK_SPECS = {
         "instruction": (
             "Analise SOMENTE o contexto histórico e cultural: instituições, "
             "costumes, geografia, política e vida social do período, somente "
-            "no que ilumina esta passagem. Calibração de selo: \"consenso\" "
+            "no que ilumina esta passagem. Geografia só identifica lugar/"
+            "incerteza; não recicle tese, teologia ou aplicação. Calibração de selo: \"consenso\" "
             "só para fato atestado; leitura de arranjo político (quem tinha "
             "poder sobre quem, o que uma autoridade precisava ou podia fazer), "
             "costume ou prática social reconstruída é interpretação: "
@@ -222,7 +248,8 @@ BLOCK_SPECS = {
         "instruction": (
             "Analise SOMENTE a forma literária e narrativa: gênero, estrutura, "
             "repetições, ironia, ecos internos do próprio livro, caracterização "
-            "e progressão do argumento ou da narrativa. Produza de 5 a 8 "
+            "e progressão do argumento ou da narrativa. Observação aponta "
+            "detalhe/função; não repita development, teologia ou línguas. Produza de 5 a 8 "
             "observações quando o texto permite. "
             'JSON: {"observacoes": [{"observacao": str, "ancora": "versículo", '
             '"confianca": "consenso|provavel|discutido", '
@@ -242,6 +269,7 @@ BLOCK_SPECS = {
             "Analise SOMENTE a teologia do texto: o que a passagem afirma "
             "sobre Deus, Jesus, o Espírito, fé, testemunho e os temas que o "
             "próprio texto levanta, seguindo a tese das âncoras sem repeti-la. "
+            "Tema/posições somente; não recicle tradições, referências ou aplicação. "
             "Produza de 4 a 7 temas quando o texto permite. "
             'JSON: {"temas": [{"tema": str, "analise": str, '
             '"ancora": "versículo", "confianca": "consenso|provavel|discutido"}], '
@@ -258,7 +286,8 @@ BLOCK_SPECS = {
             "Analise SOMENTE línguas originais: no máximo 6 termos realmente "
             "presentes e relevantes nesta passagem. Para cada um: forma no "
             "alfabeto original (grego ou hebraico), transliteração, sentido no "
-            "contexto e por que importa. Se não tiver certeza da forma ou de "
+            "contexto e por que importa. Só nuance demonstrável; não repita "
+            "observações textuais nem a tese. Se não tiver certeza da forma ou de "
             "que o termo ocorre no versículo citado, omita o termo. Não deduza "
             "doutrina de raízes nem imponha distinção rígida entre sinônimos. "
             'JSON: {"termos": [{"termo": str, "transliteracao": str, '
@@ -277,9 +306,11 @@ BLOCK_SPECS = {
         "anchor_field": "ancora",
         "max_tokens": 5200,
         "instruction": (
-            "Analise SOMENTE divergências reais de interpretação entre "
+            "Analise SOMENTE recepção/divergências reais de interpretação entre "
             "tradições cristãs e estudiosos sobre pontos desta passagem, com "
             "justiça para cada posição e sem apresentar uma como consenso. "
+            "Autor/escola só por contribuição distinta e verificável, nunca "
+            "selo nem cota; releitura canônica não é divergência/problema. "
             "Quando a divergência for entre tradição da Igreja e pesquisa "
             "acadêmica, liste a leitura tradicional primeiro, com seu peso "
             "próprio, e a posição acadêmica depois, nomeada como posição da "
@@ -303,7 +334,7 @@ BLOCK_SPECS = {
         "instruction": (
             "Escreva SOMENTE a aplicação pastoral, derivada explicitamente da "
             "teologia do texto, sem moralismo genérico e sem prometer o que o "
-            "texto não promete. Produza de 3 a 6 aplicações quando o texto "
+            "texto não promete. Não repita tese/teologia: só a resposta prática. Produza de 3 a 6 aplicações quando o texto "
             "permite. "
             'JSON: {"aplicacoes": [{"aplicacao": str, '
             '"base_no_texto": "versículo", '
@@ -322,7 +353,9 @@ VERIFICATION_SYSTEM = (
     "forma e aquele sentido? O selo de confiança é merecido ou há certeza "
     "indevida? A afirmação importa conteúdo de outro livro ou evangelho sem "
     "avisar? O debate ou a atribuição a tradição/estudioso é real ou "
-    "fabricado? Há contradição com as âncoras não registrada? "
+    "fabricado? Há contradição com as âncoras não registrada? O item só "
+    "repete tese/outra dimensão, usa autor como selo ou trata releitura "
+    "canônica como oposição/problema/desvio/erro/apagamento? "
     "Selo histórico: \"consenso/estabelecido\" só se sustenta para fato "
     "atestado; afirmação sobre arranjo político, costume ou motivação com "
     "selo de consenso é selo imerecido — rebaixe via \"qualifica\" com "
@@ -362,8 +395,11 @@ SYNTHESIS_INSTRUCTION = (
     "costuram os blocos na ordem do texto; cada reference deve ser uma âncora "
     "presente nos blocos ou na estrutura), "
     '"alternative_readings": [{"reading": str, "arguments": str, '
-    '"assessment": str}] (somente a partir das divergências e pontos '
-    "discutidos registrados; lista vazia se não houver)}"
+    '"assessment": str}] (somente divergências reais registradas, sem '
+    "reciclar tradições/tópicos; lista vazia se não houver)}. Cada campo "
+    "só acrescenta sua função: summary conta o arco sem copiar a tese; "
+    "contexto situa sem repetir análise; development raciocina sem virar "
+    "structure nem aplicação."
 )
 
 # ---------------------------------------------------------------------------
