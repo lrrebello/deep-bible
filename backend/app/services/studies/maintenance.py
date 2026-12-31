@@ -36,13 +36,16 @@ BLOCK_CONTENT_FIELDS = {
     "aplicacao": ("pastoral_reflections",),
 }
 
-# Faixa infantil não tem camada acadêmica: línguas originais e tradições
-# nascem vazias de propósito (padrão do prompt). Ausentes, não são pendência
-# de checklist nem travam a publicação com aviso; se um estudo infantil tiver
-# conteúdo nessas seções, elas contam normalmente.
-CHILD_OPTIONAL_BLOCKS = frozenset({"linguas_originais", "tradicoes"})
-CHILD_OPTIONAL_FIELDS = frozenset(
-    {"original_language_notes", "traditions_and_evidence"})
+# Infantil enxuto não tem camada acadêmica para o leitor: análise literária,
+# teologia/autores, línguas e tradições/debates não são cobrados, gerados
+# nem mostrados como pendência. Conteúdo antigo nesses campos continua
+# guardado (editorial/exportação), só não vira obrigação da faixa.
+CHILD_OPTIONAL_BLOCKS = frozenset({
+    "analise_literaria", "teologia", "linguas_originais", "tradicoes"})
+CHILD_OPTIONAL_FIELDS = frozenset({
+    "original_language_notes", "traditions_and_evidence",
+    "theological_topics", "historical_interpretations",
+    "text_observations", "cross_references", "study_plan"})
 
 
 def normalize_audience(value):
@@ -303,10 +306,9 @@ def derive_block_states(study, content, extracted, audience=None):
         prov = extracted["blocks"].get(block, {})
         itens = block_item_count(block, content)
         estado_meta = prov.get("estado_meta")
-        if (audience == "child" and block in CHILD_OPTIONAL_BLOCKS
-                and itens == 0):
-            # Ausência é o padrão da faixa, não pendência — mesmo se uma
-            # geração antiga registrou falha/vazio nessas seções.
+        if audience == "child" and block in CHILD_OPTIONAL_BLOCKS:
+            # Não se aplica à faixa, tenha o estudo antigo conteúdo
+            # guardado ou não: não cobra, não bloqueia, não pede gerar.
             estado = "nao_aplicavel"
         elif estado_meta == "falhou":
             estado = "falhou"
@@ -355,7 +357,7 @@ def derive_block_states(study, content, extracted, audience=None):
     return states
 
 
-def derive_complementos(content, images=None, maps=None):
+def derive_complementos(content, images=None, maps=None, audience=None):
     """Complementos no mesmo padrão visual dos blocos.
 
     ``images``/``maps``: dicts de contagem por status vindos do banco
@@ -400,6 +402,9 @@ def derive_complementos(content, images=None, maps=None):
         add("mapa", "Mapa", "aprovado", "Mapa aprovado para a versão atual.")
     elif map_rejected:
         add("mapa", "Mapa", "falhou", "Mapa rejeitado; gere uma nova proposta.")
+    elif audience == "child":
+        add("mapa", "Mapa simples (opcional)", "nao_aplicavel",
+            "Sem mapa aprovado: no infantil ele só aparece quando ajuda a história.")
     elif _as_dict(content.get("geography_map")).get("event") or content.get("geography"):
         add("mapa", "Mapa", "nao_gerado", "Lugares identificados; mapa ainda não gerado.")
     else:
@@ -412,11 +417,16 @@ def derive_complementos(content, images=None, maps=None):
         add("cenas_visuais", "Cenas visuais", "nao_gerado", "Nenhuma cena preparada.")
 
     summary_info = _as_dict(infographics.get("summary"))
-    add(
-        "infografico_resumo", "Infográfico de visão geral",
-        "rascunho" if summary_info.get("summary") else "nao_gerado",
-        "Gerado." if summary_info.get("summary") else "Ainda não gerado.",
-    )
+    if audience == "child":
+        add("infografico_resumo", "Infográfico de visão geral",
+            "nao_aplicavel",
+            "O pôster infantil já é a visão completa; sem segundo infográfico.")
+    else:
+        add(
+            "infografico_resumo", "Infográfico de visão geral",
+            "rascunho" if summary_info.get("summary") else "nao_gerado",
+            "Gerado." if summary_info.get("summary") else "Ainda não gerado.",
+        )
     illustrated = _as_dict(infographics.get("illustrated"))
     add(
         "infografico_ilustrado", "Infográfico ilustrado",
@@ -425,10 +435,13 @@ def derive_complementos(content, images=None, maps=None):
     )
     timeline = _as_list(visualizations.get("timeline")) or _as_list(content.get("structure"))
     add(
-        "linha_do_tempo", "Linha do tempo",
+        "linha_do_tempo",
+        "Etapas da história" if audience == "child" else "Linha do tempo",
         "rascunho" if timeline else "nao_gerado",
+        f"{len(timeline)} etapa(s) da história."
+        if timeline and audience == "child" else
         f"{len(timeline)} etapa(s) a partir da estrutura do estudo."
-        if timeline else "Sem estrutura para montar a linha do tempo.",
+        if timeline else "Sem estrutura para montar as etapas.",
     )
     return complementos
 
@@ -450,7 +463,7 @@ def resolve_policy(study, extracted):
 
 
 def build_checklist(study, extracted, blocos, complementos, approved_current=False,
-                    content=None):
+                    content=None, audience=None):
     status = _clean(_as_dict(study).get("status")) or "draft"
     latest_revision_id = _as_dict(study).get("revision_id")
     published_revision_id = _as_dict(study).get("published_revision_id")
@@ -460,6 +473,57 @@ def build_checklist(study, extracted, blocos, complementos, approved_current=Fal
         and latest_revision_id is not None
         and int(latest_revision_id) != int(published_revision_id)
     )
+    content = _as_dict(content)
+    if audience == "child":
+        structure = _as_list(content.get("structure"))
+        scenes = [x for x in _as_list(content.get("visual_scenes"))
+                  if isinstance(x, dict) and _clean(x.get("description"))]
+        characters = [x for x in _as_list(content.get("characters"))
+                      if isinstance(x, dict) and _clean(x.get("name"))]
+        reflections = [x for x in _as_list(content.get("pastoral_reflections"))
+                       if _clean(x if isinstance(x, str) else _as_dict(x).get("reflection") or _as_dict(x).get("text"))]
+        previous_context = derive_previous_story_context(content)
+        pending_complements = [c for c in complementos if c["estado"] == "em_revisao"]
+        approved_ok = bool(approved_current) or (status == "published" and not pending_revision)
+        checklist = [
+            {"item": "História fiel e completa (começo, tensão e desfecho)",
+             "ok": bool(_clean(content.get("summary")) and len(structure) >= 2 and scenes),
+             "detalhe": f"{len(structure)} etapa(s), {len(scenes)} cena(s) contando a história."},
+            {"item": "Onde estamos na história (contexto anterior)",
+             "ok": previous_context["status"] != "pendente",
+             "detalhe": previous_context["detail"]},
+            {"item": "Etapas e imagens da história",
+             "ok": bool(structure and scenes) and not any(
+                 c["tipo"] == "imagens" and c["estado"] == "em_revisao" for c in complementos),
+             "detalhe": "Etapas/cenas prontas e nenhuma imagem aguardando aprovação."
+             if structure and scenes else "Faltam etapas ou cenas da história."},
+            {"item": "Personagens e palavras para os jogos",
+             "ok": bool(characters),
+             "detalhe": f"{len(characters)} personagem(ns) nomeado(s) para jogos e PDF."
+             if characters else "Nomeie os personagens da passagem para os jogos."},
+            {"item": "Verdade prática sem moralismo",
+             "ok": bool(reflections),
+             "detalhe": f"{len(reflections)} verdade(s) prática(s) ligada(s) ao centro da passagem."
+             if reflections else "Falta a verdade prática da história."},
+            {"item": "Segurança e linguagem revisadas",
+             "ok": approved_ok,
+             "detalhe": "Parecer editorial cobre medo/violência, linguagem e centro da passagem."
+             if approved_ok else "Revisar medo/violência, linguagem simples e centro da passagem no parecer."},
+            {"item": "Parecer de aprovação da versão atual",
+             "ok": approved_ok,
+             "detalhe": "Versão atual aprovada." if approved_ok else "Ainda sem parecer de aprovação."},
+            {"item": "Complementos sem aprovação pendente",
+             "ok": not pending_complements,
+             "detalhe": "Nenhum complemento aguardando aprovação." if not pending_complements
+             else "Aguardando aprovação: " + ", ".join(c["label"].lower() for c in pending_complements) + "."},
+        ]
+        if status == "published":
+            checklist.append({
+                "item": "Versão no ar é a mais recente",
+                "ok": not pending_revision,
+                "detalhe": "Há revisão nova fora do ar aguardando republicação."
+                if pending_revision else "Nada aguardando republicação."})
+        return checklist
     anchors = extracted.get("anchors") or {}
     nucleo_ok = bool(_clean(anchors.get("pergunta_central")) and _clean(anchors.get("tese")))
     required = [b for b in blocos if b["estado"] != "nao_aplicavel"]
@@ -590,10 +654,10 @@ def build_maintenance_summary(study, content, revision_metadata, images=None,
     study = _as_dict(study)
     content = _as_dict(content)
     extracted = extract_generation_metadata(revision_metadata, content)
-    blocos = derive_block_states(
-        study, content, extracted,
-        audience=study_audience(study, content, revision_metadata))
-    complementos = derive_complementos(content, images=images, maps=maps)
+    audience = study_audience(study, content, revision_metadata)
+    blocos = derive_block_states(study, content, extracted, audience=audience)
+    complementos = derive_complementos(
+        content, images=images, maps=maps, audience=audience)
     anchors = extracted.get("anchors")
     nucleo = None
     if anchors and (_clean(anchors.get("pergunta_central")) or _clean(anchors.get("tese"))):
@@ -613,9 +677,12 @@ def build_maintenance_summary(study, content, revision_metadata, images=None,
         "blocos": blocos,
         "complementos": complementos,
         "previous_context": derive_previous_story_context(content),
+        "audience": audience,
+        "audience_format": "child_slim" if audience == "child" else "full",
         "checklist": build_checklist(
             study, extracted, blocos, complementos,
             approved_current=approved_current, content=content,
+            audience=audience,
         ),
         "historico": format_historico(historico_rows),
         "politica": resolve_policy(study, extracted),
@@ -631,14 +698,14 @@ def queue_parts(study, content, revision_metadata, images=None, maps=None):
     study = _as_dict(study)
     content = _as_dict(content)
     extracted = extract_generation_metadata(revision_metadata, content)
-    blocos = derive_block_states(
-        study, content, extracted,
-        audience=study_audience(study, content, revision_metadata))
-    complementos = derive_complementos(content, images=images, maps=maps)
-    # Seção que não se aplica à faixa não entra no total de partes.
+    audience = study_audience(study, content, revision_metadata)
+    blocos = derive_block_states(study, content, extracted, audience=audience)
+    complementos = derive_complementos(
+        content, images=images, maps=maps, audience=audience)
+    # Seção/complemento que não se aplica à faixa não entra no total.
     partes_total = (
         sum(1 for b in blocos if b["estado"] != "nao_aplicavel")
-        + len(complementos))
+        + sum(1 for c in complementos if c["estado"] != "nao_aplicavel"))
     partes_aprovadas = sum(1 for b in blocos if b["estado"] == "aprovado") + sum(
         1 for c in complementos if c["estado"] == "aprovado"
     )

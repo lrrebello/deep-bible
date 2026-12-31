@@ -115,7 +115,9 @@ import unicodedata
 from copy import deepcopy
 
 from app.services.ai.client import STUDY_RESPONSE_SCHEMA, chat_completion
-from app.services.ai.study_pipeline import AUDIENCE_GUIDANCE, _normalize_value, _parse
+from app.services.ai.study_pipeline import (
+    AUDIENCE_GUIDANCE, _normalize_value, _parse, slim_child_study,
+)
 
 try:  # Outra frente está criando validators.py; até lá, import tolerante.
     from app.services.ai.validators import completeness_gate, validate_text_references
@@ -1898,6 +1900,12 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
 
     audience = AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])
     system = BASE_SYSTEM + "\n\n" + audience
+    # Infantil enxuto: só contexto simples (lugar/costume) e aplicação.
+    # Análise, teologia/autores, línguas e tradições nem são gerados —
+    # economiza cota e não cria camada acadêmica escondida.
+    active_blocks = (
+        ["contexto_historico", "aplicacao"]
+        if audience_age_group == "child" else list(BLOCK_ORDER))
     header = f"Passagem: {passage_label}"
     if _clean(version_name):
         header += f" (versão {version_name})"
@@ -2054,7 +2062,14 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
     # espera) antes da verificação/síntese. Só depois disso pode ficar
     # incompleto. Falha não transitória (ex.: formato persistente) também
     # ganha as rodadas — custo baixo perto de perder uma dimensão inteira.
-    block_state = {}
+    block_state = {
+        name: {"estado": "nao_aplicavel", "items": [], "gerados": 0,
+               "discordancias": [], "limites": [], "erro": None,
+               "stats": {"mantidos": 0, "qualificados": 0, "removidos": 0,
+                         "sem_veredito": 0, "vereditos_invalidos": 0},
+               "removidos_validador": 0}
+        for name in BLOCK_ORDER if name not in active_blocks
+    }
 
     def attempt_block(block_name):
         spec = BLOCK_SPECS[block_name]
@@ -2106,11 +2121,11 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
         )
         return True
 
-    for block_name in BLOCK_ORDER:
+    for block_name in active_blocks:
         attempt_block(block_name)
 
     for round_index, delay in enumerate(BLOCK_RETRY_DELAYS, start=1):
-        failed = [n for n in BLOCK_ORDER
+        failed = [n for n in active_blocks
                   if block_state[n]["estado"] == "falhou"]
         if not failed:
             break
@@ -2142,8 +2157,8 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
         )
 
     # --- Etapa 7: verificação adversarial por bloco -------------------------
-    kept_blocks = {}
-    for block_name in BLOCK_ORDER:
+    kept_blocks = {name: [] for name in BLOCK_ORDER if name not in active_blocks}
+    for block_name in active_blocks:
         state = block_state[block_name]
         if state["estado"] == "falhou":
             kept_blocks[block_name] = []
@@ -2222,10 +2237,10 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
         )
 
     incomplete_blocks = [
-        name for name in BLOCK_ORDER if block_state[name]["estado"] == "falhou"
+        name for name in active_blocks if block_state[name]["estado"] == "falhou"
     ]
     unverified_blocks = [
-        name for name in BLOCK_ORDER
+        name for name in active_blocks
         if block_state[name]["estado"] == "nao_verificado"
     ]
     cross_references = _extract_cross_references(
@@ -2395,7 +2410,7 @@ def generate_block_study(base_url, api_key, model, passage_label, version_name,
                 sources, near_context=near_context,
             )
 
-    study = candidate
+    study = slim_child_study(candidate) if audience_age_group == "child" else candidate
     verification_summary = {
         "itens_avaliados": sum(s["gerados"] for s in block_state.values()),
         "mantidos": sum(s["stats"]["mantidos"] for s in block_state.values()),

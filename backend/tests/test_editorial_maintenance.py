@@ -615,19 +615,28 @@ def test_regenerate_block_falha_nao_levanta(monkeypatch):
 
 
 def test_checklist_infantil_sem_linguas_e_tradicoes_nao_e_pendencia():
-    """Infantil nasce sem línguas/tradições: fora do checklist, sem aviso."""
-    content = make_content(audience_age_group="child")
+    """Infantil enxuto: checklist só da história, sem camada acadêmica."""
+    content = make_content(
+        audience_age_group="child",
+        structure=[
+            {"title": "Começo", "reference": "Jo 21,15", "explanation": "Jesus chama Pedro."},
+            {"title": "Desfecho", "reference": "Jo 21,17", "explanation": "Pedro é restaurado."},
+        ],
+        visual_scenes=[{"title": "Na praia", "description": "Jesus conversa com Pedro.", "reference": "Jo 21,15"}],
+        theological_topics=[], text_observations=[],
+    )
     summary = build_maintenance_summary(
         {"id": 74, "status": "in_review", "visibility": "shared",
          "revision_id": 10, "published_revision_id": None, "version_number": 1},
         content, {}, approved_current=True,
     )
     estados = {b["block"]: b["estado"] for b in summary["blocos"]}
-    assert estados["linguas_originais"] == "nao_aplicavel"
-    assert estados["tradicoes"] == "nao_aplicavel"
-    secoes = next(i for i in summary["checklist"] if i["item"] == "Seções geradas")
-    assert secoes["ok"] is True
-    assert secoes["detalhe"] == "4 de 4 seções geradas."
+    for block in ("analise_literaria", "teologia", "linguas_originais", "tradicoes"):
+        assert estados[block] == "nao_aplicavel"
+    itens = [i["item"] for i in summary["checklist"]]
+    assert "História fiel e completa (começo, tensão e desfecho)" in itens
+    assert "Personagens e palavras para os jogos" in itens
+    assert "Seções geradas" not in itens
     assert all(item["ok"] for item in summary["checklist"]
                if item["item"] != "Complementos sem aprovação pendente")
 
@@ -636,7 +645,7 @@ def test_checklist_infantil_sem_linguas_e_tradicoes_nao_e_pendencia():
          "published_revision_id": None, "version_number": 1},
         content, {}, images={"approved": 4}, maps={"approved": 1},
     )
-    assert total == 10  # 4 blocos aplicáveis + 6 complementos
+    assert total == 7  # 2 blocos aplicáveis + 5 complementos (mapa/resumo fora)
     assert esperando == "Esperando você: aguardando seu parecer."
 
 
@@ -654,7 +663,8 @@ def test_checklist_adulto_sem_linguas_e_tradicoes_continua_pendencia():
     assert secoes["detalhe"] == "4 de 6 seções geradas."
 
 
-def test_infantil_com_conteudo_nas_secoes_opcionais_conta_normal():
+def test_infantil_com_conteudo_academico_antigo_nao_vira_cobranca():
+    """Conteúdo antigo fica guardado, mas não vira obrigação da faixa."""
     content = make_content(
         audience_age_group="child",
         original_language_notes=[{"term": "x", "meaning": "y"}],
@@ -666,7 +676,7 @@ def test_infantil_com_conteudo_nas_secoes_opcionais_conta_normal():
         content, {},
     )
     estados = {b["block"]: b["estado"] for b in summary["blocos"]}
-    assert estados["linguas_originais"] == "aprovado"
-    assert estados["tradicoes"] == "aprovado"
-    secoes = next(i for i in summary["checklist"] if i["item"] == "Seções geradas")
-    assert secoes["detalhe"] == "6 de 6 seções geradas."
+    assert estados["linguas_originais"] == "nao_aplicavel"
+    assert estados["tradicoes"] == "nao_aplicavel"
+    assert content["original_language_notes"]  # guardado, não apagado
+    assert "Seções geradas" not in [i["item"] for i in summary["checklist"]]

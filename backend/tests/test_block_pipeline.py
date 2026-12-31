@@ -900,3 +900,38 @@ def test_bloco_falho_por_rede_e_regenerado_na_rodada_extra(monkeypatch):
     assert "regeneracao_automatica_sucesso" in events
     assert fake.calls.count("bloco:teologia") == 3
     assert fake.calls.index("bloco:teologia", 2) < fake.calls.index("sintese")
+
+
+def test_slim_child_study_strips_academic_layer_keeps_story():
+    from app.services.ai.study_pipeline import slim_child_study
+
+    study = slim_child_study({
+        "summary": "História.", "structure": [{"title": "Etapa"}],
+        "characters": [{"name": "Abrão"}],
+        "pastoral_reflections": ["Confie em Deus."],
+        "theological_topics": [{"topic": "x"}],
+        "historical_interpretations": [{"author": "x"}],
+        "original_language_notes": [{"original_text": "x"}],
+        "traditions_and_evidence": [{"tradition_or_claim": "x"}],
+        "text_observations": [{"title": "x"}],
+        "cross_references": [{"reference": "Gn 1,1"}],
+        "exegetical_analysis": {"central_question": "q", "main_thesis": "t",
+                                "development": [{"observation": "o"}],
+                                "alternative_readings": [{"reading": "r"}]},
+        "near_context": {"preceding_events": [{"event": "antes"}],
+                         "later_developments": [{"development": "depois"}],
+                         "character_trajectories": [], "narrative_echoes": []},
+        "historical_context": [{"title": str(i)} for i in range(4)],
+        "interpretive_context": {"original_meaning": "sentido",
+                                 "theological_context": "academia"},
+    })
+    assert study["summary"] and study["characters"] and study["pastoral_reflections"]
+    for key in ("theological_topics", "historical_interpretations",
+                "original_language_notes", "traditions_and_evidence",
+                "text_observations", "cross_references"):
+        assert study[key] == []
+    assert study["exegetical_analysis"]["development"] == []
+    assert study["near_context"]["preceding_events"]
+    assert study["near_context"]["later_developments"] == []
+    assert len(study["historical_context"]) == 2
+    assert study["interpretive_context"]["theological_context"] == ""

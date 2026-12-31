@@ -135,6 +135,9 @@ def test_child_prompt_allows_empty_academic_layer():
     prompt = build_external_study_prompt("Apocalipse 12", "child", "ARA", "ARA")["prompt"]
     assert "Público deste estudo: crianças" in prompt
     assert "`historical_interpretations`" in prompt
+    assert "INFANTIL ENXUTO" in prompt
+    assert "história curta e fiel" in prompt
+    assert "Sem autores, debates, línguas originais ou tradições" in prompt
     assert "sem violência gráfica" in prompt
 
 

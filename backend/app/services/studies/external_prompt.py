@@ -59,16 +59,18 @@ _AUDIENCE_GUIDANCE = {
         "Nenhum texto, letra ou número dentro da imagem.\n"
     ),
     "child": (
-        "### Público deste estudo: crianças\n\n"
-        "Adaptação real para crianças — reescrita própria, nunca adulto resumido — "
-        "em linguagem simples e concreta, frases curtas, sem violência "
-        "gráfica e sem esconder o essencial. Divergência entre cristãos, se "
-        "aparecer, em uma frase simples. Camada acadêmica pode ficar vazia "
-        "(`historical_interpretations`, `traditions_and_evidence` e "
-        "`original_language_notes` como `[]`), mantendo todas as chaves. "
-        "Arte infantil: livro infantil de alta qualidade contemporâneo, "
-        "formas limpas e arredondadas, cores vivas, sem violência gráfica "
-        "nem visual retrô anos 1970/80. Nenhum texto, letra ou número dentro da imagem.\n"
+        "### Público deste estudo: crianças — INFANTIL ENXUTO\n\n"
+        "Adaptação real, nunca adulto resumido: "
+        "história curta e fiel, não estudo em miniatura: infográfico só "
+        "(onde estamos, personagens, etapas, verdade prática), desfecho, "
+        "p/ jogos, sem violência gráfica nem moralismo.\n\n"
+        "Sem autores, debates, línguas originais ou tradições: `historical_interpretations`, `traditions_and_evidence`, "
+        "`original_language_notes`, `theological_topics`, `text_observations`, `cross_references`: `[]`. "
+        "Exegese: pergunta/tese simples; contexto: "
+        "livro/lugar/sentido/aplicação; `historical_context` até 2; "
+        "`near_context`: só `preceding_events`. Capriche em `summary`, `structure`, cenas "
+        "p/ criança, personagens, reflexões, mapa simples. "
+        "Arte: livro infantil de alta qualidade contemporâneo. Nenhum texto, letra ou número dentro da imagem.\n"
     ),
 }
 
