@@ -82,7 +82,8 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     # Sem repetição entre campos (auditoria Gênesis 1/4, 2026-12-22):
     # visual_purpose é bastidor e aplicação vive só nas reflexões.
     assert "campo interno de produção, nunca exibido ao leitor" in flat
-    assert "Aplicação e perguntas num lugar só" in flat
+    assert "Cada campo, uma função" in flat
+    assert "Aplicação/perguntas vivem só em `pastoral_reflections`" in flat
     assert "sem repetir a mesma frase em vários campos" in flat
     # Legenda do leitor x briefing (print Gênesis 4 jovem, 2026-12-22).
     assert "`caption` é a legenda que o LEITOR vê" in flat
@@ -97,7 +98,7 @@ def test_prompt_filled_with_passage_audience_and_translation(audience, public, a
     assert "não é obrigatório ilustrar todas as cenas" in flat
     # Mapa não nasce morto (Lucas 2, 2026-12-24): geography narrativo exige
     # map_proposal com sequência; coordenada resolve no catálogo.
-    assert "Se `geography` lista" in flat
+    assert "com geografia narrativa, nunca `null`" in flat
     assert "o sistema resolve a coordenada no catálogo editorial curado" in flat
     assert "checklist de mapa antes de entregar" in flat
     # Nome do lugar muda de chave entre as listas (Gênesis 10/11,
@@ -170,8 +171,14 @@ def test_external_prompt_endpoint_returns_one_prompt_per_audience():
 def test_adult_prompt_requires_depth_and_locator():
     prompt = build_external_study_prompt("Gênesis 8", "adult", "ARA", "ARA")["prompt"]
     flat = " ".join(prompt.split())
-    assert "de 3 a 4 autores com obra e locator obrigatórios" in flat
-    assert "autor sem locator não entra" in flat
+    # Profundidade sem cota de autores (Gênesis 16, 2026-12-31): autor só
+    # por contribuição distinta, nunca selo/enchimento para bater número.
+    assert "autores pertinentes até 4, sem mínimo nem cota" in flat
+    assert "contribuição distinta e verificável" in flat
+    assert "repetir a tese como selo não basta" in flat
+    assert "3 a 4 autores" not in flat
+    assert "2 a 4 itens" not in flat
+    assert "sem locator não entra" in flat
     assert "Adulto não é o estudo jovem com palavras difíceis" in flat
     assert "Adulto enxuto demais" in flat
 
