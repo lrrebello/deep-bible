@@ -442,6 +442,7 @@ Confira silenciosamente:
 - mapa: checklist de mapa antes de entregar — `geography` narrativo exige `map_proposal`/`places` na sequência, `name` (nunca `place_name` em `places`), equivalente/referência/papel/`visit_order`; coordenada só consensual;
 - etapas/cenas/imagens proporcionais aos movimentos reais, sem molde de três nem enchimento; fronteira da passagem respeitada; cena central instante ou síntese declarada, legenda sem simultaneidade;
 - faixa é adaptação real; adulto completo sem volume, jovem ainda mais enxuto;
+- temas tensos sem omissão: fato central sensível nomeado com palavra simples e verdadeira, sem detalhe gráfico, terror ou espetáculo; aplicação e imagem seguras; sem nomear com verdade e segurança, faixa sem estudo, nunca versão sanitizada;
 - imagens reais em base64, sem texto dentro, nos limites técnicos — ou lista vazia.
 
 Devolva somente o JSON.

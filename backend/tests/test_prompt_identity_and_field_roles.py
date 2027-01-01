@@ -149,3 +149,29 @@ def test_youth_leaner_than_adult_and_adult_complete_without_volume():
     assert "sem volume" in _flat(AGE_GUIDANCE["adult"])
     assert "ainda mais enxuto que o adulto" in _flat(study_pipeline.AUDIENCE_GUIDANCE["youth"])
     assert "sem volume" in _flat(study_pipeline.AUDIENCE_GUIDANCE["adult"])
+
+
+def test_child_prompts_sensitive_central_fact_without_omission_or_examples():
+    external = build_external_study_prompt("Passagem", "child", "ARA", "ARA")["prompt"]
+    texts = {
+        "externo": external,
+        "study_prompt": AGE_GUIDANCE["child"],
+        "study_pipeline": study_pipeline.AUDIENCE_GUIDANCE["child"],
+        "verificador": block_pipeline.VERIFICATION_SYSTEM,
+    }
+    for name, text in texts.items():
+        flat = _flat(text).lower()
+        assert "temas tensos sem omissão" in flat or "fato central sensível" in flat, name
+        assert "eufemismo" in flat, name
+        assert "detalhe gráfico" in flat or "cena gráfica" in flat, name
+        assert "guardar segredo de adulto" in flat, name
+        assert "obedecer ordem de machucar alguém" in flat, name
+    for name in ("externo", "study_prompt", "study_pipeline"):
+        flat = _flat(texts[name]).lower()
+        assert "versão sanitizada" in flat, name
+        assert "faixa fica sem estudo" in flat, name
+    # Regra geral, sem âncora em passagem de exemplo.
+    for name, text in texts.items():
+        assert "circuncisão" not in text.lower(), name
+        assert "isaque" not in text.lower(), name
+        assert "juízes" not in text.lower(), name
