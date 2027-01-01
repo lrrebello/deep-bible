@@ -18,7 +18,7 @@ UNIT_SCHEMA["properties"]["unit_summary"] = {"type": "string"}
 UNIT_SCHEMA["required"] = ["unit_title", "unit_summary"] + UNIT_KEYS
 
 AUDIENCE_GUIDANCE = {
-    "child": "Público infantil ENXUTO (vence regras de aprofundamento): história curta e fiel com começo, tensão, desfecho e centro da passagem; linguagem simples, frases curtas, sem violência gráfica nem moralismo de troca. Não gere autores, debates, tradições, línguas originais, temas teológicos, observações acadêmicas nem referências cruzadas: essas listas ficam vazias. Capriche em summary fechando o arco, structure nas etapas reais, personagens nomeados, verdade prática e preceding_events para 'Onde estamos na história?'. Contexto histórico só costume/lugar simples que ajude a história.",
+    "child": "Público infantil ENXUTO (vence regras de aprofundamento): história curta e fiel com começo, tensão, desfecho e centro da passagem; linguagem simples, frases curtas, sem violência gráfica nem moralismo de troca. Temas tensos sem omissão: quando o fato central da passagem for sensível para a faixa, não o apague nem o substitua por eufemismo que mude o sentido. Nomeie o fato com palavra simples e verdadeira, sem detalhe gráfico, sem suspense de terror e sem espetáculo. Mostre o arco completo até o desfecho que o texto dá, com o centro no que Deus faz. A aplicação nunca manda imitar ato perigoso, guardar segredo de adulto ou obedecer ordem de machucar alguém; ela nasce da confiança, da oração e do cuidado de Deus mostrados no texto. Imagem segue a mesma régua: verdade sem cena gráfica, sem pânico e sem violência como espetáculo. Se o fato central não puder ser nomeado com verdade e segurança para a faixa, não force a adaptação nem publique versão sanitizada que muda o sentido; registre editorialmente que a faixa fica sem estudo daquela passagem. Não gere autores, debates, tradições, línguas originais, temas teológicos, observações acadêmicas nem referências cruzadas: essas listas ficam vazias. Capriche em summary fechando o arco, structure nas etapas reais, personagens nomeados, verdade prática e preceding_events para 'Onde estamos na história?'. Contexto histórico só costume/lugar simples que ajude a história.",
     "youth": "Público jovem, ainda mais enxuto que o adulto: menos itens, aprofundamento curto, sem debate de formação/autoria; linguagem contemporânea e direta, sem infantilizar; profundidade sem volume e reflexão.",
     "adult": "Público adulto: estudo completo e aprofundado, sem volume; exegese, contexto histórico/teológico e divergências reais e pertinentes, sem cara de tese, suspeita permanente nem questionar tudo; autores até 4, sem mínimo nem cota, só por contribuição distinta e verificável."
 }
@@ -330,7 +330,7 @@ def generate_segmented_study(base_url, api_key, model, passage_label, version_na
         try:
             synthesis_raw = chat_completion(
                 base_url, api_key, model,
-                [{"role": "system", "content": SYNTHESIS_SYSTEM},
+                [{"role": "system", "content": SYNTHESIS_SYSTEM + "\n\n" + AUDIENCE_GUIDANCE.get(audience_age_group, AUDIENCE_GUIDANCE["adult"])},
                  {"role": "user", "content": json.dumps(synthesis_input, ensure_ascii=False)}],
                 timeout=150, response_schema=SYNTHESIS_SCHEMA, max_completion_tokens=2200
             )

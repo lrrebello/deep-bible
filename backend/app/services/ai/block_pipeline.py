@@ -374,7 +374,11 @@ VERIFICATION_SYSTEM = (
     "inventa pauta de formação/autoria, opõe autor bíblico a leituras "
     "recentes, importa pauta contemporânea/progressista sem nascer do "
     "texto, põe academia como tribunal/lado igual ou trata releitura "
-    "canônica como oposição/problema/desvio/erro/apagamento? "
+    "canônica como oposição/problema/desvio/erro/apagamento? Na faixa infantil, "+
+    "o fato central sensível foi apagado ou trocado por eufemismo que muda o sentido, "+
+    "há detalhe gráfico/terror/espetáculo, aplicação manda imitar ato perigoso, guardar "+
+    "segredo de adulto ou obedecer ordem de machucar alguém, ou imagem traz cena gráfica, "+
+    "pânico ou violência como espetáculo? "
     "Selo histórico: \"consenso/estabelecido\" só se sustenta para fato "
     "atestado; afirmação sobre arranjo político, costume ou motivação com "
     "selo de consenso é selo imerecido — rebaixe via \"qualifica\" com "
