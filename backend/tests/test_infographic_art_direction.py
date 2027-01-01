@@ -11,9 +11,16 @@ from app.api.v1.editorial import (
 )
 
 
-def test_art_direction_proibe_texto_e_estilo_infantil():
+def test_art_direction_adulta_e_realista_cinematografica():
+    # Padrão aprovado por Lucas e a esposa em 2027-01-01: realista
+    # cinematográfico contemporâneo, sem aquarela com cara antiga.
+    assert "fotografia cinematográfica realista" in IMAGE_ART_DIRECTION_PT.lower()
+    assert "pele e tecido com textura" in IMAGE_ART_DIRECTION_PT
+    assert "sem figura humana" in IMAGE_ART_DIRECTION_PT
+    assert "realistic cinematic photography" in IMAGE_ART_DIRECTION_EN.lower()
+    assert "skin and fabric" in IMAGE_ART_DIRECTION_EN
     for text in (IMAGE_ART_DIRECTION_PT, IMAGE_ART_DIRECTION_EN):
-        assert "aquarela" in text.lower() or "watercolor" in text.lower()
+        assert "PROIBIDO" in text or "FORBIDDEN" in text
     assert "PROIBIDO" in IMAGE_ART_DIRECTION_PT
     assert "cartoon" in IMAGE_ART_DIRECTION_PT
     assert "texto" in IMAGE_ART_DIRECTION_PT

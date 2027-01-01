@@ -45,9 +45,10 @@ _AUDIENCE_GUIDANCE = {
         "sinóticos. Adulto não é o estudo jovem com palavras difíceis: "
         "reescrita própria, em profundidade, sem cara de tese e sem volume: "
         "completo não é encher campo. Arte: "
-        "aquarela rica e detalhada, tinta fina, luz dourada, rostos "
-        "maduros; nada de infantil, cartoon, chibi, livro infantil, "
-        "3D/CGI ou fotografia. Nenhum texto, letra ou número dentro da imagem.\n"
+        "realista cinematográfico/fotográfico contemporâneo, textura "
+        "de pele/tecido, luz natural dramática, cores atuais, rostos "
+        "maduros; nada de pintura/aquarela/ilustração/gravura antiga/"
+        "sépia, infantil, cartoon, chibi, livro infantil ou 3D/CGI. Nenhum texto, letra ou número dentro da imagem.\n"
     ),
     "youth": (
         "### Público deste estudo: jovens\n\n"
