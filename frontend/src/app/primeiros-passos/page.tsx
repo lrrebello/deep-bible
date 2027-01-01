@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { apiFetch, getAccessToken } from "@/lib/api";
 import {
-  initialStep, trailProgressPercent, type FirstStepsTrail,
+  canManageFirstSteps, initialStep, parseFirstStepContent,
+  trailProgressPercent, type FirstStep, type FirstStepsTrail,
 } from "@/lib/first-steps";
 import { AppHeader } from "@/components/layout/app-header";
 
@@ -17,6 +18,220 @@ import { AppHeader } from "@/components/layout/app-header";
  * Marcar o passo como feito guarda o progresso na conta, sem nota
  * nem ranking.
  */
+
+/**
+ * Tela editorial da trilha, dentro da própria área Primeiros Passos
+ * (não fica em Novo estudo, para não misturar prompts nem faixas).
+ * Visível só para quem tem studies.manage. O tema e a passagem já
+ * vêm do passo escolhido: copiar o prompt separado, gerar no Claude
+ * pago, colar o JSON (ou enviar o arquivo), conferir a prévia e
+ * salvar no passo. O conteúdo atual continua no ar até salvar.
+ */
+function FirstStepsEditorial({ steps, onSaved }: {
+  steps: FirstStep[];
+  onSaved: () => Promise<void>;
+}) {
+  const [canManage, setCanManage] = useState<boolean | null>(null);
+  const [stepNumber, setStepNumber] = useState(1);
+  const [prompt, setPrompt] = useState("");
+  const [raw, setRaw] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    apiFetch("/api/v1/auth/me")
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((user) => { if (alive) setCanManage(canManageFirstSteps(user)); })
+      .catch(() => { if (alive) setCanManage(false); });
+    return () => { alive = false; };
+  }, []);
+
+  const entry = steps.find((item) => item.step === stepNumber) ?? steps[0];
+  const parsed = raw.trim() ? parseFirstStepContent(raw) : null;
+  const preview = parsed && "content" in parsed ? parsed.content : null;
+
+  if (!canManage) return null;
+
+  function chooseStep(next: number) {
+    // Prompt e JSON são do passo anterior: limpar para ninguém salvar
+    // conteúdo de um passo em outro.
+    setStepNumber(next);
+    setPrompt("");
+    setRaw("");
+    setFileName("");
+    setMessage("");
+    setError("");
+  }
+
+  async function copyPrompt() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await apiFetch(
+        `/api/v1/first-steps/steps/${entry.step}/prompt`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.prompt !== "string") {
+        throw new Error(data.detail || "Não foi possível buscar o prompt deste passo.");
+      }
+      setPrompt(data.prompt);
+      try {
+        await navigator.clipboard.writeText(data.prompt);
+        setMessage(`Prompt do passo ${entry.step} copiado. Cole no Claude pago, gere e traga o JSON de volta aqui.`);
+      } catch {
+        setMessage("O navegador não deixou copiar sozinho: o prompt está logo abaixo, selecione e copie.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível buscar o prompt deste passo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function readFile(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setMessage("");
+    try {
+      setRaw(await file.text());
+      setFileName(file.name);
+    } catch {
+      setError("Não consegui ler esse arquivo. Tente colar o JSON direto na caixa abaixo.");
+    }
+  }
+
+  async function save() {
+    if (!preview || busy) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await apiFetch(
+        `/api/v1/first-steps/steps/${entry.step}/content`,
+        { method: "PUT", body: JSON.stringify(preview) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === "string" && data.detail
+            ? data.detail
+            : "Não foi possível salvar o conteúdo deste passo.");
+      }
+      await onSaved();
+      setMessage(`Passo ${entry.step} (${entry.title}) atualizado. O conteúdo novo já está na trilha acima.`);
+      setRaw("");
+      setFileName("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível salvar o conteúdo deste passo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="plano-dia primeiros-passos-editorial"
+             aria-label="Gerar e importar conteúdo da trilha">
+      <div className="plano-dia-cabecalho">
+        <div>
+          <small>ÁREA EDITORIAL · SÓ PARA QUEM EDITA</small>
+          <h2>Gerar conteúdo de um passo</h2>
+          <p className="plano-referencia">
+            Aqui dentro de Primeiros Passos, separado de Novo estudo.
+            O tema e a passagem já vêm do passo: escolha o passo, copie
+            o prompt, gere no Claude pago e cole o JSON de volta. O
+            conteúdo atual continua no ar até você salvar.
+          </p>
+        </div>
+      </div>
+
+      <label className="primeiros-passos-campo">
+        <span>1. Escolha o passo</span>
+        <select value={entry.step} disabled={busy}
+                onChange={(event) => chooseStep(Number(event.target.value))}>
+          {steps.map((item) => (
+            <option key={item.step} value={item.step}>
+              Passo {item.step} — {item.title} ({item.reference})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="plano-dia-acoes">
+        <button type="button" className="plano-marcar-botao"
+                disabled={busy} onClick={copyPrompt}>
+          2. Copiar prompt do passo {entry.step}
+        </button>
+      </div>
+      {prompt && (
+        <label className="primeiros-passos-campo">
+          <span>Prompt separado deste passo (para colar no Claude)</span>
+          <textarea readOnly rows={8} value={prompt} />
+        </label>
+      )}
+
+      <label className="primeiros-passos-campo">
+        <span>3. Cole o JSON gerado{fileName ? ` (arquivo: ${fileName})` : ""}</span>
+        <textarea rows={10} value={raw} disabled={busy}
+                  placeholder='{"objective": "...", "introduction": "...", "practical_truth": "...", "weekly_practice": "...", "questions": ["...", "...", "..."]}'
+                  onChange={(event) => { setRaw(event.target.value); setFileName(""); }} />
+      </label>
+      <label className="primeiros-passos-campo">
+        <span>…ou envie o arquivo .json</span>
+        <input type="file" accept=".json,application/json" disabled={busy}
+               onChange={(event) => readFile(event.target.files?.[0])} />
+      </label>
+
+      {parsed && "error" in parsed && (
+        <div className="error-banner" role="alert">{parsed.error}</div>
+      )}
+      {error && <div className="error-banner" role="alert">{error}</div>}
+      {message && <p className="plano-resumo" role="status">{message}</p>}
+
+      {preview && (
+        <div className="primeiros-passos-previa" aria-label="Prévia do conteúdo">
+          <small>PRÉVIA — CONFIRA ANTES DE SALVAR NO PASSO {entry.step}</small>
+          <div className="plano-introducao">
+            <small>OBJETIVO</small>
+            <p>{preview.objective}</p>
+          </div>
+          <div className="plano-introducao">
+            <small>O QUE A PASSAGEM MOSTRA</small>
+            {preview.introduction.split(/\n\s*\n/).filter(Boolean)
+              .map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </div>
+          <div className="plano-verdades">
+            <small>VERDADE PRÁTICA</small>
+            <ul><li>{preview.practical_truth}</li></ul>
+          </div>
+          <div className="plano-introducao">
+            <small>PRÁTICA DA SEMANA</small>
+            <p>{preview.weekly_practice}</p>
+          </div>
+          {preview.questions.length > 0 && (
+            <div className="plano-verdades">
+              <small>PARA CONVERSAR COM QUEM DISCIPULA VOCÊ</small>
+              <ul>
+                {preview.questions.map((question) => (
+                  <li key={question}>{question}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="plano-dia-acoes">
+        <button type="button" className="plano-marcar-botao"
+                disabled={busy || !preview} onClick={save}>
+          {busy ? "Salvando…" : `4. Salvar no passo ${entry.step}`}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function FirstStepsPage() {
   const searchParams = useSearchParams();
   const [trail, setTrail] = useState<FirstStepsTrail | null>(null);
@@ -232,6 +447,11 @@ function FirstStepsPage() {
             ))}
           </div>
         </section>
+      )}
+
+      {trail && (
+        <FirstStepsEditorial steps={trail.steps}
+                             onSaved={async () => setTrail(await load())} />
       )}
     </main>
   );
