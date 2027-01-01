@@ -20,7 +20,7 @@ def test_one_prompt_per_audience_in_canonical_order():
 @pytest.mark.parametrize(
     "audience,public,art",
     [
-        ("adult", "adultos", "aquarela rica e detalhada"),
+        ("adult", "adultos", "realista cinematográfico/fotográfico contemporâneo"),
         ("youth", "jovens", "anime japonês shounen épico"),
         ("child", "crianças", "livro infantil de alta qualidade"),
     ],

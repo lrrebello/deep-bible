@@ -128,27 +128,31 @@ VISUAL_SCENES_SYSTEM = """Crie propostas de cenas visuais para este estudo, uma 
 Escolha acontecimentos ou ambientes visualmente distintos e centrais. O image_brief deve descrever pessoas, ação, cenário, composição, roupas e objetos sustentados pelo texto. Não acrescente personagens, gestos, falas, objetos ou detalhes históricos sem base. Não inclua texto, letras, números, legendas, placas escritas nem marcas d'água na imagem — o texto do infográfico é sobreposto pelo sistema. Evite violência gráfica e não transforme símbolos em acontecimentos literais. Retorne somente JSON."""
 
 
-# Direção de arte das ilustrações (a da prévia do infográfico aprovada):
-# aquarela rica e detalhada, cena adulta e reverente, nada infantil/cartoon,
-# nenhum texto — o texto é sobreposto pelo sistema.
+# Direção de arte adulta (decisão de Lucas e da esposa, 2027-01-01):
+# realista cinematográfico/fotográfico contemporâneo, nada de aquarela
+# com cara antiga, nenhum texto — o texto é sobreposto pelo sistema.
 IMAGE_ART_DIRECTION_PT = (
-  "Aquarela rica e detalhada desenhada à mão, com nanquim fino, camadas translúcidas de pigmento, "
-  "luz dourada de amanhecer ou entardecer, atmosfera reverente e contemplativa. Cena bíblica adulta: "
-  "proporções humanas naturais e anatomicamente corretas, rostos maduros e expressivos sem exagero, "
-  "roupas e arquitetura historicamente coerentes com o antigo Oriente Próximo, paisagem viva e detalhada "
-  "(oliveiras, colinas, pedra, água, céu amplo). Cores vivas porém harmoniosas, textura sutil de papel. "
-  "PROIBIDO: estilo infantil, cartoon, desenho animado, chibi, traço de livro para crianças, personagens "
-  "fofos ou caricatos, 3D, CGI, fotografia, objetos modernos, armaduras fantasiosas, símbolos inventados. "
+  "Fotografia cinematográfica realista contemporânea de cena bíblica adulta: pele e tecido com "
+  "textura real, luz natural dramática, cores ricas e atuais, proporções humanas naturais e "
+  "anatomicamente corretas, rostos maduros e expressivos sem exagero, roupas e arquitetura "
+  "historicamente coerentes com o antigo Oriente Próximo, paisagem viva e detalhada (oliveiras, "
+  "colinas, pedra, água, céu amplo), profundidade de campo de cinema, atmosfera reverente. "
+  "Deus sem figura humana quando aplicável (luz/presença), sem violência gráfica nem sexualização. "
+  "PROIBIDO: pintura, aquarela, ilustração, gravura antiga, sépia, envelhecimento artificial, "
+  "estilo infantil, cartoon, desenho animado, chibi, traço de livro para crianças, personagens "
+  "fofos ou caricatos, 3D, CGI, objetos modernos, armaduras fantasiosas, símbolos inventados. "
   "PROIBIDO qualquer texto, letra, número, legenda, placa escrita, moldura ou marca d'água na imagem."
 )
 IMAGE_ART_DIRECTION_EN = (
-  "Rich, detailed hand-painted watercolor with fine ink linework, translucent pigment layers, golden "
-  "dawn or dusk light, reverent and contemplative atmosphere. Adult biblical scene: natural, anatomically "
-  "correct human proportions, mature expressive faces without exaggeration, historically coherent clothing "
-  "and architecture of the ancient Near East, living detailed landscape (olive trees, hills, stone, water, "
-  "wide sky). Vivid yet harmonious colors, subtle paper texture. "
-  "FORBIDDEN: childish style, cartoon, animation, chibi, children's-book look, cute or caricatured characters, "
-  "3D, CGI, photography, modern objects, fantasy armor, invented symbols. "
+  "Contemporary realistic cinematic photography of an adult biblical scene: real skin and fabric "
+  "texture, dramatic natural light, rich current colors, natural anatomically correct human "
+  "proportions, mature expressive faces without exaggeration, historically coherent clothing and "
+  "architecture of the ancient Near East, living detailed landscape (olive trees, hills, stone, "
+  "water, wide sky), cinematic depth of field, reverent atmosphere. "
+  "God without human figure when applicable (light/presence), no graphic violence, no sexualization. "
+  "FORBIDDEN: painting, watercolor, illustration, old engraving, sepia, artificial aging, "
+  "childish style, cartoon, animation, chibi, children's-book look, cute or caricatured characters, "
+  "3D, CGI, modern objects, fantasy armor, invented symbols. "
   "FORBIDDEN: any text, letters, numbers, captions, written signs, borders or watermarks in the image."
 )
 # Direção de arte infantil MODERNA (só estudo para crianças): ilustração
@@ -1844,7 +1848,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     if not brief and not base_description and not payload.prompt_override:
         raise HTTPException(422,"Esta cena não possui descrição visual suficiente. Revise o estudo antes de gerar a imagem.")
     audience_age_group=str(content.get("audience_age_group") or "adult")
-    # Direção de arte por público: adulto aquarela, jovem anime shounen épico,
+    # Direção de arte por público: adulto realista cinematográfico, jovem anime shounen épico,
     # criança livro infantil contemporâneo; adulto é o padrão.
     art_pt = {
         "child": IMAGE_ART_DIRECTION_CHILD_PT,
@@ -1857,8 +1861,8 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     audience_art_guidance = {
         "child": "Ilustração infantil contemporânea de livro infantil atual, formas limpas, cores vivas, luz suave; nunca desenho antigo anos 70/80; sem violência gráfica.",
         "youth": "Anime japonês shounen épico contemporâneo, composição cinematográfica panorâmica, iluminação dramática, emoção no rosto e cena de ação quando o texto pede; sem violência gráfica nem sexualização.",
-        "adult": "Ilustração editorial histórica para adultos, madura e detalhada, proporções humanas naturais, expressões realistas e composição sóbria; não infantil, sem aparência de livro para crianças."
-    }.get(audience_age_group, "Ilustração editorial histórica madura para adultos, com proporções naturais e composição sóbria.")
+        "adult": "Realista cinematográfico/fotográfico contemporâneo para adultos: pele e tecido com textura, luz natural dramática, cores ricas atuais, rostos maduros; sem pintura, aquarela, ilustração, gravura antiga ou sépia; Deus sem figura humana quando aplicável; sem violência gráfica nem sexualização."
+    }.get(audience_age_group, "Realista cinematográfico/fotográfico contemporâneo maduro para adultos, pele e tecido com textura e luz natural dramática.")
     # A descrição específica da cena vem primeiro para que o modelo priorize o conteúdo bíblico,
     # em vez de obedecer a uma longa instrução genérica de estilo.
     scene_description = payload.prompt_override or (
@@ -1872,7 +1876,7 @@ def generate_scene_image(study_id:int,payload:ImageGeneratePayload,user=Depends(
     provider=config["provider_slug"]
     if provider=="cloudflare":
         prompt=(
-          "Create a historically grounded editorial Bible-study illustration. "
+          "Create a historically grounded editorial Bible-study image in the art direction below. "
           "The exact biblical action and visual details described below are the highest priority. "
           "Depict the named people doing the stated actions; preserve the described setting, objects, clothing, "
           "spatial relationships and composition. Do not replace the event with a generic biblical scene. "
