@@ -4469,3 +4469,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .primeiros-passos-item:hover, .primeiros-passos-item.ativo { border-color: var(--gold); }
 .primeiros-passos-item strong { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 17px; margin-bottom: 5px; }
 .primeiros-passos-item span { color: var(--muted); font-size: 12px; }
+
+/* Primeiros Passos editorial: gerar/importar JSON dentro da trilha. */
+.primeiros-passos-editorial { margin-top: 40px; }
+.primeiros-passos-campo { display: block; margin-top: 22px; max-width: 760px; }
+.primeiros-passos-campo > span { display: block; color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; margin-bottom: 8px; }
+.primeiros-passos-campo select, .primeiros-passos-campo textarea, .primeiros-passos-campo input[type="file"] { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(127,127,127,.06); color: inherit; font: inherit; font-size: 16px; }
+.primeiros-passos-campo textarea { line-height: 1.6; resize: vertical; }
+.primeiros-passos-previa { margin-top: 26px; border: 1px dashed var(--gold); border-radius: 16px; padding: 20px; max-width: 760px; }
+.primeiros-passos-previa > small { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
