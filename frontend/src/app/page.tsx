@@ -32,6 +32,7 @@ export default function Home() {
             <li>Ver os estudos publicados na <Link href="/biblioteca">biblioteca</Link>: infográfico ilustrado e as abas de mapa, linha do tempo e teologia.</li>
             <li>Com uma conta gratuita, você lê também o estudo completo e baixa imagens e PDFs.</li>
             <li>Ler a Bíblia toda em um ano no <Link href="/plano-365">plano de 365 dias</Link>: passagem do dia, breve introdução, verdades práticas e o estudo aprofundado gerado por IA quando ele já existir.</li>
+          <li>Começar na fé pela trilha <Link href="/primeiros-passos">Primeiros passos</Link>: 10 passos em linguagem simples para novos convertidos, com prática da semana e perguntas para discipulado.</li>
           <li>Caminhar pelo <Link href="/atlas">atlas das épocas</Link>: territórios, cidades, rotas e plantas de cidades antigas, com a incerteza marcada.</li>
             <li>Percorrer a <Link href="/linha-do-tempo">linha do tempo</Link> da história bíblica e da igreja.</li>
           </ul>

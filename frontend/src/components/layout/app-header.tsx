@@ -60,6 +60,7 @@ export function AppHeader() {
         <Link className={pathname === "/biblioteca" || pathname.startsWith("/estudo/") ? "header-link active" : "header-link"} href="/biblioteca" onClick={() => setMenuOpen(false)}>Biblioteca</Link>
         {user && <Link className={pathname.startsWith("/novo-estudo") ? "header-link active" : "header-link"} href="/novo-estudo" onClick={() => setMenuOpen(false)}>Novo estudo</Link>}
         <Link className={pathname.startsWith("/plano-365") ? "header-link active" : "header-link"} href="/plano-365" onClick={() => setMenuOpen(false)}>Plano 365 dias</Link>
+        <Link className={pathname.startsWith("/primeiros-passos") ? "header-link active" : "header-link"} href="/primeiros-passos" onClick={() => setMenuOpen(false)}>Primeiros passos</Link>
         <Link className={pathname.startsWith("/linha-do-tempo") ? "header-link active" : "header-link"} href="/linha-do-tempo" onClick={() => setMenuOpen(false)}>Linha do tempo</Link>
         <Link className={pathname.startsWith("/atlas") ? "header-link active" : "header-link"} href="/atlas" onClick={() => setMenuOpen(false)}>Atlas</Link>
         <Link className={pathname.startsWith("/arvore-genealogica") ? "header-link active" : "header-link"} href="/arvore-genealogica" onClick={() => setMenuOpen(false)}>Árvore genealógica</Link>
