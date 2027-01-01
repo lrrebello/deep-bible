@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { apiFetch, getAccessToken } from "@/lib/api";
 import {
-  canManageFirstSteps, initialStep, parseFirstStepContent,
+  canManageFirstSteps, firstStepSharePath, firstStepShareText,
+  initialStep, parseFirstStepContent,
   trailProgressPercent, type FirstStep, type FirstStepsTrail,
 } from "@/lib/first-steps";
 import { AppHeader } from "@/components/layout/app-header";
@@ -18,6 +19,83 @@ import { AppHeader } from "@/components/layout/app-header";
  * Marcar o passo como feito guarda o progresso na conta, sem nota
  * nem ranking.
  */
+
+
+/**
+ * Compartilhar o passo aberto, no padrão do Bereia (nativo do
+ * aparelho, WhatsApp, Facebook e copiar link), com link direto para
+ * o passo. Sem progresso pessoal nem dado de quem compartilha.
+ */
+function ShareFirstStep({ step }: { step: FirstStep }) {
+  const [canNativeShare, setCanNativeShare] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    setCanNativeShare(typeof navigator !== "undefined" && "share" in navigator);
+    setMessage("");
+  }, [step.step]);
+
+  const url = typeof window === "undefined"
+    ? firstStepSharePath(step)
+    : `${window.location.origin}${firstStepSharePath(step)}`;
+  const text = firstStepShareText(step);
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+
+  async function copyLink(): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = url;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch { copied = false; }
+      area.remove();
+      return copied;
+    }
+  }
+
+  async function shareNative() {
+    setMessage("");
+    try {
+      await navigator.share({ title: step.title, text, url });
+    } catch (error) {
+      if ((error as Error)?.name !== "AbortError") {
+        setMessage(await copyLink()
+          ? "Não deu para abrir o compartilhamento; o link foi copiado."
+          : "Não deu para compartilhar agora. Copie o endereço da página.");
+      }
+    }
+  }
+
+  return (
+    <div className="share-study">
+      <span className="share-study-label">Compartilhar este passo</span>
+      <div className="share-study-actions">
+        {canNativeShare && (
+          <button type="button" className="share-button share-button-native"
+                  onClick={shareNative}>
+            Compartilhar…
+          </button>
+        )}
+        <a className="share-button share-button-whatsapp" href={whatsappUrl}
+           target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a className="share-button share-button-facebook" href={facebookUrl}
+           target="_blank" rel="noopener noreferrer">Facebook</a>
+        <button type="button" className="share-button" onClick={async () =>
+          setMessage(await copyLink() ? "Link copiado." : "Não deu para copiar o link.")}>
+          Copiar link
+        </button>
+      </div>
+      {message && <p role="status" className="share-study-message">{message}</p>}
+    </div>
+  );
+}
 
 /**
  * Tela editorial da trilha, dentro da própria área Primeiros Passos
@@ -405,6 +483,8 @@ function FirstStepsPage() {
             Para ler a Bíblia toda com calma, um dia de cada vez, conheça
             o <Link href="/plano-365">plano de leitura de 365 dias</Link>.
           </p>
+
+          <ShareFirstStep step={step} />
 
           <div className="plano-dia-acoes">
             <button type="button" className="plano-nav-botao"

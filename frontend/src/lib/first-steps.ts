@@ -133,3 +133,18 @@ export function canManageFirstSteps(user: unknown): boolean {
   const roles = Array.isArray(record.roles) ? record.roles : [];
   return roles.some((role) => role === "editor_admin" || role === "superadmin");
 }
+
+/**
+ * Texto de compartilhar um passo da trilha: tema, passagem e objetivo.
+ * Nunca leva progresso pessoal nem dado de quem compartilha; o link
+ * direto do passo é montado na tela a partir da origem.
+ */
+export function firstStepShareText(step: FirstStep): string {
+  const heading = `Primeiros Passos ${step.step} — ${step.title} (${step.reference})`;
+  const objective = (step.objective ?? "").replace(/\s+/g, " ").trim();
+  return objective ? `${heading}\n${objective}` : heading;
+}
+
+export function firstStepSharePath(step: FirstStep): string {
+  return `/primeiros-passos?passo=${step.step}`;
+}

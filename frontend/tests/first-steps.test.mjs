@@ -75,3 +75,22 @@ test("editorial: só quem tem studies.manage vê a tela", () => {
   assert.match(page, /PRÉVIA — CONFIRA ANTES DE SALVAR/);
   assert.match(page, /conteúdo atual continua no ar até você salvar/);
 });
+
+import { firstStepSharePath, firstStepShareText } from "../src/lib/first-steps.ts";
+
+test("compartilhar passo: link direto, sem progresso pessoal", () => {
+  const step = {
+    step: 6, title: "Igreja: família da fé", reference: "Atos 2,41-47",
+    objective: "Ninguém segue Jesus sozinho.", completed: true,
+  };
+  assert.equal(firstStepSharePath(step), "/primeiros-passos?passo=6");
+  const text = firstStepShareText(step);
+  assert.match(text, /Primeiros Passos 6 — Igreja: família da fé \(Atos 2,41-47\)/);
+  assert.doesNotMatch(text, /feito|progresso|%/i);
+  const page = read("../src/app/primeiros-passos/page.tsx");
+  assert.match(page, /Compartilhar este passo/);
+  assert.match(page, /navigator\.share/);
+  assert.match(page, /wa\.me/);
+  assert.match(page, /Copiar link/);
+  assert.match(page, /<ShareFirstStep step=\{step\} \/>/);
+});
