@@ -1,0 +1,246 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { apiFetch, getAccessToken } from "@/lib/api";
+import {
+  initialStep, trailProgressPercent, type FirstStepsTrail,
+} from "@/lib/first-steps";
+import { AppHeader } from "@/components/layout/app-header";
+
+/**
+ * Trilha Primeiros Passos: área separada para novos convertidos.
+ * Não é faixa etária nem estudo aprofundado: 10 passos em ordem, em
+ * linguagem adulta simples, sem exegese nem textos originais, com
+ * prática da semana e perguntas para conversar com quem discipula.
+ * Marcar o passo como feito guarda o progresso na conta, sem nota
+ * nem ranking.
+ */
+function FirstStepsPage() {
+  const searchParams = useSearchParams();
+  const [trail, setTrail] = useState<FirstStepsTrail | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    const response = await apiFetch("/api/v1/first-steps");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.detail || "Não foi possível carregar a trilha.");
+    }
+    return data as FirstStepsTrail;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    load()
+      .then((data) => {
+        if (cancelled) return;
+        setTrail(data);
+        setSelected((current) =>
+          current ?? initialStep(data, searchParams.get("passo")));
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setError(err.message);
+      });
+    return () => { cancelled = true; };
+    // searchParams só define o passo inicial; trocar de passo é estado local.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load]);
+
+  const step = trail && selected
+    ? trail.steps.find((entry) => entry.step === selected) ?? null
+    : null;
+
+  async function toggleCompleted() {
+    if (!trail || !step || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await apiFetch(
+        `/api/v1/first-steps/steps/${step.step}/progress`,
+        { method: "PUT", body: JSON.stringify({ completed: !step.completed }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || "Não foi possível guardar o seu progresso.");
+      }
+      setTrail((current) => current && {
+        ...current,
+        completed_count: data.completed_count,
+        steps: current.steps.map((entry) => entry.step === step.step
+          ? { ...entry, completed: !entry.completed }
+          : entry),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível guardar o seu progresso.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <div className="ambient ambient-one" />
+      <div className="ambient ambient-two" />
+      <AppHeader />
+      <section className="plano-hero">
+        <div className="eyebrow"><span />PRIMEIROS PASSOS</div>
+        <h1>Começando a caminhar <em>com Jesus</em></h1>
+        <p>
+          Uma trilha de 10 passos para quem está começando na fé, em
+          linguagem simples e sem pressa: quem é Jesus, arrependimento,
+          oração, Bíblia, igreja, batismo, ceia e perseverança. Cada
+          passo traz a passagem, a verdade prática, uma prática para a
+          semana e perguntas para conversar com quem discipula você.
+        </p>
+        {trail && (
+          <div className="plano-progresso" aria-label="Seu progresso na trilha">
+            <div className="plano-progresso-barra">
+              <span style={{ width: `${trailProgressPercent(trail)}%` }} />
+            </div>
+            <small>
+              {trail.logged_in
+                ? `${trail.completed_count} de ${trail.total_steps} passos feitos (${trailProgressPercent(trail)}%)`
+                : "Entre na sua conta para guardar o seu progresso passo a passo."}
+            </small>
+          </div>
+        )}
+      </section>
+
+      {error && <div className="error-banner" role="alert">{error}</div>}
+      {!trail && !error && <div className="loading">Carregando a trilha…</div>}
+
+      {trail && step && (
+        <section className="plano-dia" aria-label={`Passo ${step.step} da trilha`}>
+          <div className="plano-dia-cabecalho">
+            <div>
+              <small>PASSO {step.step} DE {trail.total_steps}</small>
+              <h2>{step.title}</h2>
+              <p className="plano-referencia">{step.reference}</p>
+            </div>
+            {step.completed && <span className="plano-lido-selo">✓ Feito</span>}
+          </div>
+
+          {step.has_content ? (
+            <>
+              {step.objective && (
+                <div className="plano-introducao">
+                  <small>OBJETIVO</small>
+                  <p>{step.objective}</p>
+                </div>
+              )}
+              <div className="plano-introducao">
+                <small>O QUE A PASSAGEM MOSTRA</small>
+                {(step.introduction ?? "")
+                  .split(/\n\s*\n/)
+                  .filter(Boolean)
+                  .map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+              </div>
+              {step.practical_truth && (
+                <div className="plano-verdades">
+                  <small>VERDADE PRÁTICA</small>
+                  <ul><li>{step.practical_truth}</li></ul>
+                </div>
+              )}
+              {step.weekly_practice && (
+                <div className="plano-introducao">
+                  <small>PRÁTICA DA SEMANA</small>
+                  <p>{step.weekly_practice}</p>
+                </div>
+              )}
+              {step.questions.length > 0 && (
+                <div className="plano-verdades">
+                  <small>PARA CONVERSAR COM QUEM DISCIPULA VOCÊ</small>
+                  <ul>
+                    {step.questions.map((question) => (
+                      <li key={question}>{question}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="plano-resumo">
+              O conteúdo deste passo ainda está em preparação. A passagem
+              é <strong>{step.reference}</strong>: leia na sua Bíblia e
+              converse sobre ela com quem discipula você.
+            </p>
+          )}
+
+          {step.studies.length > 0 && (
+            <div className="plano-estudos">
+              <small>QUER IR MAIS FUNDO? ESTUDO APROFUNDADO</small>
+              <div className="plano-estudos-lista">
+                {step.studies.map((study) => (
+                  <Link key={study.id} className="plano-estudo-link"
+                        href={`/estudo/${study.id}`}>
+                    <strong>{study.title}</strong>
+                    <span>{study.passage_label} · Adultos</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className="plano-resumo">
+            Para ler a Bíblia toda com calma, um dia de cada vez, conheça
+            o <Link href="/plano-365">plano de leitura de 365 dias</Link>.
+          </p>
+
+          <div className="plano-dia-acoes">
+            <button type="button" className="plano-nav-botao"
+                    disabled={step.step <= 1}
+                    onClick={() => setSelected(step.step - 1)}>
+              ← Passo anterior
+            </button>
+            {trail.logged_in || getAccessToken() ? (
+              <button type="button" className="plano-marcar-botao"
+                      disabled={saving} onClick={toggleCompleted}>
+                {step.completed ? "Desmarcar como feito" : "✓ Marcar como feito"}
+              </button>
+            ) : (
+              <Link className="plano-marcar-botao"
+                    href={`/login?voltar=${encodeURIComponent(`/primeiros-passos?passo=${step.step}`)}`}>
+                Entrar para guardar o progresso
+              </Link>
+            )}
+            <button type="button" className="plano-nav-botao"
+                    disabled={step.step >= trail.total_steps}
+                    onClick={() => setSelected(step.step + 1)}>
+              Próximo passo →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {trail && (
+        <section className="plano-calendario" aria-label="Os 10 passos da trilha">
+          <h2>A trilha inteira</h2>
+          <p>Toque num passo para abrir. Faça no seu ritmo, sem pressa e sem nota.</p>
+          <div className="primeiros-passos-lista">
+            {trail.steps.map((entry) => (
+              <button key={entry.step} type="button"
+                      className={`primeiros-passos-item${entry.step === selected ? " ativo" : ""}`}
+                      onClick={() => setSelected(entry.step)}>
+                <strong>{entry.step}. {entry.title}</strong>
+                <span>{entry.reference}{entry.completed ? " · ✓ feito" : ""}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<main className="app-shell"><div className="loading">Carregando a trilha…</div></main>}>
+      <FirstStepsPage />
+    </Suspense>
+  );
+}

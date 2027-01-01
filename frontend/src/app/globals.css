@@ -4462,3 +4462,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid rgba(183,121,31,.45);
 .child-story-steps small { opacity: .75; }
 .child-story-think { margin-top: 1rem; }
 .child-story-think li { font-size: 1.05rem; line-height: 1.6; margin-bottom: .4rem; }
+
+/* Trilha Primeiros Passos: lista dos 10 passos (reaproveita .plano-*). */
+.primeiros-passos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.primeiros-passos-item { text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 16px; color: inherit; background: rgba(127,127,127,.06); cursor: pointer; font: inherit; }
+.primeiros-passos-item:hover, .primeiros-passos-item.ativo { border-color: var(--gold); }
+.primeiros-passos-item strong { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 17px; margin-bottom: 5px; }
+.primeiros-passos-item span { color: var(--muted); font-size: 12px; }
