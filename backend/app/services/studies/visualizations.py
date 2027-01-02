@@ -202,6 +202,14 @@ def build_visualizations(study: dict) -> dict:
         "ramesses": "Ramessés / Pi-Ramessés", "rameses": "Ramessés / Pi-Ramessés", "pi ramesses": "Ramessés / Pi-Ramessés", "qantir": "Ramessés / Pi-Ramessés",
         "cades": "Cades-Barneia", "kadesh": "Cades-Barneia",
         "cades barneia": "Cades-Barneia", "kadesh barnea": "Cades-Barneia", "tell el qudeirat": "Cades-Barneia",
+        "manre": "Manre (área provável)", "mamre": "Manre (área provável)", "carvalhos de manre": "Manre (área provável)", "terebintos de manre": "Manre (área provável)", "ramat el khalil": "Manre (área provável)",
+        "sodoma": "Sodoma (área possível)", "sodom": "Sodoma (área possível)",
+        "canaa": "Canaã (região)", "canaã": "Canaã (região)", "terra de canaa": "Canaã (região)", "terra de canaã": "Canaã (região)", "terra prometida": "Canaã (região)", "terra prometida a abrao": "Canaã (região)", "terra prometida a abrão": "Canaã (região)",
+        "rio eufrates": "Rio Eufrates (trecho de referência)", "eufrates": "Rio Eufrates (trecho de referência)", "euphrates": "Rio Eufrates (trecho de referência)",
+        "rio do egito": "Rio do Egito (área possível)", "ribeiro do egito": "Rio do Egito (área possível)", "wadi el arish": "Rio do Egito (área possível)",
+        "deserto de sur": "Deserto de Sur (área possível)", "caminho de sur": "Deserto de Sur (área possível)", "sur": "Deserto de Sur (área possível)",
+        "berede": "Berede (área possível)", "bered": "Berede (área possível)",
+        "montes de ararate": "Montes de Ararate (região)", "monte ararate": "Montes de Ararate (região)", "ararate": "Montes de Ararate (região)", "ararat": "Montes de Ararate (região)",
         "beer laai roi": "Beer-Laai-Roi (área possível)", "beer lahai roi": "Beer-Laai-Roi (área possível)",
         "beer la hai roi": "Beer-Laai-Roi (área possível)", "lahai roi": "Beer-Laai-Roi (área possível)",
         "damasco": "Damasco", "damascus": "Damasco", "hamate": "Hamate",
@@ -302,7 +310,7 @@ def build_visualizations(study: dict) -> dict:
                                    "location_confidence": point.location_confidence,
                                    "identification_basis": point.identification_basis,
                                    "uncertainty_radius_m": getattr(point, "uncertainty_radius_m", None),
-                                   "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 else None),
+                                   "visit_order": (item.get("visit_order") if isinstance(item.get("visit_order"), int) and not isinstance(item.get("visit_order"), bool) and item.get("visit_order") > 0 and point.location_confidence == "high" and not getattr(point, "uncertainty_radius_m", None) else None),
                                    "sources": [source.model_dump() for source in point.sources]})
         else:
             unresolved.append({"name": name, "reference": _clean(item.get("reference"), 100),

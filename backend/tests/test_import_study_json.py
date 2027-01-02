@@ -414,3 +414,71 @@ def test_import_package_deduplicates_same_image_same_scene():
     # deduplica por defesa, para pacote montado fora da validação.
     _, images = extract_import_package(content)
     assert [img["scene_index"] for img in images] == [0, -1]
+
+
+def test_import_genesis18_mamre_sodom_resolve_as_possible_areas():
+    # Correção de Lucas (2027-01-02): tradição/localização possível entra
+    # como área tracejada aprovável, sem pino, rota, ordem ou destino.
+    plan = build_imported_map_plan({
+        "title": "Abraão intercede por Sodoma",
+        "map_type": "regional",
+        "places": [
+            {"name": "Manre", "reference": "Gn 18,1", "confidence": "disputed",
+             "identification_basis": "local_tradition",
+             "geographic_role": "narrative_setting", "visit_order": 1,
+             "note": "Carvalhos de Manre, junto a Hebrom."},
+            {"name": "Sodoma", "reference": "Gn 18,20-33", "confidence": "disputed",
+             "identification_basis": "scholarly_hypothesis",
+             "geographic_role": "destination", "visit_order": 2,
+             "note": "Cidade pela qual Abraão intercede; não é visitada no capítulo."},
+        ],
+        "references": ["Gn 18,1", "Gn 18,20-33"],
+        "uncertainty_note": "Áreas possíveis, sem ponto exato.",
+    })
+    assert plan["unresolved_places"] == []
+    by_id = {loc["catalog_place_id"]: loc for loc in plan["verified_locations"]}
+    assert set(by_id) == {"mamre-area", "sodom-area"}
+    assert by_id["mamre-area"]["uncertainty_radius_m"] == 8000
+    assert by_id["sodom-area"]["uncertainty_radius_m"] == 55000
+    assert all(loc["confidence"] == "disputed" for loc in by_id.values())
+    assert all(loc["visit_order"] is None for loc in by_id.values())
+    assert all(stage["visit_order"] is None for stage in plan["route_stages"])
+    assert plan["route_stages"][1]["geographic_role"] == "narrative_setting"
+    assert by_id["sodom-area"]["sources"]
+
+
+def test_refresh_old_pending_proposal_gains_possible_areas():
+    from app.services.studies.import_json import refresh_imported_map_plan
+    old = {
+        "event": "Abraão intercede por Sodoma", "map_type": "regional",
+        "imported_proposal": True, "verified_locations": [],
+        "route_stages": [
+            {"place": "Manre", "reference": "Gn 18,1", "visit_order": 1,
+             "confidence": "disputed", "geographic_role": "narrative_setting"},
+            {"place": "Sodoma", "reference": "Gn 18,20-33", "visit_order": 2,
+             "confidence": "disputed", "geographic_role": "destination"},
+        ],
+        "context_places": [], "unresolved_places": [{"name": "Manre"}, {"name": "Sodoma"}],
+        "uncertainty_note": "Áreas possíveis.", "references": ["Gn 18"],
+    }
+    refreshed = refresh_imported_map_plan(old)
+    assert refreshed["unresolved_places"] == []
+    assert len(refreshed["verified_locations"]) == 2
+    assert all(loc["visit_order"] is None for loc in refreshed["verified_locations"])
+
+
+def test_import_genesis15_to_17_regions_resolve_as_areas():
+    plan = build_imported_map_plan({
+        "title": "Promessa da terra", "map_type": "regional",
+        "places": [
+            {"name": name, "reference": "Gn 15,18", "confidence": "disputed",
+             "geographic_role": "narrative_setting", "visit_order": index + 1}
+            for index, name in enumerate([
+                "Terra de Canaã", "Rio do Egito", "Rio Eufrates", "Canaã",
+                "Deserto de Sur", "Berede", "Cades", "Egito",
+                "Montes de Ararate",
+            ])
+        ],
+    })
+    assert plan["unresolved_places"] == []
+    assert all(loc["visit_order"] is None for loc in plan["verified_locations"])

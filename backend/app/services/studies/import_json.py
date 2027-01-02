@@ -544,6 +544,26 @@ def _catalog_place_index() -> dict:
                 index[key] = point
     for key in ambiguous:
         index.pop(key, None)
+    # Aliases editoriais: tradição/região resolve como área possível/provável
+    # do catálogo, não como zero pontos (correção de Lucas, 2027-01-02).
+    by_id = {point.id: point for point in list_known_points()}
+    for alias, point_id in {
+        "manre": "mamre-area", "mamre": "mamre-area",
+        "carvalhos de manre": "mamre-area", "terebintos de manre": "mamre-area",
+        "sodoma": "sodom-area", "sodom": "sodom-area",
+        "canaa": "canaan-region", "terra de canaa": "canaan-region",
+        "terra prometida": "canaan-region", "terra prometida a abrao": "canaan-region",
+        "rio eufrates": "euphrates-region", "eufrates": "euphrates-region",
+        "rio do egito": "river-of-egypt-area", "ribeiro do egito": "river-of-egypt-area",
+        "deserto de sur": "shur-desert-area", "caminho de sur": "shur-desert-area",
+        "berede": "bered-area", "bered": "bered-area",
+        "cades": "kadesh-barnea", "kadesh": "kadesh-barnea",
+        "egito": "egypt-delta",
+        "montes de ararate": "ararat-region", "monte ararate": "ararat-region",
+        "ararate": "ararat-region", "ararat": "ararat-region",
+    }.items():
+        if point_id in by_id:
+            index[alias] = by_id[point_id]
     return index
 
 
@@ -610,6 +630,16 @@ def build_imported_map_plan(proposal: dict) -> dict:
             # aviso e ação claros — nunca proposta morta silenciosa.
             point = catalog.get(_place_key(name)) or catalog.get(_place_key(place.get("modern_equivalent")))
             if point is not None:
+                # Área possível/provável ou lugar disputado não vira etapa:
+                # sem ordem de visita, rota ou destino inventado.
+                is_area = bool(getattr(point, "uncertainty_radius_m", None)) or str(getattr(point, "location_confidence", "")) in {"disputed", "symbolic"}
+                visit_order = None if is_area else place.get("visit_order")
+                if is_area:
+                    route_stages[-1]["visit_order"] = None
+                    if route_stages[-1].get("geographic_role") == "destination":
+                        route_stages[-1]["geographic_role"] = "narrative_setting"
+                    if context_places[-1].get("geographic_role") == "destination":
+                        context_places[-1]["geographic_role"] = "narrative_setting"
                 verified_locations.append({
                     "name": name,
                     "modern_name": str(getattr(point, "modern_name", "") or place.get("modern_equivalent") or "")[:160],
@@ -620,7 +650,8 @@ def build_imported_map_plan(proposal: dict) -> dict:
                     "uncertainty_radius_m": getattr(point, "uncertainty_radius_m", None),
                     "identification_basis": str(getattr(point, "identification_basis", "") or "not_assessed")[:40],
                     "passage": str(place.get("reference") or "")[:100],
-                    "visit_order": place.get("visit_order"),
+                    "visit_order": visit_order,
+                    "geographic_role": route_stages[-1].get("geographic_role"),
                     "note": " ".join(part for part in (str(place.get("note") or "").strip(), str(getattr(point, "note", "") or "").strip()) if part)[:700],
                     "sources": [dict(source) for source in (getattr(point, "sources", None) or [])[:5]],
                     "coordinate_origin": "editorial_catalog",
@@ -652,6 +683,48 @@ def build_imported_map_plan(proposal: dict) -> dict:
         "synthesized_from_geography": bool(proposal.get("synthesized_from_geography")),
         "coordinate_status": ("resolved_from_editorial_catalog" if verified_locations and not unresolved_places else "partially_resolved_from_editorial_catalog" if verified_locations else "unresolved_places_need_catalog_or_new_proposal"),
     }
+
+
+def refresh_imported_map_plan(plan: dict) -> dict:
+    """Re-resolve proposta importada pendente contra o catálogo atual.
+
+    Propostas gravadas antes de um lugar entrar no catálogo (ex.: Manre e
+    Sodoma em Gênesis 18) ganham a área possível/provável sem reimportar o
+    estudo e sem aprovar nada automaticamente. Preserva título, incerteza e
+    referências da proposta; só a resolução de lugares é refeita.
+    """
+    if not isinstance(plan, dict) or not plan.get("imported_proposal"):
+        return plan
+    stages = plan.get("route_stages") if isinstance(plan.get("route_stages"), list) else []
+    places = []
+    for stage in stages:
+        if isinstance(stage, dict) and stage.get("place"):
+            places.append({
+                "name": stage.get("place"),
+                "modern_equivalent": stage.get("modern_equivalent"),
+                "modern_region": stage.get("modern_region"),
+                "reference": stage.get("reference"),
+                "visit_order": stage.get("visit_order"),
+                "confidence": stage.get("confidence"),
+                "identification_basis": stage.get("identification_basis"),
+                "geographic_role": stage.get("geographic_role"),
+                "note": stage.get("note"),
+            })
+    if not places:
+        return plan
+    refreshed = build_imported_map_plan({
+        "title": plan.get("event"),
+        "event_description": plan.get("event"),
+        "map_type": plan.get("map_type") or "regional_context",
+        "places": places,
+        "references": plan.get("references") or [],
+        "uncertainty_note": plan.get("uncertainty_note") or "",
+        "synthesized_from_geography": plan.get("synthesized_from_geography"),
+    })
+    # Não piorar proposta que já tinha ponto resolvido fora desta reconstrução.
+    if plan.get("verified_locations") and not refreshed.get("verified_locations"):
+        return plan
+    return refreshed
 
 
 def _validate_previous_context(data: dict, problems: list[str]) -> None:
