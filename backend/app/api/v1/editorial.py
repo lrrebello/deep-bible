@@ -2372,7 +2372,7 @@ def get_editorial_map_file(map_id:int,user=Depends(get_approved_user),db:Session
 def review_study_map(map_id:int,decision:str,user=Depends(require_permission("studies.review")),db:Session=Depends(get_db)):
     if decision not in ("approved","rejected"):
         raise HTTPException(422,"Decisão inválida.")
-    row=db.execute(text("""SELECT m.id,m.study_id,m.status,m.created_by,m.revision_id,r.id AS current_revision_id FROM study_maps m JOIN LATERAL(SELECT id FROM study_revisions WHERE study_id=m.study_id ORDER BY version_number DESC LIMIT 1) r ON TRUE WHERE m.id=:id"""),{"id":map_id}).mappings().first()
+    row=db.execute(text("""SELECT m.id,m.study_id,m.status,m.created_by,m.revision_id,m.map_plan,r.id AS current_revision_id FROM study_maps m JOIN LATERAL(SELECT id FROM study_revisions WHERE study_id=m.study_id ORDER BY version_number DESC LIMIT 1) r ON TRUE WHERE m.id=:id"""),{"id":map_id}).mappings().first()
     if not row:
         raise HTTPException(404,"Mapa não encontrado.")
     test_admin=user["email"].strip().lower()=="lrrebello@gmail.com" and "superadmin" in user["roles"]
@@ -2382,6 +2382,11 @@ def review_study_map(map_id:int,decision:str,user=Depends(require_permission("st
         raise HTTPException(409,"Este mapa pertence a uma versão anterior do estudo. Gere uma nova proposta para a revisão atual.")
     if row["status"]!="pending":
         raise HTTPException(409,"Somente mapas pendentes podem receber decisão editorial.")
+    plan=row["map_plan"] if isinstance(row["map_plan"],dict) else {}
+    if decision=="approved" and plan.get("imported_proposal") and not plan.get("verified_locations"):
+        places=[str(place.get("name")) for place in (plan.get("unresolved_places") or plan.get("context_places") or []) if isinstance(place,dict) and place.get("name")]
+        names=f" ({', '.join(places)})" if places else ""
+        raise HTTPException(422,f"Este mapa ainda não pode ser aprovado: nenhum lugar da proposta{names} tem ponto no catálogo editorial, e não inventamos coordenada para lugar disputado. Gere uma nova proposta de mapa a partir destes lugares ou rejeite esta proposta.")
     db.execute(text("UPDATE study_maps SET status=:status,reviewed_by=:user,reviewed_at=NOW() WHERE id=:id"),
                {"status":decision,"user":user["id"],"id":map_id})
     _audit(db,user["id"],f"study.map_{decision}","study_map",map_id,{"study_id":row["study_id"]})
