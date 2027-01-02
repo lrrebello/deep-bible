@@ -617,3 +617,21 @@ def test_epoca_contemporanea_liga_eventos_e_pessoas():
     assert {link["route_id"] for link in summary["guerras-pentecostalismo-sul-global"]["place_links"]} == set(links)
     assert all(c["status"] == "resolved" and c["latitude"] and c["longitude"]
                for c in era["cities"])
+
+
+def test_mamre_and_sodom_are_possible_areas_not_stops():
+    geography = build_visualizations({
+        "passage_label": "Gênesis 18",
+        "title": "Abraão intercede por Sodoma",
+        "geography": [
+            {"place_name": "Manre", "reference": "Gn 18,1",
+             "geographic_role": "narrative_setting", "visit_order": 1},
+            {"place_name": "Sodoma", "reference": "Gn 18,20-33",
+             "geographic_role": "destination", "visit_order": 2},
+        ],
+    })["geography"]
+    by_id = {point["id"]: point for point in geography["points"]}
+    assert by_id["mamre-area"]["uncertainty_radius_m"] == 8000
+    assert by_id["sodom-area"]["uncertainty_radius_m"] == 55000
+    assert all(point["visit_order"] is None for point in by_id.values())
+    assert all(point["location_confidence"] == "disputed" for point in by_id.values())

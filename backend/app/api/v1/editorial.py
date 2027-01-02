@@ -39,7 +39,7 @@ from app.services.studies.maintenance import (
 )
 from app.api.v1.bible import bible_chapter
 from app.services.studies.import_json import (
-    StudyImportError, build_imported_map_plan, extract_import_package,
+    StudyImportError, build_imported_map_plan, extract_import_package, refresh_imported_map_plan,
     normalize_import_audience, parse_study_json, resolve_import_passage_label,
 )
 from app.services.studies.external_prompt import build_external_study_prompts
@@ -2349,7 +2349,18 @@ def list_study_maps(study_id:int,user=Depends(get_approved_user),db:Session=Depe
       SELECT id,title,event_description,map_type,map_plan,model_name,status,storage_filename,created_at,created_by
       FROM study_maps WHERE study_id=:id AND revision_id=:revision ORDER BY created_at DESC,id DESC
     """),{"id":study_id,"revision":row["revision_id"]}).mappings().all()
-    return [{**dict(row),"public_url":f"/api/v1/admin/images/maps/{row['id']}/file"} for row in rows]
+    result=[]
+    for row in rows:
+        item=dict(row)
+        if item.get("status")=="pending" and isinstance(item.get("map_plan"),dict):
+            refreshed=refresh_imported_map_plan(item["map_plan"])
+            if refreshed!=item["map_plan"]:
+                item["map_plan"]=refreshed
+                db.execute(text("UPDATE study_maps SET map_plan=CAST(:plan AS jsonb) WHERE id=:id AND status='pending'"),
+                           {"plan":json.dumps(refreshed,ensure_ascii=False),"id":item["id"]})
+                db.commit()
+        result.append({**item,"public_url":f"/api/v1/admin/images/maps/{item['id']}/file"})
+    return result
 
 
 @image_router.get("/maps/{map_id}/file")
@@ -2383,6 +2394,11 @@ def review_study_map(map_id:int,decision:str,user=Depends(require_permission("st
     if row["status"]!="pending":
         raise HTTPException(409,"Somente mapas pendentes podem receber decisão editorial.")
     plan=row["map_plan"] if isinstance(row["map_plan"],dict) else {}
+    refreshed=refresh_imported_map_plan(plan)
+    if refreshed!=plan:
+        plan=refreshed
+        db.execute(text("UPDATE study_maps SET map_plan=CAST(:plan AS jsonb) WHERE id=:id AND status='pending'"),
+                   {"plan":json.dumps(plan,ensure_ascii=False),"id":map_id})
     if decision=="approved" and plan.get("imported_proposal") and not plan.get("verified_locations"):
         places=[str(place.get("name")) for place in (plan.get("unresolved_places") or plan.get("context_places") or []) if isinstance(place,dict) and place.get("name")]
         names=f" ({', '.join(places)})" if places else ""
