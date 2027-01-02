@@ -13,6 +13,7 @@ import { MapEditPanel } from "@/components/maps/era-atlas-map";
 import { EditorialStructuredFields } from "@/components/study/editorial-structured-fields";
 import { GenerationProgress, COMPLETE_FIELDS_PLAN, blockGenerationPlan, type GenerationStage } from "@/components/generation-progress";
 import { readUrlParam, writeUrlParams } from "@/lib/url-state";
+import { mapApprovalBlockReason } from "@/lib/map-approval";
 
 /* ------------------------------------------------------------------ tipos */
 
@@ -2320,10 +2321,15 @@ export default function EditorialPage() {
                               </div>
                             )}
                             {item.status === "pending" && canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin) && (
-                              <div className="bible-actions">
-                                <button type="button" className="primary-action" disabled={busy || (item.map_plan?.imported_proposal && !item.map_plan?.verified_locations?.length)} onClick={() => reviewMap(item.id, "approved")}>Aprovar mapa</button>
-                                <button type="button" className="secondary-action" disabled={busy} onClick={() => reviewMap(item.id, "rejected")}>Rejeitar mapa</button>
-                              </div>
+                              <>
+                                <div className="bible-actions">
+                                  <button type="button" className="primary-action" disabled={busy} aria-describedby={mapApprovalBlockReason(item.map_plan) ? `map-block-${item.id}` : undefined} onClick={() => { const reason = mapApprovalBlockReason(item.map_plan); if (reason) { setError(reason); setMessage(""); return; } reviewMap(item.id, "approved"); }}>Aprovar mapa</button>
+                                  <button type="button" className="secondary-action" disabled={busy} onClick={() => reviewMap(item.id, "rejected")}>Rejeitar mapa</button>
+                                </div>
+                                {mapApprovalBlockReason(item.map_plan) && (
+                                  <small id={`map-block-${item.id}`} role="note">{mapApprovalBlockReason(item.map_plan)}</small>
+                                )}
+                              </>
                             )}
                             {item.status === "pending" && !(canReviewMaps && (item.created_by !== currentUser?.id || isTestAdmin)) && (
                               <small>Aguardando avaliação de outra pessoa: quem gerou o mapa não aprova o próprio material.</small>
